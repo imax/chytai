@@ -40,6 +40,7 @@
     const n = $("#r-n-shelves");
     if (n && data) n.textContent = data.mine.length + data.follows.length || "";
     if (shown()) redraw();
+    else if ($("#shell")?.dataset.page === "home") window.Shell.render();
     // «Хочу прочитати» names the friends' shelves; drawn again once they are here.
     else if (fresh && $("#shell")?.dataset.page === "want" && document.activeElement?.id !== "r-wq") window.Shell.rerender();
   }
@@ -516,5 +517,16 @@
   // The panel's count, a few seconds after the page loads.
   setTimeout(() => !document.body.classList.contains("guest") && !data && window.reader?.shelves && load(), 5000);
 
-  window.Shelves = { html, enter, back, go, cap, cardRow, follows, ensure, label };
+  // «Полиці» on «Мої книжки» (Max 2026-11-29, «Головна 5»): a card a shelf, one's own then friends', in one row that
+  // scrolls sideways, like the site's «Мої списки»; «Усі» = this page's list. Asked when «Мої книжки» first draws it.
+  let blockAsked = false;
+  function block() {
+    if (!data) return failed || blockAsked || !window.reader?.shelves ? "" : ((blockAsked = true), setTimeout(() => !data && load(), 0), "");
+    const all = [...data.mine.map((s) => ({ ...s, title: s.name, open: `mine:${s.id}`, sub: nb(s.n) })), ...data.follows.map((s) => ({ ...s, title: label(s), open: `of:${s.o}:${s.id}`, sub: nb(s.n) }))];
+    const cards = all.map((s) => `<button type="button" class="r-shc" data-sh-open="${esc(s.open)}" data-act="home-shelf">${fan(s.covers)}<b>${esc(s.title)}</b><small>${esc(s.sub)}</small></button>`).join("");
+    const aside = `<span class="r-want-asides">${all.length ? `<button type="button" class="r-link r-want-fold" data-page="shelves" data-act="home-all-shelves">Усі</button>` : ""}<button type="button" class="r-link r-want-fold" data-sh="new" data-act="shelf-new">+ Нова</button></span>`;
+    return `<section class="r-home-sec r-home-sh">${head("Полиці", all.length || null, aside)}${all.length ? `<div class="r-shcs">${cards}</div>` : `<p class="r-want-p">Паперові книжки вдома, в офісі й у друзів.</p>`}</section>`;
+  }
+
+  window.Shelves = { html, enter, block, back, go, cap, cardRow, follows, ensure, label };
 })();

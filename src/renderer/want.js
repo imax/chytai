@@ -44,6 +44,7 @@
   let tries = 0;
 
   const shown = () => document.querySelector("#shell")?.dataset.page === "want";
+  const onHome = () => document.querySelector("#shell")?.dataset.page === "home";
 
   async function load(fresh) {
     if (asking) return;
@@ -56,6 +57,7 @@
     const n = document.querySelector("#r-n-want");
     if (n && books) n.textContent = books.length || "";
     if (shown()) redraw();
+    else if (onHome()) window.Shell.render();
     // The site is still asking the libraries: look again in half a minute, for about half an hour at most.
     clearTimeout(again);
     if (libs?.unchecked && tries < 60) again = setTimeout(() => shown() && (tries++, load(true)), 30000);
@@ -551,7 +553,7 @@
     if (e.key === "Escape" && e.target.value) e.preventDefault(), (e.target.value = ""), search("");
   });
   document.querySelector("#shell").addEventListener("click", (e) => {
-    if (!shown()) return;
+    if (!shown() && !e.target.closest(".r-home-want")) return;
     const a = e.target.closest("[data-wadd]");
     if (a) return addBook(a);
     const f = e.target.closest("[data-fold-btn]");
@@ -584,5 +586,15 @@
   // server keeps the answer a minute, the site builds it from memory.
   setTimeout(() => !document.body.classList.contains("guest") && !books && window.reader?.want && load(), 4000);
 
-  window.Want = { html, enter, where, books: () => books || [], refresh: () => load() };
+  // «Хочу прочитати» on «Мої книжки» (Max 2026-11-29, «Головна 5»): one row of the list's covers, «Усі» = this page.
+  // Asked when «Мої книжки» first draws it; nothing until the list is here.
+  function block() {
+    if (!books) return asking || failed || !window.reader?.want ? "" : (setTimeout(() => load(), 0), "");
+    const n = books.length;
+    const all = n ? `<button type="button" class="r-link r-want-fold" data-page="want" data-act="home-all-want">Усі</button>` : "";
+    const row = n ? `<div class="r-want-g fold">${books.slice(0, 12).map((b, i) => tile(b, i)).join("")}</div>` : `<p class="r-want-p">Тут будуть книжки, які ви хочете прочитати. Їх можна знайти в «Пошуку».</p>`;
+    return `<section class="r-home-sec r-home-want"><div class="r-sec-head"><h2>Хочу прочитати${n ? ` · ${n}` : ""}</h2>${all}</div>${row}</section>`;
+  }
+
+  window.Want = { html, enter, block, where, books: () => books || [], refresh: () => load() };
 })();
