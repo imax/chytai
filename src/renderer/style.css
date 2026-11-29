@@ -1056,15 +1056,12 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-start-free { max-width: 640px; }
 .r-start-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .r-start-all { margin-top: 18px; color: var(--r-ochre); text-decoration: none; font-size: 15px; }
-.r-start-later { margin: 6px 0 0; font-size: 14px; color: var(--r-ink2); }
-.r-start-later .r-link { font: inherit; color: var(--r-ochre); }
 @media (min-width: 761px) { .r-start-how { align-self: flex-start; } }
 @media (max-width: 760px) {
   .r-start-t { font-size: 28px; }
   .r-start-add { align-self: stretch; }
   .r-start-f { align-self: center; }
   .r-start-paper { align-self: stretch; }
-  .r-start-later { align-self: center; text-align: center; }
   .r-start-grid { gap: 14px 10px; }
 }
 .r-grid .r-t, .r-grid .r-a { display: none; }
