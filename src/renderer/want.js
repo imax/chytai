@@ -102,37 +102,30 @@
   // A part with no books is no block, but «Мої книгарні» and «Бібліотеки» ask to pick one until they have a pick.
   function parts() {
     if (!books) return {};
-    if (!books.length) return { wmine: `<section class="r-home-sec r-home-want" data-blk="wmine"><p class="r-want-p">Тут будуть книжки, які ви хочете прочитати. Їх можна знайти в «Пошуку».</p></section>` };
-    const parts = { now: [], buy: [], none: [] };
+    if (!books.length) return { wbuy: `<section class="r-home-sec r-home-want" data-blk="wbuy"><p class="r-want-p">Тут будуть книжки, які ви хочете прочитати. Їх можна знайти в «Пошуку».</p></section>` };
+    const parts = { now: [], buy: [], none: [] }; // «Поки немає» is no block (Max 2026-11-29)
     books.forEach((b, i) => parts[group(b)].push([b, i]));
-    // One's own files and the free shelf apart (Max 2026-11-28, bot №95: «Вільна полиця» in place of «Можна читати зараз»).
-    const mineNow = parts.now.filter(([b]) => b.mine), freeNow = parts.now.filter(([b]) => !b.mine);
+    // One's own files are in «Мої книжки» already (Max 2026-11-29: «У ваших книжках» out, «тю»); the free shelf's stay.
+    const freeNow = parts.now.filter(([b]) => !b.mine);
     const grid = (list, key) => fold(key, list.map(([b, i]) => tile(b, i)).join(""));
     const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t} · ${n}</h2>${aside}</div>`;
     const sec = (key, inner) => (inner ? `<section class="r-home-sec r-home-want" data-blk="${key}">${inner}</section>` : "");
     return {
-      wmine: sec("wmine", mineNow.length ? head("У ваших книжках", mineNow.length) + grid(mineNow, "mine") : ""),
-      wfree: sec("wfree", freeNow.length ? head("Вільна полиця", freeNow.length) + grid(freeNow, "now") : ""),
-      wfriends: sec("wfriends", friendsPart(head)),
-      wshops: sec("wshops", shopsPart(head)),
-      wbuy: sec("wbuy", parts.buy.length ? head("Купити або напрокат", parts.buy.length) + grid(parts.buy, "buy") : ""),
+      wfree: sec("wfree", freeNow.length ? head("Безкоштовно на Chytai", freeNow.length) + grid(freeNow, "now") : ""),
+      wbuy: sec("wbuy", buyPart(parts.buy.filter(([b]) => b.get?.length || b.online?.length || b.abroad?.length || b.other?.some((v) => v.get?.length || v.abroad?.length)), head)),
+      wrent: sec("wrent", rentPart(parts.buy, head)),
       wlibs: sec("wlibs", libsPart(head, grid)),
-      wnone: sec("wnone", parts.none.length ? head("Поки немає", parts.none.length) + grid(parts.none, "none") : ""),
     };
   }
 
-  // «Полиці друзів» (Max 2026-11-28, variant A of canvas H7RtPE5ytNgCN2uEt22xD7; shelves.js): the books on the shelves
-  // the reader added by friends' links (the server's `shelves` per book), whose shelf under the cover. Shown once the
-  // reader has a friend's shelf; none = no block (the panel's «Полиці» is where one starts).
-  function friendsPart(head) {
-    const fr = window.Shelves?.follows() || [];
-    const have = books.map((b, i) => [b, i]).filter(([b]) => !readNow(b) && b.shelves?.length);
-    if (!have.length && !fr.length) return "";
-    const aside = `<button type="button" class="r-link r-want-fold" data-sh="list" data-act="want-shelves">Полиці</button>`;
-    const names = [...new Set(fr.map(window.Shelves.label))].join(" · ");
-    return `<div class="r-want-libs">${head("Полиці друзів", have.length, aside)}
-      <p class="r-want-p">${esc(names)}${have.length ? "" : `${names ? "<br>" : ""}Цих книжок на їхніх полицях немає.`}</p>
-      ${have.length ? fold("friends", have.map(([b, i]) => tile(b, i, window.Shelves.cap(b), "want-shelf-card")).join("")) : ""}</div>`;
+  // «Є в друзів» (was the block «Полиці друзів», Max 2026-11-28, variant A of canvas H7RtPE5ytNgCN2uEt22xD7): the list's
+  // books on the shelves the reader added by friends' links (the server's `shelves` per book), whose shelf under the
+  // cover. Since 2026-11-29 a row inside «Спільні полиці» (shelves.js `block`, Max: «це разом з Полиці друзів»).
+  function friends() {
+    const have = (books || []).map((b, i) => [b, i]).filter(([b]) => !readNow(b) && b.shelves?.length);
+    if (!have.length) return "";
+    return `<div class="r-home-want r-sh-want"><p class="r-want-p">Є в друзів:</p>
+      ${fold("friends", have.map(([b, i]) => tile(b, i, window.Shelves.cap(b), "want-shelf-card")).join(""))}</div>`;
   }
 
   // «Мої книгарні»: a book counts when it or its other version (original, translation) is in stock in a picked shop;
@@ -142,18 +135,30 @@
     [b, ...(b.other || [])]
       .flatMap((v) => Object.keys(v.stock || {}).filter((n) => (myShops.length ? myShops.includes(n) : myFormats.length) && fits(v.stock[n][3])).map((n) => [n, v.stock[n][0] || Infinity, v.stock[n][4] || ""]))
       .sort((x, y) => x[1] - y[1]);
-  function shopsPart(head) {
-    const change = `<button type="button" class="r-link r-want-fold" data-act="want-shops">Змінити</button>`;
-    if (!myShops.length && !myFormats.length)
-      return `<div class="r-want-libs"><div class="r-sec-head"><h2>Мої книгарні</h2></div>
-        <p class="r-want-p">Оберіть до п'яти книгарень або свій формат, і тут будуть книжки, які є зараз.</p>
-        <p class="r-want-p"><button type="button" class="r-pill-line" data-act="want-shops">Обрати книгарню</button></p></div>`;
-    const have = books.map((b, i) => [b, i]).filter(([b]) => !readNow(b) && inMine(b).length);
+  // «BookFlow» (Max 2026-11-29, «винести в окремий блок»): the books one can rent there, the book's own or its other
+  // language's; under the cover whether a copy is free now.
+  function rentPart(list, head) {
+    const rent = (b) => b.rent || b.other?.find((v) => v.rent)?.rent;
+    const have = list.filter(([b]) => rent(b));
+    have.sort((x, y) => !!rent(y[0]).free - !!rent(x[0]).free || x[1] - y[1]);
+    if (!have.length) return "";
+    return `${head("BookFlow", have.length)}<p class="r-want-p">Напрокат, ${rent(have[0][0]).price ? `${rent(have[0][0]).price} ₴ за книжку` : "за книжку"}</p>
+      ${fold("rent", have.map(([b, i]) => tile(b, i, rent(b).free ? "є вільна" : "усі в читачів", "want-rent-card")).join(""))}`;
+  }
+
+  // «В магазинах» (was «Купити або напрокат»), with «Мої книгарні» in it (Max 2026-11-29, «обєднати з Купити»): the books in the reader's
+  // shops (or formats) first, the price there and the shop's name under the cover; then the rest at their lowest price.
+  // The heading's «Мої книгарні» opens the picker (`#libs-dialog`).
+  function buyPart(list, head) {
+    const pick = `<button type="button" class="r-link r-want-fold" data-act="want-shops">Мої книгарні</button>`;
+    const mine = myShops.length || myFormats.length;
     const cap = (b) => ((t) => (Number.isFinite(t[1]) ? `${t[1]} ₴` : "є") + (myShops.length !== 1 ? ` · ${t[0]}` : ""))(inMine(b)[0]);
-    const names = [myShops.length ? myShops.join(", ") : "Усі книгарні", onlyWords()].filter(Boolean).join(" · ");
-    return `<div class="r-want-libs">${head("Мої книгарні", have.length, change)}
-      <p class="r-want-p">${esc(names)}${have.length ? "" : "<br>Зараз цих книжок там немає."}</p>
-      ${have.length ? fold("shops", have.map(([b, i]) => tile(b, i, cap(b), "want-shop-card", inMine(b)[0][2])).join("")) : ""}</div>`;
+    const inShop = mine ? list.filter(([b]) => inMine(b).length) : [];
+    const rest = list.filter((x) => !inShop.includes(x));
+    if (!list.length) return "";
+    const names = mine ? `Спершу ${[myShops.length ? myShops.join(", ") : "усі книгарні", onlyWords()].filter(Boolean).join(" · ")}` : "";
+    return `${head("В магазинах", list.length, pick)}${names ? `<p class="r-want-p">${esc(names)}</p>` : ""}
+      ${fold("buy", inShop.map(([b, i]) => tile(b, i, cap(b), "want-shop-card", inMine(b)[0][2])).join("") + rest.map(([b, i]) => tile(b, i)).join(""))}`;
   }
 
   // «Бібліотеки»: a branch's short name («Бібліотека ім. А. Головка» → «ім. А. Головка», no address); how it holds
@@ -441,5 +446,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { parts: () => (ask(), parts()), count: () => books?.length || 0, enter, where, books: () => books || [], refresh: () => load() };
+  window.Want = { parts: () => (ask(), parts()), friends, count: () => books?.length || 0, enter, where, books: () => books || [], refresh: () => load() };
 })();

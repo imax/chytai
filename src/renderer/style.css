@@ -2572,9 +2572,7 @@ html, body, #viewer .epub-container { overscroll-behavior: none; }
 .r-home-sec > .r-sec-head > .r-want-fold, .r-home-sec > .r-sec-head > .r-want-asides { margin-left: auto; }
 .r-home-sec .r-want-g { margin-bottom: 0; }
 .r-one > [inert] { visibility: hidden; }
-/* «Хочу прочитати» over a run of its parts, and «Налаштувати головну» at the foot (Max 2026-11-29, board K А). */
-.r-home-gt { margin: 10px 0 -8px; font: 600 24px/1.15 var(--r-serif); letter-spacing: -0.01em; }
-.r-home-gt span { color: var(--r-ink2); font-weight: 400; }
+/* «Налаштувати головну» at the foot (Max 2026-11-29, board K А). */
 .r-home-set { margin: 4px 0 0; text-align: center; }
 .r-home-set .r-link { color: var(--r-ink2); font-size: 14px; }
 .hs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }

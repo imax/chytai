@@ -927,7 +927,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   `r-tab-scratch` = pages home / add / scratch), only on those pages; the header only the avatar (`#me-sheet`: Статистика,
   Налаштування, Кошик, Адмінка; home.js copies `.r-hact` into `.r-head-s/-add`). «Мої книжки» (`homePageHtml`) = blocks of
   one row with «Усі»: Читаю зараз · Мої книжки (page `mine`, `minePageHtml`: filters, grid/list) · «Хочу прочитати»'s
-  parts (`Want.parts()`, a title «Хочу прочитати · N» over a run of them; no page of its own since 2026-11-29) · Полиці
+  parts but one's own files (`Want.parts()`, blocks like the rest with no title over them; no page of its own since 2026-11-29) · Полиці
   (`Shelves.block()`, cards); `oneRow()` hides covers past the first row. «Налаштувати головну» at the foot (Max
   2026-11-29, board K А): `#home-set`, ≡ drags (pointer capture: the neighbour moves, never the row), a switch hides;
   settings `home` {order, off} per account, `BLOCKS` in home.js (a new block goes there). A guest keeps the one
@@ -1031,6 +1031,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   Adding books: «Пошук» (its catalog rows' «Хочу прочитати»); the page's own field (bot №59) went with the page
   on 2026-11-29 (`GET /api/want/shelf` stays).
   Each part shows all its books (Max 2026-11-29: no «Усі», one hides or moves a block instead).
+  Home blocks since 2026-11-29 (Max): «Безкоштовно на Chytai» (the free shelf's), «В магазинах» (was «Купити або
+  напрокат» + «Мої книгарні»: books in one's shops first with that price, «Мої книгарні» in its heading = the picker),
+  «BookFlow» (rentals, «є вільна» / «усі в читачів»), «Бібліотеки»; «Є в друзів» is a row in «Спільні полиці» (was
+  «Полиці друзів»); «У ваших книжках» and «Поки немає» are gone.
   «Мої книгарні» (Max 2026-11-26, variant A of canvas Ubw9pea9pkEN36tsnPXwRi): above «Купити або напрокат», empty
   until the reader picks up to 5 shops (3 until bot №85) (the same `#libs-dialog`, tabs «Книгарні» / «Видавництва» = shelf kind
   publisher, each with «N з вашого списку»; settings `shops`, names). `/api/reader-want` gives every book and every
@@ -1046,8 +1050,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   review with ticks. Kept in `accounts/<id>/shelves.json`, keys in `DATA_DIR/shelf-keys.json`. «Поділитися» = a link
   `/p/<key>` (on app.chytai.org.ua, `publicOrigin`: the app runs on chytai.fly.dev, so a link a reader passes on never takes the request's host) (→ `/?shelf=<key>`, a guest signs in first), seen only by it; «Нове посилання» drops the old key,
   «Прибрати» takes one friend off. A friend's «Стежити» puts it in their «Полиці»; `/api/want` gives each book
-  `shelves` (by catalog page, else title head + surname, `shelves.index`), want.js shows «Полиці друзів» after «Можна
-  читати зараз» (only when the reader has a friend's shelf) and «У друзів» first in the card's «Де взяти». No messages,
+  `shelves` (by catalog page, else title head + surname, `shelves.index`), want.js shows «Є в друзів» in «Спільні полиці» (was «Полиці друзів» after «Можна
+  читати зараз», only when the reader has a friend's shelf) and «У друзів» first in the card's «Де взяти». No messages,
   no contacts: they write each other themselves. Max hears of a shelf's first books and of every shelf added
   (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in `#shelf-dialog` (styled with `#libs-dialog`).
   Books the catalog lacked (Max 2026-11-28, «ставити в чергу додавання в каталог»): `shelfFill` in server/index.js, every

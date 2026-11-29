@@ -81,7 +81,7 @@
   const up = `<p class="sh-up"><button type="button" class="r-link" data-sh="list">← Полиці</button></p>`;
 
   function listHtml() {
-    const top = `<section class="r-want sh"><h1 class="r-jh">Полиці</h1>`;
+    const top = `<section class="r-want sh"><h1 class="r-jh">Спільні полиці</h1>`;
     if (!data) return `${top}<p class="r-empty">${failed ? "Без мережі полиці не показати." : `${SPIN}Збираємо…`}</p></section>`;
     const mine = data.mine.map((s) => row({ ...s, title: s.name }, `mine:${s.id}`, `${nb(s.n)}${s.seen ? ` · додали ${s.seen}` : ""}`)).join("");
     const fr = data.follows.map((s) => row({ ...s, title: label(s) }, `of:${s.o}:${s.id}`, nb(s.n))).join("");
@@ -146,7 +146,7 @@
   // The phone's header names what is on screen: the shelf, else «Полиці».
   function title() {
     if (at === "review" && rev) return rev.name;
-    if (at === "list" || !cur || cur.error) return "Полиці";
+    if (at === "list" || !cur || cur.error) return "Спільні полиці";
     return cur.kind === "mine" || cur.own ? cur.name : label(cur);
   }
   // The pencil by one's own shelf's name (in the phone's header too): «Назва полиці».
@@ -525,7 +525,7 @@
     const all = [...data.mine.map((s) => ({ ...s, title: s.name, open: `mine:${s.id}`, sub: nb(s.n) })), ...data.follows.map((s) => ({ ...s, title: label(s), open: `of:${s.o}:${s.id}`, sub: nb(s.n) }))];
     const cards = all.map((s) => `<button type="button" class="r-shc" data-sh-open="${esc(s.open)}" data-act="home-shelf">${fan(s.covers)}<b>${esc(s.title)}</b><small>${esc(s.sub)}</small></button>`).join("");
     const aside = `<span class="r-want-asides">${all.length ? `<button type="button" class="r-link r-want-fold" data-page="shelves" data-act="home-all-shelves">Усі</button>` : ""}<button type="button" class="r-link r-want-fold" data-sh="new" data-act="shelf-new">+ Нова</button></span>`;
-    return `<section class="r-home-sec r-home-sh">${head("Полиці", all.length || null, aside)}${all.length ? `<div class="r-shcs">${cards}</div>` : `<p class="r-want-p">Паперові книжки вдома, в офісі й у друзів.</p>`}</section>`;
+    return `<section class="r-home-sec r-home-sh">${head("Спільні полиці", all.length || null, aside)}${all.length ? `<div class="r-shcs">${cards}</div>` : `<p class="r-want-p">Паперові книжки вдома, в офісі й у друзів.</p>`}${window.Want?.friends?.() || ""}</section>`;
   }
 
   window.Shelves = { html, enter, block, back, go, cap, cardRow, follows, ensure, label };

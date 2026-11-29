@@ -381,23 +381,17 @@
         <div class="r-grid r-one">${books.slice(0, 12).map((b) => card(b, mark(b))).join("")}</div></section>`,
       shelves: () => window.Shelves?.block?.() || "",
     };
-    // «Хочу прочитати» over a run of its parts: its name and the list's count once, before the first of them.
-    let html = "", inWant = false;
-    for (const k of homeOrder().filter((k) => !homeOff().includes(k))) {
-      const part = k[0] === "w" ? want[k] || "" : blk[k](!html);
-      if (!part) continue;
-      if (k[0] === "w" && !inWant) html += `<h2 class="r-home-gt">Хочу прочитати${window.Want.count() ? `<span> · ${window.Want.count()}</span>` : ""}</h2>`;
-      inWant = k[0] === "w";
-      html += part;
-    }
+    // «Хочу прочитати»'s parts are blocks like the rest, with no title of their own over them (Max 2026-11-29).
+    let html = "";
+    for (const k of homeOrder().filter((k) => !homeOff().includes(k))) html += k[0] === "w" ? want[k] || "" : blk[k](!html);
     return html + `<p class="r-home-set"><button type="button" class="r-link" data-act="home-set">Налаштувати головну</button></p>`;
   }
 
   // «Налаштувати головну» (Max 2026-11-29, variant А of board K): the blocks of «Мої книжки» in the reader's order, each
   // with ≡ to drag and a switch; «Хочу прочитати» is its parts («це блоки головної»). Settings `home` {order, off}, the
   // account's (the same on a phone and a computer). A block added later takes its place from BLOCKS.
-  const BLOCKS = [["now", "Читаю зараз"], ["mine", "Мої книжки"], ["wmine", "У ваших книжках", 1], ["wfree", "Вільна полиця", 1], ["wfriends", "Полиці друзів", 1],
-    ["wshops", "Мої книгарні", 1], ["wbuy", "Купити або напрокат", 1], ["wlibs", "Бібліотеки", 1], ["wnone", "Поки немає", 1], ["shelves", "Полиці"]];
+  const BLOCKS = [["now", "Читаю зараз"], ["mine", "Мої книжки"], ["wfree", "Безкоштовно на Chytai"],
+    ["wbuy", "В магазинах"], ["wrent", "BookFlow"], ["wlibs", "Бібліотеки"], ["shelves", "Спільні полиці"]];
   const homeOff = () => settings.home?.off || [];
   function homeOrder() {
     const keys = BLOCKS.map(([k]) => k);
@@ -406,9 +400,9 @@
     return order;
   }
   function homeSetHtml() {
-    const name = Object.fromEntries(BLOCKS.map(([k, t, w]) => [k, [t, w]]));
+    const name = Object.fromEntries(BLOCKS.map(([k, t]) => [k, [t]]));
     return homeOrder().map((k) => `<div class="hs-row" data-k="${k}"><span class="hs-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>
-      <b>${name[k][0]}${name[k][1] ? "<small>Хочу прочитати</small>" : ""}</b>
+      <b>${name[k][0]}</b>
       <button type="button" class="hs-sw" role="switch" aria-checked="${!homeOff().includes(k)}" aria-label="${name[k][0]}" data-act="home-blk"><i></i></button></div>`).join("");
   }
   function homeSave() {
