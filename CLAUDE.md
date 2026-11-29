@@ -895,7 +895,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   12; a day's cache) for signed `/t/` copies (`thumb` 240, `full` 480 px); a tap = `POST /api/cover/pick {path, url}`,
   the reader server fetches only `${WEB_URL}/t/…`. Dialog `#cover-dialog` (home.js `showCovers`), taps `cover-pick`,
   `cover-file`, `cover-reset`.
-- Reader «Додати книжку» (Max 2026-11-22, variant C): the empty shelf's buttons (`r-add-two` in `addStartHtml`), one line,
+- Reader «Додати книжку» (Max 2026-11-22, variant C): the empty shelf's buttons (`startHtml`), one line,
   «Як це працює»; no drop box (a file dropped on the page is added). «Де ще шукаємо»: a store whose purchases download as files gets a row named by the store
   with «як додати» steps (`shopRow` in src/renderer/home.js: Yakaboo, Book.ua). No store has an API; we never sign
   in to a reader's store account.
@@ -931,8 +931,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   page. «Пошук» (page `add`, `searchStartHtml` on a phone, `addFoundHtml`): own books, their notes and explanations
   (`askDeep` with the field), the free shelf, the catalog with «Хочу прочитати» (`wantFromCatalog` → `mentionWant`).
   «Хочу прочитати», «Полиці», «Усі» have «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
-  A computer keeps the panel: «Додати книжку» a button (`.r-padd`), «Адмінка» at its foot, no «Нещодавно відкриті».
-  A new page: a panel row and a block or a `#me-sheet` row; a fourth tab only by Max.
+  A computer (Max 2026-11-29, variant Б): no panel; `.r-head-home` on every page like the site's header (logo, menu
+  `.r-dnav` Мої книжки · Пошук · Мої нотатки, the avatar's «Я» dropping under it), pages centred at 1020 px, «/» opens
+  «Пошук». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
 - Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
   home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,
   finished from `u.finished`, minutes from `days[d].readBooks[acct]` since 2026-11-04). No streaks or goals.

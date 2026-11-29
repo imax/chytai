@@ -192,11 +192,17 @@
         <section id="home" class="view">
           <!-- Design v2 from Claude Design (Max, 2026-11-02, turns 7 and 8), on a phone «Головна 5» of canvas
                Vz6a7Y7DGUEzeinmcz4tic (Max 2026-11-29): three tabs at the bottom (#r-tabs), the header only the avatar (the «Я»
-               sheet). A computer has no header: the panel. -->
+               sheet). A computer (variant Б of board D, Max 2026-11-29) has this header on every page, like chytai.org.ua's:
+               the logo, the menu Мої книжки · Пошук · Мої нотатки (.r-dnav) and the avatar; no panel. -->
           <header class="r-head r-head-home">
-            <div class="r-logo">Chytai<span>читай більше</span></div>
+            <div class="r-logo" data-page="home">Chytai<span>читай більше</span></div>
             <!-- A new version of the reader waits on the device (web-bridge.js chytaiUpdate): it takes the place of «+», seen at once (Max 2026-11-20, like Chrome). -->
             <button type="button" id="update-go" class="r-upd" title="Оновити Читалку"><i></i>Є нова версія</button>
+            <nav class="r-dnav" aria-label="Розділи">
+              <button type="button" data-page="home" id="r-dnav-home">Мої книжки</button>
+              <button type="button" data-page="add" id="r-dnav-search" class="family-only">Пошук</button>
+              <button type="button" data-page="scratch" id="r-dnav-scratch" class="family-only">Мої нотатки</button>
+            </nav>
             <span class="r-hact">
               <button class="r-hava" type="button" data-act="me" aria-label="Статистика, налаштування" title="Статистика, налаштування"></button>
             </span>
@@ -235,7 +241,7 @@
             <h1>Статистика</h1>
           </header>
           <div class="r-add-top">
-            <h1>Додати книжку</h1>
+            <h1>Пошук</h1>
             <label class="r-search r-add-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
               <input id="r-aq" type="search" placeholder="Назва, автор або ISBN" autocomplete="off" enterkeyhint="search" /></label>
           </div>

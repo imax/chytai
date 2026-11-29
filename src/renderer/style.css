@@ -225,8 +225,7 @@ body.update-ready .r-upd { display: inline-flex; }
 body.update-ready #shell .r-head-home .r-add-btn { display: none; }
 body.update-ready #shell .r-head-home .r-hact { margin-left: 8px; }
 .r-panel .r-upd, #r-panel .r-upd { margin: 4px 0 12px; align-self: flex-start; }
-@media (min-width: 761px) { .r-head .r-upd { display: none !important; } }
-@media (max-width: 760px) { #r-panel .r-upd { display: none !important; } }
+#r-panel .r-upd { display: none !important; }
 @media (max-width: 400px) { body.update-ready .r-head .r-logo span { display: none; } }
 dialog .set-version { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 dialog .set-version:has(#set-version:empty) { display: none; }
@@ -1072,10 +1071,8 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-where .r-sec-head { margin-bottom: 14px; }
 /* «Додати книжку» (variant C, 2026-11-22): the empty shelf's buttons, then the stores; a dragged file outlines them. */
 .r-add-c { display: flex; flex-direction: column; }
-.r-add-c .r-add-two { margin-bottom: 36px; }
 .r-add-c .r-where { max-width: 520px; }
 @media (min-width: 761px) { .r-add-c .r-start-how { align-self: flex-start; } }
-#shell.r-drag .r-add-two { outline: 2px dashed var(--r-ochre); outline-offset: 14px; border-radius: 12px; }
 .r-drop-note { margin: 0; font-size: 13px; line-height: 1.55; color: var(--r-ink2); }
 .r-dt { display: none; }
 .r-sub-phone { margin: -6px 0 14px; font-size: 13px; color: var(--r-ink2); }
@@ -1384,15 +1381,36 @@ button.nx-th { flex-direction: column; gap: 0; }
   .r-jt:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .r-jt b { font-size: 30px; }
 }
-/* Computer: the panel stays, no header. */
+/* Computer (variant Б of board D, Max 2026-11-29): no panel; the home header on every page, like chytai.org.ua's
+   (logo, Мої книжки · Пошук · Мої нотатки, the avatar's «Я»), the page in the middle, 1020 px. */
+.r-dnav { display: none; }
 @media (min-width: 761px) {
-  #shell #shell-main { left: 260px !important; }
-  #shell .r-head, #shell[data-page="add"] .r-head-add { display: none; }
-  #shell #home-body { padding: 32px 48px 40px; max-width: none; gap: 30px; }
-  #shell[data-page="add"] .r-add-top { padding: 32px 48px 0; }
-  #shell[data-page="add"] #home-body { padding-top: 28px; }
+  #r-panel { display: none !important; }
+  #shell .r-head:not(.r-head-home) { display: none !important; }
+  #shell .r-head.r-head-home { display: flex !important; position: sticky; top: 0; z-index: 3; flex: none; gap: 0; height: 64px; box-sizing: border-box;
+    padding: 0 max(40px, calc((100% - 940px) / 2)); background: var(--r-paper); border-bottom: 1px solid var(--r-ink); }
+  .r-head-home .r-upd { margin: 0 0 0 20px; }
+  .r-head-home .r-logo { cursor: pointer; }
+  #shell .r-home-sec { margin-bottom: 0; }
+  .r-dnav { display: flex; align-self: stretch; gap: 28px; margin-left: auto; }
+  body.guest .r-dnav { display: none; }
+  .r-dnav button { position: relative; padding: 0; border: none; background: none; color: var(--r-ink); font: 15px var(--r-sans); cursor: pointer; white-space: nowrap; }
+  .r-dnav button:hover { color: var(--r-ochre); }
+  .r-dnav button.on { color: var(--r-ochre); }
+  .r-dnav button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--r-ochre); }
+  .r-head-home .r-hact, body.update-ready #shell .r-head-home .r-hact { display: flex; margin-left: 28px; }
+  .r-head-home .r-hava { width: 34px; height: 34px; margin: 0; line-height: 34px; }
+  body.guest .r-head-home .r-hact { margin-left: auto; }
+  /* «Я» drops from the avatar, as a menu. */
+  #me-sheet { position: fixed; inset: 56px max(40px, calc((100% - 940px) / 2)) auto auto; margin: 0; width: 290px; padding: 18px 20px 8px; box-shadow: 0 12px 36px rgba(27, 26, 23, .18); }
+  #me-sheet::backdrop { background: transparent; }
+  #shell #home-body { box-sizing: border-box; width: 100%; max-width: 1020px; margin: 0 auto; padding: 32px 40px 48px; gap: 30px; }
+  #shell[data-page="add"] .r-add-top { box-sizing: border-box; width: 100%; max-width: 1020px; margin: 0 auto; padding: 32px 40px 0; }
+  #shell[data-page="add"] #home-body { padding-top: 22px; }
   .r-add-top h1 { display: block; }
   .r-add-search { max-width: 640px; }
+  .r-srch { max-width: 640px; }
+  .r-srch > .r-want-p { margin: -6px 0 26px; }
   .r-now-row { grid-template-columns: 112px 1fr; gap: 24px; }
   .r-now-t { font-size: 32px; }
   .r-progress { max-width: 360px; margin-top: 14px; }
@@ -2586,6 +2604,7 @@ html, body, #viewer .epub-container { overscroll-behavior: none; }
 .ms-who b { font: 500 17px var(--r-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 761px) {
   .r-hact { display: none; }
+  #shell .r-head-home .r-hact { display: flex; }
 }
 @media (max-width: 760px) {
   body:not(.guest) #shell:is([data-page="home"], [data-page="add"], [data-page="scratch"]) #r-tabs { display: grid; }

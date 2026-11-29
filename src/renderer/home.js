@@ -215,6 +215,9 @@
     $("#r-pnav-trash").hidden = !trashCount;
     $("#r-n-trash").textContent = trashCount || "";
     for (const b of document.querySelectorAll(".r-pnav [data-page], #r-tabs [data-page]")) b.classList.toggle("on", b.dataset.page === page);
+    // The computer's top menu (variant Б, Max 2026-11-29): «Мої книжки» stays lit on the pages its blocks open.
+    const part = page === "mine" || page === "want" || page === "shelves" ? "home" : page;
+    for (const b of document.querySelectorAll(".r-dnav [data-page]")) b.classList.toggle("on", b.dataset.page === part);
     const letter = (settings.user || "Ч").trim()[0].toUpperCase();
     $("#r-avatar").textContent = letter;
     for (const a of document.querySelectorAll(".r-hava")) a.textContent = letter;
@@ -529,11 +532,11 @@
   }
 
   // «Додати книжку»: a file of your own, the free shelf, and what the search finds there and in the catalog.
-  // On a phone it is the tab «Пошук» (Max 2026-11-29, «Головна 5»): one field for one's books, their notes and
+  // It is «Пошук» (Max 2026-11-29, «Головна 5»; a phone's tab, the computer's top menu): one field for one's books, their notes and
   // explanations, the free shelf and the catalog; while it is empty, the ways to add a book under it.
   function addPageHtml() {
     const q = norm(addQuery);
-    return q ? addFoundHtml(q) : phone() ? searchStartHtml() : addStartHtml();
+    return q ? addFoundHtml(q) : searchStartHtml();
   }
   let shopsAll = false; // «Куплені на Yakaboo чи Book.ua» unfolded on «Пошук»
   function searchStartHtml() {
@@ -551,27 +554,6 @@
   }
 
   const freeOf = () => (lib.free || []).concat(lib.books.filter((b) => b.free));
-  function addStartHtml() {
-    const free = lib.free || [];
-    const freeHtml = freeSection();
-    const freeRow = free.length ? `<button class="r-where-row" data-act="free-all" aria-expanded="${freeAll}"><span>Вільна полиця · ${free.length}</span><small>${freeAll ? "згорнути" : "читати безкоштовно"}</small></button>` : "";
-    // The empty shelf's two buttons (Max 2026-11-22, variant C of the canvas, bot idea №25): what the helper does in one
-    // line, a file, a paper book and «Як це працює»; then the stores. A file dropped anywhere on the page is added.
-    return `<div class="r-add-c">
-      <section class="r-start r-add-two">
-        <p class="r-start-p">Додайте книжку з файлу й читайте її тут.</p>
-        <button class="r-pill r-start-add" data-act="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>Вибрати файл</button>
-        <p class="r-start-f">EPUB, PDF, MOBI<span class="r-dt"> · або перетягніть файл сюди</span></p>
-        <button class="r-pill-line r-start-paper" data-act="cover-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Додати паперову книжку</button>
-        <button class="r-link r-start-how" data-page="how">Як це працює</button></section>
-      <section class="r-where">${head("Де ще шукаємо", "", true)}
-        ${shopRow("yakaboo", "Yakaboo", yakabooHtml)}
-        ${shopRow("bookua", "Book.ua", bookuaHtml)}
-        ${freeRow}</section>
-      ${freeHtml}
-    </div>`;
-  }
-
   // «Вільна полиця» is one row in «Де ще шукаємо»; it opens the whole shelf under the list (Max 2026-11-17:
   // the app is about one's own books, the cover strip took a screen).
   function freeSection() {
@@ -925,7 +907,7 @@
     if (el.dataset.page) {
       const to = el.dataset.page;
       // A tab: its page from the top; the page already on screen goes back to its first level and up.
-      if (el.closest("#r-tabs")) {
+      if (el.closest("#r-tabs, .r-dnav")) {
         if (to === page) $("#home").scrollTo({ top: 0, behavior: "smooth" });
         return to === "home" ? (page === "home" ? renderHome() : backHome()) : setPage(to);
       }
@@ -1471,9 +1453,11 @@
       act = reading
         ? () => window.BookSearch?.open()
         : () => {
-            panel(true);
-            $("#r-pq").focus();
-            $("#r-pq").select();
+            const f = phone() ? $("#r-pq") : $("#r-aq"); // a computer: «Пошук» of the top menu
+            if (phone()) panel(true);
+            else if (page !== "add") setPage("add");
+            f.focus();
+            f.select();
           };
     } else if (code === "Slash" && e.shiftKey) act = () => $("#keys").showModal();
     else if (reading && code === "KeyT" && !$("#btn-toc").disabled) act = () => $("#btn-toc").click();
