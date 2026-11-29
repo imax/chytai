@@ -67,7 +67,7 @@
       // The whole screen (the photo one circles a passage on) is no sheet either: a stroke down moved it (Max
       // 2026-11-27, bot №88).
       if (box.top < 4) return;
-      if (e.target.closest?.("input, textarea, select, [contenteditable]") || sideways(e.target)) return;
+      if (e.target.closest?.("input, textarea, select, [contenteditable], .hs-grip") || sideways(e.target)) return; // ≡ drags a row (home.js)
       const t = e.touches[0];
       x0 = t.clientX; y0 = yl = t.clientY; tl = performance.now(); v = dy = 0; on = true;
     }, { passive: true });

@@ -4,8 +4,8 @@
 // (was «Поки ніде», folded; Max 2026-11-25: shown open, after «Бібліотеки»). Under a cover «Читати» or the lowest price («90 ₴»); a tap on the cover = the book's card
 // (paper.js `Paper.card`): «Читати», «Де взяти» (one line a format, as the book page's «Де взяти»; then the same
 // work in its other language, the original or the Ukrainian translation, with Amazon and the like), «Про книжку»
-// and the book's page. GET /api/want (server/index.js → the site's /api/reader-want). A page in the panel after
-// «Мої книжки» (home.js page «want»). Taps count by data-act (reading-time.js): act-want-*.
+// and the book's page. GET /api/want (server/index.js → the site's /api/reader-want). Since 2026-11-29 the parts are
+// blocks of «Мої книжки» (home.js BLOCKS, `parts()`), no page of its own. Taps count by data-act (reading-time.js): act-want-*.
 // «Бібліотеки» (Max 2026-11-25), the last part: empty until the reader picks one or more library branches
 // (#libs-dialog, settings `libraries`, 5 at most); then the books those branches hold, from the site's cache of the
 // libraries' catalogs (`lib` per book). Books the site hasn't asked them about yet are asked in the background
@@ -14,10 +14,6 @@
 // picks up to 3 shops (the same dialog, tabs «Книгарні» / «Видавництва», settings `shops` by name); then the books in
 // stock there now (the site's `stock` per book and per version: name -> [price, url, format]), the price under the
 // cover, with the shop's name when several are picked. The card puts those shops first in «Де взяти», in bold.
-// Adding books here (Max 2026-11-28, bot №59, variant A of canvas 918W2YwaxBMhztzimvn5B5): a search field under the
-// count; while it holds words the shelf gives way to «Уже у списку» (the list's own books with them) and «Каталог
-// Chytai» (`catalogFind`, as «Додати книжку») with «Хочу прочитати» on each row (`mentionWant` → the site's
-// /api/reader-wantit), then «✓ У списку».
 (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
@@ -43,8 +39,9 @@
   let again = null; // the timer that asks again while the libraries are being checked
   let tries = 0;
 
-  const shown = () => document.querySelector("#shell")?.dataset.page === "want";
-  const onHome = () => document.querySelector("#shell")?.dataset.page === "home";
+  // No page of its own since 2026-11-29 (Max: «у нас немає більше окремої сторінки Хочу прочитати, це блоки головної»):
+  // its parts are blocks of «Мої книжки» (home.js `homePageHtml`, `Want.parts`).
+  const shown = () => document.querySelector("#shell")?.dataset.page === "home";
 
   async function load(fresh) {
     if (asking) return;
@@ -57,7 +54,6 @@
     const n = document.querySelector("#r-n-want");
     if (n && books) n.textContent = books.length || "";
     if (shown()) redraw();
-    else if (onHome()) window.Shell.render();
     // The site is still asking the libraries: look again in half a minute, for about half an hour at most.
     clearTimeout(again);
     if (libs?.unchecked && tries < 60) again = setTimeout(() => shown() && (tries++, load(true)), 30000);
@@ -65,7 +61,7 @@
   // Offline (web-bridge.js `viewed`): the server's answer came late, or a change made here was sent.
   document.addEventListener("chytai:synced", () => shown() && load());
   document.addEventListener("chytai:view", (e) => e.detail === "/api/want" && shown() && load());
-  const enter = () => ((tries = 0), (wq = ""), (counted = false), window.Shelves?.ensure(), load());
+  const enter = () => ((tries = 0), window.Shelves?.ensure(), load());
 
   // Where one's own file or the free shelf's is, by its file name.
   const inLib = (name) => name && window.Shell.books().find((b) => b.path === name);
@@ -97,155 +93,32 @@
       ${foot}</div>`;
   }
 
-  // The search: what was typed (kept across redraws), the catalog's answers by query, the pages put on the list here.
-  let wq = "";
-  const found = new Map(); // query -> { books } | "…" | { error }
-  const added = new Set();
-  const nq = (s) => String(s || "").toLowerCase().replace(/[’ʼ`]/g, "'").replace(/\s+/g, " ").trim();
-  let shelf = {}; // book page -> status on the site shelf other than «Хочу прочитати»
-  const SHELF = { read: "Уже прочитано", reading: "Читаєте", abandoned: "Кинули читати" };
-  const onList = (href) => added.has(href) || !!books?.some((b) => b.href === href);
-  const field = () => `<label class="r-search r-add-search r-want-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg><input id="r-wq" type="search" placeholder="Додати: назва або автор" autocomplete="off" enterkeyhint="search" value="${esc(wq)}" /></label>`;
-  function catRows(q) {
-    const cat = found.get(nq(q));
-    if (nq(q).length < 2) return "";
-    if (cat === "…" || cat == null) return `<p class="r-empty">${SPIN}Шукаю…</p>`;
-    if (cat.error) return `<p class="r-empty">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p>`;
-    if (!cat.books.length) return `<p class="r-empty">Нічого не знайшлося. ${link(`https://chytai.org.ua/search?q=${encodeURIComponent(q.trim())}`, "Шукати на chytai.org.ua ↗", "r-link")}</p>`;
-    return `<div class="r-frows">${cat.books.map((b, i) => `<div class="r-frow r-frow-cat">${link(b.href, window.Shell.rcover({ title: b.title, authors: [b.author] }, b.cover || null), "r-frow-c")}
-      <a class="r-frow-x" href="${esc(b.href)}" target="_blank" rel="noopener" data-act="want-find-page"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span></a>
-      ${onList(b.href) ? `<span class="r-frow-go done">✓ У списку</span>` : SHELF[shelf[b.href]] ? `<span class="r-frow-go done">${SHELF[shelf[b.href]]}</span>` : `<button type="button" class="r-frow-go" data-wadd="${i}" data-act="want-find-add">Хочу прочитати</button>`}</div>`).join("")}</div>`;
-  }
-  function foundHtml(head, grid) {
-    const w = nq(wq);
-    if (!w) return "";
-    const mine = (books || []).map((b, i) => [b, i]).filter(([b]) => w.split(" ").every((x) => nq(`${b.title} ${b.author}`).includes(x)));
-    const cat = found.get(w);
-    return (mine.length ? head("Уже у списку", mine.length) + grid(mine) : "") + `<div class="r-sec-head"><h2>Каталог Chytai${cat?.books?.length ? ` · ${cat.books.length}` : ""}</h2></div>${catRows(wq)}`;
-  }
-  const headH = (t, n) => `<div class="r-sec-head"><h2>${t} · ${n}</h2></div>`;
-  const gridH = (list) => `<div class="r-want-g">${list.map(([b, i]) => tile(b, i)).join("")}</div>`;
-  // Only the results change while typing: the field keeps its focus and the keyboard stays up.
-  function drawFound() {
-    const f = document.querySelector("#r-wfound");
-    if (!f) return;
-    f.innerHTML = foundHtml(headH, gridH);
-    const shelf = document.querySelector(".r-want-shelf");
-    if (shelf) shelf.hidden = !!nq(wq);
-  }
-  // A whole redraw (the list came again) puts the focus and the caret back into the field.
-  function redraw() {
-    const el = document.activeElement?.id === "r-wq" ? document.activeElement : null;
-    const at = el ? [el.selectionStart, el.selectionEnd] : null;
-    window.Shell.rerender();
-    const n = at && document.querySelector("#r-wq");
-    if (n) n.focus({ preventScroll: true }), n.setSelectionRange(...at);
-  }
-  let timer = 0;
-  let counted = false;
-  function search(q) {
-    wq = q;
-    clearTimeout(timer);
-    drawFound();
-    const k = nq(q);
-    if (k.length < 2 || (found.has(k) && !found.get(k).error)) return;
-    timer = setTimeout(() => {
-      // Once a visit to the page: counted, and the rest of the site shelf asked (what is read or being read).
-      if (!counted) (counted = true), window.ReadingTime?.count("want-find"), window.reader.wantShelf?.().then((d) => d?.shelf && ((shelf = d.shelf), drawFound()));
-      found.set(k, "…");
-      drawFound();
-      window.reader
-        .catalogFind(q.trim())
-        .then((d) => found.set(k, { books: d.books || [] }))
-        .catch(() => found.set(k, { error: true }))
-        .finally(() => {
-          if (found.size > 100) found.delete(found.keys().next().value);
-          if (nq(wq) === k) drawFound();
-        });
-    }, 250);
-  }
-  async function addBook(btn) {
-    const b = found.get(nq(wq))?.books?.[Number(btn.dataset.wadd)];
-    if (!b) return;
-    btn.disabled = true;
-    let r;
-    try {
-      r = await window.reader.mentionWant(b.href);
-    } catch (err) {
-      btn.disabled = false;
-      return window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
-    }
-    // A book already on the shelf keeps its status on the site: say which (read, reading, dropped).
-    const was = SHELF[r?.status];
-    if (was) return (shelf[b.href] = r.status), (btn.outerHTML = `<span class="r-frow-go done">${was}</span>`);
-    added.add(b.href);
-    btn.outerHTML = `<span class="r-frow-go done">✓ У списку</span>`;
-    load(true);
-  }
+  // A whole redraw: «Мої книжки» drawn anew.
+  const redraw = () => window.Shell.render();
+  // Every book of a part shows (Max 2026-11-29: no «Усі» any more, «якщо не цікаво вимкнеш або переставиш»).
+  const fold = (key, tiles) => `<div class="r-want-g">${tiles}</div>`;
 
-  // One row of covers a part (Max 2026-11-28: «довго гортати»), the rest behind «Усі» on the right of the part's
-  // heading, as the site's section labels do («усі списки», Max: «як на сайті», not a line of its own under the row).
-  // A folded grid's later rows are 0 high and clipped (no flash, any column count); `fit` counts the columns after
-  // a draw and puts «Усі» / «Згорнути» into the heading, beside its own link («Змінити», «Полиці») when it has one.
-  const opened = new Set(); // parts opened on this visit
-  const fold = (key, tiles) => `<div class="r-want-g${opened.has(key) ? "" : " fold"}" data-fold="${key}">${tiles}</div>`;
-  const headOf = (g) => {
-    let h = g.previousElementSibling;
-    while (h && !h.matches(".r-sec-head")) h = h.previousElementSibling;
-    return h;
-  };
-  function fit() {
-    for (const g of document.querySelectorAll("#home-body .r-want-g[data-fold]")) {
-      const head = headOf(g);
-      const cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
-      const more = g.children.length > cols;
-      const shut = g.classList.contains("fold");
-      [...g.children].forEach((t, i) => (t.inert = shut && i >= cols));
-      if (!head) continue;
-      let btn = head.querySelector("[data-fold-btn]");
-      if (!more) {
-        btn?.closest(".r-want-asides")?.replaceWith(...[...btn.closest(".r-want-asides").children].filter((c) => c !== btn));
-        btn?.remove();
-        continue;
-      }
-      if (!btn) {
-        btn = Object.assign(document.createElement("button"), { type: "button", className: "r-link r-want-fold" });
-        btn.dataset.foldBtn = g.dataset.fold;
-        btn.dataset.act = "want-more";
-        const other = head.querySelector(":scope > :not(h2)");
-        if (other) {
-          const box = Object.assign(document.createElement("span"), { className: "r-want-asides" });
-          other.replaceWith(box);
-          box.append(btn, other);
-        } else head.append(btn);
-      }
-      btn.textContent = shut ? "Усі" : "Згорнути";
-    }
-  }
-  new MutationObserver(() => shown() && requestAnimationFrame(fit)).observe(document.querySelector("#home-body"), { childList: true });
-  window.addEventListener("resize", () => shown() && fit());
-
-  function html() {
-    const top = `<section class="r-want"><h1 class="r-jh">Хочу прочитати</h1>`;
-    if (!books) return `${top}<p class="r-empty">${failed ? "Без мережі список не показати." : `${SPIN}Збираємо…`}</p></section>`;
-    const find = `${field()}<div id="r-wfound">${foundHtml(headH, gridH)}</div>`;
-    if (!books.length) return `${top}<p class="r-want-p">Тут будуть книжки з вашого «Хочу прочитати» на ${link("https://chytai.org.ua/me", "chytai.org.ua ↗")}</p>${find}</section>`;
-    // In the shelf's order inside each part, one's own files before the free shelf.
+  // The parts as blocks of «Мої книжки», by key (home.js BLOCKS), every book of each.
+  // A part with no books is no block, but «Мої книгарні» and «Бібліотеки» ask to pick one until they have a pick.
+  function parts() {
+    if (!books) return {};
+    if (!books.length) return { wmine: `<section class="r-home-sec r-home-want" data-blk="wmine"><p class="r-want-p">Тут будуть книжки, які ви хочете прочитати. Їх можна знайти в «Пошуку».</p></section>` };
     const parts = { now: [], buy: [], none: [] };
     books.forEach((b, i) => parts[group(b)].push([b, i]));
     // One's own files and the free shelf apart (Max 2026-11-28, bot №95: «Вільна полиця» in place of «Можна читати зараз»).
     const mineNow = parts.now.filter(([b]) => b.mine), freeNow = parts.now.filter(([b]) => !b.mine);
     const grid = (list, key) => fold(key, list.map(([b, i]) => tile(b, i)).join(""));
     const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t} · ${n}</h2>${aside}</div>`;
-    const none = parts.none.length ? head("Поки немає", parts.none.length) + grid(parts.none, "none") : "";
-    return `${top}<p class="r-want-p">${books.length} ${plural(books.length, "книжка", "книжки", "книжок")} на вашій полиці</p>
-      ${find}<div class="r-want-shelf"${nq(wq) ? " hidden" : ""}>
-      ${mineNow.length ? head("У ваших книжках", mineNow.length) + grid(mineNow, "mine") : ""}
-      ${freeNow.length ? head("Вільна полиця", freeNow.length) + grid(freeNow, "now") : ""}
-      ${friendsPart(head)}
-      ${shopsPart(head)}
-      ${parts.buy.length ? head("Купити або напрокат", parts.buy.length) + grid(parts.buy, "buy") : ""}
-      ${libsPart(head, grid)}${none}</div></section>`;
+    const sec = (key, inner) => (inner ? `<section class="r-home-sec r-home-want" data-blk="${key}">${inner}</section>` : "");
+    return {
+      wmine: sec("wmine", mineNow.length ? head("У ваших книжках", mineNow.length) + grid(mineNow, "mine") : ""),
+      wfree: sec("wfree", freeNow.length ? head("Вільна полиця", freeNow.length) + grid(freeNow, "now") : ""),
+      wfriends: sec("wfriends", friendsPart(head)),
+      wshops: sec("wshops", shopsPart(head)),
+      wbuy: sec("wbuy", parts.buy.length ? head("Купити або напрокат", parts.buy.length) + grid(parts.buy, "buy") : ""),
+      wlibs: sec("wlibs", libsPart(head, grid)),
+      wnone: sec("wnone", parts.none.length ? head("Поки немає", parts.none.length) + grid(parts.none, "none") : ""),
+    };
   }
 
   // «Полиці друзів» (Max 2026-11-28, variant A of canvas H7RtPE5ytNgCN2uEt22xD7; shelves.js): the books on the shelves
@@ -546,29 +419,8 @@
     if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
   });
 
-  document.querySelector("#shell").addEventListener("input", (e) => e.target.id === "r-wq" && search(e.target.value));
-  document.querySelector("#shell").addEventListener("keydown", (e) => {
-    if (e.target.id !== "r-wq") return;
-    if (e.key === "Enter") e.target.blur(); // the keyboard goes, the results stay
-    if (e.key === "Escape" && e.target.value) e.preventDefault(), (e.target.value = ""), search("");
-  });
   document.querySelector("#shell").addEventListener("click", (e) => {
-    if (!shown() && !e.target.closest(".r-home-want")) return;
-    const a = e.target.closest("[data-wadd]");
-    if (a) return addBook(a);
-    const f = e.target.closest("[data-fold-btn]");
-    if (f) {
-      const key = f.dataset.foldBtn;
-      const g = document.querySelector(`#home-body .r-want-g[data-fold="${key}"]`);
-      if (!g) return;
-      opened.has(key) ? opened.delete(key) : opened.add(key);
-      g.classList.toggle("fold", !opened.has(key));
-      fit();
-      // Folding back: the part's heading stays in view rather than the page jumping past it.
-      const head = headOf(g);
-      if (!opened.has(key) && head && head.getBoundingClientRect().top < 0) head.scrollIntoView({ block: "start" });
-      return;
-    }
+    if (!e.target.closest(".r-home-want")) return;
     if (e.target.closest("[data-act='want-libs']")) return pick();
     if (e.target.closest("[data-act='want-shops']")) return pickShops();
     const el = e.target.closest("[data-want]");
@@ -586,15 +438,8 @@
   // server keeps the answer a minute, the site builds it from memory.
   setTimeout(() => !document.body.classList.contains("guest") && !books && window.reader?.want && load(), 4000);
 
-  // «Хочу прочитати» on «Мої книжки» (Max 2026-11-29, «Головна 5»): one row of the list's covers, «Усі» = this page.
-  // Asked when «Мої книжки» first draws it; nothing until the list is here.
-  function block() {
-    if (!books) return asking || failed || !window.reader?.want ? "" : (setTimeout(() => load(), 0), "");
-    const n = books.length;
-    const all = n ? `<button type="button" class="r-link r-want-fold" data-page="want" data-act="home-all-want">Усі</button>` : "";
-    const row = n ? `<div class="r-want-g fold">${books.slice(0, 12).map((b, i) => tile(b, i)).join("")}</div>` : `<p class="r-want-p">Тут будуть книжки, які ви хочете прочитати. Їх можна знайти в «Пошуку».</p>`;
-    return `<section class="r-home-sec r-home-want"><div class="r-sec-head"><h2>Хочу прочитати${n ? ` · ${n}` : ""}</h2>${all}</div>${row}</section>`;
-  }
+  // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
+  const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { html, enter, block, where, books: () => books || [], refresh: () => load() };
+  window.Want = { parts: () => (ask(), parts()), count: () => books?.length || 0, enter, where, books: () => books || [], refresh: () => load() };
 })();

@@ -152,7 +152,7 @@
     if (next === "admin" && !settings.owner) return;
     if (next === "journey") loadJourney();
     if (next === "scratch") window.Scratch.enter();
-    if (next === "want") window.Want.enter();
+    if (next === "want") next = "home"; // «Хочу прочитати» is blocks of «Мої книжки» (Max 2026-11-29)
     if (next === "shelves") window.Shelves.enter();
     if (next === "admin") loadAdmin();
     const was = page;
@@ -298,7 +298,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "mine" ? minePageHtml() : page === "journey" ? journeyHtml() : page === "scratch" ? window.Scratch.html() : page === "want" ? window.Want.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "mine" ? minePageHtml() : page === "journey" ? journeyHtml() : page === "scratch" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
@@ -332,7 +332,7 @@
   }
   // The blocks of «Мої книжки» show one row: the covers past it are hidden and out of the keyboard's way.
   function oneRow() {
-    for (const g of document.querySelectorAll("#home-body .r-one, #home-body .r-home-want .r-want-g")) {
+    for (const g of document.querySelectorAll("#home-body .r-one")) {
       const cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
       [...g.children].forEach((t, i) => (t.inert = i >= cols));
     }
@@ -374,13 +374,93 @@
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
     const all = (to, n = 1) => (n ? `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="home-all-${to}">Усі</button>` : "");
-    let html = nowHtml(cur);
-    html += `<section class="r-mine r-home-sec">${head(`Мої книжки · ${books.length}`, all("mine"), !cur)}
-      <div class="r-grid r-one">${books.slice(0, 12).map((b) => card(b, mark(b))).join("")}</div></section>`;
-    html += window.Want?.block?.() || "";
-    html += window.Shelves?.block?.() || "";
-    return html;
+    const want = window.Want?.parts?.() || {};
+    const blk = {
+      now: () => nowHtml(cur),
+      mine: (first) => `<section class="r-mine r-home-sec">${head(`Мої книжки · ${books.length}`, all("mine"), first)}
+        <div class="r-grid r-one">${books.slice(0, 12).map((b) => card(b, mark(b))).join("")}</div></section>`,
+      shelves: () => window.Shelves?.block?.() || "",
+    };
+    // «Хочу прочитати» over a run of its parts: its name and the list's count once, before the first of them.
+    let html = "", inWant = false;
+    for (const k of homeOrder().filter((k) => !homeOff().includes(k))) {
+      const part = k[0] === "w" ? want[k] || "" : blk[k](!html);
+      if (!part) continue;
+      if (k[0] === "w" && !inWant) html += `<h2 class="r-home-gt">Хочу прочитати${window.Want.count() ? `<span> · ${window.Want.count()}</span>` : ""}</h2>`;
+      inWant = k[0] === "w";
+      html += part;
+    }
+    return html + `<p class="r-home-set"><button type="button" class="r-link" data-act="home-set">Налаштувати головну</button></p>`;
   }
+
+  // «Налаштувати головну» (Max 2026-11-29, variant А of board K): the blocks of «Мої книжки» in the reader's order, each
+  // with ≡ to drag and a switch; «Хочу прочитати» is its parts («це блоки головної»). Settings `home` {order, off}, the
+  // account's (the same on a phone and a computer). A block added later takes its place from BLOCKS.
+  const BLOCKS = [["now", "Читаю зараз"], ["mine", "Мої книжки"], ["wmine", "У ваших книжках", 1], ["wfree", "Вільна полиця", 1], ["wfriends", "Полиці друзів", 1],
+    ["wshops", "Мої книгарні", 1], ["wbuy", "Купити або напрокат", 1], ["wlibs", "Бібліотеки", 1], ["wnone", "Поки немає", 1], ["shelves", "Полиці"]];
+  const homeOff = () => settings.home?.off || [];
+  function homeOrder() {
+    const keys = BLOCKS.map(([k]) => k);
+    const order = (settings.home?.order || []).filter((k) => keys.includes(k));
+    keys.forEach((k, i) => !order.includes(k) && order.splice(i ? order.indexOf(keys[i - 1]) + 1 : 0, 0, k));
+    return order;
+  }
+  function homeSetHtml() {
+    const name = Object.fromEntries(BLOCKS.map(([k, t, w]) => [k, [t, w]]));
+    return homeOrder().map((k) => `<div class="hs-row" data-k="${k}"><span class="hs-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>
+      <b>${name[k][0]}${name[k][1] ? "<small>Хочу прочитати</small>" : ""}</b>
+      <button type="button" class="hs-sw" role="switch" aria-checked="${!homeOff().includes(k)}" aria-label="${name[k][0]}" data-act="home-blk"><i></i></button></div>`).join("");
+  }
+  function homeSave() {
+    const rows = [...document.querySelectorAll("#hs-list .hs-row")];
+    settings.home = { order: rows.map((r) => r.dataset.k), off: rows.filter((r) => r.querySelector(".hs-sw").getAttribute("aria-checked") === "false").map((r) => r.dataset.k) };
+    window.reader.setSettings({ home: settings.home }).catch(() => {});
+    renderHome();
+  }
+  function homeSet() {
+    $("#hs-list").innerHTML = homeSetHtml();
+    $("#home-set").showModal();
+  }
+  $("#hs-list").addEventListener("click", (e) => {
+    const sw = e.target.closest(".hs-sw");
+    if (!sw) return;
+    sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "false");
+    window.ReadingTime?.count("home-blk");
+    homeSave();
+  });
+  // ≡ drags a row: it follows the finger, and the rows it passes make way.
+  $("#hs-list").addEventListener("pointerdown", (e) => {
+    const grip = e.target.closest(".hs-grip");
+    if (!grip) return;
+    e.preventDefault();
+    const row = grip.closest(".hs-row"), list = row.parentNode;
+    const start = [...list.children].indexOf(row);
+    let y0 = e.clientY;
+    row.classList.add("drag");
+    grip.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      row.style.transform = `translateY(${ev.clientY - y0}px)`;
+      const prev = row.previousElementSibling, next = row.nextElementSibling;
+      const mid = (el) => ((r) => r.top + r.height / 2)(el.getBoundingClientRect());
+      const top = row.getBoundingClientRect();
+      // The neighbour moves, never the row: moving the row would drop the grip's pointer capture.
+      if (prev && top.top < mid(prev)) (y0 -= prev.offsetHeight), list.insertBefore(prev, row.nextSibling);
+      else if (next && top.bottom > mid(next)) (y0 += next.offsetHeight), list.insertBefore(next, row);
+      else return;
+      row.style.transform = `translateY(${ev.clientY - y0}px)`;
+    };
+    const up = () => {
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", up);
+      grip.removeEventListener("pointercancel", up);
+      row.classList.remove("drag");
+      row.style.transform = "";
+      if ([...list.children].indexOf(row) !== start) window.ReadingTime?.count("home-move"), homeSave();
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up);
+    grip.addEventListener("pointercancel", up);
+  });
   // The book being read, on top of «Мої книжки».
   function nowHtml(cur) {
     if (cur?.paper) {
@@ -920,6 +1000,7 @@
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "me") return settings.guest ? openSettings() : (renderPanel(), $("#me-sheet").showModal());
+    if (el.dataset.act === "home-set") return homeSet();
     if (el.dataset.act === "shops-all") return (shopsAll = !shopsAll), renderHome();
     if (el.dataset.act === "settings") return panel(false), openSettings();
     if (el.dataset.act === "admin-off") return adminOff(el);

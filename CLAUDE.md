@@ -926,11 +926,14 @@ A flag only when Max asks for one, or when the change could break what readers u
   docs/reader-design.md §4): a phone has three tabs at the bottom (`#r-tabs`: `r-tab-home` · `r-tab-search` ·
   `r-tab-scratch` = pages home / add / scratch), only on those pages; the header only the avatar (`#me-sheet`: Статистика,
   Налаштування, Кошик, Адмінка; home.js copies `.r-hact` into `.r-head-s/-add`). «Мої книжки» (`homePageHtml`) = blocks of
-  one row with «Усі»: Читаю зараз · Мої книжки (page `mine`, `minePageHtml`: filters, grid/list) · Хочу прочитати
-  (`Want.block()`) · Полиці (`Shelves.block()`, cards); `oneRow()` hides covers past the first row. A guest keeps the one
-  page. «Пошук» (page `add`, `searchStartHtml` on a phone, `addFoundHtml`): own books, their notes and explanations
+  one row with «Усі»: Читаю зараз · Мої книжки (page `mine`, `minePageHtml`: filters, grid/list) · «Хочу прочитати»'s
+  parts (`Want.parts()`, a title «Хочу прочитати · N» over a run of them; no page of its own since 2026-11-29) · Полиці
+  (`Shelves.block()`, cards); `oneRow()` hides covers past the first row. «Налаштувати головну» at the foot (Max
+  2026-11-29, board K А): `#home-set`, ≡ drags (pointer capture: the neighbour moves, never the row), a switch hides;
+  settings `home` {order, off} per account, `BLOCKS` in home.js (a new block goes there). A guest keeps the one
+  page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): own books, their notes and explanations
   (`askDeep` with the field), the free shelf, the catalog with «Хочу прочитати» (`wantFromCatalog` → `mentionWant`).
-  «Хочу прочитати», «Полиці», «Усі» have «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
+  «Полиці», «Усі» have «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
   A computer (Max 2026-11-29, variant Б): no panel; `.r-head-home` on every page like the site's header (logo, menu
   `.r-dnav` Мої книжки · Пошук · Мої нотатки, the avatar's «Я» dropping under it), pages centred at 1020 px, «/» opens
   «Пошук». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
@@ -996,8 +999,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   out again = spliced); `run` merges the entry as it is when Opus answers, so a book added meanwhile stays. «Нотатки»: the section «Згадані книжки» before «З книжок»,
   «Усі» by source book, a book's tab «Книжки». Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
-- Reader «Хочу прочитати» (Max 2026-11-24, in Scratchpad's place; panel after «Мої книжки», `r-pnav-want`, page `want`,
-  `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
+- Reader «Хочу прочитати» (Max 2026-11-24; since 2026-11-29 blocks of «Мої книжки», no page; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.
   `GET /api/want` (signed in; 60 s cache, `?again`) → the site's `POST /api/reader-want {id, key}` (`readerKeyOk`):
   per book `mine` (own file, `readerFileFor`), `free` (free shelf, `freeFileFor`), `online` (openLinks, public-domain
@@ -1026,15 +1028,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   at most half a library's `perHour` (Kyiv 60 of 120; the budget is counted in table `library_budget`, shared with
   the book page's lookups). The page asks again every 30 s while books are unchecked. `library_cache` rows older than
   60 days go once a day (`sweep`). Card: «Бібліотека» first in «Де взяти».
-  Adding books (Max 2026-11-28, bot №59, variant A of canvas 918W2YwaxBMhztzimvn5B5): a field under the count
-  (`#r-wq`); while it holds words the shelf hides and «Уже у списку» (the list's books with those words) and «Каталог
-  Chytai» (`catalogFind`) show, each row «Хочу прочитати» (`mentionWant` → the site's `/api/reader-wantit`) or, from
-  `GET /api/want/shelf` (siteShelf, not-wanted statuses by book page), «Уже прочитано» / «Читаєте» / «Кинули читати».
-  Only `#r-wfound` redraws while typing; a whole redraw (`redraw()`) puts the focus back. Taps `want-find`,
-  `act-want-find-add`.
-  Each part shows one row of covers (Max 2026-11-28, «довго гортати»): `fold(key, tiles)` + `fit()` (columns from the
-  grid, `inert` on the rest; «Усі» / «Згорнути» on the right of the part's heading like the site's `label` aside, Max:
-  «як на сайті», tap `act-want-more`); a part opened stays open for the visit (`opened`).
+  Adding books: «Пошук» (its catalog rows' «Хочу прочитати»); the page's own field (bot №59) went with the page
+  on 2026-11-29 (`GET /api/want/shelf` stays).
+  Each part shows all its books (Max 2026-11-29: no «Усі», one hides or moves a block instead).
   «Мої книгарні» (Max 2026-11-26, variant A of canvas Ubw9pea9pkEN36tsnPXwRi): above «Купити або напрокат», empty
   until the reader picks up to 5 shops (3 until bot №85) (the same `#libs-dialog`, tabs «Книгарні» / «Видавництва» = shelf kind
   publisher, each with «N з вашого списку»; settings `shops`, names). `/api/reader-want` gives every book and every
