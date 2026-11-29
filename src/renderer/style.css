@@ -2563,15 +2563,10 @@ html, body, #viewer .epub-container { overscroll-behavior: none; }
 .r-hic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 #shell .r-hact .r-add-btn { width: 36px; height: 36px; margin: -8px 2px; }
 .r-hava { width: 32px; height: 32px; flex: none; margin: -8px 0 -8px 6px; border: none; border-radius: 50%; padding: 0; background: var(--r-ink); color: var(--r-paper); font: 600 14px/32px var(--r-sans); text-align: center !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-/* «Мої книжки» in blocks («Головна 5», Max 2026-11-29): one row each, «Усі» on the right; all one's books = page «mine». */
-.r-head-m h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
-#shell .r-head-m, #shell[data-page="mine"] .r-head:not(.r-head-m) { display: none; }
-#shell[data-page="mine"] .r-head-m { display: flex; }
-.r-grid.r-one { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; padding: 0 8px 10px; margin: 0 -8px; }
+/* «Мої книжки» in blocks (Max 2026-11-29): each shows all its books; one hides or moves a block instead. */
 .r-home-sec { margin-bottom: 22px; }
 .r-home-sec > .r-sec-head > .r-want-fold, .r-home-sec > .r-sec-head > .r-want-asides { margin-left: auto; }
 .r-home-sec .r-want-g { margin-bottom: 0; }
-.r-one > [inert] { visibility: hidden; }
 /* «Налаштувати головну» at the foot (Max 2026-11-29, board K А). */
 .r-home-set { margin: 4px 0 0; text-align: center; }
 .r-home-set .r-link { color: var(--r-ink2); font-size: 14px; }

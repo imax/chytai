@@ -925,10 +925,11 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader layout (Max 2026-11-29, «Головна 5» of canvas Vz6a7Y7DGUEzeinmcz4tic, after variant А of 2026-11-28;
   docs/reader-design.md §4): a phone has three tabs at the bottom (`#r-tabs`: `r-tab-home` · `r-tab-search` ·
   `r-tab-scratch` = pages home / add / scratch), only on those pages; the header only the avatar (`#me-sheet`: Статистика,
-  Налаштування, Кошик, Адмінка; home.js copies `.r-hact` into `.r-head-s/-add`). «Мої книжки» (`homePageHtml`) = blocks of
-  one row with «Усі»: Читаю зараз · Мої книжки (page `mine`, `minePageHtml`: filters, grid/list) · «Хочу прочитати»'s
+  Налаштування, Кошик, Адмінка; home.js copies `.r-hact` into `.r-head-s/-add`). «Мої книжки» (`homePageHtml`) = blocks, each
+  with all its books (no «Усі», Max 2026-11-29: one hides or moves a block instead): Читаю зараз · Мої книжки (`mineHtml`:
+  filters, grid/list; no page `mine` any more) · «Хочу прочитати»'s
   parts but one's own files (`Want.parts()`, blocks like the rest with no title over them; no page of its own since 2026-11-29) · Полиці
-  (`Shelves.block()`, cards); `oneRow()` hides covers past the first row. «Налаштувати головну» at the foot (Max
+  (`Shelves.block()`, cards). «Налаштувати головну» at the foot (Max
   2026-11-29, board K А): `#home-set`, ≡ drags (pointer capture: the neighbour moves, never the row), a switch hides;
   settings `home` {order, off} per account, `BLOCKS` in home.js (a new block goes there). A guest keeps the one
   page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): own books, their notes and explanations

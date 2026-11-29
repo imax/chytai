@@ -152,7 +152,7 @@
     if (next === "admin" && !settings.owner) return;
     if (next === "journey") loadJourney();
     if (next === "scratch") window.Scratch.enter();
-    if (next === "want") next = "home"; // «Хочу прочитати» is blocks of «Мої книжки» (Max 2026-11-29)
+    if (next === "want" || next === "mine") next = "home"; // both are blocks of «Мої книжки» now (Max 2026-11-29)
     if (next === "shelves") window.Shelves.enter();
     if (next === "admin") loadAdmin();
     const was = page;
@@ -298,7 +298,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "mine" ? minePageHtml() : page === "journey" ? journeyHtml() : page === "scratch" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "journey" ? journeyHtml() : page === "scratch" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
@@ -328,16 +328,7 @@
     else body.innerHTML = html;
     kept.delete(page);
     drawn = { page, html };
-    if (page === "home") oneRow();
   }
-  // The blocks of «Мої книжки» show one row: the covers past it are hidden and out of the keyboard's way.
-  function oneRow() {
-    for (const g of document.querySelectorAll("#home-body .r-one")) {
-      const cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
-      [...g.children].forEach((t, i) => (t.inert = i >= cols));
-    }
-  }
-  addEventListener("resize", () => page === "home" && oneRow());
 
   // An empty shelf (Max 2026-11-18, «Level up your reading», variant 1A of the canvas; texts
   // Max's variant B of 2026-11-19): what the reader is for, the button for one's own book, a paper one, and four
@@ -373,12 +364,11 @@
     if (!settings.guest) setTimeout(() => fetchAboutAhead(books), 3000);
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
-    const all = (to, n = 1) => (n ? `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="home-all-${to}">Усі</button>` : "");
     const want = window.Want?.parts?.() || {};
     const blk = {
       now: () => nowHtml(cur),
-      mine: (first) => `<section class="r-mine r-home-sec">${head(`Мої книжки · ${books.length}`, all("mine"), first)}
-        <div class="r-grid r-one">${books.slice(0, 12).map((b) => card(b, mark(b))).join("")}</div></section>`,
+      // Every book with the filters, no «Усі» (Max 2026-11-29: one hides or moves a block instead).
+      mine: (first) => mineHtml(books, first ? null : cur).replace('class="r-mine"', 'class="r-mine r-home-sec"'),
       shelves: () => window.Shelves?.block?.() || "",
     };
     // «Хочу прочитати»'s parts are blocks like the rest, with no title of their own over them (Max 2026-11-29).
@@ -475,12 +465,6 @@
             <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
         <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
-  }
-  // «Усі» of «Мої книжки»: every book, the filters, grid or list.
-  function minePageHtml() {
-    const books = myBooks();
-    if (!books.length) return homePageHtml();
-    return `<h1 class="r-jh r-mine-jh">Мої книжки</h1>${mineHtml(books, null, `${books.length} ${plural(books.length, "книжка", "книжки", "книжок")}`)}`;
   }
   function mineHtml(books, cur, title = `Мої книжки · ${books.length}`) {
     // The book on top is also the first in «Мої книжки» (Max 2026-11-22, bot report №23): its «⋯» is there, as on every
