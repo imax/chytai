@@ -112,7 +112,18 @@ class Social {
     const memo = !books && !readers && `_feed:${limit}:${notes}:${min}:${perReader}:${shelves}`;
     const kept = memo && this.fresh(memo);
     if (kept) return kept;
-    const items = this.all().filter(({ reader, id, entry: e }) => (!readers || readers.has(reader.id)) && (!books || books.has(id)) && (!notes || e.note) && (!min || (e.rating ?? 0) >= min));
+    // «Читає зараз» is one book (Max 2026-11-29, bot №94: «читає зараз 3 книжки»): the reader puts «Читаю» on every
+    // book read for 5 minutes, so of a reader's «Читаю» rows only the one marked last is a line. An older one with a
+    // rating or a note stays: it says that.
+    const lastReading = new Map(); // reader id -> [book id, when]
+    for (const { reader, id, entry: e } of this.all()) {
+      if (e.status !== "reading") continue;
+      const t = e.updated || e.added || "";
+      const was = lastReading.get(reader.id);
+      if (!was || t > was[1]) lastReading.set(reader.id, [id, t]);
+    }
+    const stale = (rid, id, e) => e.status === "reading" && e.rating == null && !e.note && lastReading.get(rid)?.[0] !== id;
+    const items = this.all().filter(({ reader, id, entry: e }) => (!readers || readers.has(reader.id)) && (!books || books.has(id)) && (!notes || e.note) && (!min || (e.rating ?? 0) >= min) && !stale(reader.id, id, e));
     // One line a reader, at their newest import; it says how many books the shelf has now.
     const had = new Set();
     const imports = new Map(); // reader id -> [{ day, till }] of their imports, whose rows the shelf line stands for
