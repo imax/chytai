@@ -676,10 +676,7 @@
     e.stopImmediatePropagation();
     panel(false);
   }, true);
-  // The page follows the finger (Max 2026-11-02: a swipe only bounced the page down and then the panel jumped
-  // open): a sideways drag moves it, and on release it settles open or closed.
-  // 318 px, narrower on a narrow screen (Android's bigger system font zooms the page, bug №24): a strip of the page stays.
-  const panelW = () => Math.min(318, innerWidth - 56);
+  // The page follows the finger (Max 2026-11-02): a sideways drag moves it, and on release it settles.
   let drag = null;
   // Going between «Мої книжки» and «Додати книжку» on a phone (Max 2026-11-05: the page jerked): the other page
   // is laid beside this one and both move together, under the finger or on a tap of «+» / «‹», so the new page
@@ -745,17 +742,8 @@
     main.addEventListener("transitionend", (e) => e.target === main && finish(), { once: false });
     setTimeout(finish, ms + 80);
   }
-  function slidePage(target) {
-    if (!phone() || matchMedia("(prefers-reduced-motion: reduce)").matches || $("#shell").classList.contains("panel-open")) return false;
-    const u = underPage(target);
-    const kind = target === "add" ? "add" : "back";
-    movePages(0, kind);
-    settlePages(kind, 0, true, u);
-    return true;
-  }
-
-  // In the app a swipe from the right edge opens «Додати книжку», and on it one from the left edge comes back
-  // (Max 2026-11-03).
+  // In the app a swipe from the left edge on «Додати книжку» comes back (Max 2026-11-03). The swipe from the right
+  // edge that opened «Додати книжку» is gone (Max 2026-11-29: the old page slid in by chance; «+» is a sheet now).
   const EDGE = 24;
   $("#shell").addEventListener("touchstart", (e) => {
     const x = e.touches[0].clientX;
@@ -763,11 +751,8 @@
     const app = document.documentElement.classList.contains("in-app");
     const ok = phone() && isOpen() && !document.querySelector("dialog[open]");
     // The panel is search on a phone now (variant А): no swipe opens or drags it.
-    const kind = !ok || open ? null
-      : app && page === "add" && x < EDGE ? "back"
-      : app && page === "home" && !settings.guest && x > innerWidth - EDGE ? "add"
-      : null;
-    drag = kind ? { kind, x, y: e.touches[0].clientY, open, dir: null, pos: open ? panelW() : 0, t: Date.now() } : null;
+    const kind = ok && !open && app && page === "add" && x < EDGE ? "back" : null;
+    drag = kind ? { kind, x, y: e.touches[0].clientY, dir: null, pos: 0, t: Date.now() } : null;
   }, { passive: true });
   $("#shell").addEventListener("touchmove", (e) => {
     if (!drag) return;
@@ -777,17 +762,12 @@
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       drag.dir = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
       if (drag.dir === "v") return (drag = null);
-      $("#shell").classList.add(drag.kind === "panel" ? "panel-drag" : "page-drag");
+      $("#shell").classList.add("page-drag");
     }
     e.preventDefault();
-    if (drag.kind !== "panel") {
-      drag.pos = drag.kind === "add" ? Math.min(0, dx) : Math.max(0, dx);
-      if (!drag.under) drag.under = underPage(drag.kind === "add" ? "add" : "home");
-      movePages(drag.pos, drag.kind);
-      return;
-    }
-    drag.pos = Math.max(0, Math.min(panelW(), (drag.open ? panelW() : 0) + dx));
-    $("#shell-main").style.transform = `translateX(${drag.pos}px)`;
+    drag.pos = Math.max(0, dx);
+    if (!drag.under) drag.under = underPage("home");
+    movePages(drag.pos, drag.kind);
   }, { passive: false });
   // A cancelled touch goes back to where it was: on Android the system's back gesture from either edge starts as our
   // swipe and is then taken away (touchcancel), and going on with it opened «Додати книжку» before back closed it
@@ -799,16 +779,9 @@
     if (d.dir !== "h") return;
     const cancel = e?.type === "touchcancel";
     const fast = Date.now() - d.t < 250;
-    if (d.kind !== "panel") {
-      const go = !cancel && Math.abs(d.pos) > (fast ? 30 : innerWidth / 3);
-      if (d.under) settlePages(d.kind, d.pos, go, d.under);
-      else $("#shell").classList.remove("page-drag"), ($("#shell-main").style.transform = "");
-      return;
-    }
-    const open = cancel ? d.open : fast ? (d.open ? d.pos > panelW() - 40 : d.pos > 40) : d.pos > panelW() / 2;
-    $("#shell").classList.remove("panel-drag");
-    $("#shell-main").style.transform = "";
-    panel(open);
+    const go = !cancel && Math.abs(d.pos) > (fast ? 30 : innerWidth / 3);
+    if (d.under) settlePages(d.kind, d.pos, go, d.under);
+    else $("#shell").classList.remove("page-drag"), ($("#shell-main").style.transform = "");
   };
   $("#shell").addEventListener("touchend", endDrag, { passive: true });
   $("#shell").addEventListener("touchcancel", endDrag, { passive: true });
