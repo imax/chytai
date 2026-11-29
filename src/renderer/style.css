@@ -1263,7 +1263,8 @@ body.not-owner #r-pnav-admin, body.not-owner #me-admin { display: none !importan
 .r-scr-foot .r-pill-line { margin-left: auto; }
 /* «Нотатки» (Max 2026-11-25, variant A «Теми»; scratch.js): search, thoughts, a book's rows, a book's notes. */
 .nx-search { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 9px 12px; border: 1px solid var(--r-rule); border-radius: 12px; color: var(--r-ink3); }
-.nx-search-foot { margin-top: 28px; }
+.nx-search-top { margin: 4px 0 14px; }
+#scr-found:not(:empty) { margin-bottom: 8px; }
 .nx-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none; }
 .nx-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; padding: 0; font: 16px var(--r-sans); color: var(--r-ink); }
 .nx-search input::-webkit-search-cancel-button { display: none; }
@@ -1418,7 +1419,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   p.r-dt { display: block; }
   .r-sub-phone { display: none; }
   .r-free-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
-  .r-found { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; align-items: start; }
+  .r-found .r-frows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
   .r-found > .r-empty { grid-column: 1 / -1; }
   .r-fgroup .r-sec-head { padding-top: 14px; }
 }
@@ -1477,7 +1478,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 .r-cover, .r-cover img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 @media (min-width: 761px) and (max-width: 1100px) {
   .r-free-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .r-found { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .r-found .r-frows { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ===================================================================================================

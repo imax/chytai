@@ -246,7 +246,10 @@
   const quote = (n) => (n?.quote ? `<span class="nx-q">${n.own ? `<span class="nx-own">${esc(n.quote)}</span>` : `<span>${esc(n.quote)}</span>`}${n.comment ? `<em>${esc(n.comment)}</em>` : ""}</span>` : "");
 
   function listHtml() {
-    let html = `<section class="r-scr nx"><h1 class="r-jh">Мої нотатки</h1>${formHtml()}<div class="nx-main"${q.trim() ? " hidden" : ""}>`;
+    // The search at the top (Max 2026-11-29: «Пошук» is the catalog only, one's notes and explanations are searched
+    // here; «підняти його вище»), its results right under it; while it has words the rest is hidden.
+    let html = `<section class="r-scr nx"><h1 class="r-jh">Мої нотатки</h1><label class="nx-search nx-search-top">${LENS}<input id="scr-q" type="search" placeholder="Пошук у нотатках і поясненнях" value="${esc(q)}" autocomplete="off"></label>
+      <div id="scr-found">${foundHtml()}</div><div class="nx-main"${q.trim() ? " hidden" : ""}>${formHtml()}`;
     if (!items) return `${html}<p class="r-empty">${failed ? "Без мережі нотаток не показати." : `${SPIN}Завантажуємо…`}</p></div></section>`;
     const ts = topics();
     const ls = loose();
@@ -263,9 +266,7 @@
       html += head(`З книжок · ${books.length}`, books.length > 4 ? `<button type="button" class="r-link" data-act="scr-allbooks">${allBooks ? "Згорнути" : "Усі"}</button>` : "");
       html += shownBooks.map(([p]) => brow(libBook(p), esc(counts(p)))).join("");
     }
-    // The search under everything (Max 2026-11-25: «поки вниз»), its results right under it.
-    return `${html}</div><label class="nx-search nx-search-foot">${LENS}<input id="scr-q" type="search" placeholder="Пошук у нотатках" value="${esc(q)}" autocomplete="off"></label>
-      <div id="scr-found">${foundHtml()}</div></section>`;
+    return `${html}</div></section>`;
   }
 
   // The search: topics here (title, words, what Opus said, thoughts), notes and explanations on the server.

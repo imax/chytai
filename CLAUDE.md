@@ -932,9 +932,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`Shelves.block()`, cards). «Налаштувати головну» at the foot (Max
   2026-11-29, board K А): `#home-set`, ≡ drags (pointer capture: the neighbour moves, never the row), a switch hides;
   settings `home` {order, off} per account, `BLOCKS` in home.js (a new block goes there). A guest keeps the one
-  page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): own books, their notes and explanations
-  (`askDeep` with the field), the free shelf, the catalog with «Хочу прочитати» (`wantFromCatalog` → `mentionWant`).
-  «Полиці», «Усі» have «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
+  page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
+  каталог»: one's notes and explanations are searched at the top of «Мої нотатки»), every book found, with «Хочу
+  прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову». «Полиці» has «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
   A computer (Max 2026-11-29, variant Б): no panel; `.r-head-home` on every page like the site's header (logo, menu
   `.r-dnav` Мої книжки · Пошук · Мої нотатки, the avatar's «Я» dropping under it), pages centred at 1020 px, «/» opens
   «Пошук». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
@@ -971,7 +971,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   answer's suggestion that is on the shelf (marked `onShelf`, indexes kept). «Не цікаво» = `PATCH {no: i}` (`no`
   titles, never suggested again); «Порадити ще» = `POST /ask {more:true}` (`seen` titles); suggestions neither added
   nor declined go to a folded «Раніше радили» (`later`, 30). The list's line: «N книжок по темі · M прочитано · K
-  можуть підійти · думки». The search sits under «З книжок». A book's tap = the topic's card (`topicCard`: Opus's why, «Про
+  можуть підійти · думки». The search is at the top, under the title (Max 2026-11-29); while it has words the rest is hidden. A book's tap = the topic's card (`topicCard`: Opus's why, «Про
   книжку», «Додати в тему» / «Не цікаво» or «Прибрати з теми», «Хочу прочитати» as on a mentioned book's card
   (Max 2026-11-28: `Mentions.want` fills `#mn-want`; `/api/mentions/card` with `href` asks only the shelf state; filled
   the card's filled button, the topic's «Додати в тему» · «Не цікаво» links under it), the page here; no «Додати в мої книжки»).
@@ -1032,7 +1032,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   Adding books: «Пошук» (its catalog rows' «Хочу прочитати»); the page's own field (bot №59) went with the page
   on 2026-11-29 (`GET /api/want/shelf` stays).
   Each part shows all its books (Max 2026-11-29: no «Усі», one hides or moves a block instead).
-  Home blocks since 2026-11-29 (Max): «Безкоштовно на Chytai» (the free shelf's), «В магазинах» (was «Купити або
+  Home blocks since 2026-11-29 (Max): «Безкоштовно на Chytai» (the free shelf's), «В магазинах» (only books a Ukrainian shop sells, Max 2026-11-29; was «Купити або
   напрокат» + «Мої книгарні»: books in one's shops first with that price, «Мої книгарні» in its heading = the picker),
   «BookFlow» (rentals, «є вільна» / «усі в читачів»), «Бібліотеки»; «Є в друзів» is a row in «Спільні полиці» (was
   «Полиці друзів»); «У ваших книжках» and «Поки немає» are gone.

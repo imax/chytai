@@ -73,7 +73,8 @@
 
   // Under the cover only a price (Max 2026-11-25, bot №49, variant B: «каша з підписами»): the lowest in a Ukrainian
   // shop, the book's own or its other language's (original, translation), no «від», «укр.», shop names; none = nothing.
-  // Rental, free texts and shops abroad are in the card.
+  // Rental, free texts and shops abroad are in the card; «В магазинах» shows only books a Ukrainian shop sells (Max
+  // 2026-11-29: not one that is only on Amazon or Kobo).
   function how(b) {
     const ps = [b, ...(b.other || [])].flatMap((v) => (v.get || []).flatMap((g) => g.shops)).map((s) => uah(s.price)).filter(Boolean);
     return ps.length ? `${Math.min(...ps)} ₴` : "";
@@ -112,7 +113,7 @@
     const sec = (key, inner) => (inner ? `<section class="r-home-sec r-home-want" data-blk="${key}">${inner}</section>` : "");
     return {
       wfree: sec("wfree", freeNow.length ? head("Безкоштовно на Chytai", freeNow.length) + grid(freeNow, "now") : ""),
-      wbuy: sec("wbuy", buyPart(parts.buy.filter(([b]) => b.get?.length || b.online?.length || b.abroad?.length || b.other?.some((v) => v.get?.length || v.abroad?.length)), head)),
+      wbuy: sec("wbuy", buyPart(parts.buy.filter(([b]) => b.get?.length || b.other?.some((v) => v.get?.length)), head)),
       wrent: sec("wrent", rentPart(parts.buy, head)),
       wlibs: sec("wlibs", libsPart(head, grid)),
     };

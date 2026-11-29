@@ -143,7 +143,6 @@
   let freeAll = false;
   let shopOpen = null; // "yakaboo" | "bookua": the store whose «як додати» is open
   const found = new Map(); // query -> { books } | { error } | "…" while asked
-  const more6 = new Set(); // groups opened with «Ще N →»
   let panelHtml = "";
   const phone = () => matchMedia("(max-width: 760px)").matches;
 
@@ -601,7 +600,7 @@
     const free = lib.free || [];
     const row = (act, icon, t, sub, open) => `<button type="button" data-act="${act}"${open != null ? ` aria-expanded="${open}"` : ""}><span><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><b>${t}<small>${sub}</small></b><i>›</i></button>`;
     return `<div class="r-add-c r-srch">
-      <p class="r-want-p">Шукаємо у ваших книжках, нотатках і в каталозі Chytai.</p>
+      <p class="r-want-p">Шукаємо в каталозі Chytai.</p>
       <section>${head("Додати книжку")}<div class="as-rows">
         ${row("add", '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>', "Файл", "EPUB, PDF, MOBI")}
         ${row("cover-photo", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', "Паперова книжка", "Фото обкладинки")}
@@ -611,7 +610,6 @@
       ${freeSection()}</div>`;
   }
 
-  const freeOf = () => (lib.free || []).concat(lib.books.filter((b) => b.free));
   // «Вільна полиця» is one row in «Де ще шукаємо»; it opens the whole shelf under the list (Max 2026-11-17:
   // the app is about one's own books, the cover strip took a screen).
   function freeSection() {
@@ -649,30 +647,12 @@
       <li><button class="r-link" data-act="add">Додайте файл сюди</button>. Можна кілька одразу.</li></ol>`;
   }
 
+  // «Пошук» is the catalog only (Max 2026-11-29: «в Пошук хай буде тільки каталог»; one's notes and explanations are
+  // searched in «Мої нотатки»), every book it found, no «Ще».
   function addFoundHtml(q) {
-    const mine = new Set(lib.books.map((b) => b.path));
-    const free = freeOf().filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && matches(b, q));
     const cat = found.get(q);
-    const group = (key, title, rows, extra = "") => {
-      const open = more6.has(key);
-      const shown = open ? rows : rows.slice(0, 3);
-      return `<section class="r-fgroup">${head(title, "", false)}<div class="r-frows">${shown.join("")}</div>
-        ${rows.length > shown.length ? `<button class="r-more-link" data-more="${key}">Ще ${rows.length - shown.length} →</button>` : ""}${extra}</section>`;
-    };
-    const freeRows = free.map((b) => `<div class="r-frow">${`<button class="r-frow-c" data-open="${esc(b.path)}">${rcover(b)}</button>`}
-      <span class="r-frow-x"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc(author(b))}</span></span>
-      ${mine.has(b.path) ? `<button class="r-frow-go done" data-open="${esc(b.path)}">У моїх</button>` : `<button class="r-frow-go" data-take="${esc(b.path)}">Додати</button>`}</div>`);
+    const group = (title, rows, extra = "") => `<section class="r-fgroup">${head(title, "", false)}<div class="r-frows">${rows.join("")}</div>${extra}</section>`;
     let html = "";
-    // One's own books, then their notes and explanations (as the computer's panel search), then the rest.
-    const books = myBooks();
-    const own = books.filter((b) => matches(b, q));
-    const ownRows = own.map((b) => `<div class="r-frow"><button class="r-frow-c" data-open="${esc(b.path)}">${rcover(b)}</button>
-      <span class="r-frow-x" data-open="${esc(b.path)}"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc(author(b))}</span></span>
-      <button class="r-frow-go" data-open="${esc(b.path)}">Читати</button></div>`);
-    if (own.length) html += group("own", `У ваших книжках · ${own.length}`, ownRows);
-    const notes = deepHtml(q, books);
-    if (notes) html += `<section class="r-fgroup r-srch-deep">${notes.replace(/<h3 class="r-phead">([^<]+)<\/h3>/g, (m, t) => head(t))}</section>`;
-    if (free.length) html += group("free", `Вільна полиця · ${free.length}`, freeRows);
     if (cat === "…" || cat == null) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">Шукаю…</p></section>`;
     else if (cat.error) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p></section>`;
     else if (cat.books.length) {
@@ -681,9 +661,9 @@
         <a class="r-frow-x" href="${esc(b.href)}" target="_blank" rel="noopener"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span></a>
         <span class="r-frow-two">${wantLabel(b.href) ? `<span class="r-frow-go done">${wantLabel(b.href)}</span>` : `<button class="r-frow-go" data-want-add="${i}" data-act="search-want">Хочу прочитати</button>`}
           ${paperOf.has(b.href) ? `<button class="r-frow-go plain" data-open="${esc(paperOf.get(b.href))}">Паперова в моїх</button>` : `<button class="r-frow-go plain" data-paper-add="${i}">Читаю паперову</button>`}</span></div>`);
-      html += group("cat", `Каталог Chytai · ${cat.books.length}`, rows, `<p class="r-fnote">Купили електронну? <button class="r-link" data-act="add">Додайте файл</button>, і вона буде тут.</p>`);
+      html += group(`Каталог Chytai · ${cat.books.length}`, rows, `<p class="r-fnote">Купили електронну? <button class="r-link" data-act="add">Додайте файл</button>, і вона буде тут.</p>`);
     }
-    if (!free.length && cat && cat !== "…" && !cat.error && !cat.books.length)
+    if (cat && cat !== "…" && !cat.error && !cat.books.length)
       html += `<p class="r-empty">Нічого не знайшлося. <a class="r-link" href="https://chytai.org.ua/search?q=${encodeURIComponent(addQuery.trim())}" target="_blank" rel="noopener">Шукати на chytai.org.ua ↗</a></p>`;
     html += `<p class="r-fnote r-fpaper">Читаєте на папері, а книжки нема? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
     return `<div class="r-found">${html}</div>`;
@@ -712,8 +692,6 @@
   let addTimer = 0;
   $("#r-aq").addEventListener("input", () => {
     addQuery = $("#r-aq").value;
-    more6.clear();
-    askDeep(() => addQuery, () => page === "add" && renderHome());
     clearTimeout(addTimer);
     addTimer = setTimeout(() => {
       const q = norm(addQuery);
@@ -759,8 +737,6 @@
   }
 
   $("#home").addEventListener("click", (e) => {
-    const m = e.target.closest("[data-more]");
-    if (m) return more6.add(m.dataset.more), renderHome();
     const so = e.target.closest("[data-sort]");
     if (so) {
       homeSort = so.dataset.sort;
