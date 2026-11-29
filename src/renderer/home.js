@@ -857,7 +857,6 @@
         if (to === page) $("#home").scrollTo({ top: 0, behavior: "smooth" });
         return to === "home" ? (page === "home" ? renderHome() : backHome()) : setPage(to);
       }
-      if (el.closest(".r-head") && to !== page && (to === "add" || (to === "home" && page === "add")) && !(to === "add" && settings.guest) && slidePage(to)) return;
       if (to === "home" && page === "how" && el.closest(".r-pnav")) return setPage("home"); // the panel's «Мої книжки» = one's books
       return to === "home" && page !== "home" ? backHome() : setPage(to);
     }
