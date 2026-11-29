@@ -1,6 +1,6 @@
 // «Хочу прочитати» (Max 2026-11-24, in place of Scratchpad): the books on the reader's «Хочу прочитати» shelf on
-// chytai.org.ua as a shelf of covers (Max chose design B of canvas C4zbe7sBdsPD1z41gChjEj): «Можна читати зараз»
-// (one's own file, a free-shelf book), «Купити або взяти напрокат» (the shops, BookFlow, free texts online) and «Поки немає»
+// chytai.org.ua as a shelf of covers (Max chose design B of canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (one's
+// own file) and «Вільна полиця» (was «Можна читати зараз», Max 2026-11-28, bot №95), «Купити або напрокат» (the shops, BookFlow, free texts online) and «Поки немає»
 // (was «Поки ніде», folded; Max 2026-11-25: shown open, after «Бібліотеки»). Under a cover «Читати» or the lowest price («90 ₴»); a tap on the cover = the book's card
 // (paper.js `Paper.card`): «Читати», «Де взяти» (one line a format, as the book page's «Де взяти»; then the same
 // work in its other language, the original or the Ukrainian translation, with Amazon and the like), «Про книжку»
@@ -231,16 +231,18 @@
     // In the shelf's order inside each part, one's own files before the free shelf.
     const parts = { now: [], buy: [], none: [] };
     books.forEach((b, i) => parts[group(b)].push([b, i]));
-    parts.now.sort((x, y) => (y[0].mine ? 1 : 0) - (x[0].mine ? 1 : 0) || x[1] - y[1]);
+    // One's own files and the free shelf apart (Max 2026-11-28, bot №95: «Вільна полиця» in place of «Можна читати зараз»).
+    const mineNow = parts.now.filter(([b]) => b.mine), freeNow = parts.now.filter(([b]) => !b.mine);
     const grid = (list, key) => fold(key, list.map(([b, i]) => tile(b, i)).join(""));
     const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t} · ${n}</h2>${aside}</div>`;
     const none = parts.none.length ? head("Поки немає", parts.none.length) + grid(parts.none, "none") : "";
-    return `${top}<p class="r-want-p">${books.length} ${plural(books.length, "книжка", "книжки", "книжок")} з вашої полиці на chytai.org.ua</p>
+    return `${top}<p class="r-want-p">${books.length} ${plural(books.length, "книжка", "книжки", "книжок")} на вашій полиці</p>
       ${find}<div class="r-want-shelf"${nq(wq) ? " hidden" : ""}>
-      ${parts.now.length ? head("Можна читати зараз", parts.now.length) + grid(parts.now, "now") : ""}
+      ${mineNow.length ? head("У ваших книжках", mineNow.length) + grid(mineNow, "mine") : ""}
+      ${freeNow.length ? head("Вільна полиця", freeNow.length) + grid(freeNow, "now") : ""}
       ${friendsPart(head)}
       ${shopsPart(head)}
-      ${parts.buy.length ? head("Купити або взяти напрокат", parts.buy.length) + grid(parts.buy, "buy") : ""}
+      ${parts.buy.length ? head("Купити або напрокат", parts.buy.length) + grid(parts.buy, "buy") : ""}
       ${libsPart(head, grid)}${none}</div></section>`;
   }
 
