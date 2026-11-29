@@ -368,6 +368,8 @@
       now: () => nowHtml(cur),
       // Every book with the filters, no «Усі» (Max 2026-11-29: one hides or moves a block instead).
       mine: (first) => mineHtml(books, first ? null : cur).replace('class="r-mine"', 'class="r-mine r-home-sec"'),
+      // «Додати книжку» (Max 2026-11-29: «треба було залишити Додати блоком на Головній»): the same list as «Пошук»'s.
+      add: () => `<div class="r-home-sec r-home-add">${addWaysHtml()}</div>`,
       shelves: () => window.Shelves?.block?.() || "",
     };
     // «Хочу прочитати»'s parts are blocks like the rest, with no title of their own over them (Max 2026-11-29).
@@ -379,7 +381,7 @@
   // «Налаштувати головну» (Max 2026-11-29, variant А of board K): the blocks of «Мої книжки» in the reader's order, each
   // with ≡ to drag and a switch; «Хочу прочитати» is its parts («це блоки головної»). Settings `home` {order, off}, the
   // account's (the same on a phone and a computer). A block added later takes its place from BLOCKS.
-  const BLOCKS = [["now", "Читаю зараз"], ["mine", "Мої книжки"], ["wfree", "Безкоштовно на Chytai"],
+  const BLOCKS = [["now", "Читаю зараз"], ["mine", "Мої книжки"], ["add", "Додати книжку"], ["wfree", "Безкоштовно на Chytai"],
     ["wbuy", "В магазинах"], ["wrent", "BookFlow"], ["wlibs", "Бібліотеки"], ["shelves", "Спільні полиці"]];
   const homeOff = () => settings.home?.off || [];
   function homeOrder() {
@@ -597,17 +599,22 @@
   }
   let shopsAll = false; // «Куплені на Yakaboo чи Book.ua» unfolded on «Пошук»
   function searchStartHtml() {
-    const free = lib.free || [];
-    const row = (act, icon, t, sub, open) => `<button type="button" data-act="${act}"${open != null ? ` aria-expanded="${open}"` : ""}><span><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><b>${t}<small>${sub}</small></b><i>›</i></button>`;
     return `<div class="r-add-c r-srch">
       <p class="r-want-p">Шукаємо в каталозі Chytai.</p>
-      <section>${head("Додати книжку")}<div class="as-rows">
+      ${addWaysHtml()}</div>`;
+  }
+  // «Додати книжку»: the one list of ways to add a book, on «Пошук» before and under a search (Max 2026-11-29: not a
+  // second set of lines under the results).
+  function addWaysHtml() {
+    const free = lib.free || [];
+    const row = (act, icon, t, sub, open) => `<button type="button" data-act="${act}"${open != null ? ` aria-expanded="${open}"` : ""}><span><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><b>${t}<small>${sub}</small></b><i>›</i></button>`;
+    return `<section class="r-srch-add">${head("Додати книжку")}<div class="as-rows">
         ${row("add", '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>', "Файл", "EPUB, PDF, MOBI")}
         ${row("cover-photo", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', "Паперова книжка", "Фото обкладинки")}
         ${free.length ? row("free-all", '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>', "Вільна полиця", "Класика безкоштовно", freeAll) : ""}
         ${row("shops-all", '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>', "Куплені на Yakaboo чи Book.ua", "Як перенести", shopsAll)}
       </div>${shopsAll ? `<div class="r-where r-srch-shops">${shopRow("yakaboo", "Yakaboo", yakabooHtml)}${shopRow("bookua", "Book.ua", bookuaHtml)}</div>` : ""}</section>
-      ${freeSection()}</div>`;
+      ${freeSection()}`;
   }
 
   // «Вільна полиця» is one row in «Де ще шукаємо»; it opens the whole shelf under the list (Max 2026-11-17:
@@ -661,12 +668,11 @@
         <a class="r-frow-x" href="${esc(b.href)}" target="_blank" rel="noopener"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span></a>
         <span class="r-frow-two">${wantLabel(b.href) ? `<span class="r-frow-go done">${wantLabel(b.href)}</span>` : `<button class="r-frow-go" data-want-add="${i}" data-act="search-want">Хочу прочитати</button>`}
           ${paperOf.has(b.href) ? `<button class="r-frow-go plain" data-open="${esc(paperOf.get(b.href))}">Паперова в моїх</button>` : `<button class="r-frow-go plain" data-paper-add="${i}">Читаю паперову</button>`}</span></div>`);
-      html += group(`Каталог Chytai · ${cat.books.length}`, rows, `<p class="r-fnote">Купили електронну? <button class="r-link" data-act="add">Додайте файл</button>, і вона буде тут.</p>`);
+      html += group(`Каталог Chytai · ${cat.books.length}`, rows);
     }
     if (cat && cat !== "…" && !cat.error && !cat.books.length)
       html += `<p class="r-empty">Нічого не знайшлося. <a class="r-link" href="https://chytai.org.ua/search?q=${encodeURIComponent(addQuery.trim())}" target="_blank" rel="noopener">Шукати на chytai.org.ua ↗</a></p>`;
-    html += `<p class="r-fnote r-fpaper">Читаєте на папері, а книжки нема? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
-    return `<div class="r-found">${html}</div>`;
+    return `<div class="r-found">${html}</div><div class="r-add-c r-srch r-srch-under">${addWaysHtml()}</div>`;
   }
 
   // «Хочу прочитати» on a catalog row (Max 2026-11-29: adding to the list is here now): the site's shelf, as in
