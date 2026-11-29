@@ -836,7 +836,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 - A product decision goes into `docs/decisions.md`; a reader-facing feature gets an entry in `web/updates.md` («Що нового»):
   ONE short line like a commit title (≤ ~80 characters), the feature's name, no «how it works», no second sentence
   (Max 2026-10-22/23, again 2026-11-29: «словесне недержання»; e.g. «28.11 · Читалка на телефоні: вкладки внизу»).
-  Read that day's entries first: related ones become one such line. No small fixes, admin or Max-only experiments.
+  Read that day's entries (and that feature's last one) first: a change in the same section or feature goes into the
+  existing line, not a new one (Max 2026-11-15, 2026-11-29). No small fixes, admin or Max-only experiments.
 - Test on production only under a test account, never Max's. No mail to test domains.
 - «Статті» (web articles and essays) were taken out on 2026-11-10 and went to Max's blog («не ліпляться вони в
   Читай»): don't bring them back, on the site or in the reader. Their tables were dropped (store.dropArticles); the export is in project files `chytai-articles-export/`.
