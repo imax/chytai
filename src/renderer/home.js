@@ -689,6 +689,16 @@
     window.Want?.refresh();
   }
 
+  // A search field's × (Max 2026-11-29: every search field has one): empties it as typing would, focus stays.
+  document.addEventListener("click", (e) => {
+    const x = e.target.closest(".r-qx");
+    if (!x) return;
+    e.preventDefault();
+    const input = x.parentElement.querySelector("input");
+    input.value = "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    (document.getElementById(input.id) || input).focus();
+  });
   let addTimer = 0;
   $("#r-aq").addEventListener("input", () => {
     addQuery = $("#r-aq").value;

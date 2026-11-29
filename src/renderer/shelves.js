@@ -116,7 +116,7 @@
       : cur.kind === "link" && !cur.on
         ? `<p class="sh-acts"><button type="button" class="r-pill" data-sh="follow" data-act="shelf-follow">Стежити</button></p><p class="r-want-p">Полиця буде у ваших «Полицях», а її книжки в «Хочу прочитати».</p>`
         : `<p class="sh-acts"><button type="button" class="r-pill-line" data-sh="unfollow" data-act="shelf-unfollow" title="Більше не стежити">✓ Стежу</button></p>`;
-    const search = cur.books.length > 12 ? `<label class="r-search sh-search">${LOUPE}<input class="sh-q" type="search" placeholder="Шукати на полиці" autocomplete="off" enterkeyhint="search" value="${esc(q)}" /></label>` : "";
+    const search = cur.books.length > 12 ? `<label class="r-search sh-search">${LOUPE}<input class="sh-q" type="search" placeholder="Шукати на полиці" autocomplete="off" enterkeyhint="search" value="${esc(q)}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "";
     const pen = mine ? pencil() : "";
     const empty = !cur.books.length ? `<p class="r-want-p">Поки порожньо.</p>` : "";
     return `<section class="r-want sh">${up}<div class="sh-top"><h1 class="r-jh sh-h">${esc(title)}</h1>${pen}</div>

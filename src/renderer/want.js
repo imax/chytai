@@ -213,7 +213,7 @@
   }
   function pickerHtml() {
     const lib = all.find((l) => l.id === city);
-    const search = lib.branches.length > 12 ? `<input class="lb-q" type="search" placeholder="Назва бібліотеки" autocomplete="off" enterkeyhint="search" value="${esc(q)}" />` : "";
+    const search = lib.branches.length > 12 ? `<label class="lb-qw"><input class="lb-q" type="search" placeholder="Назва бібліотеки" autocomplete="off" enterkeyhint="search" value="${esc(q)}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "";
     dlg().querySelector("#lb-body").innerHTML = `<div class="r-tabs"></div>${search}<ul class="lb-list"></ul><p class="lb-note lb-n"></p>`;
     listHtml(true);
   }

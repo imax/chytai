@@ -139,7 +139,7 @@ window.Mentions = (() => {
     let html = ins.length
       ? `<div class="mn-tchips"><span class="mn-tl">${ins.length > 1 ? "Теми" : "Тема"}:</span>${ins.map((t) => `<span class="nx-tchip"><span class="mn-tname">${esc(t.title)}</span><button type="button" class="nx-tx" data-mn-tout="${esc(t.id)}" data-act="mention-topic-out" aria-label="Прибрати з теми">×</button></span>`).join("")}${tp.pick ? "" : `<button type="button" class="r-link mn-tmore" data-mn-tpick data-act="mention-topic">+ ще</button>`}</div>`
       : `<section class="ab-block mn-tp"><button type="button" class="pp-row" data-mn-tpick data-act="mention-topic"><span>Додати в тему</span><span class="mn-plus" aria-hidden="true">+</span></button></section>`;
-    if (tp.pick) html += `<div class="mn-pick"><label class="nx-search">${LENS}<input id="mn-pick" type="search" placeholder="Знайти тему або назвати нову" value="${esc(tp.q)}" autocomplete="off" enterkeyhint="done"></label><div id="mn-picks">${picksHtml()}</div></div>`;
+    if (tp.pick) html += `<div class="mn-pick"><label class="nx-search">${LENS}<input id="mn-pick" type="search" placeholder="Знайти тему або назвати нову" value="${esc(tp.q)}" autocomplete="off" enterkeyhint="done"><button type="button" class="r-qx" aria-label="Стерти">×</button></label><div id="mn-picks">${picksHtml()}</div></div>`;
     return html;
   }
   function picks() {

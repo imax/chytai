@@ -920,7 +920,14 @@ body[data-theme="dark"] #settings menu button.primary, body[data-theme="dark"] #
   #notice { bottom: calc(env(safe-area-inset-bottom) + 20px) !important; }
 }
 .r-narrow { display: none; }
-.r-search input::-webkit-search-cancel-button { filter: grayscale(1) opacity(.6); cursor: pointer; }
+/* Every search field has its own × (Max 2026-11-29): the browser's own one is hidden (iOS draws none). */
+:is(.r-search, .nx-search, .lb-qw) input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+.r-qx { flex: none; border: none; background: none; padding: 4px 2px; font: 20px/1 var(--r-sans); color: var(--r-ink3); cursor: pointer; }
+.r-qx:hover { color: var(--r-ink); }
+:is(.r-search, .nx-search, .lb-qw) input:placeholder-shown ~ .r-qx { display: none; }
+.lb-qw { position: relative; display: block; }
+#libs-dialog .lb-qw .lb-q { padding-right: 40px; }
+.lb-qw .r-qx { position: absolute; right: 12px; top: 9px; }
 #book-menu menu { background: none; }
 @media (max-width: 760px) {
   .r-wide { display: none; }
@@ -1268,7 +1275,6 @@ body.not-owner #r-pnav-admin, body.not-owner #me-admin { display: none !importan
 #scr-found:not(:empty) { margin-bottom: 8px; }
 .nx-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none; }
 .nx-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; padding: 0; font: 16px var(--r-sans); color: var(--r-ink); }
-.nx-search input::-webkit-search-cancel-button { display: none; }
 .nx-brow, .nx-hit, button.nx-th { display: flex; gap: 14px; width: 100%; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); text-align: left; font: inherit; cursor: pointer; }
 .nx-brow > .r-cover { width: 46px; flex: none; box-shadow: var(--r-cshadow); align-self: flex-start; }
 .nx-brow > .r-cover .r-cover-t, .nx-bookhead > .r-cover .r-cover-t { font-size: 8px; left: 4px; right: 4px; top: 5px; }

@@ -248,7 +248,7 @@
   function listHtml() {
     // The search at the top (Max 2026-11-29: «Пошук» is the catalog only, one's notes and explanations are searched
     // here; «підняти його вище»), its results right under it; while it has words the rest is hidden.
-    let html = `<section class="r-scr nx"><h1 class="r-jh">Мої нотатки</h1><label class="nx-search nx-search-top">${LENS}<input id="scr-q" type="search" placeholder="Пошук у нотатках і поясненнях" value="${esc(q)}" autocomplete="off"></label>
+    let html = `<section class="r-scr nx"><h1 class="r-jh">Мої нотатки</h1><label class="nx-search nx-search-top">${LENS}<input id="scr-q" type="search" placeholder="Пошук у нотатках і поясненнях" value="${esc(q)}" autocomplete="off"><button type="button" class="r-qx" aria-label="Стерти">×</button></label>
       <div id="scr-found">${foundHtml()}</div><div class="nx-main"${q.trim() ? " hidden" : ""}>${formHtml()}`;
     if (!items) return `${html}<p class="r-empty">${failed ? "Без мережі нотаток не показати." : `${SPIN}Завантажуємо…`}</p></div></section>`;
     const ts = topics();
@@ -347,7 +347,7 @@
     return list.map((x) => `<button type="button" class="r-scr-item nx-pick" data-act="scr-into" data-scr-topic="${x.id}"><span class="r-scr-x"><b>${esc(title(x))}</b></span></button>`).join("") +
       `<button type="button" class="mn-trow mn-tnew" data-act="scr-newtopic">${sending ? SPIN : ""}+ Нова тема${q ? ` «${esc(q)}»` : ""}</button>`;
   }
-  const picker = (label) => `<div class="nx-picker"><label class="nx-search">${LENS}<input id="scr-pick" type="search" placeholder="${label}" value="${esc(pickQ)}" autocomplete="off"></label>
+  const picker = (label) => `<div class="nx-picker"><label class="nx-search">${LENS}<input id="scr-pick" type="search" placeholder="${label}" value="${esc(pickQ)}" autocomplete="off"><button type="button" class="r-qx" aria-label="Стерти">×</button></label>
     <div id="scr-picks">${pickHtml()}</div><button type="button" class="r-link" data-act="scr-unpick">Закрити</button></div>`;
 
   // A read book in a topic: a small cover, the title and the author on one line each.
