@@ -346,7 +346,7 @@
       <p class="r-start-f">Формати EPUB, PDF, MOBI</p>
       <button class="r-pill-line r-start-paper" data-act="cover-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Додати паперову книжку</button>
       <button class="r-link r-start-how" data-page="how">Як це працює</button>
-      <p class="r-start-later">Потім нові книжки додавайте в <button type="button" class="r-link" data-page="add">«Пошуку»</button>.</p></section>
+      <p class="r-start-later">Інші способи додати книжку — у <button type="button" class="r-link" data-page="add">«Пошуку»</button>.</p></section>
       ${picks.length ? `<section class="r-start-free">${head("Або почніть з класики", "", false)}
         <div class="r-grid r-start-grid">${picks.map((b) => card(b, "", false)).join("")}</div>
         <button class="r-link r-start-all" data-act="free-shelf">Уся вільна полиця →</button></section>` : ""}`;
