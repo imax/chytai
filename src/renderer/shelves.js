@@ -372,20 +372,18 @@
     }
   }
 
-  // A book's card. In one's own library (Max 2026-11-30): «Читаю» makes it a paper book being read (paper.js `add`, it
-  // opens and goes into «Мої книжки»; the library keeps it), «Хочу прочитати» as on a mentioned book's card, «Прибрати з бібліотеки». On a friend's, whose it is, to ask
-  // them for it, and «Хочу прочитати».
+  // A book's card. In one's own library (Max 2026-11-30, «у бібліотеці немає статусів»): no buttons, only «Про книжку»,
+  // the book's page and «Прибрати з бібліотеки». On a friend's, whose it is, to ask them for it, and «Хочу прочитати».
   function bookCard(i, mine = false) {
     if (mine) cur = own();
     const b = cur?.books?.[i];
     if (!b) return;
     const top = mine ? "" : `<div class="r-want-where"><div><span class="r-want-k">Бібліотека</span><span>${esc(label(cur))}<span class="r-want-m"><br>Напишіть, щоб позичити</span></span></div></div>`;
     const page = b.h ? `<p class="pf-page"><a href="${esc(b.h)}" target="_blank" rel="noopener" data-act="shelf-page">Сторінка книжки на Chytai ↗</a></p>` : "";
-    const read = mine ? `<button type="button" class="r-pill pf-add" data-pf-add data-act="shelf-reading">Читаю</button>` : "";
     const drop = mine ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-sh-drop="${i}" data-act="shelf-drop">Прибрати з бібліотеки</button></p>` : "";
     const book = { title: b.t, author: b.a, cover: b.c || "", href: b.h || "" };
-    window.Paper.card(book, { top, noAdd: true, foot: `${read}<div id="mn-want"${mine ? ` class="sh-want2"` : ""}></div>${page}${drop}` });
-    window.Mentions?.want(book);
+    window.Paper.card(book, { top, noAdd: true, foot: `${mine ? "" : `<div id="mn-want"></div>`}${page}${drop}` });
+    if (!mine) window.Mentions?.want(book);
   }
   async function drop(btn) {
     const i = Number(btn.dataset.shDrop);

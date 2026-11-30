@@ -70,7 +70,7 @@ const FEATURES = [
   ["Хочу прочитати: де взяти", { use: ["act-want-out"] }],
   ["Хочу прочитати: додати з пошуку", { use: ["want-find", "act-want-find-add"] }],
   ["Хочу прочитати: свої бібліотеки", { use: ["act-want-libs", "act-want-lib-pick", "act-want-lib-card"] }],
-  ["Домашня бібліотека", { use: ["act-shelf-more", "act-shelf-save", "act-shelf-share", "act-shelf-copy", "act-shelf-book", "act-shelf-reading"] }],
+  ["Домашня бібліотека", { use: ["act-shelf-more", "act-shelf-save", "act-shelf-share", "act-shelf-copy", "act-shelf-book"] }],
   ["Бібліотеки друзів", { use: ["act-shelf-follow", "act-want-shelf-card", "act-want-shelf-open"] }],
   ["Хочу прочитати: свої книгарні", { use: ["act-want-shops", "act-want-shop-pick", "act-want-shop-card"] }],
   ["Нотатки в панелі: відкрили", { use: ["r-pnav-scratch", "r-tab-scratch", "r-dnav-scratch", "me-scratch"] }],

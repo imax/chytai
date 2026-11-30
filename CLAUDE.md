@@ -1094,9 +1094,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   «У друзів» first in the card's «Де взяти». No messages, no contacts: they write each other themselves. Max hears of
   a library's first books and of every follow (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in
   `#shelf-dialog` (styled with `#libs-dialog`); one filled button a sheet («Готово»), the link's «Копіювати» an icon
-  (`.sh-copy`, a tick once copied). A library book's card: «Читаю» (paper.js `add`: a paper book being read, it opens
-  and goes into «Мої книжки»; the library keeps it as it was), «Хочу прочитати» as a line (the `#mn-want` slot `Mentions.want`
-  fills), «Прибрати з бібліотеки»; on a friend's: whose, «Напишіть, щоб позичити», «Хочу прочитати».
+  (`.sh-copy`, a tick once copied). A library book's card has no buttons (Max 2026-11-30): «Про книжку», the book's page,
+  «Прибрати з бібліотеки»; on a friend's: whose, «Напишіть, щоб позичити», «Хочу прочитати».
   Books the catalog lacked (Max 2026-11-28, «ставити в чергу додавання в каталог»): `shelfFill` in server/index.js, every
   3 min (and 5 s after books are added), sends five of one account's book with no page to the site's
   `POST /api/reader-shelfbooks` (catalog again, also by search with every word whole and the same author; then
