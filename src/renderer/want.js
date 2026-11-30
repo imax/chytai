@@ -68,7 +68,7 @@
   const mineOf = (b) => inLib(b.mine) || (b.mine ? { path: b.mine } : null);
   const readNow = (b) => (b.mine ? b.mine : b.free || "");
   const link = (url, text, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(url)}" target="_blank" rel="noopener" data-act="want-out">${text}</a>`;
-  const shop = (s) => link(s.url, esc(s.shop)) + ((t) => (t ? ` <span class="r-want-m">${esc(t)}</span>` : ""))([s.price, s.fmt, s.note].filter(Boolean).join(", "));
+  const shop = (s) => link(s.url, esc(s.shop)) + ((t) => (t ? ` <span class="r-want-m">${esc(t)}</span>` : ""))([s.price, s.note].filter(Boolean).join(", "));
   const uah = (p) => Number(String(p || "").replace(/[^\d]/g, "")) || 0;
 
   // Under the cover only a price (Max 2026-11-25, bot №49, variant B: «каша з підписами»): the lowest in a Ukrainian

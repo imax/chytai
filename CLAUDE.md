@@ -1106,7 +1106,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 - «Формати» (Max 2026-11-28, variant Б of canvas SqmWq3J5cbW2yAgofvw5g7, hotsyk: «шукаю тільки epub»): `formats` in the
   same choice (column `reader_places.formats`, codes paper / epub / pdf / kindle / audio / app, `places.FORMATS`); the
   reader's dialog's third tab and a block on /settings/places; settings `formats` in the reader, synced like the shops.
-  An edition row's codes and words: `places.codes(e)` / `places.label(e)` («EPUB, PDF», «лише Kindle», «у застосунку»)
+  An edition row's codes and words (no longer shown after a price in «Де взяти», Max 2026-11-30): `places.codes(e)` / `places.label(e)` («EPUB, PDF», «лише Kindle», «у застосунку»)
   from shelf items' `files` (EPUB, PDF, MOBI…), `kindle`, `app`: Book.ua by GraphQL each refresh (`bookuaFiles`:
   `downloadable_product_links`, a file only when `isDownloadAllowed`; «лише на Kindle» = none allowed, Kindle yes),
   Старий Лев's product detail `ebook_formats`, Гуманітарка's «(електронна версія …)», КСД `app`. A shop that says

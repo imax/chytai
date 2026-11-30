@@ -846,13 +846,13 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   // The free shelf's line goes to its catalog page on the site, not into the reader (Max, 2026-10-29); «Додати в Читалку» is the way in.
   const go = (e, cls = "") => (e.shelf.id === "chytai-free" ? `<a${cls} href="/publishers/chytai-free">` : `<a${cls} href="${attr(e.links[0].url)}" target="_blank" rel="noopener">`);
   // The free shelf's file sits on its line (Max, 2026-10-30: out of the «⋯» menu).
-  const fl = (e) => require("./places").label(e);
+  // No file formats after the price (Max 2026-11-30: «нафіг воно тут»); places.label stays for the «Формати» filter.
   const short = (e, bold = false) => {
-    const tail = [e.narrator ? `читає ${e.narrator}` : "", e.price, fl(e), e.subscription ? "є в підписці" : "", avail(e)].filter(Boolean).join(", ");
+    const tail = [e.narrator ? `читає ${e.narrator}` : "", e.price, e.subscription ? "є в підписці" : "", avail(e)].filter(Boolean).join(", ");
     return `${bold ? "<b>" : ""}${go(e)}${esc(e.shelf.name)}</a>${bold ? "</b>" : ""}${tail ? ` <span class="muted">${esc(tail)}</span>` : ""}`;
   };
   const full = (e) => {
-    const tail = [e.edition, e.narrator ? `читає ${e.narrator}` : "", e.duration, e.price, fl(e), e.subscription ? "є в підписці" : "", avail(e)].filter(Boolean).join(", ");
+    const tail = [e.edition, e.narrator ? `читає ${e.narrator}` : "", e.duration, e.price, e.subscription ? "є в підписці" : "", avail(e)].filter(Boolean).join(", ");
     return `${go(e)}${esc(e.shelf.name)}</a>${tail ? ` <span class="muted">${esc(tail)}</span>` : ""}`;
   };
   const row = (label, first, rest = "") => `<div class="where-row"><span class="where-kind">${label}</span><span class="where-what">${first}${rest}</span></div>`;
