@@ -145,7 +145,7 @@ function listEntry(name, p, u) {
   return {
     path: name, title: p.title, authors: p.author ? [p.author] : [], ext: "paper", paper: true, cloud: false,
     coverSrc: p.cover || "", href: p.href || "", pages: p.pages || 0, page: p.page || 0, chapter: aside ? "" : p.chapter || "",
-    openedAt: aside ? 0 : u.opened?.[name] || 0, aside, finished: !!u.finished?.[name],
+    openedAt: aside ? 0 : u.opened?.[name] || 0, aside, finished: !!u.finished?.[name], abandoned: !!u.abandoned?.[name],
     started: !aside && !!p.page, pct: aside ? null : pct, part: 0, parts: 0,
     addedAt: p.addedAt || 0, addedBy: "", coverAt: 0, seen: true, mtime: 0, language: p.language || "uk",
   };
