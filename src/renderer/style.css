@@ -2624,6 +2624,12 @@ button.rs-row { cursor: pointer; }
 .r-lib { margin-top: 8px; }
 .r-lib > .r-want-p { margin: -4px 0 14px; }
 .r-lib .sh-tools { margin-bottom: 18px; }
+/* Under the library's books (Max 2026-11-30): «+ Додати книжки», the link with «Копіювати», a grey line with «Налаштування». */
+.r-lib .sh-foot { margin-top: 26px; max-width: 560px; }
+.r-lib .sh-foot .sh-tools { margin-bottom: 16px; }
+.r-lib .sh-link .lb-q { flex: 1; min-width: 0; box-sizing: border-box; font: 15px var(--r-sans); padding: 10px 14px; border: 1px solid var(--r-sline); border-radius: 999px; background: var(--r-btn); color: var(--r-ink2); user-select: text; -webkit-user-select: text; }
+.r-lib .sh-who-p { margin: 10px 0 0; font-size: 14px; }
+.r-lib .sh-who-p .r-link { font-size: 14px; }
 .r-card.r-over, .r-card.r-qout { display: none !important; }
 .r-fold { cursor: pointer; }
 .r-fold-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 2 / 3; width: 100%; border-radius: 2px; background: var(--r-chip); color: var(--r-ink); }
@@ -2806,17 +2812,13 @@ button.rs-row { cursor: pointer; }
 .sh-paste { width: 100%; box-sizing: border-box; font: 16px/1.5 var(--r-sans); padding: 12px 14px; border: 1px solid var(--r-sline); border-radius: 12px; background: var(--r-btn); color: var(--r-ink); resize: vertical; margin-bottom: 8px; user-select: text; -webkit-user-select: text; }
 .sh-link { display: flex; gap: 10px; align-items: center; }
 #shelf-dialog .sh-link .lb-q { margin: 0; flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; }
-/* Icons, not filled buttons (Max 2026-11-30: one primary a sheet; two words didn't fit an Android phone): «Копіювати»
-   beside the link, «Поділитися» in the library's title row. */
-.sh-copy, .sh-share { display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--r-sline); border-radius: 12px; background: var(--r-btn); color: var(--r-ink); cursor: pointer; padding: 0; }
+/* «Копіювати» is an icon beside the link, not a filled button (Max 2026-11-30: one primary a form; the word didn't fit
+   an Android phone). */
+.sh-copy { display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--r-sline); border-radius: 12px; background: var(--r-btn); color: var(--r-ink); cursor: pointer; padding: 0; }
 .sh-copy { width: 42px; height: 42px; border-radius: 50%; }
 .sh-copy.on { color: var(--r-ochre); }
-.sh-share { width: 36px; height: 36px; border-radius: 50%; align-self: center; margin: -8px 0 -6px auto; }
-.sh-copy svg, .sh-share svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.sh-share svg { width: 18px; height: 18px; }
-/* The icon stays in the title's row down to a 274 px phone (Android's big font). */
-.r-lib .r-sec-head { flex-wrap: nowrap; gap: 8px; }
-@media (max-width: 340px) { .sh-share { width: 32px; height: 32px; } }
+.sh-copy svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sh-copy:disabled { opacity: .5; cursor: default; }
 .sh-sh { margin: 22px 0 4px; }
 .sh-del { margin-top: 18px !important; }
 .sh-del .r-link { color: var(--r-ink2); }

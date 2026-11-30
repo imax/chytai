@@ -950,8 +950,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs with «Паперові», statuses,
   grid/list) · «Домашня бібліотека · N» (`libHtml`: only `Shelves.lib()`'s books, no statuses or tags; two separate
   sections, Max 2026-11-30: a paper book one reads may be a library's, and taking a book out of the home library changes
-  nothing in «Мої книжки»; one button «+ Додати книжки», «Поділитися» an icon in the title's row, `.sh-share`, as two
-  buttons didn't fit Android; unfolded, «Шукати в бібліотеці», `libQ`, only hides cards). Both fold (`foldGrids` after every draw, a filter tap and a new width; `data-fold` e / l,
+  nothing in «Мої книжки»; under the books (Max 2026-11-30) «+ Додати книжки», the link with «Копіювати» (an icon,
+  `Shelves.link()` makes the key once) and a grey line with «Налаштування»; unfolded, «Шукати в бібліотеці», `libQ`, only hides cards). Both fold (`foldGrids` after every draw, a filter tap and a new width; `data-fold` e / l,
   `unfolded`): the grid's own column count, 3 rows (2 when 6+ columns), the last cell the tile «+N · Показати всі»
   (`.r-fold`, the rest `.r-over`), which unfolds in place, «Згорнути» at the end; list view doesn't fold. Friends'
   libraries are in «Пошук» → «Є в друзів» (`Shelves.friendRows()`; one opened there goes back to «Пошук»,
@@ -1083,8 +1083,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   Sonnet, 30 photos a reader a day, 300 for all, Telegram once) or a pasted list (`{text}`: Haiku, 20 a reader a day),
   each title found by `catalogFind` (`match`: the read title's words whole in the found one, and its head or the author
   the same), then a review with ticks (page `shelves`, «Додати в бібліотеку»; back to «Мої книжки»); added books go
-  first. Kept in `accounts/<id>/shelves.json`, keys in `DATA_DIR/shelf-keys.json`. «Поділитися» (sheet «Поділитися
-  бібліотекою») = a link `/p/<key>` (on app.chytai.org.ua, `publicOrigin`: the app runs on chytai.fly.dev, so a link a
+  first. Kept in `accounts/<id>/shelves.json`, keys in `DATA_DIR/shelf-keys.json`. The link under the books (sheet «Налаштування
+  бібліотеки» for the rest) = `/p/<key>` (on app.chytai.org.ua, `publicOrigin`: the app runs on chytai.fly.dev, so a link a
   reader passes on never takes the request's host) (→ `/?shelf=<key>`, a guest signs in first), seen only by it; under
   it the owner's words for friends (`about`, 1,000 characters, Max 2026-11-28 «чи даю я книжки»; shown on top of the
   library to followers, Russian paragraphs left out, `shelfAbout`; a reader's new words mail + Telegram Max), who
@@ -1093,7 +1093,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   each book `shelves` (by catalog page, else title head + surname, `shelves.index`), the cover's caption «Макс» and
   «У друзів» first in the card's «Де взяти». No messages, no contacts: they write each other themselves. Max hears of
   a library's first books and of every follow (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in
-  `#shelf-dialog` (styled with `#libs-dialog`); one filled button a sheet («Готово»), the link's «Копіювати» an icon
+  `#shelf-dialog` (styled with `#libs-dialog`); one filled button a sheet («Готово»); «Копіювати» is an icon
   (`.sh-copy`, a tick once copied). A library book's card has no buttons (Max 2026-11-30): «Про книжку», the book's page,
   «Прибрати з бібліотеки»; on a friend's: whose, «Напишіть, щоб позичити», «Хочу прочитати».
   Books the catalog lacked (Max 2026-11-28, «ставити в чергу додавання в каталог»): `shelfFill` in server/index.js, every

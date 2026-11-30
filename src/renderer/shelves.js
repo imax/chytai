@@ -285,29 +285,29 @@
     }
   }
 
-  // «Поділитися»: the link, who follows, a new link; and the owner's own words for friends (Max 2026-11-28, «чи даю я
-  // книжки»; was under the shelf's pencil), shown on top of the library to whoever opens it.
-  // «Копіювати» is an icon beside the link (Max 2026-11-30: one primary button a sheet, «Готово»; a word didn't fit an
-  // Android phone); a tick once copied.
+  // The link and «Копіювати» (an icon, a tick once copied) sit under the library's books (Max 2026-11-30); its
+  // «Налаштування» sheet keeps the rest: the owner's words for friends (Max 2026-11-28, «чи даю я книжки»; shown on top
+  // of the library to whoever opens it), who follows, a new link.
   const COPY = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
   const DONE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
   async function shareSheet(fresh = false) {
     const s = (cur = own());
     if (!s) return;
     const was = dlg().open ? dlg().querySelector(".sh-about-in")?.value : null;
-    sheet("Поділитися бібліотекою", "Хто має посилання, бачить ваші паперові книжки й може стежити.", `<p class="lb-note">${SPIN}</p>`, "Готово", saveAbout);
-    let link = "";
-    try {
-      link = (await window.reader.shelfShare(s.id, fresh)).link;
-    } catch (err) {
-      return (dlg().querySelector("#sd-body").innerHTML = `<p class="lb-note">${esc(err instanceof TypeError ? "Немає з'єднання." : err.message)}</p>`);
+    sheet("Налаштування бібліотеки", "", `<p class="lb-note">${SPIN}</p>`, "Готово", saveAbout);
+    if (fresh) {
+      try {
+        const link = (await window.reader.shelfShare(s.id, true)).link;
+        if (data?.lib) data.lib.link = link;
+        window.Shell.render();
+      } catch (err) {
+        return (dlg().querySelector("#sd-body").innerHTML = `<p class="lb-note">${esc(err instanceof TypeError ? "Немає з'єднання." : err.message)}</p>`);
+      }
     }
-    s.link = link;
     const who = s.seen?.length
       ? `<p class="lb-note sh-sh">Стежать:</p><ul class="lb-list sh-who">${s.seen.map((p) => `<li><label>${esc(p.name)}${p.username ? ` <small>@${esc(p.username)}</small>` : ""}<button type="button" class="r-link" data-sh-kick="${esc(p.id)}" data-act="shelf-kick">Прибрати</button></label></li>`).join("")}</ul>`
       : `<p class="lb-note sh-sh">Поки ніхто не стежить.</p>`;
-    dlg().querySelector("#sd-body").innerHTML = `<div class="sh-link"><input class="lb-q" readonly value="${esc(link)}" /><button type="button" class="sh-copy" data-sh="copy" data-act="shelf-copy" title="Копіювати" aria-label="Копіювати">${COPY}</button></div>
-      <textarea class="sh-about-in" rows="3" maxlength="1000" placeholder="Кілька слів для друзів: чи даєте книжки почитати…">${esc(was ?? s.about ?? "")}</textarea>
+    dlg().querySelector("#sd-body").innerHTML = `<textarea class="sh-about-in" rows="3" maxlength="1000" placeholder="Кілька слів для друзів: чи даєте книжки почитати…">${esc(was ?? s.about ?? "")}</textarea>
       ${who}<p class="lb-note"><button type="button" class="r-link" data-sh="fresh" data-act="shelf-fresh">Нове посилання</button> · старе перестане працювати</p>`;
   }
   async function saveAbout() {
@@ -326,7 +326,7 @@
     }
   }
   async function copy(btn) {
-    const input = dlg().querySelector(".sh-link input");
+    const input = btn.closest(".sh-link").querySelector("input");
     try {
       await navigator.clipboard.writeText(input.value);
       btn.innerHTML = DONE;
@@ -486,6 +486,16 @@
     return data?.lib || null;
   }
   const ready = () => !!data;
+  // The library's link under its books: made once when it has none yet (the server keeps one key a library).
+  let linking = false;
+  function link() {
+    const l = data?.lib;
+    if (l && !l.link && !linking) {
+      linking = true;
+      window.reader.shelfShare(l.id, false).then((r) => r?.link && ((l.link = r.link), window.Shell.render())).catch(() => {}).finally(() => setTimeout(() => (linking = false), 30000));
+    }
+    return l?.link || "";
+  }
 
-  window.Shelves = { html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, from: () => from };
+  window.Shelves = { html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, link, COPY, from: () => from };
 })();

@@ -407,9 +407,9 @@
   }
   // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo
   // of the shelves or a list), no statuses; it is not «Мої книжки» (a paper book one reads may be a library's or a
-  // friend's) and taking a book out of it changes nothing there. «+ Додати книжки», and «Поділитися» as an icon in the
-  // title's row (two buttons didn't fit an Android phone). Unfolded, a search over it.
-  const SHARE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7"/></svg>`;
+  // friend's) and taking a book out of it changes nothing there. Under the books (Max 2026-11-30): «+ Додати книжки»,
+  // the link for friends with «Копіювати», and «Налаштування» (words for friends, who follows, a new link).
+  // Unfolded, a search over it.
   function libHtml(shelf) {
     const ready = window.Shelves?.ready?.();
     const add = `<p class="sh-tools"><button type="button" class="r-pill-line sh-add" data-sh="more" data-act="shelf-more">+ Додати книжки</button></p>`;
@@ -424,9 +424,11 @@
     const out = (text) => (words.length && !words.every((w) => norm(text).includes(w)) ? " r-qout" : "");
     const cards = lbooks.map((b, i) => `<button type="button" class="r-card${out(`${b.t} ${b.a}`)}" data-sh-lib="${i}" data-act="shelf-book">${rcover({ title: b.t, authors: [b.a] }, b.c || null)}<span class="r-t">${esc(b.t)}</span><span class="r-a">${esc(b.a || "")}</span></button>`);
     const search = open && n > 12 ? `<label class="r-search sh-search">${LOUPE}<input class="r-lib-q" type="search" placeholder="Шукати в бібліотеці" autocomplete="off" enterkeyhint="search" value="${esc(libQ)}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "";
-    const share = `<button type="button" class="sh-share" data-sh="share" data-act="shelf-share" title="Поділитися" aria-label="Поділитися">${SHARE}</button>`;
-    return `<section class="r-home-sec r-lib" data-fold="l">${head(`Домашня бібліотека · ${n}`, share)}${add}${search}
-      <div class="r-grid">${cards.join("")}</div>${open ? foldBack("l") : ""}</section>`;
+    const link = window.Shelves?.link?.() || "";
+    const share = `<div class="sh-link"><input class="lb-q" readonly value="${esc(link)}" aria-label="Посилання на бібліотеку" /><button type="button" class="sh-copy" data-sh="copy" data-act="shelf-copy" title="Копіювати" aria-label="Копіювати"${link ? "" : " disabled"}>${window.Shelves?.COPY || ""}</button></div>
+      <p class="r-want-p sh-who-p">Хто має посилання, бачить ваші паперові книжки й може стежити. <button type="button" class="r-link" data-sh="share" data-act="shelf-settings">Налаштування</button></p>`;
+    return `<section class="r-home-sec r-lib" data-fold="l">${head(`Домашня бібліотека · ${n}`)}${search}
+      <div class="r-grid">${cards.join("")}</div>${open ? foldBack("l") : ""}<div class="sh-foot">${add}${share}</div></section>`;
   }
   const LOUPE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>`;
   const foldBack = (k) => `<p class="r-fold-back"><button type="button" class="r-link" data-fold-close="${k}">Згорнути</button></p>`;
