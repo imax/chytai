@@ -1044,8 +1044,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   Kyiv's central library (Max 2026-11-30, «Ми тебе не чекали» at Коніського): only the lending desk («Loan Dep.») counts;
   the stacks' copy («Stock usage Dep.», Книгосховище ВВФ) is a reserve copy and is left out. A copy with readers waiting
   isn't free: the X-server says only `requested` Y/N, the count is the copies page's «В черзі» (`alephQueue`, asked only
-  then); `queue` and `due` (first copy back) per branch, «видана до 28.11 і черга з 3 людей» (Max's words; a tile:
-  «черга з 3» / «видана»). Answers kept a day. Branches and Koha (Черкаси, Ужгород) give no queue.
+  then); `queue` and `due` (first copy back) per branch, «видана до 28.11 і черга з 3 людей» (Max's words; a tile
+  only «видана до 28.11», two lines at most; «черга з 3» when no copy is lent). Answers kept a day. Branches and Koha (Черкаси, Ужгород) give no queue.
   Adding books: «Пошук» (its catalog rows' «Хочу прочитати»); the page's own field (bot №59) went with the page
   on 2026-11-29 (`GET /api/want/shelf` stays).
   Each part shows all its books (Max 2026-11-29: no «Усі», one hides or moves a block instead).

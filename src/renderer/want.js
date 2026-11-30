@@ -216,8 +216,8 @@
     const cap = (b) => {
       const t = best(b);
       // A tile has room for one short line; the card says it whole.
-      if (t.state === "queue") return `черга з ${t.queue}`;
-      if (t.state === "out") return t.due ? "видана" : "усі видані";
+      // Max 2026-11-30: «видана до 28.11» says it plainer than the queue; the card says the rest.
+      if (t.state === "queue" || t.state === "out") return t.due ? `видана до ${t.due.slice(6)}.${t.due.slice(4, 6)}` : t.queue ? `черга з ${t.queue}` : "усі видані";
       return picks.length > 1 ? short(t.branch) + (b.lib.length > 1 ? ` +${b.lib.length - 1}` : "") : said(t);
     };
     const names = picks.map((p) => short(p.branch)).join(", ");

@@ -826,7 +826,7 @@ body[data-theme="dark"] .r-pill { font-weight: 600; }
 :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) .lb-list .off { color: var(--r-ink3); cursor: default; }
 :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) .lb-note { margin: 4px 0 0; font-size: 13px; color: var(--r-ink2); }
 :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) .spinner, .r-want .spinner { display: inline-block; vertical-align: -2px; margin-right: 8px; width: 12px; height: 12px; border: 2px solid var(--r-sline); border-top-color: var(--r-ochre); border-radius: 50%; animation: spin 0.8s linear infinite; }
-.r-want-lib { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--r-ink2); }
+.r-want-lib { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--r-ink2); }
 .r-want-mine { font-weight: 600; }
 /* «Формати» (variant Б): the format under a «Мої книгарні» price; Kindle-only and app-only in the warning colour. */
 .r-want-f { margin-top: -3px; font-size: 12px; color: var(--r-ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
