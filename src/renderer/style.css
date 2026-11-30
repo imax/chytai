@@ -2617,8 +2617,8 @@ button.rs-row { cursor: pointer; }
 .r-src-rows .sh-row:last-child { border-bottom: none; }
 .r-src-part .sh-up { display: block !important; }
 /* «Спільні полиці» on «Мої книжки»: the old page's list; «Мої полиці» / «Полиці друзів» as small labels. */
-.r-home-sh .sh-sub { margin-top: 18px; }
-.r-home-sh .sh-sub h2 { font-size: 11px; color: var(--r-ink2); }
+.r-src-part .sh-sub { margin-top: 28px; }
+.r-src-part .sh-sub h2 { font-size: 11px; color: var(--r-ink2); }
 .r-home-sh .sh-new { margin: 16px 0 6px; }
 /* «+ Додати книжку» at the end of «Мої книжки» whatever the filter (Max 2026-11-30, variant Г2). */
 .r-mine .r-filtered .r-card.r-plus { display: flex; }

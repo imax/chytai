@@ -124,7 +124,13 @@
     if (key === "buy") return sec(key, buyPart(L.buy, head));
     if (key === "rent") return sec(key, rentPart(L.rent, head));
     if (key === "libs") return sec(key, libsPart(head, grid));
-    if (key === "friends") return sec(key, head("Є в друзів", L.friends.length) + fold("", L.friends.map(([b, i]) => tile(b, i, window.Shelves.cap(b), "want-shelf-card")).join("")));
+    // «Є в друзів»: the wanted books on friends' shelves, then the shelves themselves (Max 2026-11-30: only here).
+    if (key === "friends") {
+      const fr = window.Shelves?.follows?.() || [];
+      const books = L.friends.length ? fold("", L.friends.map(([b, i]) => tile(b, i, window.Shelves.cap(b), "want-shelf-card")).join("")) : "";
+      const sub = `<div class="r-sec-head plain sh-sub"><h2>Полиці друзів${fr.length ? ` · ${fr.length}` : ""}</h2></div>`;
+      return sec(key, head("Є в друзів", L.friends.length) + books + sub + (window.Shelves?.friendRows?.() || "") + `<p class="r-want-p sh-hint">Друг надсилає посилання на свою полицю. Відкрийте його, і полиця буде тут.</p>`);
+    }
     return "";
   }
   // «Хочу прочитати» in «Пошук»: a row a place (the shelves' rows: three covers, the name, how many and where), none
@@ -140,12 +146,14 @@
     const row = (k, t, sub) => `<button type="button" class="sh-row" data-src="${k}" data-act="src-${k}">${fan(L[k])}<span class="sh-x"><span class="r-frow-t">${t}</span><span class="r-frow-a">${esc(sub)}</span></span><span class="sh-chev">›</span></button>`;
     const nb = (k) => `${n(k)} ${plural(n(k), "книжка", "книжки", "книжок")}`;
     const price = L.rent[0] && rentOf(L.rent[0][0]).price;
+    window.Shelves?.ensure?.();
+    const fr = window.Shelves?.follows?.() || [];
     const rows = [
       n("free") && !off.includes("free") && row("free", "Безкоштовно на Chytai", nb("free")),
       n("buy") && row("buy", "В магазинах", myShops.length ? `${n("buy")} · ${myShops.join(", ")}` : nb("buy")),
       n("rent") && !off.includes("rent") && row("rent", "BookFlow", `${n("rent")} · напрокат${price ? `, ${price} ₴` : ""}`),
       row("libs", "Бібліотеки", picks.length ? `${libBusy ? "…" : n("libs")} · ${picks.map((p) => short(p.branch)).join(", ")}` : "Оберіть свою бібліотеку"),
-      n("friends") && !off.includes("friends") && row("friends", "Є в друзів", nb("friends")),
+      !off.includes("friends") && row("friends", "Є в друзів", fr.length ? `${n("friends")} · ${fr.map((f) => String(f.who || "").split(" ")[0]).filter((w, i, a) => a.indexOf(w) === i).join(", ")}` : "Ще нема полиць друзів"),
     ].filter(Boolean).join("");
     return `<section class="r-src">${top(books.length)}<div class="r-src-rows">${rows}</div></section>`;
   }

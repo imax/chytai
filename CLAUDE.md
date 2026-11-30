@@ -938,7 +938,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   Налаштування, Кошик, Адмінка; home.js copies `.r-hact` into `.r-head-s/-add`). «Мої книжки» (`homePageHtml`) = two blocks (Max 2026-11-30, Г2 of canvas
   6igJ5NmKdh89Y8PtWmpLz2): Читаю зараз over Мої книжки (`mineHtml`: filters, grid/list, every book, no page `mine`; a
   dashed «+ Додати книжку» tile after the last book, `add-sheet` → the sheet `#r-sheet` with `addRows(true)`) ·
-  «Спільні полиці» (`Shelves.block()` = the old «Полиці» page's list, `listBody`). No «Налаштувати головну» (settings
+  «Спільні полиці» (`Shelves.block()` = the old «Полиці» page's list, `listBody`, one's own shelves only; friends'
+  shelves are in «Пошук» → «Є в друзів», `Shelves.friendRows()`, Max 2026-11-30; a shelf opened there goes back to
+  «Пошук», `Shelves.from()`). No «Налаштувати головну» (settings
   `home` gone). A guest keeps the one page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
   каталог»: one's notes and explanations are searched at the top of «Мої нотатки»), every book found, with «Хочу
   прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field: the add rows,

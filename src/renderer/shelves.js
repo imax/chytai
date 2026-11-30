@@ -26,6 +26,7 @@
   let data = null; // { mine: [{ id, name, n, covers, seen }], follows: [{ o, id, name, who, n, covers }] }
   let failed = false;
   let at = "list"; // list | mine:<id> | of:<o>:<id> | link:<key> | review
+  let from = "home"; // the page a shelf was opened from: «Мої книжки» (one's own) or «Пошук» (friends', Max 2026-11-30)
   let cur = null; // the shelf on screen: { kind, id, o, name, who, books, link, seen, own, on, key } | { error }
   let q = ""; // the search on a shelf
   let rev = null; // a new shelf's books, or books for one: { target, name, books, wait, done, total, errors }
@@ -40,7 +41,7 @@
     const n = $("#r-n-shelves");
     if (n && data) n.textContent = data.mine.length + data.follows.length || "";
     if (shown()) redraw();
-    else if ($("#shell")?.dataset.page === "home") window.Shell.render();
+    else if (["home", "add"].includes($("#shell")?.dataset.page)) window.Shell.render();
     // «Хочу прочитати» names the friends' shelves; drawn again once they are here.
     else if (fresh && $("#shell")?.dataset.page === "want" && document.activeElement?.id !== "r-wq") window.Shell.rerender();
   }
@@ -64,7 +65,8 @@
   document.addEventListener("chytai:synced", () => fresh());
   document.addEventListener("chytai:view", (e) => /^\/api\/shelves/.test(e.detail) && fresh(e.detail));
   // Asked by «Хочу прочитати» when it opens, once.
-  const ensure = () => !data && !settings.guest && window.reader?.shelves && load(true);
+  let ensured = false;
+  const ensure = () => !data && !ensured && !settings.guest && window.reader?.shelves && ((ensured = true), load(true));
   const redraw = () => {
     const el = document.activeElement?.matches?.(".sh-q") ? document.activeElement : null;
     const caret = el ? [el.selectionStart, el.selectionEnd] : null;
@@ -78,32 +80,30 @@
   const fan = (covers) => `<span class="sh-fan">${(covers || []).slice(0, 3).map((c) => cover({}, c)).join("") || cover({ t: "" })}</span>`;
   const row = (s, open, sub) => `<button type="button" class="sh-row" data-sh-open="${esc(open)}" data-act="shelf-open">${fan(s.covers)}<span class="sh-x"><span class="r-frow-t">${esc(s.title)}</span><span class="r-frow-a">${esc(sub)}</span></span><span class="sh-chev">›</span></button>`;
   const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t}${n != null ? ` · ${n}` : ""}</h2>${aside}</div>`;
-  const up = `<p class="sh-up"><button type="button" class="r-link" data-sh="list">← Мої книжки</button></p>`;
+  const upTo = () => `<p class="sh-up"><button type="button" class="r-link" data-sh="list">← ${from === "add" ? "Пошук" : "Мої книжки"}</button></p>`;
 
-  // The shelves, one's own then friends', with what they are for (Max 2026-11-30: the design of the old page «Полиці»
-  // on «Мої книжки» too, «неочевидно як воно працює, треба пояснювати»).
-  function listBody(sub) {
+  // One's own shelves, with what they are for (Max 2026-11-30: the design of the old page «Полиці» on «Мої книжки» too,
+  // «неочевидно як воно працює, треба пояснювати»). Friends' shelves are in «Пошук» only (Max 2026-11-30).
+  function listBody() {
     const mine = data.mine.map((s) => row({ ...s, title: s.name }, `mine:${s.id}`, `${nb(s.n)}${s.seen ? ` · додали ${s.seen}` : ""}`)).join("");
-    const fr = data.follows.map((s) => row({ ...s, title: label(s) }, `of:${s.o}:${s.id}`, nb(s.n))).join("");
     return `<p class="r-want-p">Паперові книжки вдома, в офісі й у друзів.</p>
-      ${sub("Мої полиці", data.mine.length || null)}
       ${mine || `<p class="r-want-p">Сфотографуйте полицю або вставте список, і книжки з неї будуть тут.</p>`}
-      <p class="sh-new"><button type="button" class="r-pill-line" data-sh="new" data-act="shelf-new">+ Нова полиця</button></p>
-      ${sub("Полиці друзів", data.follows.length || null)}${fr}
-      <p class="r-want-p sh-hint">Друг надсилає посилання на свою полицю. Відкрийте його, і полиця буде тут, а її книжки в «Пошуку».</p>`;
+      <p class="sh-new"><button type="button" class="r-pill-line" data-sh="new" data-act="shelf-new">+ Нова полиця</button></p>`;
   }
+  // Friends' shelves for «Пошук» → «Є в друзів» (want.js).
+  const friendRows = () => (data?.follows || []).map((s) => row({ ...s, title: label(s) }, `of:${s.o}:${s.id}`, nb(s.n))).join("");
   function listHtml() {
     const top = `<section class="r-want sh"><h1 class="r-jh">Спільні полиці</h1>`;
     if (!data) return `${top}<p class="r-empty">${failed ? "Без мережі полиці не показати." : `${SPIN}Збираємо…`}</p></section>`;
-    return `${top}${listBody(head)}</section>`;
+    return `${top}${listBody()}</section>`;
   }
 
   function grid(list) {
     return `<div class="r-want-g">${list.map(([b, i]) => `<div class="r-want-b"><button type="button" class="r-want-c" data-sh-book="${i}" data-act="shelf-book">${cover(b)}<span class="r-want-t">${esc(b.t)}</span></button></div>`).join("")}</div>`;
   }
   function shelfHtml() {
-    if (!cur) return `<section class="r-want sh">${up}<p class="r-empty">${SPIN}Відкриваю…</p></section>`;
-    if (cur.error) return `<section class="r-want sh">${up}<p class="r-empty">${esc(cur.error)}</p></section>`;
+    if (!cur) return `<section class="r-want sh">${upTo()}<p class="r-empty">${SPIN}Відкриваю…</p></section>`;
+    if (cur.error) return `<section class="r-want sh">${upTo()}<p class="r-empty">${esc(cur.error)}</p></section>`;
     const mine = cur.kind === "mine" || cur.own;
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const all = cur.books.map((b, i) => [b, i]);
@@ -119,12 +119,12 @@
     const acts = mine
       ? `<p class="sh-tools"><button type="button" class="r-pill-line sh-add" data-sh="more" data-act="shelf-more">+ Додати книжки</button><button type="button" class="sh-tool" data-sh="share" data-act="shelf-share">${SHARE}Поділитися</button></p>`
       : cur.kind === "link" && !cur.on
-        ? `<p class="sh-acts"><button type="button" class="r-pill" data-sh="follow" data-act="shelf-follow">Стежити</button></p><p class="r-want-p">Полиця буде у ваших «Полицях», а її книжки в «Хочу прочитати».</p>`
+        ? `<p class="sh-acts"><button type="button" class="r-pill" data-sh="follow" data-act="shelf-follow">Стежити</button></p><p class="r-want-p">Полиця і її книжки будуть у «Пошуку».</p>`
         : `<p class="sh-acts"><button type="button" class="r-pill-line" data-sh="unfollow" data-act="shelf-unfollow" title="Більше не стежити">✓ Стежу</button></p>`;
     const search = cur.books.length > 12 ? `<label class="r-search sh-search">${LOUPE}<input class="sh-q" type="search" placeholder="Шукати на полиці" autocomplete="off" enterkeyhint="search" value="${esc(q)}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "";
     const pen = mine ? pencil() : "";
     const empty = !cur.books.length ? `<p class="r-want-p">Поки порожньо.</p>` : "";
-    return `<section class="r-want sh">${up}<div class="sh-top"><h1 class="r-jh sh-h">${esc(title)}</h1>${pen}</div>
+    return `<section class="r-want sh">${upTo()}<div class="sh-top"><h1 class="r-jh sh-h">${esc(title)}</h1>${pen}</div>
       <p class="r-want-p sh-sub">${sub}</p>${cur.about ? `<p class="sh-about">${esc(cur.about)}</p>` : ""}${acts}${search}${empty}
       ${wanted.length && !q ? head("Є у вашому «Хочу прочитати»", wanted.length) + grid(wanted) : ""}
       ${cur.books.length ? head(q ? "Знайшлося" : "Усі", list.length) + grid(list) : ""}</section>`;
@@ -141,7 +141,7 @@
     const errs = r.errors.length ? `<p class="r-want-p sh-err">${esc(r.errors[r.errors.length - 1])}</p>` : "";
     const none = !r.wait && !r.books.length ? `<p class="r-want-p">Книжок не знайшли. Спробуйте фото ближче, щоб корінці було видно, або вставте список.</p>` : "";
     const lead = r.books.length ? `<p class="r-want-p">${r.total > 1 ? `З ${r.total} фото знайшли` : "Знайшли"} ${nb(r.books.length)}. Зніміть позначку із зайвих.</p>` : "";
-    return `<section class="r-want sh">${up}<h1 class="r-jh sh-h">${esc(r.name)}</h1>${lead}${wait}${errs}${none}
+    return `<section class="r-want sh">${upTo()}<h1 class="r-jh sh-h">${esc(r.name)}</h1>${lead}${wait}${errs}${none}
       ${found.length ? head("Знайшли", found.length) + `<div class="sh-rev">${found.map(([b, i]) => rowR(b, i)).join("")}</div>` : ""}
       ${miss.length ? head("Немає в каталозі", miss.length) + `<div class="sh-rev">${miss.map(([b, i]) => rowR(b, i)).join("")}</div>` : ""}
       <p class="sh-acts"><button type="button" class="r-pill-line" data-sh="photo" data-act="shelf-photo">+ Ще фото</button><button type="button" class="r-pill-line" data-sh="paste" data-act="shelf-paste">Вставити список</button></p>
@@ -170,7 +170,8 @@
   // ——— moving between them ———
   async function go(next) {
     // The list is the block «Спільні полиці» on «Мої книжки» (Max 2026-11-30): back there, with the shelves asked again.
-    if (next === "list") return (at = "list"), (cur = null), (q = ""), window.Shell.setPage("home"), load();
+    if (next === "list") return (at = "list"), (cur = null), (q = ""), window.Shell.setPage(from), load();
+    if (!shown()) from = $("#shell")?.dataset.page === "add" ? "add" : "home";
     at = next;
     q = "";
     cur = null;
@@ -528,9 +529,8 @@
   let blockAsked = false;
   function block() {
     if (!data) return failed || blockAsked || !window.reader?.shelves ? "" : ((blockAsked = true), setTimeout(() => !data && load(), 0), "");
-    const sub = (t, n) => `<div class="r-sec-head plain sh-sub"><h2>${t}${n != null ? ` · ${n}` : ""}</h2></div>`;
-    return `<section class="r-home-sec r-home-sh">${head("Спільні полиці")}${listBody(sub)}</section>`;
+    return `<section class="r-home-sec r-home-sh">${head("Спільні полиці", data.mine.length || null)}${listBody()}</section>`;
   }
 
-  window.Shelves = { html, enter, block, back, go, cap, cardRow, follows, ensure, label };
+  window.Shelves = { html, enter, block, back, go, cap, cardRow, follows, friendRows, ensure, label, from: () => from };
 })();

@@ -219,7 +219,7 @@
     $("#r-n-trash").textContent = trashCount || "";
     for (const b of document.querySelectorAll(".r-pnav [data-page], #r-tabs [data-page]")) b.classList.toggle("on", b.dataset.page === page);
     // The computer's top menu (variant Б, Max 2026-11-29): «Мої книжки» stays lit on the pages its blocks open.
-    const part = page === "mine" || page === "want" || page === "shelves" ? "home" : page;
+    const part = page === "shelves" ? window.Shelves?.from?.() || "home" : page === "mine" || page === "want" ? "home" : page;
     for (const b of document.querySelectorAll(".r-dnav [data-page]")) b.classList.toggle("on", b.dataset.page === part);
     const letter = (settings.user || "Ч").trim()[0].toUpperCase();
     $("#r-avatar").textContent = letter;
