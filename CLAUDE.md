@@ -1098,7 +1098,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   old picks came over on its first ask. «Де взяти» (pages.js `where(…, places)`): when one's own shop has the book in
   stock it leads its row in bold, the row's usual two shops after it, nothing folds (Max 2026-11-30: «теж не ховати»); `/api/libraries/:id`
   marks one's own branches `mine`; the libraries row stays last and, when one of theirs holds it, names only those
-  (Max 2026-11-30: «не зміщував порядок», no other library, nothing folds for a library);
+  (Max 2026-11-30: «не зміщував порядок», no other library, nothing folds for a library); none of theirs has it:
+  theirs first, bold, «немає» or «видана до …», the others on a line «Інші: …» (`/api/libraries/:id?mine=1` →
+  `{list, mine}`, `libraries.pickedAll`: state `none` only when the library answered; the reader card's `libNone`);
   none of theirs = as before. Under it «Ваші: … · змінити» or «Оберіть свої…». One's own shelf: chip «Є у ваших · N»
   (`yoursOf` in server.js, want rows only, libraries from the cache + `libraries.fill`).
 - «Формати» (Max 2026-11-28, variant Б of canvas SqmWq3J5cbW2yAgofvw5g7, hotsyk: «шукаю тільки epub»): `formats` in the

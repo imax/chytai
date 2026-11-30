@@ -363,7 +363,10 @@
   function where(b) {
     const mine = mineOf(b);
     const path = readNow(b);
-    const lib = b.lib?.length ? `<div><span class="r-want-k">Бібліотека</span><span>${[...b.lib].sort((x, y) => RANK[x.state] - RANK[y.state]).map((l) => `${link(l.url, esc(l.branch.replace(/\s*\(.*\)\s*$/, "")))}<span class="r-want-m">, ${said(l)}</span>`).join("<br>")}</span></div>` : "";
+    // One's own branches with no copy say «немає» (Max 2026-11-30: «Це те, що я хочу знати»).
+    const libName = (n) => n.replace(/\s*\(.*\)\s*$/, "");
+    const libRows = [...[...(b.lib || [])].sort((x, y) => RANK[x.state] - RANK[y.state]).map((l) => `${link(l.url, esc(libName(l.branch)))}<span class="r-want-m">, ${said(l)}</span>`), ...(b.libNone || []).map((n) => `${esc(libName(n))}<span class="r-want-m">, немає</span>`)];
+    const lib = libRows.length ? `<div><span class="r-want-k">Бібліотека</span><span>${libRows.join("<br>")}</span></div>` : "";
     // The library after the shops, as on the site's book page (Max 2026-11-30: «Останні бібліотеки»).
     const own = (window.Shelves?.cardRow(b) || "") + (b.online?.length ? `<div><span class="r-want-k">Онлайн</span><span>${b.online.map((l) => link(l.url, `${esc(l.label)} ↗`)).join(` <span class="r-want-m">·</span> `)}</span></div>` : "") + lines(b, b.lang === "en" ? "Англійською" : "Інше") + lib;
     // Max 2026-11-24: «показувати де версію англ можна взяти… навіть якщо є, іноді я свідомо хочу читати в оригіналі».

@@ -294,6 +294,20 @@ function picked(db, book, picks) {
   return out;
 }
 const RANK = { on: 0, held: 1, out: 2, queue: 3 }; // lent with nobody waiting comes back to you first
+// Every picked branch whose library has answered about the book: `picked`'s rows, and { lib, branch, state: "none" }
+// for one with no copy (Max 2026-11-30: «Це те, що я хочу знати»). A library not asked yet, or that failed, says nothing.
+function pickedAll(db, book, picks) {
+  const found = picked(db, book, picks);
+  const q = db.prepare("SELECT 1 FROM library_cache WHERE key = ?");
+  const out = [];
+  for (const p of picks) {
+    const f = found.find((x) => x.lib === p.lib && x.branch === p.branch);
+    const lib = LIBRARIES.find((l) => l.id === p.lib);
+    if (f) out.push(f);
+    else if (lib && q.get(keyOf(lib, book.id))) out.push({ lib: p.lib, city: lib.city, branch: p.branch, state: "none" });
+  }
+  return out;
+}
 // How many of the books the cache has no answer for yet, for the picked libraries.
 function unchecked(db, books, picks) {
   tables(db);
@@ -340,4 +354,4 @@ function fill(db, books, picks, { fetchImpl = fetch, log = () => {} } = {}) {
   })();
 }
 
-module.exports = { LIBRARIES, holdings, branchName, alephBranch, branchList, picked, unchecked, fill, place };
+module.exports = { LIBRARIES, holdings, branchName, alephBranch, branchList, picked, pickedAll, unchecked, fill, place };

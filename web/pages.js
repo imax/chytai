@@ -901,7 +901,7 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   const theirs = [[...myShops, ...(myLibs.length ? [count(myLibs.length, "бібліотека", "бібліотеки", "бібліотек")] : [])].join(", "), myFormats.length ? require("./places").only(myFormats) : ""].filter(Boolean);
   const change = `/settings/places?back=${encodeURIComponent(book.href || "")}`;
   const foot = !places ? "" : theirs.length ? `<p class="where-foot small muted">Ваші: ${esc(theirs.join(" · "))} · <a class="text-link" href="${attr(change)}">змінити</a></p>` : `<p class="where-foot small muted"><a class="text-link" href="${attr(change)}">Оберіть свої книгарні й бібліотеки</a>, і вони будуть тут першими.</p>`;
-  const src = ` data-src="/api/libraries/${attr(encodeURIComponent(book.id))}"`;
+  const src = ` data-src="/api/libraries/${attr(encodeURIComponent(book.id))}?mine=1"`;
   return `<div class="where${rows.length ? "" : " hidden"}" data-block="where"${src}><span class="where-label">Де взяти</span>${rows.join("")}${foot}</div>`;
 }
 

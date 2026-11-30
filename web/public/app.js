@@ -244,12 +244,16 @@
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     fetch(where.dataset.src)
       .then((r) => r.json())
-      .then((list) => {
-        if (!list.length) return;
+      .then((data) => {
+        // `{ list, mine }` (?mine=1): `mine` = the reader's own branches whose library answered, each with its state.
+        const list = Array.isArray(data) ? data : data.list;
+        const picks = Array.isArray(data) ? [] : data.mine || [];
+        if (!list.length && !picks.length) return;
         // One row: each city with how many of its libraries have a copy on the shelf now; which ones fold
         // under «які» (2026-10-28 usability review: the branches' addresses came first, the city last).
         const names = (list) => esc(list.length > 4 ? `${list.slice(0, 4).join(", ")} і ще ${list.length - 4}` : list.join(", "));
-        const libs = list.map((l) => {
+        // One's own branches are said first (below), not again among «Інші:»; a library left with none drops out.
+        const libs = list.map((l) => ({ ...l, records: l.records.map((r) => ({ ...r, branches: r.branches.filter((b) => !b.mine) })).filter((r) => r.branches.length) })).filter((l) => l.records.length).map((l) => {
           const by = new Map();
           for (const b of l.records.flatMap((r) => r.branches)) {
             const x = by.get(b.branch) || { total: 0, onShelf: 0, unknown: 0 };
@@ -285,20 +289,21 @@
           return `<span><a href="${esc(l.records[0].url)}" target="_blank" rel="noopener">${esc(l.name)}</a>: ${parts.length ? parts.join(" · ") : `<span class="muted">усі примірники видані</span>`}</span>`;
         };
         libs.sort((a, b) => b.on.length - a.on.length);
-        const all = `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${libs.map(city).join(` <span class="muted">·</span> `)} <details class="where-more"><summary>які</summary>${libs.map(detail).join("")}</details></span></div>`;
-        // The reader's own branches (`mine`, places.js) that hold it: the libraries row stays last (Max 2026-11-30:
-        // «не зміщував порядок», nothing folds for a library) and names only those, in bold, no other library.
-        // Every copy lent out is not «є»: then the row lists all libraries as usual.
-        const mine = [];
-        for (const l of list) for (const r of l.records) for (const b of r.branches) {
-          if (!b.mine || !(b.onShelf || b.unknown) || mine.some((m) => m.name === b.branch)) continue;
-          mine.push({ name: b.branch, url: r.url, on: b.onShelf > 0 });
-        }
-        mine.sort((a, b) => b.on - a.on);
-        const short = (s) => ((t) => t.charAt(0).toUpperCase() + t.slice(1))(s.replace(/^бібліотека\s+/i, ""));
-        const row = mine.length
-          ? `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${mine.map((m) => `<b><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(short(m.name))}</a></b><span class="${m.on ? "ok" : "muted"}">, ${m.on ? "на полиці" : "є"}</span>`).join(` <span class="muted">·</span> `)}</span></div>`
-          : all;
+        const others = libs.length ? `${libs.map(city).join(` <span class="muted">·</span> `)} <details class="where-more"><summary>які</summary>${libs.map(detail).join("")}</details>` : "";
+        const wrap = (what) => `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${what}</span></div>`;
+        // The reader's own branches (places.js): the libraries row stays last (Max 2026-11-30: «не зміщував порядок»).
+        // One of theirs has it: only theirs, no other library. None of theirs has it: theirs first with «немає» or till
+        // when it is lent (Max 2026-11-30: «Це те, що я хочу знати»), the other libraries on a line under «Інші:».
+        const short = (s) => ((t) => t.charAt(0).toUpperCase() + t.slice(1))(s.replace(/^Бібліотека ім\. Лесі Українки \(/, "Центральна (").replace(/^бібліотека\s+/i, ""));
+        const has = picks.filter((p) => p.state === "on" || p.state === "held").sort((a, b) => (a.state === "on" ? 0 : 1) - (b.state === "on" ? 0 : 1));
+        const name = (p) => `<b>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(short(p.branch))}</a>` : esc(short(p.branch))}</b>`;
+        const said = (p) => (p.state === "on" ? `<span class="ok">, на полиці</span>` : p.state === "held" ? `<span class="muted">, є</span>` : `<span class="muted">, ${p.state === "none" ? "немає" : esc(lentSaid(p))}</span>`);
+        const own = (ps) => ps.map((p) => name(p) + said(p)).join(` <span class="muted">·</span> `);
+        const row = has.length
+          ? wrap(own(has))
+          : picks.length
+            ? wrap(own(picks) + (others ? `<span class="where-sub">Інші: ${others}</span>` : ""))
+            : wrap(others);
         const foot = $(".where-foot", where);
         if (foot) foot.insertAdjacentHTML("beforebegin", row);
         else where.insertAdjacentHTML("beforeend", row);

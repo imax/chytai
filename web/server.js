@@ -1370,8 +1370,11 @@ app.post("/api/reader-want", (req, res) => {
       const q = `${book.origTitle} ${book.origAuthor || ""}`.trim();
       other.push({ lang: "", title: book.origTitle, href: "", get: [], rent: null, abroad: [{ label: "Amazon", url: `https://www.amazon.com/s?${new URLSearchParams({ k: q, i: "stripbooks" })}` }, kobo(book.origTitle, book.origAuthor)] });
     }
-    const lib = libBook.has(r.id) ? libraries.picked(store.db, libBook.get(r.id), picks) : [];
-    return { id: store.canonical(r.id), title: book.title, author: book.author || "", year: book.published || null, cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), other, ...(lib.length ? { lib } : {}), ...(hrefs ? { status: r.status } : {}) };
+    // `libNone`: one's own branches whose library answered and has no copy there (Max 2026-11-30: the card says so).
+    const libAll = libBook.has(r.id) ? libraries.pickedAll(store.db, libBook.get(r.id), picks) : [];
+    const lib = libAll.filter((l) => l.state !== "none");
+    const libNone = libAll.filter((l) => l.state === "none").map((l) => l.branch);
+    return { id: store.canonical(r.id), title: book.title, author: book.author || "", year: book.published || null, cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status } : {}) };
   });
   if (!picks.length) return res.json({ books, shops: shopKinds, places: placesOut });
   const list = [...libBook.values()];
@@ -4517,10 +4520,13 @@ app.get("/api/libraries/:id", async (req, res) => {
   const book = id && bookFor(req, store.book(id), !!store.entry(req.user?.id, id));
   if (!book) return res.status(404).json([]);
   const list = await libraries.holdings(store.db, book, { includeDraft: req.owner, log: console.log });
-  // The reader's own branches (places.js) carry `mine`: app.js shows them first when they hold the book.
-  const mine = places.get(store.db, req.user?.id)?.libs || [];
-  if (!mine.length) return res.json(list);
-  res.json(list.map((l) => ({ ...l, records: l.records.map((r) => ({ ...r, branches: r.branches.map((b) => (mine.some((p) => p.lib === l.id && p.branch === libraries.place(b.branch)) ? { ...b, mine: true } : b)) })) })));
+  // `?mine=1` (pages.js): { list, mine } with the reader's own branches (places.js) and whether each holds it, «none»
+  // too (Max 2026-11-30: one wants to know that one's own library has no copy). A page from before gets the list.
+  const picks = places.get(store.db, req.user?.id)?.libs || [];
+  if (!req.query.mine) return res.json(list);
+  // Their branches carry `mine` in the list too, so «Інші:» leaves them out.
+  const marked = list.map((l) => ({ ...l, records: l.records.map((r) => ({ ...r, branches: r.branches.map((b) => (picks.some((p) => p.lib === l.id && p.branch === libraries.place(b.branch)) ? { ...b, mine: true } : b)) })) }));
+  res.json({ list: marked, mine: picks.length ? libraries.pickedAll(store.db, book, picks) : [] });
 });
 
 // ---- writes (signed-in readers; the catalog refresh is the owner's) ----

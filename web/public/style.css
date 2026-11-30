@@ -363,6 +363,7 @@ body.asking .ask-link .when-idle { display: none; }
 .where-more summary::-webkit-details-marker { display: none; }
 .where-more[open] summary { display: none; }
 .where-more > span { display: block; }
+.where-sub { display: block; }
 .where .ok { color: var(--accent); }
 /* «Мої книгарні й бібліотеки»: the reader's own shop or library in bold, first in its row (nothing folds, Max 2026-11-30). */
 .where b a { color: var(--ink); }
