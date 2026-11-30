@@ -934,21 +934,25 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`Library.add`) and «Назва, автор, обкладинка». Their server routes (`/api/wish`, `/api/club`, `/api/notes/all`) stay.
 - Reader layout (Max 2026-11-29, «Головна 5» of canvas Vz6a7Y7DGUEzeinmcz4tic, after variant А of 2026-11-28;
   docs/reader-design.md §4): a phone has three tabs at the bottom (`#r-tabs`: `r-tab-home` · `r-tab-search` ·
-  `r-tab-scratch` = pages home / add / scratch), only on those pages; the header only the avatar (`#me-sheet`: Статистика,
-  Налаштування, Кошик, Адмінка; home.js copies `.r-hact` into `.r-head-s/-add`). «Мої книжки» (`homePageHtml`) = two blocks (Max 2026-11-30, Г2 of canvas
-  6igJ5NmKdh89Y8PtWmpLz2): Читаю зараз over Мої книжки (`mineHtml`: filters, grid/list, every book, no page `mine`; a
-  dashed «+ Додати книжку» tile after the last book, `add-sheet` → the sheet `#r-sheet` with `addRows(true)`) ·
+  `r-tab-me` = pages home / add and the avatar (М) with no word, Max 2026-11-30), only on those pages and «Нотатки» (the
+  avatar tab lit there). The avatar opens `#me-sheet`: Нотатки (`me-scratch`; «Нотатки», not «Мої нотатки», Max
+  2026-11-30), Статистика, Що нового, Налаштування, Кошик, Адмінка. The header: the circled «+» (`.r-add-btn`,
+  `add-sheet` → `#r-sheet` with `addRows(true)`) only on «Мої книжки» (`#shell[data-page="home"]`), phone and computer
+  (a plain tooltip under it was turned down: Max wants a designed onboarding flow instead). home.js copies `.r-hact` into `.r-head-s/-add`; a guest keeps the avatar there
+  (settings), no «+», no tabs. «Мої книжки» (`homePageHtml`) = two blocks (Max 2026-11-30, Г2 of canvas
+  6igJ5NmKdh89Y8PtWmpLz2): Читаю зараз over Мої книжки (`mineHtml`: filters, grid/list, every book, no page `mine`; no
+  «+» tile since the header's «+») ·
   «Спільні полиці» (`Shelves.block()` = the old «Полиці» page's list, `listBody`, one's own shelves only; friends'
   shelves are in «Пошук» → «Є в друзів», `Shelves.friendRows()`, Max 2026-11-30; a shelf opened there goes back to
   «Пошук», `Shelves.from()`). No «Налаштувати головну» (settings
   `home` gone). A guest keeps the one page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
-  каталог»: one's notes and explanations are searched at the top of «Мої нотатки»), every book found, with «Хочу
-  прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field: the add rows,
-  then «Хочу прочитати · N» as one row a place (`Want.sources`, variant В: free, buy, rent, libs, friends; a tap =
+  каталог»: one's notes and explanations are searched at the top of «Нотатки»), every book found, with «Хочу
+  прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field: the add rows (kept
+  beside the header's «+» while Max tries both, 2026-11-30), then «Хочу прочитати · N» as one row a place (`Want.sources`, variant В: free, buy, rent, libs, friends; a tap =
   `wantPart`, `Want.part(k)` with «← Пошук») and «Де шукати» (`sourcesHtml` in `#r-sheet`: the shops / libraries /
   formats pickers, switches in `settings.sources.off` = free, rent, friends hide their rows). «Полиці» has «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
   A computer (Max 2026-11-29, variant Б): no panel; `.r-head-home` on every page like the site's header (logo, menu
-  `.r-dnav` Мої книжки · Пошук · Мої нотатки, the avatar's «Я» dropping under it), pages centred at 1020 px, «/» opens
+  `.r-dnav` Мої книжки · Пошук, the «+» on «Мої книжки», the avatar's menu dropping under it with Нотатки), pages centred at 1020 px, «/» opens
   «Пошук». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
 - Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
   home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,
@@ -957,7 +961,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (Max: «читав не означає прочитано»; no ticks on covers), covers the last opened first. Top: «N книг з <first day>», tiles прочитано / пояснень /
   нотаток / хвилин читання (Max 2026-11-20 by the bot, in place of «слів зі словничка»; no «читаю»); «N хв» beside
   the explanations in each month and book.
-- Reader «Мої нотатки» (named so 2026-11-28, design review: the book's own sheet is «Нотатки», this page all of them; Max 2026-11-25, variant A «Теми» of canvas 66Ec9Ssa7vR6q7qjgKfMUm; was «Scratchpad» 2026-11-23–24):
+- Reader «Нотатки» (was «Мої нотатки» 2026-11-28–30; Max 2026-11-30: «Нотатки», in the avatar's sheet; Max 2026-11-25, variant A «Теми» of canvas 66Ec9Ssa7vR6q7qjgKfMUm; was «Scratchpad» 2026-11-23–24):
   a research folder, on the server so phone and computer show the same (Max: «як obsidian/notion в плані кросс-девайсу»).
   Panel after «Хочу прочитати» (`r-pnav-scratch`, page `scratch`, `src/renderer/scratch.js`). Topics are listed by the last change
   (`updated`: `touched`, thoughts, books added; newest on top, Max 2026-11-26). The in-book «Нотатки»

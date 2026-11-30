@@ -1406,7 +1406,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   .r-jt b { font-size: 30px; }
 }
 /* Computer (variant Б of board D, Max 2026-11-29): no panel; the home header on every page, like chytai.org.ua's
-   (logo, Мої книжки · Пошук · Мої нотатки, the avatar's «Я»), the page in the middle, 1020 px. */
+   (logo, Мої книжки · Пошук, «+», the avatar), the page in the middle, 1020 px. */
 .r-dnav { display: none; }
 @media (min-width: 761px) {
   #r-panel { display: none !important; }
@@ -2621,7 +2621,6 @@ button.rs-row { cursor: pointer; }
 .r-src-part .sh-sub h2 { font-size: 11px; color: var(--r-ink2); }
 .r-home-sh .sh-new { margin: 16px 0 6px; }
 /* «+ Додати книжку» at the end of «Мої книжки» whatever the filter (Max 2026-11-30, variant Г2). */
-.r-mine .r-filtered .r-card.r-plus { display: flex; }
 .hs-sw { position: relative; width: 44px; height: 26px; flex: none; border: none; border-radius: 13px; padding: 0; background: var(--r-track); cursor: pointer; transition: background .15s; }
 .hs-sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--r-paper); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .15s; }
 .hs-sw[aria-checked="true"] { background: var(--r-ochre); }
@@ -2689,6 +2688,16 @@ button.rs-row { cursor: pointer; }
 @media (max-width: 360px) {
   .r-head-home .r-logo span { display: none; }
   .r-head-w h1, .r-head-s h1, .r-head-p h1 { font-size: 19px !important; }
+}
+
+/* «+» at the top of «Мої книжки» only, the avatar the third tab (Max 2026-11-30: the old circled «+», the tab
+   without a word). Guests keep the avatar in the header (settings) and no «+». */
+#shell:not([data-page="home"]) .r-hact .r-add-btn { display: none; }
+#r-tabs .r-hava { width: 30px; height: 30px; margin: 0; font-size: 14px; line-height: 30px; pointer-events: none; }
+#r-tabs button.on .r-hava { background: var(--r-ochre); }
+@media (max-width: 760px) {
+  body:not(.guest) #shell .r-hact .r-hava { display: none; }
+  #shell .r-hact .r-add-btn { margin-right: -2px; }
 }
 
 @media (max-width: 340px) {
@@ -2814,3 +2823,4 @@ button.rs-row { cursor: pointer; }
 .sh .sh-about { margin: -6px 0 16px; font: 15px/1.5 var(--r-serif, var(--r-sans)); color: var(--r-ink); white-space: pre-line; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 #shelf-dialog .sh-about-in { width: 100%; box-sizing: border-box; font: 16px/1.45 var(--r-sans); padding: 10px 14px; border: 1px solid var(--r-sline); border-radius: 14px; background: var(--r-btn); color: var(--r-ink); resize: vertical; min-height: 96px; margin-bottom: 8px; }
 #shelf-dialog .sh-about-in:focus { outline: none; border-color: var(--r-ink2); }
+

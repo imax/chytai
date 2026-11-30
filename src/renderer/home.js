@@ -218,6 +218,8 @@
     $("#r-pnav-trash").hidden = !trashCount;
     $("#r-n-trash").textContent = trashCount || "";
     for (const b of document.querySelectorAll(".r-pnav [data-page], #r-tabs [data-page]")) b.classList.toggle("on", b.dataset.page === page);
+    // The avatar tab lights on the page its sheet opens that keeps the tabs («Нотатки»).
+    $("#r-tab-me")?.classList.toggle("on", page === "scratch");
     // The computer's top menu (variant Б, Max 2026-11-29): «Мої книжки» stays lit on the pages its blocks open.
     const part = page === "shelves" ? window.Shelves?.from?.() || "home" : page === "mine" || page === "want" ? "home" : page;
     for (const b of document.querySelectorAll(".r-dnav [data-page]")) b.classList.toggle("on", b.dataset.page === part);
@@ -437,10 +439,8 @@
     // all the covers, which flickered on a slow connection (Max).
     const gcls = (b) => ["reading", "new", "done", "left", "paper"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
     const empty = (k) => (groups[k].length ? "" : `<p class="r-empty g-${k}">Тут поки порожньо.</p>`);
-    // «+ Додати книжку» after the last book (Max 2026-11-30, variant Г2): the sheet with the ways to add one.
-    const plus = settings.guest ? "" : `<button class="r-card r-plus" data-act="add-sheet"><span class="r-plus-box"><b>+</b><span>Додати книжку</span></span></button>`;
     return `<section class="r-mine">${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.left.length ? [["left", "Покинуті", groups.left.length]] : []), ...(groups.paper.length ? [["paper", "Паперові", groups.paper.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
-      <div class="r-filtered" data-show="${homeFilter}"><div class="r-grid${homeView === "list" ? " r-list" : ""}">${homeView === "list" && rest.length ? listHead() : ""}${(homeView === "list" ? [...rest].sort(sorters[homeSort] || sorters.opened) : rest).map((b) => card(b, homeView === "list" ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}${plus}</div>
+      <div class="r-filtered" data-show="${homeFilter}"><div class="r-grid${homeView === "list" ? " r-list" : ""}">${homeView === "list" && rest.length ? listHead() : ""}${(homeView === "list" ? [...rest].sort(sorters[homeSort] || sorters.opened) : rest).map((b) => card(b, homeView === "list" ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div>
       ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div></section>`;
   }
 
