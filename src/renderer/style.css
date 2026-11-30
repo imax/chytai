@@ -2824,3 +2824,29 @@ button.rs-row { cursor: pointer; }
 #shelf-dialog .sh-about-in { width: 100%; box-sizing: border-box; font: 16px/1.45 var(--r-sans); padding: 10px 14px; border: 1px solid var(--r-sline); border-radius: 14px; background: var(--r-btn); color: var(--r-ink); resize: vertical; min-height: 96px; margin-bottom: 8px; }
 #shelf-dialog .sh-about-in:focus { outline: none; border-color: var(--r-ink2); }
 
+/* «Підсвітка» for new readers (Max 2026-11-30, variant Б of canvas 3aJGKt32e9saut7cLoWUSe; tour.js): the page dims, the
+   real control gets an ochre ring (the hole's shadow is the dim), a card with one sentence under or over it. */
+.tour { position: fixed; inset: 0; z-index: 900; font-family: var(--r-sans); }
+.tour-dim { position: absolute; inset: 0; }
+.tour-hole { position: fixed; z-index: 1; padding: 0; border: none; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 0 0 4px var(--r-paper), 0 0 0 6px var(--r-ochre), 0 0 0 9999px rgba(27, 26, 23, .55); }
+.tour-card { position: fixed; z-index: 2; box-sizing: border-box; padding: 18px 20px 16px; border-radius: 14px; background: var(--r-menu); color: var(--r-ink); box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
+.tour-card::before { content: ""; position: absolute; top: -7px; left: calc(var(--tip, 50%) - 7px); width: 14px; height: 14px; background: var(--r-menu); transform: rotate(45deg); }
+.tour-card.up::before { top: auto; bottom: -7px; }
+.tour-t { margin: 0 0 6px; font: 400 23px/1.2 var(--r-serif); }
+.tour-p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--r-ink2); }
+.tour-ic { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 2px 0 14px; }
+.tour-ic span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.2; color: var(--r-ink2); text-align: center; }
+.tour-ic i { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--r-chip, #ebe5d8); color: var(--r-ink); }
+.tour-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tour-f { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.tour-dots { display: flex; gap: 6px; margin-right: auto; }
+.tour-dots b { width: 6px; height: 6px; border-radius: 50%; background: var(--r-rule); }
+.tour-dots b.on { background: var(--r-ochre); }
+.tour-skip { color: var(--r-ink2); font-size: 14px; }
+.tour .tour-go { padding: 9px 20px; }
+.tour.in .tour-card { animation: tour-in .22s ease-out; }
+.tour.fresh.in .tour-hole { animation: tour-ring .3s ease-out; }
+@keyframes tour-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tour-ring { from { box-shadow: 0 0 0 4px var(--r-paper), 0 0 0 6px var(--r-ochre), 0 0 0 9999px rgba(27, 26, 23, 0); } }
+@media (prefers-reduced-motion: reduce) { .tour.in .tour-card, .tour.fresh.in .tour-hole { animation: none; } }

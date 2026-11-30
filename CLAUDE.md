@@ -938,7 +938,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   avatar tab lit there). The avatar opens `#me-sheet`: Нотатки (`me-scratch`; «Нотатки», not «Мої нотатки», Max
   2026-11-30), Статистика, Що нового, Налаштування, Кошик, Адмінка. The header: the circled «+» (`.r-add-btn`,
   `add-sheet` → `#r-sheet` with `addRows(true)`) only on «Мої книжки» (`#shell[data-page="home"]`), phone and computer
-  (a plain tooltip under it was turned down: Max wants a designed onboarding flow instead). home.js copies `.r-hact` into `.r-head-s/-add`; a guest keeps the avatar there
+  (a plain tooltip under it was turned down). New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas
+  3aJGKt32e9saut7cLoWUSe; `src/renderer/tour.js`): the start screen marks the account `settings.tour = "due"`, the first
+  «Мої книжки» with a book dims the page and rings the real «+», then «Пошук», then the avatar; any end = `"done"`
+  (never back), so the other device doesn't repeat it; a tap on the ring ends it and presses the control. `?tour` shows
+  it anyway. A new hint for newcomers is a step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»). home.js copies `.r-hact` into `.r-head-s/-add`; a guest keeps the avatar there
   (settings), no «+», no tabs. «Мої книжки» (`homePageHtml`) = two blocks (Max 2026-11-30, Г2 of canvas
   6igJ5NmKdh89Y8PtWmpLz2): Читаю зараз over Мої книжки (`mineHtml`: filters, grid/list, every book, no page `mine`; no
   «+» tile since the header's «+») ·
