@@ -885,7 +885,9 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   if (links.length) rows.push(row("Інше", links.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
   // No shop has it at all (a book a reader brought from outside, Max 2026-10-30): the want-mail (wantmail.js) says when one does.
   if (book.source === "search" && !have.length && !out.length) rows.unshift(row("Магазини", `<span class="muted">поки немає</span>`));
-  if (out.length) rows.push(row("Немає", `<span class="muted">зараз немає в наявності: </span>${out.map((e) => `${go(e, ' class="muted"')}${esc(e.shelf.name)}</a>`).join(", ")}`));
+  // Its kind as the label, not «Немає» over «зараз немає» (bot report 104).
+  const outKinds = [...new Set(out.map(kindOf))];
+  if (out.length) rows.push(row(outKinds.length === 1 ? kinds.find(([k]) => k === outKinds[0])[1] : "Магазини", `<span class="muted">немає в наявності: </span>${out.map((e) => `${go(e, ' class="muted"')}${esc(e.shelf.name)}</a>`).join(", ")}`));
   // BookFlow (bookflow.js): a copy a reader lends, one price for any book; last, right above the libraries
   // (app.js adds them), the other way to borrow. All copies out is still a row (Max 2026-11-17).
   if (bookflow) rows.push(row("Напрокат", `<a href="${attr(bookflow.url)}" target="_blank" rel="noopener">BookFlow</a>${bookflow.free ? `<span class="ok">, є вільна</span>` : `<span class="muted">, зараз усі в читачів</span>`}${bookflow.once ? `<span class="muted">, ${bookflow.once} ₴ за книжку</span>` : ""}`));
@@ -1574,6 +1576,7 @@ function statsPage({ user, reader, own, rows, year, og = "" }) {
   const avg = (list) => uk(Math.round((list.reduce((s, r) => s + r.rating, 0) / list.length) * 10) / 10);
   const allGenres = genreRows(read);
   const stars = ratingCols(read);
+  // «За всі роки» also when one year has a date and other books none (bot report 101: 1 of 11 in 2024, no «Оцінки»).
   const body = `
 ${head}
 <div class="tabs stats-years" id="year">${years.map((y) => `<a class="tab${y === year ? " on" : ""}" href="${attr(href(y))}">${y}</a>`).join("")}</div>
@@ -1595,7 +1598,7 @@ ${head}
     ${genreRows(yr, 6) ? `${label(`Жанри ${year}`)}${genreRows(yr, 6)}` : ""}
   </aside>
 </div>
-${years.length > 1 ? `<div class="stats-all">
+${years.length > 1 || read.length > yr.length ? `<div class="stats-all">
   <div>${label("За всі роки")}<div class="numbers">
     <p><b>${read.length}</b>прочитано</p>
     ${allRated.length ? `<p><b>${avg(allRated)}</b>середня оцінка</p>` : ""}

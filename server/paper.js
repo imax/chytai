@@ -19,9 +19,10 @@ Answer with the text only, no comments.`;
 // The text the reader marked on the photo (Max, 2026-11-04: circle it and it becomes a note).
 const MARKED_PROMPT = `This is a photo of a page of a printed book. The reader marked part of it with red strokes: circled, underlined, bracketed or crossed along the margin.
 Transcribe exactly as printed only the text the marks point to, in reading order, keeping its language and spelling. A circle takes what is inside it; an underline the underlined words (the whole sentence if most of it is underlined); a mark in the margin the lines beside it.
+- Start at the beginning of a sentence: when the first marked line starts with the end of a sentence begun before the marks, leave that piece out and start with the next sentence.
 - Join words hyphenated across line breaks; keep paragraphs, separated by a blank line.
-- If a page number is printed, put it on the first line as "PAGE: <number>"; otherwise leave that line out.
-Answer with the text only, no comments. If nothing readable is marked, answer with nothing.`;
+- If a page number is printed, put it on the first line inside the tags as "PAGE: <number>"; otherwise leave that line out.
+Put the transcription, and nothing else, between <text> and </text>. No comments, no description of the marks. If nothing readable is marked, answer <text></text>.`;
 
 // Only the page number (2026-11-04: transcribing the whole page for it was slow and its number got lost).
 const PAGENUM_PROMPT = `This is a photo of a printed book, one page or two facing pages, maybe at an angle. Find the printed page number (in a corner, at the top or bottom of the page; for two pages, the right-hand page's; when only the left-hand page shows its number, as on a page that ends a chapter, that number plus one). Answer with the number only, digits, nothing else. If no page number is visible, answer "none".`;
@@ -46,13 +47,16 @@ async function readCover(apiKey, image, mediaType) {
 
 async function readPage(apiKey, image, mediaType, marked = false) {
   const r = await ask(apiKey, PAGE_MODEL, marked ? MARKED_PROMPT : PAGE_PROMPT, image, mediaType);
-  let text = r.text;
+  // The marked text comes between tags: the model sometimes wrote first how it read the marks, in English, and that
+  // went into the reader's note (Max 2026-11-29, bot report 98). No tags = the old way, the whole answer.
+  const tagged = marked && r.text.match(/<text>([\s\S]*?)(?:<\/text>|$)/);
+  let text = tagged ? tagged[1].trim() : r.text;
   let page = null;
   const m = text.match(/^\s*PAGE:\s*(\d{1,5})[^\n]*\n?/);
   if (m) {
     page = Number(m[1]);
     text = text.slice(m[0].length);
-  }
+  } else if (tagged) page = Number(r.text.match(/^\s*PAGE:\s*(\d{1,5})/m)?.[1] || 0) || null; // the line before the tags
   return { text: text.trim().slice(0, 20000), page, usage: r.usage, model: r.model };
 }
 

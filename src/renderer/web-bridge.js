@@ -207,7 +207,7 @@
   const SLOW = 3000;
   function inTime(promise, ms = offline ? 500 : SLOW) {
     let timer;
-    const late = new Promise((_, reject) => (timer = setTimeout(() => (setOffline(true), reject(new TypeError("slow"))), ms)));
+    const late = new Promise((_, reject) => (timer = setTimeout(() => (setOffline(true, true), reject(new TypeError("slow"))), ms)));
     return Promise.race([promise, late]).finally(() => clearTimeout(timer));
   }
 
@@ -243,16 +243,29 @@
   const kvSet = (key, value) => idb("kv", "readwrite", (s) => s.put(value, key)).catch(() => {});
 
   let offline = false;
+  let offlineHard = false; // a request failed, not only answered late
   let offlineSayTimer = 0;
   let offlineSaid = false;
-  function setOffline(value) {
+  // slow = a request only answered late (inTime): the page goes on with its copies, but says nothing and greys
+  // nothing. One slow part («Хочу прочитати» asks the site, 5–10 s) showed «Немає з'єднання» and «З'єднання
+  // відновлено» a few seconds apart on a good network (Max 2026-11-29, bot report 100).
+  function setOffline(value, slow = false) {
+    if (value && !slow && !offlineHard) (offlineHard = true), offline && document.body.classList.add("offline");
     if (offline === value) return;
     offline = value;
-    document.body.classList.toggle("offline", value);
+    if (!value) offlineHard = false;
+    document.body.classList.toggle("offline", value && offlineHard);
     // A weak connection drops one request and passes the next: the notices flickered over the text. Say
     // «no connection» only when it lasts a few seconds, and «restored» only after that was said.
     clearTimeout(offlineSayTimer);
-    if (value) offlineSayTimer = setTimeout(() => offline && ((offlineSaid = true), typeof toast === "function" && toast("Немає з'єднання: читаємо з пристрою")), 5000);
+    const say = () => {
+      if (!offline) return;
+      if (!offlineHard && navigator.onLine !== false) return (offlineSayTimer = setTimeout(say, 5000));
+      document.body.classList.add("offline");
+      offlineSaid = true;
+      if (typeof toast === "function") toast("Немає з'єднання: читаємо з пристрою");
+    };
+    if (value) offlineSayTimer = setTimeout(say, 5000);
     else if (offlineSaid) (offlineSaid = false), typeof toast === "function" && toast("З'єднання відновлено");
     if (!value) sync();
   }

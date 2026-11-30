@@ -1174,7 +1174,7 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
   .book-top:not(.edit) .book-cover { float: left; margin: 4px 16px 8px 0; }
   .book-top:not(.edit) .cover.xl { width: 96px; box-shadow: 0 10px 22px -10px rgba(var(--shadow), 0.5); }
   .book-top:not(.edit) .cover.xl .ph { font-size: 11px; }
-  .book-top:not(.edit) .book-main h1 { font-size: 28px; }
+  .book-top:not(.edit) .book-main h1 { font-size: 28px; hyphens: auto; -webkit-hyphens: auto; } /* a long word stays beside the cover (bot report 104) */
   .book-top:not(.edit) .book-by { font-size: 17px; margin-top: 6px; }
   .book-top:not(.edit) .crumbs { margin-bottom: 8px; }
   .book-top:not(.edit) .book-main > .acts, .book-top:not(.edit) .book-main > .where { clear: both; }

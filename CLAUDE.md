@@ -326,8 +326,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   автори», «Хочуть прочитати», «Безкоштовно» only under a chip. Taps per block: `taps` table, `page = '/'`.
   «Обговорюють зараз» is one line a topic (`clubRow(t, { tight: true })`), only topics active in the last 14 days
   (`club.lively`); none = no block. «Події» right after Для вас: three lines (Max 2026-11-23) of the next 14
-  days (`homeEvents` in server.js: own shelf's authors, then author/festival/lecture before clubs; `calHome` reuses
-  `calLine`). The test DB may have no upcoming events: copy some rows of `cal_events` from `/agent/sql` locally.
+  days (`homeEvents` in server.js: own shelf's authors, then author/festival/lecture before clubs; never one
+  that runs 5 days or more, bot №99; `calHome` reuses `calLine`). The test DB may have no upcoming events: copy some rows of `cal_events` from `/agent/sql` locally.
 - Search with no book that has every word (`searchAll` `near`, 2026-11-15): «Може, ви шукали:» authors, publishers and books with most of the
   words, a one-letter typo counting («після вільного шляху» → «Пісня відкритого шляху»); under them the outside lookup still
   comes (`/api/search/outside?after=1`: «Немає на Chytai, можна додати», or the link / by-hand form), since that is how a
@@ -877,6 +877,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   a late answer fires `chytai:view` and the page's next ask takes it, no second request), a change through
   `write(method, url, body, apply)`: `apply(answer|null)` edits the kept copies (`editView`) and, offline, gives the
   page its answer; the change waits in the IDB queue as type `call` and is sent in order (`chytai:synced` after).
+  A part only late (`inTime`, 3 s) uses the copy but says nothing: «Немає з'єднання» and `body.offline` only after a
+  request failed or `navigator.onLine` is false (`setOffline(v, slow)`, bot №100).
   No `apply` = online only. A topic made offline is `local-…` until the server's id comes (`renamed`, event
   `chytai:renamed`). Suggested books and shelf books are sent with their title (`title`, `dropBooks`), the server goes
   by it (scratch `indexOf`, shelves `change`). `warmViews` fetches the parts, every shelf and their covers 8 s after a

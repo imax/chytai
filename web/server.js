@@ -2186,8 +2186,11 @@ function homeEvents(req) {
   const rows = C.tours(calendar.upcoming().filter((e) => isMine(e) || !C.presentation(e)));
   const until = C.addDays(C.kyivDay(), 14);
   const rank = (e) => (isMine(e) ? 0 : { author: 1, festival: 2, lecture: 2 }[e.kind] || 3);
+  // Only what happens in the next few days: an event that runs 5 days or more (an exhibition, an advent
+  // reading, a month's club) stays on /calendar (Max 2026-11-29, bot №99).
+  const days = (e) => (e.ends ? (Date.parse(`${e.ends}T12:00:00Z`) - Date.parse(`${e.starts}T12:00:00Z`)) / 86400000 : 0);
   const pick = rows
-    .filter((e) => e.starts <= until)
+    .filter((e) => e.starts <= until && days(e) < 4)
     .map((e, i) => ({ e, i }))
     .sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i)
     .slice(0, 3)

@@ -555,6 +555,16 @@
     }
     scan = { busy: true, thumb };
     window.Shell.rerender();
+    // The page number first, quickly, while the whole page is read (Max 2026-11-29, bot report 103: «стор.» under the
+    // title moves on at once, as it did).
+    let quick = 0;
+    window.reader.paperScan("pagenum", small).then((r) => {
+      if (!r.page || book !== b) return;
+      quick = r.page;
+      seenPage(r.page);
+      if (scan?.thumb === thumb && !scan.busy && !scan.page) scan.page = r.page;
+      redraw();
+    }).catch(() => {});
     try {
       const r = await window.reader.paperScan("page", small);
       if (book !== b || scan?.thumb !== thumb) return;
@@ -562,7 +572,7 @@
         scan = null;
         showNotice("На фото не знайшлося тексту.", false);
       } else {
-        scan = { ...r, thumb };
+        scan = { ...r, page: r.page || quick || null, thumb };
         seenPage(r.page);
       }
     } catch (err) {
