@@ -2685,6 +2685,12 @@ function noteReadingNow(acct, name) {
   if (r.told === day || t - r.from < NOW_AFTER) return;
   if (!paper.NAME.test(name) && (state.stats?.days?.[day]?.readBooks?.[acct]?.[name] || 0) * 1000 < NOW_AFTER) return;
   r.told = day;
+  // Read again after «Позначити покинутою»: it is being read («Читаю» here; the site's reader-now does it there).
+  const u = userState(acct);
+  if (u.abandoned?.[name]) {
+    delete u.abandoned[name];
+    saveState();
+  }
   const info = bookInfo(acct, name);
   const book = { name, title: info.title, authors: info.authors };
   fetch(`${WEB_URL}/api/reader-now`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key: state.accounts[acct].key, book }), signal: AbortSignal.timeout(20000) })
@@ -2764,7 +2770,7 @@ api.get("/library", async (req, res) => {
     const progress = aside ? null : u.progress?.[name];
     const custom = customs.get(customCoverKey(name));
     return {
-      ...b, dir: undefined, path: name, cloud: false, openedAt, aside, finished: !!u.finished?.[name],
+      ...b, dir: undefined, path: name, cloud: false, openedAt, aside, finished: !!u.finished?.[name], abandoned: !!u.abandoned?.[name],
       started: !aside && !!(positions[name] || positions[`${name}#reflow`]),
       pct: progress ? progress.pct : null,
       chapter: progress?.chapter || "",
@@ -2794,7 +2800,7 @@ api.get("/library", async (req, res) => {
         return {
           ...b, path: name, cloud: false, free: true, group: m.group || "", order: m.order ?? 1e6,
           title: m.title || b.title, authors: m.authors?.length ? m.authors : b.authors, year: m.year || b.year,
-          openedAt: aside ? 0 : u.opened?.[name] || 0, aside, finished: !!u.finished?.[name],
+          openedAt: aside ? 0 : u.opened?.[name] || 0, aside, finished: !!u.finished?.[name], abandoned: !!u.abandoned?.[name],
           started: !aside && !!positions[name], pct: aside || !progress ? null : progress.pct, chapter: (!aside && progress?.chapter) || "", part: progress?.part || 0, parts: progress?.parts || 0,
           addedAt: u.taken?.[name] || 0, addedBy: "", coverAt: freeCover(name) ? Math.round(fs.statSync(freeCover(name)).mtimeMs) : 0, seen: true,
         };
@@ -2812,7 +2818,7 @@ api.get("/library", async (req, res) => {
       if (!openedAt && !positions[name]) continue;
       const m = prot.meta(name);
       list.push({
-        ...b, title: m.title || b.title, authors: m.authors?.length ? m.authors : b.authors, path: name, cloud: false, protected: true, openedAt, aside, finished: !!u.finished?.[name],
+        ...b, title: m.title || b.title, authors: m.authors?.length ? m.authors : b.authors, path: name, cloud: false, protected: true, openedAt, aside, finished: !!u.finished?.[name], abandoned: !!u.abandoned?.[name],
         started: !aside && !!positions[name], pct: aside || !progress ? null : progress.pct, chapter: (!aside && progress?.chapter) || "", part: progress?.part || 0, parts: progress?.parts || 0,
         addedAt: 0, addedBy: "", coverAt: 0, seen: true,
       });
@@ -3292,11 +3298,15 @@ api.post("/library/take", (req, res) => {
 // href, title, rating, note) when the catalog has it, for the card «Прочитано» (renderer.js `done`). The site's shelf
 // changes only when the reader presses «Опублікувати» on it (POST /library/review). A book finished before is left alone.
 // The site's own: POST /api/reader-read with the account's key, plus `peek` or `rating` / `note`.
-async function siteRead(req, name, extra = {}) {
-  if (req.guest || req.share || !state.accounts[req.acct]?.key) return null;
+// The book as the site's /api/reader-* routes take it: the file's name, its title and authors, a paper book's page.
+function siteBook(req, name) {
   const u = userState(req.acct);
   const info = freeShelf.find((f) => f.name === name) || prot.meta(name) || req.lib?.meta?.bookMeta?.[name] || u.paper?.[name] || {};
-  const book = { name, title: info.title || "", authors: Array.isArray(info.authors) ? info.authors : info.author ? [info.author] : [], ...(u.paper?.[name]?.href ? { href: u.paper[name].href } : {}) };
+  return { name, title: info.title || "", authors: Array.isArray(info.authors) ? info.authors : info.author ? [info.author] : [], ...(u.paper?.[name]?.href ? { href: u.paper[name].href } : {}) };
+}
+async function siteRead(req, name, extra = {}) {
+  if (req.guest || req.share || !state.accounts[req.acct]?.key) return null;
+  const book = siteBook(req, name);
   try {
     const r = await fetch(`${WEB_URL}/api/reader-read`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key: state.accounts[req.acct].key, book, ...extra }), signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(`site ${r.status}`);
@@ -3315,10 +3325,44 @@ api.post("/library/finished", async (req, res) => {
   else if (req.body?.auto && u.finished?.[name]) return res.json({ ok: true, already: true });
   // The end reached by a jump (the contents, a search, a link) is not the book read: the reader marks it by hand then.
   else if (req.body?.auto && coverage(u.progress?.[name]) < AUTO_DONE_COVERAGE) return res.json({ ok: true, skipped: true });
-  else (u.finished ??= {})[name] = Date.now();
+  else {
+    (u.finished ??= {})[name] = Date.now();
+    delete u.abandoned?.[name];
+  }
   if (!req.guest || req.share) saveState();
   if (req.body?.done === false) return res.json({ ok: true });
   res.json({ ok: true, site: await siteRead(req, name, { peek: true }) });
+});
+// «Позначити покинутою» (Max 2026-11-30, bot report №97, variant A of canvas Fi66HbSF2345opCcTQWJWj): one tap, no
+// form. The book leaves «Читаю зараз» and «Читаю» for the tab «Покинуті»; the site's shelf says «Покинуто» at once
+// (a bare «Покинуто» stays out of the feed) and leaves its «Читаю зараз». `on: false` («Повернути», «Повернути в
+// «Читаю»») gives the site back the status it had (`was`, kept here). Read again for 5 minutes, the book comes back
+// by itself (noteReadingNow; the site's /api/reader-now makes it «Читаю» there).
+api.post("/library/abandoned", async (req, res) => {
+  const u = req.guest ? guestState(req.guest) : userState(req.acct);
+  const name = safeBookName(req.body?.path);
+  if (!name) return res.status(400).json({ error: "bad request" });
+  const on = req.body?.on !== false;
+  const had = u.abandoned?.[name];
+  if (on) {
+    if (u.finished?.[name]) return res.json({ ok: true, skipped: "finished" });
+    (u.abandoned ??= {})[name] = had || { at: Date.now() };
+    readingSince.delete(`${req.acct}\t${name}`); // a new sitting of 5 minutes brings it back, not the one before
+  } else if (u.abandoned) delete u.abandoned[name];
+  if (!req.guest || req.share) saveState();
+  if (req.guest || req.share || !state.accounts[req.acct]?.key || (on && had) || (!on && !had)) return res.json({ ok: true });
+  try {
+    const r = await fetch(`${WEB_URL}/api/reader-abandon`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key: state.accounts[req.acct].key, book: siteBook(req, name), ...(on ? {} : { off: true, was: had.was || "", now: !!had.now }) }), signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`site ${r.status}`);
+    const j = await r.json();
+    if (on && j.abandoned && u.abandoned?.[name]) {
+      Object.assign(u.abandoned[name], { was: j.was || "", now: !!j.now });
+      saveState();
+    }
+  } catch (err) {
+    console.error(`reader-abandon ${req.acct}:`, err.message);
+  }
+  res.json({ ok: true });
 });
 // The card's stars and words, on «Опублікувати»: «Прочитано» on the site's shelf with them, public like any entry there.
 api.post("/library/review", async (req, res) => {
@@ -4000,7 +4044,7 @@ api.post("/books/:name/epub", uploadGuard, uploadBody, (req, res) => {
   const u = userState(req.acct);
   const from = `${name}#reflow`;
   if (u.positions?.[from]) u.positions[epub] = u.positions[from];
-  for (const key of ["progress", "opened", "finished", "seen", "fontSizes"]) if (u[key]?.[name] !== undefined) u[key][epub] = u[key][name];
+  for (const key of ["progress", "opened", "finished", "abandoned", "seen", "fontSizes"]) if (u[key]?.[name] !== undefined) u[key][epub] = u[key][name];
   for (const kind of ["notes", "chats"]) {
     const list = bookItems(req, kind, name);
     const moved = list.filter((n) => n.posKey === from);
@@ -4105,7 +4149,7 @@ function forgetBook(lib, acct, name) {
   for (const key of ["added", "bookMeta", "trash"]) delete lib.meta[key]?.[name];
   const u = state.users[acct];
   if (u) {
-    for (const key of ["positions", "progress", "opened", "setAside", "seen", "notes", "finished"]) {
+    for (const key of ["positions", "progress", "opened", "setAside", "seen", "notes", "finished", "abandoned"]) {
       delete u[key]?.[name];
       delete u[key]?.[`${name}#reflow`];
     }
@@ -4389,7 +4433,7 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   dropPaperImgs(req.acct, name, bookItems(req, "paperChats", name));
   fs.rmSync(paperReadFile(req.acct, name), { force: true });
   for (const kind of ["notes", "paperChats"]) store.items.dropBook(req.acct, kind, name);
-  for (const key of ["positions", "progress", "opened", "setAside", "seen", "finished"]) delete u[key]?.[name];
+  for (const key of ["positions", "progress", "opened", "setAside", "seen", "finished", "abandoned"]) delete u[key]?.[name];
   saveState();
   tellQuotes(req.acct, name);
   res.json({ ok: true });

@@ -2026,6 +2026,9 @@ button.nx-th { flex-direction: column; gap: 0; }
 .r-filtered[data-show="paper"] .r-card:not(.g-paper) { display: none; }
 .r-filtered[data-show="paper"] .r-empty.g-paper { display: block; }
 .r-mine .r-filtered[data-show="all"] .r-card.g-done { display: none; }
+/* «Покинуті» (bot №97): only in their own tab. */
+.r-filtered[data-show="left"] .r-card:not(.g-left), .r-mine .r-filtered[data-show="all"] .r-card.g-left { display: none; }
+.r-filtered[data-show="left"] .r-empty.g-left { display: block; }
 .r-mine .r-filtered[data-show="all"] .r-empty.g-all { display: block; }
 #shell[data-page="paper"] .r-head { display: none; }
 #shell[data-page="paper"] #home-body { padding-top: 0; }

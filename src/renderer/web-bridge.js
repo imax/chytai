@@ -1104,7 +1104,7 @@
       const all = [...new Map([...(lib.free || []), ...(lib.books || [])].map((b) => [b.path, b])).values()];
       const recent = all.filter((b) => b.openedAt).sort((a, b) => b.openedAt - a.openedAt);
       const byPath = new Map(all.map((b) => [b.path, b]));
-      const pinned = (await pinnedList()).filter((p) => byPath.has(p) && !byPath.get(p).finished && !byPath.get(p).aside);
+      const pinned = (await pinnedList()).filter((p) => byPath.has(p) && !byPath.get(p).finished && !byPath.get(p).abandoned && !byPath.get(p).aside);
       await kvSet("pinned", pinned);
       // What stays: the last book always, then the ones saved by hand, then the most recently opened while within the limits.
       const keep = new Set();
@@ -1125,7 +1125,7 @@
       const conn = navigator.connection;
       if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || "")) return;
       const wanted = recent
-        .filter((b) => b.started && !b.finished && !b.aside && /^(epub|pdf)$/.test(b.ext) && keep.has(b.path) && (b.size || 0) <= PREFETCH_MAX_BYTES)
+        .filter((b) => b.started && !b.finished && !b.abandoned && !b.aside && /^(epub|pdf)$/.test(b.ext) && keep.has(b.path) && (b.size || 0) <= PREFETCH_MAX_BYTES)
         .slice(0, PREFETCH)
         .filter((b) => !onDevice.has(b.path));
       for (const b of wanted) {
@@ -1594,6 +1594,7 @@
     // «Про книжку» of a paper book before it is added (the cover's card): { before } / { building } / { none }.
     paperGuide: async (title, author) => (await api("GET", `/api/guide?${new URLSearchParams({ paper: "1", title, author: author || "" })}`)).json(),
     catalogFind: async (q) => (await api("GET", `/api/find?${new URLSearchParams({ q })}`)).json(),
+    libraryAbandoned: (name, on) => api("POST", "/api/library/abandoned", { path: name, on }),
     libraryFinished: (name, done, auto) => api("POST", "/api/library/finished", { path: name, done, ...(auto ? { auto: true } : {}) }),
     // The card «Прочитано» (renderer.js done): stars or a few words onto the site's shelf; { site } or { error }.
     libraryReview: async (name, body) => (await api("POST", "/api/library/review", { path: name, ...body })).json(),

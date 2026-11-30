@@ -1096,6 +1096,34 @@ app.post("/api/reader-read", (req, res) => {
   }
   res.json(answer(now));
 });
+// «Позначити покинутою» in the reader (Max 2026-11-30, bot report №97, variant A): «Покинуто» on the shelf at once
+// and off «Читаю зараз»; a book «Прочитано» stays so. The answer's `was` / `now` (the status before, on «Читаю
+// зараз» or not) come back with `off` when the reader presses «Повернути»: the entry is as it was (no status before =
+// no entry, unless it has stars or words), only while it still says «Покинуто».
+const WAS_OK = new Set(["read", "reading", "want"]);
+app.post("/api/reader-abandon", (req, res) => {
+  const id = String(req.body?.id || "");
+  if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
+  const { bookId, error, skipped } = readerCatalogBook(id, req.body?.book);
+  if (error) return res.status(400).json({ error });
+  if (skipped) return res.json({ ok: true, skipped });
+  const e = store.entry(id, bookId);
+  if (req.body?.off) {
+    if (e?.status === "abandoned" && req.body.was !== "abandoned") {
+      const was = WAS_OK.has(req.body.was) ? req.body.was : "";
+      if (was) store.setEntry(id, bookId, { status: was });
+      else if (e.rating == null && !e.note) store.removeEntry(id, bookId);
+      else store.setEntry(id, bookId, { status: "reading" });
+      if (req.body.now) putNow(id, bookId);
+    }
+    return res.json({ ok: true, back: bookId });
+  }
+  if (e?.status === "read") return res.json({ ok: true, skipped: "read" });
+  const now = nowIds(id).has(bookId);
+  if (e?.status !== "abandoned") store.setEntry(id, bookId, { status: "abandoned" });
+  dropNow(id, bookId);
+  res.json({ ok: true, abandoned: bookId, was: e?.status === "abandoned" ? "abandoned" : e?.status || "", now });
+});
 // Chapters of publishers' protected books read in the reader (server/reads.js), for the publishers' reports.
 // Signed with the account's key; the owner's key also sends the whole protected shelf (shelf: true).
 app.post("/api/reads", (req, res) => {

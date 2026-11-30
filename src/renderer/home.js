@@ -78,7 +78,7 @@
   // ---------- Мої книжки: design «3a» from Claude Design (Max, 2026-11-01) ----------
   // One page: «Читаю зараз» (that book is in the list too), your books with filters and a «+» tile, what others read now, the free shelf.
   // A query in the search field replaces it with results from your books and the free shelf.
-  let homeFilter = "all"; // all («Читаю») | new | done | paper
+  let homeFilter = "all"; // all («Читаю») | new | done | left («Покинуті») | paper
   // Мої книжки as covers or as a list (Max 2026-11-04: a label on the cover hides part of the title).
   let homeView = (() => { try { return localStorage.getItem("chytai-home-view") === "list" ? "list" : "grid"; } catch { return "grid"; } })();
   const viewIcon = { grid: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="5.5" height="6" rx="1"/><rect x="10.5" y="2" width="5.5" height="6" rx="1"/><rect x="2" y="10" width="5.5" height="6" rx="1"/><rect x="10.5" y="10" width="5.5" height="6" rx="1"/></svg>`, list: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2.5" width="3.5" height="4.5" rx=".8"/><rect x="2" y="11" width="3.5" height="4.5" rx=".8"/><path d="M8 4.75h8M8 13.25h8"/></svg>` };
@@ -93,7 +93,7 @@
   };
   const listHead = () => `<div class="r-lhead">${[["title", "Назва"], ["opened", "Відкривали"], ["format", "Формат"]].map(([k, label]) => `<button type="button" class="${k === homeSort ? "on" : ""}" data-sort="${k}">${label}</button>`).join("")}</div>`;
   const rowCols = (b) => `<span class="r-lc r-lc-o">${b.openedAt ? when(b.openedAt) : "—"}</span><span class="r-lc r-lc-f">${esc(fmt(b))}</span>`;
-  const rowStatus = (b) => `<span class="r-st${b.finished ? " done" : ""}">${b.finished ? "Прочитана" : b.paper ? "Паперова" : b.pct > 0 ? `${b.pct}%` : ""}</span>`;
+  const rowStatus = (b) => `<span class="r-st${b.finished ? " done" : ""}">${b.finished ? "Прочитана" : b.abandoned ? "Покинута" : b.paper ? "Паперова" : b.pct > 0 ? `${b.pct}%` : ""}</span>`;
   let freeTab = "new"; // new | kids | classics | all
   let homeHtml = "";
   const kept = new Map(); // page -> { html, f }: the page left, as it was drawn
@@ -102,15 +102,15 @@
   const matches = (b, q) => norm(`${b.title} ${b.authors.join(" ")}`).includes(q);
   const hue = (t) => [...String(t || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 360;
   // A paper book has no percentage (v2: no «Я на сторінці»): opened and not finished is being read.
-  const isReading = (b) => !b.finished && (b.paper ? !!b.openedAt : b.pct != null && b.pct >= 1 && b.pct < 99);
-  const isNewBook = (b) => !b.finished && !b.started && !(b.pct > 0);
+  const isReading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct != null && b.pct >= 1 && b.pct < 99);
+  const isNewBook = (b) => !b.finished && !b.abandoned && !b.started && !(b.pct > 0);
   // Progress sits on the cover itself: a thin bar while reading, a small mark when finished. A line of text
   // under each cover took height and said little (Max).
   // Design v2: a 3px strip at the cover's foot, full for a book read to the end.
   // Finished (Max 2026-11-04: the full strip was too quiet): a «Прочитана» label on the cover, like «Паперова».
   const doneMark = () => `<span class="r-done-tag">Прочитана</span>`;
   const mark = (b) => b.finished ? doneMark() : (b.pct > 0 ? `<span class="r-bar" title="${b.finished ? "Прочитано" : `${b.pct}%`}"><span style="width:${b.finished ? 100 : Math.max(b.pct, 3)}%"></span></span>` : "");
-  const statusText = (b) => (b.finished ? "прочитано" : b.pct > 0 ? `${b.pct}%` : "не почато");
+  const statusText = (b) => (b.finished ? "прочитано" : b.abandoned ? "покинуто" : b.pct > 0 ? `${b.pct}%` : "не почато");
   // A cover: the picture when there is one, the site's typographic stand-in under it otherwise.
   const rcover = (b, url = window.reader.coverUrl?.(b)) => `<span class="r-cover" style="--h:${hue(b.title)}" lang="${esc(b.language || "uk")}">
       <span class="r-cover-t">${esc(b.title)}</span><span class="r-cover-a">${esc((b.authors || [b.author])[0] || "")}</span>
@@ -470,15 +470,17 @@
     // other book, and «Читаю» counts it. The cover on top only opens the book (no long press).
     const rest = books;
     // «Читаю» (the first tab, once «Усі») is every book not finished; «Прочитані» has those (Max, 2026-11-17).
-    const groups = { all: rest.filter((b) => !b.finished), reading: rest.filter(isReading), new: rest.filter(isNewBook), done: rest.filter((b) => b.finished), paper: rest.filter((b) => b.paper) };
+    // «Покинуті» (Max 2026-11-30, bot №97): a tab only while there are such books; they leave «Читаю».
+    const groups = { all: rest.filter((b) => !b.finished && !b.abandoned), reading: rest.filter(isReading), new: rest.filter(isNewBook), done: rest.filter((b) => b.finished), left: rest.filter((b) => b.abandoned && !b.finished), paper: rest.filter((b) => b.paper) };
+    if (homeFilter === "left" && !groups.left.length) homeFilter = "all";
     // Every book is drawn once and a filter only hides cards: drawing the grid anew on each click reloaded
     // all the covers, which flickered on a slow connection (Max).
-    const gcls = (b) => ["reading", "new", "done", "paper"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
+    const gcls = (b) => ["reading", "new", "done", "left", "paper"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
     const empty = (k) => (groups[k].length ? "" : `<p class="r-empty g-${k}">Тут поки порожньо.</p>`);
     const plus = settings.guest || books.length ? "" : `<button class="r-card r-plus" data-page="add"><span class="r-plus-box"><b>+</b><span>Додати книжку</span><small>EPUB, PDF, MOBI</small></span></button>`;
-    return `<section class="r-mine">${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.paper.length ? [["paper", "Паперові", groups.paper.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
+    return `<section class="r-mine">${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.left.length ? [["left", "Покинуті", groups.left.length]] : []), ...(groups.paper.length ? [["paper", "Паперові", groups.paper.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
       <div class="r-filtered" data-show="${homeFilter}"><div class="r-grid${homeView === "list" ? " r-list" : ""}">${homeView === "list" && rest.length ? listHead() : ""}${(homeView === "list" ? [...rest].sort(sorters[homeSort] || sorters.opened) : rest).map((b) => card(b, homeView === "list" ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}${plus}</div>
-      ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("paper")}</div></section>`;
+      ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div></section>`;
   }
 
   // «Статистика» (Max 2026-11-19: «всі книжки що я читав, скільки робив пояснення… почнемо з простого»): a few numbers,
@@ -1113,6 +1115,8 @@
     $("#bm-keep").textContent = `Зберегти ${toIt}`;
     $("#bm-finished").hidden = !window.reader.libraryFinished;
     $("#bm-finished").textContent = b.finished ? "Позначити непрочитаною" : "Позначити прочитаною";
+    $("#bm-abandon").hidden = !window.reader.libraryAbandoned || b.finished;
+    $("#bm-abandon").textContent = b.abandoned ? "Повернути в «Читаю»" : "Позначити покинутою";
     d.returnValue = "";
     d.showModal();
   }
@@ -1338,8 +1342,10 @@
     if (act === "cover") return showCovers(b);
     if (act === "aside") return setAside(b.path);
     if (act === "epub") return pdfToEpub(b);
+    if (act === "abandon") return abandon(b, !b.abandoned);
     if (act === "finished") {
       b.finished = !b.finished;
+      if (b.finished) b.abandoned = false;
       homeHtml = "";
       render();
       // Marked read: the screen «Прочитано» with the site's stars and a few words (renderer.js showDone), when the
@@ -1376,6 +1382,33 @@
     undo.onclick = () => restoreBook(b.path).then(() => $("#notice").classList.add("hidden"));
     $("#notice .notice-text").append(" ", undo);
   });
+
+  // «Позначити покинутою» (Max 2026-11-30, variant A): one tap; the notice gives a way back. The site's shelf follows
+  // (server /api/library/abandoned).
+  async function abandon(b, on) {
+    b = lib.books.find((x) => x.path === b.path) || b;
+    const redraw = () => ((homeHtml = ""), render());
+    b.abandoned = on;
+    redraw();
+    try {
+      await window.reader.libraryAbandoned(b.path, on);
+    } catch {
+      b.abandoned = !on;
+      redraw();
+      return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
+    }
+    if (!on) return;
+    showNotice("Книжку покинуто", false);
+    const undo = document.createElement("button");
+    undo.className = "link notice-link";
+    undo.textContent = "Повернути";
+    undo.dataset.act = "abandon-undo";
+    undo.onclick = () => {
+      $("#notice").classList.add("hidden");
+      abandon(b, false);
+    };
+    $("#notice .notice-text").append(" ", undo);
+  }
 
   async function pdfToEpub(b) {
     showNotice(`Перетворюю «${b.title}» на EPUB…`, true);

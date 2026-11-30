@@ -1104,6 +1104,13 @@ A flag only when Max asks for one, or when the change could break what readers u
   site (Max: «поки форму не заповнив, на сайті ми нічого не помічаємо»): `POST /api/library/review` → `/api/reader-read`
   with `rating` / `note` = «Прочитано» with them, the same entry as /me/book's form, public. New words from a reader (not
   Max) mail + Telegram Max. Guests get nothing. «Функції»: `done-shown`, `done-open`, `act-done-send`.
+- Reader «Позначити покинутою» (Max 2026-11-30, bot №97, variant A of canvas Fi66HbSF2345opCcTQWJWj): a row in the
+  book menu (`bm-abandon`; «Повернути в «Читаю»» once abandoned), one tap, the notice «Книжку покинуто · Повернути».
+  `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
+  the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
+  sets «Покинуто» (not over «Прочитано») and drops «Читаю зараз», answering `was` / `now`; `off` with them puts the
+  entry back as it was. Read again for 5 minutes (`noteReadingNow`) = `abandoned` goes, the site's reader-now makes it
+  «Читаю». Marking it finished clears it too.
 - Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
   takes over by itself when the page is hidden; while it waits (`body.update-ready`), Мої книжки shows a filled «● Є нова
   версія» button in place of the phone header's «+» and at the top of the computer's panel (`.r-upd`, Max's variant A,
