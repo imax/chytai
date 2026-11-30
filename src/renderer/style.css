@@ -2808,7 +2808,17 @@ button.rs-row { cursor: pointer; }
 .sh-paste { width: 100%; box-sizing: border-box; font: 16px/1.5 var(--r-sans); padding: 12px 14px; border: 1px solid var(--r-sline); border-radius: 12px; background: var(--r-btn); color: var(--r-ink); resize: vertical; margin-bottom: 8px; user-select: text; -webkit-user-select: text; }
 .sh-link { display: flex; gap: 10px; align-items: center; }
 #shelf-dialog .sh-link .lb-q { margin: 0; flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; }
-.sh-link .r-pill { padding: 10px 18px; font-size: 14px; }
+/* Icons, not filled buttons (Max 2026-11-30: one primary a sheet; two words didn't fit an Android phone): «Копіювати»
+   beside the link, «Поділитися» in the library's title row. */
+.sh-copy, .sh-share { display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--r-sline); border-radius: 12px; background: var(--r-btn); color: var(--r-ink); cursor: pointer; padding: 0; }
+.sh-copy { width: 42px; height: 42px; border-radius: 50%; }
+.sh-copy.on { color: var(--r-ochre); }
+.sh-share { width: 36px; height: 36px; border-radius: 50%; align-self: center; margin: -8px 0 -6px auto; }
+.sh-copy svg, .sh-share svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sh-share svg { width: 18px; height: 18px; }
+/* The icon stays in the title's row down to a 274 px phone (Android's big font). */
+.r-lib .r-sec-head { flex-wrap: nowrap; gap: 8px; }
+@media (max-width: 340px) { .sh-share { width: 32px; height: 32px; } }
 .sh-sh { margin: 22px 0 4px; }
 .sh-del { margin-top: 18px !important; }
 .sh-del .r-link { color: var(--r-ink2); }
@@ -2824,8 +2834,7 @@ button.rs-row { cursor: pointer; }
 .sh-top .sh-h { min-width: 0; }
 .sh .sh-sub { margin-bottom: 14px; }
 .sh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 0 0 20px; }
-.sh-tool { display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; border: none; background: none; color: var(--r-ochre); font: 500 15px var(--r-sans); cursor: pointer; }
-.sh-tool svg, .sh-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sh-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .sh-search { margin: 0 0 22px; max-width: 560px; }
 .sh-search svg { stroke: var(--r-ink2); }
 @media (max-width: 760px) {

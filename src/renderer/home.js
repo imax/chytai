@@ -78,9 +78,9 @@
   // ---------- Мої книжки: design «3a» from Claude Design (Max, 2026-11-01) ----------
   // One page: «Читаю зараз» (that book is in the list too), your books with filters and a «+» tile, what others read now, the free shelf.
   // A query in the search field replaces it with results from your books and the free shelf.
-  let homeFilter = "all"; // all («Читаю») | new | done | left («Покинуті»)
+  let homeFilter = "all"; // all («Читаю») | new | done | left («Покинуті») | paper
   // Long grids fold (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv): 3 rows on a phone, 2 on a computer, the
-  // last cell «+N · Показати всі», which unfolds the section in place («Згорнути» at its end). e = «Електронні», l =
+  // last cell «+N · Показати всі», which unfolds the section in place («Згорнути» at its end). e = «Мої книжки», l =
   // «Домашня бібліотека»; kept while the page lives.
   const unfolded = { e: false, l: false };
   let libQ = ""; // the search in the unfolded library
@@ -121,7 +121,7 @@
       <span class="r-cover-t">${esc(b.title)}</span><span class="r-cover-a">${esc((b.authors || [b.author])[0] || "")}</span>
       ${url ? `<img src="${esc(url)}" alt="" loading="lazy" draggable="false" onerror="this.remove()" />` : ""}</span>`;
   const more = (b) => (settings.guest ? "" : `<span class="r-more" role="button" tabindex="0" data-menu="${esc(b.path)}" title="Ще" aria-label="Ще"><i></i><i></i><i></i></span>`);
-  const card = (b, foot, menu = true, cls = "", tag = "Паперова") => `<button class="r-card${cls}${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}${b.paper && !b.finished && tag ? `<span class="pp-ctag">${tag}</span>` : ""}${menu ? more(b) : ""}
+  const card = (b, foot, menu = true, cls = "") => `<button class="r-card${cls}${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}${b.paper && !b.finished ? `<span class="pp-ctag">Паперова</span>` : ""}${menu ? more(b) : ""}
       <span class="r-t">${esc(b.title)}</span><span class="r-a">${esc(author(b))}</span>${foot}</button>`;
   const head = (title, aside = "", plain = false) => `<div class="r-sec-head${plain ? " plain" : ""}">${title ? `<h2>${title}</h2>` : ""}${aside}</div>`;
   const tabs = (list, active, attr) => `<div class="r-tabs">${list.map(([k, label, n]) => `<button class="${k === active ? "on" : ""}" ${attr}="${k}">${label}${n != null ? ` <i>${n}</i>` : ""}</button>`).join("")}</div>`;
@@ -386,9 +386,9 @@
   // new account); nothing else changes, and the next load without it is the usual home.
   const PREVIEW_START = new URLSearchParams(location.search).has("new");
   // «Мої книжки» on a phone and a computer (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv, after Г2 of
-  // 6igJ5NmKdh89Y8PtWmpLz2): «Читаю зараз», then «Електронні» (one's files, with the tabs) and «Домашня бібліотека» (the
-  // paper books: those being read, then the library's), each folded to a few rows. «Хочу прочитати» is in «Пошук». A
-  // guest keeps the one list.
+  // 6igJ5NmKdh89Y8PtWmpLz2): «Читаю зараз», then two separate sections (Max 2026-11-30, «два різних розділи»): «Мої
+  // книжки» (files and the paper books one reads, with the tabs and statuses) and «Домашня бібліотека» (only the books
+  // added there, no statuses), each folded to a few rows. «Хочу прочитати» is in «Пошук». A guest keeps the one list.
   function homePageHtml() {
     const books = myBooks();
     const shelf = settings.guest ? null : window.Shelves?.lib?.();
@@ -402,35 +402,30 @@
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
     if (!newsAsked) (newsAsked = true), setTimeout(loadNews, 4000);
-    const ebooks = books.filter((b) => !b.paper);
-    const mine = ebooks.length ? mineHtml(ebooks, cur, `Електронні · ${ebooks.length}`).replace('class="r-mine"', 'class="r-mine r-home-sec"') : "";
-    return newsCardHtml() + nowHtml(cur) + mine + libHtml(books.filter((b) => b.paper), shelf);
+    const mine = books.length ? mineHtml(books, cur).replace('class="r-mine"', 'class="r-mine r-home-sec"') : "";
+    return newsCardHtml() + nowHtml(cur) + mine + libHtml(shelf);
   }
-  // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves. Paper books one reads (u.paper)
-  // first, «Читаю» on the cover, then the library's (shelves.js; a book that is both shows once). «+ Додати книжки» (a
-  // photo of the shelves or a list) and «Поділитися» (a link for friends). Unfolded, a search over it.
-  function libHtml(paper, shelf) {
+  // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo
+  // of the shelves or a list), no statuses; it is not «Мої книжки» (a paper book one reads may be a library's or a
+  // friend's) and taking a book out of it changes nothing there. «+ Додати книжки», and «Поділитися» as an icon in the
+  // title's row (two buttons didn't fit an Android phone). Unfolded, a search over it.
+  const SHARE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7"/></svg>`;
+  function libHtml(shelf) {
     const ready = window.Shelves?.ready?.();
-    const tools = (share) => `<p class="sh-tools"><button type="button" class="r-pill-line sh-add" data-sh="more" data-act="shelf-more">+ Додати книжки</button>${share ? `<button type="button" class="sh-tool" data-sh="share" data-act="shelf-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7"/></svg>Поділитися</button>` : ""}</p>`;
-    const reading = paper.filter((b) => !b.finished && !b.abandoned).sort((x, y) => lastTouched(y) - lastTouched(x));
-    const rest = paper.filter((b) => !reading.includes(b)).sort((x, y) => lastTouched(y) - lastTouched(x));
-    const have = new Set(paper.flatMap((b) => [b.href ? String(b.href).replace(/^https?:\/\/[^/]+/, "") : "", `${norm(b.title)}|${norm(author(b))}`]).filter(Boolean));
-    const lbooks = (shelf?.books || []).map((b, i) => [b, i]).filter(([b]) => !have.has(b.h ? String(b.h).replace(/^https?:\/\/[^/]+/, "") : "") && !have.has(`${norm(b.t)}|${norm(b.a)}`));
-    const n = paper.length + lbooks.length;
+    const add = `<p class="sh-tools"><button type="button" class="r-pill-line sh-add" data-sh="more" data-act="shelf-more">+ Додати книжки</button></p>`;
+    const lbooks = shelf?.books || [];
+    const n = lbooks.length;
     if (!n) {
-      if (!ready && !paper.length) return ""; // asked; drawn when it comes
-      return `<section class="r-home-sec r-lib">${head("Домашня бібліотека")}<p class="r-want-p">Сфотографуйте полицю чи вставте список, і ваші паперові книжки будуть тут.</p>${tools(false)}</section>`;
+      if (!ready) return ""; // asked; drawn when it comes
+      return `<section class="r-home-sec r-lib">${head("Домашня бібліотека")}<p class="r-want-p">Сфотографуйте полицю чи вставте список, і ваші паперові книжки будуть тут.</p>${add}</section>`;
     }
     const open = unfolded.l;
     const words = open ? norm(libQ).split(" ").filter(Boolean) : [];
     const out = (text) => (words.length && !words.every((w) => norm(text).includes(w)) ? " r-qout" : "");
-    const cards = [
-      ...reading.map((b) => card(b, "", true, out(`${b.title} ${author(b)}`), "Читаю")),
-      ...rest.map((b) => card(b, mark(b), true, out(`${b.title} ${author(b)}`))),
-      ...lbooks.map(([b, i]) => `<button type="button" class="r-card${out(`${b.t} ${b.a}`)}" data-sh-lib="${i}" data-act="shelf-book">${rcover({ title: b.t, authors: [b.a] }, b.c || null)}<span class="r-t">${esc(b.t)}</span><span class="r-a">${esc(b.a || "")}</span></button>`),
-    ];
+    const cards = lbooks.map((b, i) => `<button type="button" class="r-card${out(`${b.t} ${b.a}`)}" data-sh-lib="${i}" data-act="shelf-book">${rcover({ title: b.t, authors: [b.a] }, b.c || null)}<span class="r-t">${esc(b.t)}</span><span class="r-a">${esc(b.a || "")}</span></button>`);
     const search = open && n > 12 ? `<label class="r-search sh-search">${LOUPE}<input class="r-lib-q" type="search" placeholder="Шукати в бібліотеці" autocomplete="off" enterkeyhint="search" value="${esc(libQ)}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "";
-    return `<section class="r-home-sec r-lib" data-fold="l">${head(`Домашня бібліотека · ${n}`)}${tools(!!shelf)}${search}
+    const share = `<button type="button" class="sh-share" data-sh="share" data-act="shelf-share" title="Поділитися" aria-label="Поділитися">${SHARE}</button>`;
+    return `<section class="r-home-sec r-lib" data-fold="l">${head(`Домашня бібліотека · ${n}`, share)}${add}${search}
       <div class="r-grid">${cards.join("")}</div>${open ? foldBack("l") : ""}</section>`;
   }
   const LOUPE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>`;
@@ -551,17 +546,17 @@
     const rest = books;
     // «Читаю» (the first tab, once «Усі») is every book not finished; «Прочитані» has those (Max, 2026-11-17).
     // «Покинуті» (Max 2026-11-30, bot №97): a tab only while there are such books; they leave «Читаю».
-    const groups = { all: rest.filter((b) => !b.finished && !b.abandoned), reading: rest.filter(isReading), new: rest.filter(isNewBook), done: rest.filter((b) => b.finished), left: rest.filter((b) => b.abandoned && !b.finished) };
-    if (homeFilter === "left" && !groups.left.length) homeFilter = "all";
+    const groups = { all: rest.filter((b) => !b.finished && !b.abandoned), reading: rest.filter(isReading), new: rest.filter(isNewBook), done: rest.filter((b) => b.finished), left: rest.filter((b) => b.abandoned && !b.finished), paper: rest.filter((b) => b.paper) };
+    if ((homeFilter === "left" || homeFilter === "paper") && !groups[homeFilter].length) homeFilter = "all";
     // Every book is drawn once and a filter only hides cards: drawing the grid anew on each click reloaded
     // all the covers, which flickered on a slow connection (Max).
-    const gcls = (b) => ["reading", "new", "done", "left"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
+    const gcls = (b) => ["reading", "new", "done", "left", "paper"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
     const empty = (k) => (groups[k].length ? "" : `<p class="r-empty g-${k}">Тут поки порожньо.</p>`);
     // Folded on «Мої книжки» only (`fold`), not a guest's one list.
     const fold = !settings.guest;
-    return `<section class="r-mine"${fold ? ` data-fold="e"` : ""}>${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.left.length ? [["left", "Покинуті", groups.left.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
+    return `<section class="r-mine"${fold ? ` data-fold="e"` : ""}>${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.left.length ? [["left", "Покинуті", groups.left.length]] : []), ...(groups.paper.length ? [["paper", "Паперові", groups.paper.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
       <div class="r-filtered" data-show="${homeFilter}"><div class="r-grid${homeView === "list" ? " r-list" : ""}">${homeView === "list" && rest.length ? listHead() : ""}${(homeView === "list" ? [...rest].sort(sorters[homeSort] || sorters.opened) : rest).map((b) => card(b, homeView === "list" ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div>
-      ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("left")}</div>${fold && unfolded.e ? foldBack("e") : ""}</section>`;
+      ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div>${fold && unfolded.e ? foldBack("e") : ""}</section>`;
   }
 
   // «Статистика» (Max 2026-11-19: «всі книжки що я читав, скільки робив пояснення… почнемо з простого»): a few numbers,

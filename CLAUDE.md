@@ -944,10 +944,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   (never back), so the other device doesn't repeat it; a tap on the ring ends it and presses the control. `?tour` shows
   it anyway. A new hint for newcomers is a step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»). home.js copies `.r-hact` into `.r-head-s/-add`; a guest keeps the avatar there
   (settings), no «+», no tabs. «Мої книжки» (`homePageHtml`; Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv)
-  = Читаю зараз · «Електронні · N» (`mineHtml` over the non-paper books: filters, grid/list; no «Паперові» tab) ·
-  «Домашня бібліотека · N» (`libHtml`: paper books one reads first with «Читаю» on the cover, then the library's books
-  from `Shelves.lib()`, a book that is both once; «+ Додати книжки» · «Поділитися»; unfolded, «Шукати в бібліотеці»,
-  `libQ`, only hides cards). Both fold (`foldGrids` after every draw, a filter tap and a new width; `data-fold` e / l,
+  = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs with «Паперові», statuses,
+  grid/list) · «Домашня бібліотека · N» (`libHtml`: only `Shelves.lib()`'s books, no statuses or tags; two separate
+  sections, Max 2026-11-30: a paper book one reads may be a library's, and taking a book out of the home library changes
+  nothing in «Мої книжки»; one button «+ Додати книжки», «Поділитися» an icon in the title's row, `.sh-share`, as two
+  buttons didn't fit Android; unfolded, «Шукати в бібліотеці», `libQ`, only hides cards). Both fold (`foldGrids` after every draw, a filter tap and a new width; `data-fold` e / l,
   `unfolded`): the grid's own column count, 3 rows (2 when 6+ columns), the last cell the tile «+N · Показати всі»
   (`.r-fold`, the rest `.r-over`), which unfolds in place, «Згорнути» at the end; list view doesn't fold. Friends'
   libraries are in «Пошук» → «Є в друзів» (`Shelves.friendRows()`; one opened there goes back to «Пошук»,
@@ -1089,8 +1090,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   each book `shelves` (by catalog page, else title head + surname, `shelves.index`), the cover's caption «Макс» and
   «У друзів» first in the card's «Де взяти». No messages, no contacts: they write each other themselves. Max hears of
   a library's first books and of every follow (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in
-  `#shelf-dialog` (styled with `#libs-dialog`). A library book's card: «Читаю» (paper.js `add`: a paper book being
-  read, it opens and then shows first with «Читаю»), «Хочу прочитати» as a line (the `#mn-want` slot `Mentions.want`
+  `#shelf-dialog` (styled with `#libs-dialog`); one filled button a sheet («Готово»), the link's «Копіювати» an icon
+  (`.sh-copy`, a tick once copied). A library book's card: «Читаю» (paper.js `add`: a paper book being read, it opens
+  and goes into «Мої книжки»; the library keeps it as it was), «Хочу прочитати» as a line (the `#mn-want` slot `Mentions.want`
   fills), «Прибрати з бібліотеки»; on a friend's: whose, «Напишіть, щоб позичити», «Хочу прочитати».
   Books the catalog lacked (Max 2026-11-28, «ставити в чергу додавання в каталог»): `shelfFill` in server/index.js, every
   3 min (and 5 s after books are added), sends five of one account's book with no page to the site's

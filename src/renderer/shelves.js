@@ -287,6 +287,10 @@
 
   // «Поділитися»: the link, who follows, a new link; and the owner's own words for friends (Max 2026-11-28, «чи даю я
   // книжки»; was under the shelf's pencil), shown on top of the library to whoever opens it.
+  // «Копіювати» is an icon beside the link (Max 2026-11-30: one primary button a sheet, «Готово»; a word didn't fit an
+  // Android phone); a tick once copied.
+  const COPY = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
+  const DONE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
   async function shareSheet(fresh = false) {
     const s = (cur = own());
     if (!s) return;
@@ -302,7 +306,7 @@
     const who = s.seen?.length
       ? `<p class="lb-note sh-sh">Стежать:</p><ul class="lb-list sh-who">${s.seen.map((p) => `<li><label>${esc(p.name)}${p.username ? ` <small>@${esc(p.username)}</small>` : ""}<button type="button" class="r-link" data-sh-kick="${esc(p.id)}" data-act="shelf-kick">Прибрати</button></label></li>`).join("")}</ul>`
       : `<p class="lb-note sh-sh">Поки ніхто не стежить.</p>`;
-    dlg().querySelector("#sd-body").innerHTML = `<div class="sh-link"><input class="lb-q" readonly value="${esc(link)}" /><button type="button" class="r-pill" data-sh="copy" data-act="shelf-copy">Копіювати</button></div>
+    dlg().querySelector("#sd-body").innerHTML = `<div class="sh-link"><input class="lb-q" readonly value="${esc(link)}" /><button type="button" class="sh-copy" data-sh="copy" data-act="shelf-copy" title="Копіювати" aria-label="Копіювати">${COPY}</button></div>
       <textarea class="sh-about-in" rows="3" maxlength="1000" placeholder="Кілька слів для друзів: чи даєте книжки почитати…">${esc(was ?? s.about ?? "")}</textarea>
       ${who}<p class="lb-note"><button type="button" class="r-link" data-sh="fresh" data-act="shelf-fresh">Нове посилання</button> · старе перестане працювати</p>`;
   }
@@ -325,7 +329,9 @@
     const input = dlg().querySelector(".sh-link input");
     try {
       await navigator.clipboard.writeText(input.value);
-      btn.textContent = "Скопійовано";
+      btn.innerHTML = DONE;
+      btn.title = btn.ariaLabel = "Скопійовано";
+      btn.classList.add("on");
     } catch {
       input.select();
     }
@@ -367,7 +373,7 @@
   }
 
   // A book's card. In one's own library (Max 2026-11-30): «Читаю» makes it a paper book being read (paper.js `add`, it
-  // opens), «Хочу прочитати» as on a mentioned book's card, «Прибрати з бібліотеки». On a friend's, whose it is, to ask
+  // opens and goes into «Мої книжки»; the library keeps it), «Хочу прочитати» as on a mentioned book's card, «Прибрати з бібліотеки». On a friend's, whose it is, to ask
   // them for it, and «Хочу прочитати».
   function bookCard(i, mine = false) {
     if (mine) cur = own();
