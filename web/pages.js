@@ -551,9 +551,9 @@ const adminNav = () => `<nav class="admin-nav">${ADMIN_TABS.map(([name, links, m
 // For guests, at the bottom of the pages people land on from a search engine: what the site is and a way in
 // (Max, 2026-10-27, variant B of three). Its words are ABOUT's (2026-11-26); on the home page it is on top instead
 // (readPage). Not search, sign-in, settings or a form (`join: false`, /calendar/add). On book pages the «Хочу
-// прочитати» block itself is not shown to guests. /calendar, /ask, /market, /updates since 2026-11-30 (Max: «на
-// івентах немає? глянь інші сторінки теж»).
-const JOIN_PATHS = new Set(["/book", "/author", "/genre", "/publishers", "/@", "/lists", "/community", "/club", "/calendar", "/ask", "/market", "/updates"]);
+// прочитати» block itself is not shown to guests. /calendar and /ask since 2026-11-30 (Max: «на
+// івентах немає? глянь інші сторінки теж»); not /updates or /market (Max, same day).
+const JOIN_PATHS = new Set(["/book", "/author", "/genre", "/publishers", "/@", "/lists", "/community", "/club", "/calendar", "/ask"]);
 const joinBand = (back) => aboutBand(back);
 const SHOW_REVIEWS = false;
 // «AI-рекомендація» (advice.js): Claude's take on the book for this reader, by their own shelf, on a click.
