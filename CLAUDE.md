@@ -319,7 +319,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   (h1 «Я шукаю»). The «Запитай Chytai» block under the chips is gone (2026-11-26, Max: «не такий прям популярний»). A
   guest's unfiltered homepage starts with the footer's band «Проєкт для тих, хто любить книжки» (Max's variant D,
   canvas BhbekynuRLFeUwnDyXsEjD, no ✕; taps `intro`). One text, `ABOUT` in pages.js, for that band, the footer band on
-  other pages (`joinBand`, taps `join`) and /welcome's steps (`aboutSteps`): change it there. The welcome letter
+  other pages (`joinBand`, taps `join`) and /welcome's steps (`aboutSteps`): change it there. The band is the title,
+  Max's one sentence (`ABOUT.band`) and «Доєднатися», no links (Max 2026-11-30: «Хай реєструються, потім все
+  побачать»). The welcome letter
   (web/welcome-mail.md) is Max's own text: change only what he asks.
   Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks, Для вас,
   Добірки, Дочитують, Обговорюють, then Читалка (with «Безкоштовна класика →» to /publishers/chytai-free); «Українські

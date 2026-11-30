@@ -1655,7 +1655,8 @@ function readerBand() {
 const ABOUT = {
   title: "Проєкт для тих, хто любить книжки",
   lead: "Як Goodreads, тільки український.",
-  say: "Полиця з оцінками й нотатками, каталоги видавництв, книжкові події, рекомендації і читалка, яка пояснює складні місця.",
+  // The band's words, no links under them (Max 2026-11-30: «Хай реєструються, потім все побачать»).
+  band: "Український Goodreads + читалка з AI-поясненнями. А також каталог видавництв, події, клуб Читай і багато іншого.",
   // «Рекомендації» = /ask, not «Добірки» (Max: «добірки на головній і так є»); the Goodreads import its own row.
   parts: [
     ["shelf", "Полиця", "Позначайте прочитане, ставте оцінки, пишіть пару слів."],
@@ -1672,7 +1673,6 @@ const aboutHref = (href, user) => (href === "shelf" ? (user ? "/add" : "/login")
 function aboutSteps(user) {
   return `<ol class="welcome-steps">${ABOUT.parts.map(([href, name, line], i) => `<li><span class="n">0${i + 1}</span><div><h3><a href="${attr(aboutHref(href, user))}">${name}</a></h3><p>${line}</p></div>${href === "shelf" ? `<a class="text-link" href="${attr(aboutHref(href, user))}">${user ? "Додати книжки" : "Доєднатися"} →</a>` : ""}</li>`).join("")}</ol>`;
 }
-const aboutLinks = (user) => ABOUT.parts.map(([href, name]) => `<a href="${attr(aboutHref(href, user))}">${name}</a>`).join("");
 // The band a guest sees: on top of the homepage (Max 2026-11-26, variant D: «футер … зробити шапкою», no ×),
 // at the foot of the pages people land on from a search engine (joinBand).
 function aboutBand(back = "", top = false) {
@@ -1680,8 +1680,7 @@ function aboutBand(back = "", top = false) {
   <div>
     <p class="kicker">Chytai</p>
     <p class="join-title">${ABOUT.title}</p>
-    <p class="join-text">${ABOUT.lead} ${ABOUT.say}</p>
-    <p class="join-links">${aboutLinks(null)}</p>
+    <p class="join-text">${ABOUT.band}</p>
   </div>
   <a class="btn primary" rel="nofollow" href="${attr(back ? `/login?next=${encodeURIComponent(back)}` : "/login")}">Доєднатися</a>
 </section>`;
