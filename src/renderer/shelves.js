@@ -78,19 +78,24 @@
   const fan = (covers) => `<span class="sh-fan">${(covers || []).slice(0, 3).map((c) => cover({}, c)).join("") || cover({ t: "" })}</span>`;
   const row = (s, open, sub) => `<button type="button" class="sh-row" data-sh-open="${esc(open)}" data-act="shelf-open">${fan(s.covers)}<span class="sh-x"><span class="r-frow-t">${esc(s.title)}</span><span class="r-frow-a">${esc(sub)}</span></span><span class="sh-chev">›</span></button>`;
   const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t}${n != null ? ` · ${n}` : ""}</h2>${aside}</div>`;
-  const up = `<p class="sh-up"><button type="button" class="r-link" data-sh="list">← Полиці</button></p>`;
+  const up = `<p class="sh-up"><button type="button" class="r-link" data-sh="list">← Мої книжки</button></p>`;
 
+  // The shelves, one's own then friends', with what they are for (Max 2026-11-30: the design of the old page «Полиці»
+  // on «Мої книжки» too, «неочевидно як воно працює, треба пояснювати»).
+  function listBody(sub) {
+    const mine = data.mine.map((s) => row({ ...s, title: s.name }, `mine:${s.id}`, `${nb(s.n)}${s.seen ? ` · додали ${s.seen}` : ""}`)).join("");
+    const fr = data.follows.map((s) => row({ ...s, title: label(s) }, `of:${s.o}:${s.id}`, nb(s.n))).join("");
+    return `<p class="r-want-p">Паперові книжки вдома, в офісі й у друзів.</p>
+      ${sub("Мої полиці", data.mine.length || null)}
+      ${mine || `<p class="r-want-p">Сфотографуйте полицю або вставте список, і книжки з неї будуть тут.</p>`}
+      <p class="sh-new"><button type="button" class="r-pill-line" data-sh="new" data-act="shelf-new">+ Нова полиця</button></p>
+      ${sub("Полиці друзів", data.follows.length || null)}${fr}
+      <p class="r-want-p sh-hint">Друг надсилає посилання на свою полицю. Відкрийте його, і полиця буде тут, а її книжки в «Пошуку».</p>`;
+  }
   function listHtml() {
     const top = `<section class="r-want sh"><h1 class="r-jh">Спільні полиці</h1>`;
     if (!data) return `${top}<p class="r-empty">${failed ? "Без мережі полиці не показати." : `${SPIN}Збираємо…`}</p></section>`;
-    const mine = data.mine.map((s) => row({ ...s, title: s.name }, `mine:${s.id}`, `${nb(s.n)}${s.seen ? ` · додали ${s.seen}` : ""}`)).join("");
-    const fr = data.follows.map((s) => row({ ...s, title: label(s) }, `of:${s.o}:${s.id}`, nb(s.n))).join("");
-    return `${top}<p class="r-want-p">Паперові книжки вдома, в офісі й у друзів.</p>
-      ${head("Мої полиці", data.mine.length || null)}
-      ${mine || `<p class="r-want-p">Сфотографуйте полицю або вставте список, і книжки з неї будуть тут.</p>`}
-      <p class="sh-new"><button type="button" class="r-pill-line" data-sh="new" data-act="shelf-new">+ Нова полиця</button></p>
-      ${head("Полиці друзів", data.follows.length || null)}${fr}
-      <p class="r-want-p sh-hint">Друг надсилає посилання на свою полицю. Відкрийте його, і полиця буде тут, а її книжки в «Хочу прочитати».</p></section>`;
+    return `${top}${listBody(head)}</section>`;
   }
 
   function grid(list) {
@@ -164,13 +169,14 @@
 
   // ——— moving between them ———
   async function go(next) {
+    // The list is the block «Спільні полиці» on «Мої книжки» (Max 2026-11-30): back there, with the shelves asked again.
+    if (next === "list") return (at = "list"), (cur = null), (q = ""), window.Shell.setPage("home"), load();
     at = next;
     q = "";
     cur = null;
     if (!shown()) (going = true), window.Shell.setPage("shelves"), (going = false);
     $("#home").scrollTop = 0;
     redraw();
-    if (next === "list") return load();
     if (next === "review") return;
     const [kind, a, b] = next.split(":");
     try {
@@ -517,15 +523,13 @@
   // The panel's count, a few seconds after the page loads.
   setTimeout(() => !document.body.classList.contains("guest") && !data && window.reader?.shelves && load(), 5000);
 
-  // «Полиці» on «Мої книжки» (Max 2026-11-29, «Головна 5»): a card a shelf, one's own then friends', in one row that
-  // scrolls sideways, like the site's «Мої списки»; «Усі» = this page's list. Asked when «Мої книжки» first draws it.
+  // «Спільні полиці» on «Мої книжки», its second and last block (Max 2026-11-30, canvas 6igJ5NmKdh89Y8PtWmpLz2): the
+  // list as the page «Полиці» had it, under the block's heading. Asked when «Мої книжки» first draws it.
   let blockAsked = false;
   function block() {
     if (!data) return failed || blockAsked || !window.reader?.shelves ? "" : ((blockAsked = true), setTimeout(() => !data && load(), 0), "");
-    const all = [...data.mine.map((s) => ({ ...s, title: s.name, open: `mine:${s.id}`, sub: nb(s.n) })), ...data.follows.map((s) => ({ ...s, title: label(s), open: `of:${s.o}:${s.id}`, sub: nb(s.n) }))];
-    const cards = all.map((s) => `<button type="button" class="r-shc" data-sh-open="${esc(s.open)}" data-act="home-shelf">${fan(s.covers)}<b>${esc(s.title)}</b><small>${esc(s.sub)}</small></button>`).join("");
-    const aside = `<span class="r-want-asides">${all.length ? `<button type="button" class="r-link r-want-fold" data-page="shelves" data-act="home-all-shelves">Усі</button>` : ""}<button type="button" class="r-link r-want-fold" data-sh="new" data-act="shelf-new">+ Нова</button></span>`;
-    return `<section class="r-home-sec r-home-sh">${head("Спільні полиці", all.length || null, aside)}${all.length ? `<div class="r-shcs">${cards}</div>` : `<p class="r-want-p">Паперові книжки вдома, в офісі й у друзів.</p>`}${window.Want?.friends?.() || ""}</section>`;
+    const sub = (t, n) => `<div class="r-sec-head plain sh-sub"><h2>${t}${n != null ? ` · ${n}` : ""}</h2></div>`;
+    return `<section class="r-home-sec r-home-sh">${head("Спільні полиці")}${listBody(sub)}</section>`;
   }
 
   window.Shelves = { html, enter, block, back, go, cap, cardRow, follows, ensure, label };

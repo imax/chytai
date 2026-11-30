@@ -5,7 +5,7 @@
 // (paper.js `Paper.card`): «Читати», «Де взяти» (one line a format, as the book page's «Де взяти»; then the same
 // work in its other language, the original or the Ukrainian translation, with Amazon and the like), «Про книжку»
 // and the book's page. GET /api/want (server/index.js → the site's /api/reader-want). Since 2026-11-29 the parts are
-// blocks of «Мої книжки» (home.js BLOCKS, `parts()`), no page of its own. Taps count by data-act (reading-time.js): act-want-*.
+// rows of «Пошук» (`sources`, Max 2026-11-30), a tap = that place's books (`part`). Taps count by data-act (reading-time.js): act-want-*, act-src-*.
 // «Бібліотеки» (Max 2026-11-25), the last part: empty until the reader picks one or more library branches
 // (#libs-dialog, settings `libraries`, 5 at most); then the books those branches hold, from the site's cache of the
 // libraries' catalogs (`lib` per book). Books the site hasn't asked them about yet are asked in the background
@@ -39,9 +39,9 @@
   let again = null; // the timer that asks again while the libraries are being checked
   let tries = 0;
 
-  // No page of its own since 2026-11-29 (Max: «у нас немає більше окремої сторінки Хочу прочитати, це блоки головної»):
-  // its parts are blocks of «Мої книжки» (home.js `homePageHtml`, `Want.parts`).
-  const shown = () => document.querySelector("#shell")?.dataset.page === "home";
+  // No page of its own: since 2026-11-30 it is in «Пошук» (Max, variant В of canvas 6igJ5NmKdh89Y8PtWmpLz2), a row a
+  // place to get the books (`sources`), a tap = that place's books (`part`); home.js `searchStartHtml`.
+  const shown = () => document.querySelector("#shell")?.dataset.page === "add";
 
   async function load(fresh) {
     if (asking) return;
@@ -99,34 +99,55 @@
   // Every book of a part shows (Max 2026-11-29: no «Усі» any more, «якщо не цікаво вимкнеш або переставиш»).
   const fold = (key, tiles) => `<div class="r-want-g">${tiles}</div>`;
 
-  // The parts as blocks of «Мої книжки», by key (home.js BLOCKS), every book of each.
-  // A part with no books is no block, but «Мої книгарні» and «Бібліотеки» ask to pick one until they have a pick.
-  function parts() {
-    if (!books) return {};
-    if (!books.length) return { wbuy: `<section class="r-home-sec r-home-want" data-blk="wbuy"><p class="r-want-p">Тут будуть книжки, які ви хочете прочитати. Їх можна знайти в «Пошуку».</p></section>` };
-    const parts = { now: [], buy: [], none: [] }; // «Поки немає» is no block (Max 2026-11-29)
-    books.forEach((b, i) => parts[group(b)].push([b, i]));
-    // One's own files are in «Мої книжки» already (Max 2026-11-29: «У ваших книжках» out, «тю»); the free shelf's stay.
-    const freeNow = parts.now.filter(([b]) => !b.mine);
-    const grid = (list, key) => fold(key, list.map(([b, i]) => tile(b, i)).join(""));
-    const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t} · ${n}</h2>${aside}</div>`;
-    const sec = (key, inner) => (inner ? `<section class="r-home-sec r-home-want" data-blk="${key}">${inner}</section>` : "");
+  // The places to get the books, each with its books: [b, i] lists by key.
+  const rentOf = (b) => b.rent || b.other?.find((v) => v.rent)?.rent;
+  function lists() {
+    const all = books.map((b, i) => [b, i]);
+    const buy = all.filter(([b]) => group(b) === "buy");
     return {
-      wfree: sec("wfree", freeNow.length ? head("Безкоштовно на Chytai", freeNow.length) + grid(freeNow, "now") : ""),
-      wbuy: sec("wbuy", buyPart(parts.buy.filter(([b]) => b.get?.length || b.other?.some((v) => v.get?.length)), head)),
-      wrent: sec("wrent", rentPart(parts.buy, head)),
-      wlibs: sec("wlibs", libsPart(head, grid)),
+      // One's own files are in «Мої книжки» already (Max 2026-11-29: «У ваших книжках» out, «тю»); the free shelf's stay.
+      free: all.filter(([b]) => readNow(b) && !b.mine),
+      buy: buy.filter(([b]) => b.get?.length || b.other?.some((v) => v.get?.length)),
+      rent: buy.filter(([b]) => rentOf(b)),
+      libs: picks.length ? all.filter(([b]) => b.lib?.length) : [],
+      friends: all.filter(([b]) => !readNow(b) && b.shelves?.length),
     };
   }
-
-  // «Є в друзів» (was the block «Полиці друзів», Max 2026-11-28, variant A of canvas H7RtPE5ytNgCN2uEt22xD7): the list's
-  // books on the shelves the reader added by friends' links (the server's `shelves` per book), whose shelf under the
-  // cover. Since 2026-11-29 a row inside «Спільні полиці» (shelves.js `block`, Max: «це разом з Полиці друзів»).
-  function friends() {
-    const have = (books || []).map((b, i) => [b, i]).filter(([b]) => !readNow(b) && b.shelves?.length);
-    if (!have.length) return "";
-    return `<div class="r-home-want r-sh-want"><p class="r-want-p">Є в друзів:</p>
-      ${fold("friends", have.map(([b, i]) => tile(b, i, window.Shelves.cap(b), "want-shelf-card")).join(""))}</div>`;
+  const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t}${n != null ? ` · ${n}` : ""}</h2>${aside}</div>`;
+  const grid = (list) => fold("", list.map(([b, i]) => tile(b, i)).join(""));
+  const sec = (key, inner) => (inner ? `<section class="r-home-sec r-home-want" data-blk="${key}">${inner}</section>` : "");
+  // One place's books, as its block was on «Мої книжки» (Max 2026-11-29), every book.
+  function part(key) {
+    if (!books) return "";
+    const L = lists();
+    if (key === "free") return sec(key, head("Безкоштовно на Chytai", L.free.length) + grid(L.free));
+    if (key === "buy") return sec(key, buyPart(L.buy, head));
+    if (key === "rent") return sec(key, rentPart(L.rent, head));
+    if (key === "libs") return sec(key, libsPart(head, grid));
+    if (key === "friends") return sec(key, head("Є в друзів", L.friends.length) + fold("", L.friends.map(([b, i]) => tile(b, i, window.Shelves.cap(b), "want-shelf-card")).join("")));
+    return "";
+  }
+  // «Хочу прочитати» in «Пошук»: a row a place (the shelves' rows: three covers, the name, how many and where), none
+  // with no books but «Бібліотеки» until one is picked; `off` = the places «Де шукати» switched off.
+  function sources(off = []) {
+    ask();
+    const top = (n) => head("Хочу прочитати", n, `<button type="button" class="r-link r-want-fold r-src-set" data-act="src-set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Де шукати</button>`);
+    if (!books) return `<section class="r-src">${top()}<p class="r-want-p">${failed ? "Без мережі список не показати." : `${SPIN}Збираємо…`}</p></section>`;
+    if (!books.length) return `<section class="r-src">${top(0)}<p class="r-want-p">Знайдіть книжку і натисніть «Хочу прочитати».</p></section>`;
+    const L = lists();
+    const n = (k) => L[k].length;
+    const fan = (list) => `<span class="sh-fan">${list.slice(0, 3).map(([b]) => window.Shell.rcover({ title: b.title, authors: [b.author] }, b.cover || null)).join("")}</span>`;
+    const row = (k, t, sub) => `<button type="button" class="sh-row" data-src="${k}" data-act="src-${k}">${fan(L[k])}<span class="sh-x"><span class="r-frow-t">${t}</span><span class="r-frow-a">${esc(sub)}</span></span><span class="sh-chev">›</span></button>`;
+    const nb = (k) => `${n(k)} ${plural(n(k), "книжка", "книжки", "книжок")}`;
+    const price = L.rent[0] && rentOf(L.rent[0][0]).price;
+    const rows = [
+      n("free") && !off.includes("free") && row("free", "Безкоштовно на Chytai", nb("free")),
+      n("buy") && row("buy", "В магазинах", myShops.length ? `${n("buy")} · ${myShops.join(", ")}` : nb("buy")),
+      n("rent") && !off.includes("rent") && row("rent", "BookFlow", `${n("rent")} · напрокат${price ? `, ${price} ₴` : ""}`),
+      row("libs", "Бібліотеки", picks.length ? `${libBusy ? "…" : n("libs")} · ${picks.map((p) => short(p.branch)).join(", ")}` : "Оберіть свою бібліотеку"),
+      n("friends") && !off.includes("friends") && row("friends", "Є в друзів", nb("friends")),
+    ].filter(Boolean).join("");
+    return `<section class="r-src">${top(books.length)}<div class="r-src-rows">${rows}</div></section>`;
   }
 
   // «Мої книгарні»: a book counts when it or its other version (original, translation) is in stock in a picked shop;
@@ -250,11 +271,11 @@
   let fmtChosen = [];
   // A book of the list in a format now: any shop's row in stock or among the two cheapest.
   const inFormat = (b, c) => [b, ...(b.other || [])].some((v) => Object.values(v.stock || {}).some((s) => s[3]?.includes(c)) || (v.get || []).some((g) => g.shops.some((s) => s.codes?.includes(c))));
-  function pickShops() {
+  function pickShops(tab) {
     mode = "shops";
     shopsChosen = [...myShops];
     fmtChosen = [...myFormats];
-    shopTab = myShops.length && Object.keys(shopKinds).length && myShops.every((n) => shopKinds[n]?.kind === "publisher") ? "publisher" : "shop";
+    shopTab = tab || (myShops.length && Object.keys(shopKinds).length && myShops.every((n) => shopKinds[n]?.kind === "publisher") ? "publisher" : "shop");
     const d = dlg();
     d.querySelector("h2").textContent = "Мої книгарні";
     d.querySelector("#lb-sub").textContent = "До п'яти. Покажемо, які книжки з вашого списку там є зараз.";
@@ -447,5 +468,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { parts: () => (ask(), parts()), friends, count: () => books?.length || 0, enter, where, books: () => books || [], refresh: () => load() };
+  window.Want = { sources, part: (k) => (ask(), part(k)), pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, enter, where, books: () => books || [], refresh: () => load() };
 })();

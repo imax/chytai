@@ -438,12 +438,11 @@
     </form>
   </dialog>
 
-  <!-- «Налаштувати головну» (home.js homeSet): the blocks of «Мої книжки», ≡ to drag, a switch each. -->
-  <dialog id="home-set">
+  <!-- A sheet for short lists (home.js `sheet`): «Додати книжку» from «Мої книжки», «Де шукати» from «Пошук». -->
+  <dialog id="r-sheet">
     <form method="dialog">
-      <div class="hs-head"><h2>Головна</h2><button value="close" class="r-link">Готово</button></div>
-      <p class="r-want-p">Потягніть за ≡, щоб змінити порядок.</p>
-      <div id="hs-list"></div>
+      <div class="hs-head"><h2 id="rs-title"></h2><button value="close" class="r-link">Готово</button></div>
+      <div id="rs-body"></div>
     </form>
   </dialog>
   <!-- «Нещодавно видалені»: deleted books wait here 30 days before they go for good. -->
