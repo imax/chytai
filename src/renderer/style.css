@@ -2619,7 +2619,23 @@ button.rs-row { cursor: pointer; }
 /* «Спільні полиці» on «Мої книжки»: the old page's list; «Мої полиці» / «Полиці друзів» as small labels. */
 .r-src-part .sh-sub { margin-top: 28px; }
 .r-src-part .sh-sub h2 { font-size: 11px; color: var(--r-ink2); }
-.r-home-sh .sh-new { margin: 16px 0 6px; }
+/* «Домашня бібліотека» on «Мої книжки» and the folded grids (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv):
+   3 rows on a phone, 2 on a computer, the last cell «+N · Показати всі» (home.js `foldGrids`). */
+.r-lib { margin-top: 8px; }
+.r-lib > .r-want-p { margin: -4px 0 14px; }
+.r-lib .sh-tools { margin-bottom: 18px; }
+.r-card.r-over, .r-card.r-qout { display: none !important; }
+.r-fold { cursor: pointer; }
+.r-fold-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 2 / 3; width: 100%; border-radius: 2px; background: var(--r-chip); color: var(--r-ink); }
+.r-fold-box b { font: 500 30px var(--r-serif); }
+.r-fold-box small { font: 500 13px var(--r-sans); color: var(--r-ochre); text-align: center; }
+@media (hover: hover) { .r-fold:hover .r-fold-box small { text-decoration: underline; } }
+.r-fold-back { margin: 18px 0 0; }
+.r-fold-back .r-link { font: 500 15px var(--r-sans); color: var(--r-ochre); }
+@media (max-width: 760px) { .r-fold-box b { font-size: 24px; } .r-fold-box small { font-size: 12px; } }
+/* The library card's «Хочу прочитати» under «Читаю»: a line, the second choice. */
+#mn-want.sh-want2 .r-pill { width: 100%; margin-top: 10px; background: none; border: 1px solid var(--r-ink); color: var(--r-ink); }
+#mn-want.sh-want2:empty { display: none; }
 /* «+ Додати книжку» at the end of «Мої книжки» whatever the filter (Max 2026-11-30, variant Г2). */
 .hs-sw { position: relative; width: 44px; height: 26px; flex: none; border: none; border-radius: 13px; padding: 0; background: var(--r-track); cursor: pointer; transition: background .15s; }
 .hs-sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--r-paper); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .15s; }
@@ -2809,19 +2825,15 @@ button.rs-row { cursor: pointer; }
 .sh .sh-sub { margin-bottom: 14px; }
 .sh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 0 0 20px; }
 .sh-tool { display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; border: none; background: none; color: var(--r-ochre); font: 500 15px var(--r-sans); cursor: pointer; }
-.sh-tool svg, .sh-pen svg, .sh-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sh-tool svg, .sh-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .sh-search { margin: 0 0 22px; max-width: 560px; }
 .sh-search svg { stroke: var(--r-ink2); }
-.sh-pen { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 50%; background: none; color: var(--r-ink2); cursor: pointer; padding: 0; flex: none; }
-.sh-pen:hover { color: var(--r-ochre); }
-.sh-hpen { display: flex; margin-left: 2px; }
-.sh-hpen:empty { display: none; }
 @media (max-width: 760px) {
   .sh .sh-up, .sh .sh-top { display: none; }
 }
 /* A shelf's own words (the owner's, under the name) and their field in the pencil's sheet. */
 .sh .sh-about { margin: -6px 0 16px; font: 15px/1.5 var(--r-serif, var(--r-sans)); color: var(--r-ink); white-space: pre-line; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-#shelf-dialog .sh-about-in { width: 100%; box-sizing: border-box; font: 16px/1.45 var(--r-sans); padding: 10px 14px; border: 1px solid var(--r-sline); border-radius: 14px; background: var(--r-btn); color: var(--r-ink); resize: vertical; min-height: 96px; margin-bottom: 8px; }
+#shelf-dialog .sh-about-in { width: 100%; box-sizing: border-box; font: 16px/1.45 var(--r-sans); padding: 10px 14px; border: 1px solid var(--r-sline); border-radius: 14px; background: var(--r-btn); color: var(--r-ink); resize: vertical; min-height: 84px; margin: 14px 0 4px; }
 #shelf-dialog .sh-about-in:focus { outline: none; border-color: var(--r-ink2); }
 
 /* «Підсвітка» for new readers (Max 2026-11-30, variant Б of canvas 3aJGKt32e9saut7cLoWUSe; tour.js): the page dims, the

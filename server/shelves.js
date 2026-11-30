@@ -1,12 +1,13 @@
-// «Полиці» (Max 2026-11-27, variant A of canvas H7RtPE5ytNgCN2uEt22xD7): paper books that stand somewhere, at home,
-// in an office, at a friend's. A reader makes a shelf from photos of it (Sonnet reads the spines) or a pasted list
-// (Haiku parses it), each title found in the catalog; then shares it by a link (/p/<key>). Another reader who opens
-// the link adds the shelf («Стежити») and sees in «Хочу прочитати» which wanted books stand on it («Полиці
-// друзів»). They talk outside the app: no messages here, no contacts shown. A shelf is seen only by its link; its
-// owner sees who added it and can take a reader off or make a new link (the old one stops working).
-// Kept per account in accounts/<id>/shelves.json: { mine: [{ id, name, key, books: [{ t, a, h, c }], seen: { acct:
-// at }, at }], follows: [{ o, id, at }] }, gone with the account; keys in DATA_DIR/shelf-keys.json ({ key: [acct,
-// id] }), a key whose shelf is gone is dropped when asked.
+// «Домашня бібліотека» (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv; was «Полиці» of 2026-11-27, canvas
+// H7RtPE5ytNgCN2uEt22xD7): a reader's paper books at home, one unnamed library an account, shown in «Мої книжки».
+// Books come from photos of the shelves (Sonnet reads the spines) or a pasted list (Haiku parses it), each title
+// found in the catalog; the library is shared by a link (/p/<key>). Another reader who opens the link follows it
+// («Стежити») and sees in «Пошук» → «Є в друзів» which wanted books stand there. They talk outside the app: no
+// messages here, no contacts shown. Seen only by its link; its owner sees who follows and can take a reader off or
+// make a new link (the old one stops working).
+// Kept per account in accounts/<id>/shelves.json: { mine: [{ id, name: "", key, old: [keys of merged shelves], books:
+// [{ t, a, h, c }], seen: { acct: at }, about, at }], follows: [{ o, id, at }] }, gone with the account; keys in
+// DATA_DIR/shelf-keys.json ({ key: [acct, id] }), a key whose library is gone is dropped when asked.
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
@@ -15,12 +16,10 @@ const { measure } = require("./aimeter");
 
 const PHOTO_MODEL = "claude-sonnet-5-5";
 const LIST_MODEL = "claude-haiku-5-5";
-const SHELVES_MAX = 20; // shelves an account makes
 const BOOKS_MAX = 1000; // books on a shelf
 const FOLLOWS_MAX = 100; // shelves an account adds
 const SEEN_MAX = 200; // readers who added one shelf
 const LIST_MAX = 300; // lines of a pasted list read at once
-const NAME_MAX = 40;
 const ABOUT_MAX = 1000; // the owner's own words under the name (Max 2026-11-28: whether they lend books, anything)
 const RETRY_MS = 30 * 24 * 3600 * 1000; // a book no catalog had is looked for again after a month
 
@@ -56,12 +55,57 @@ class Shelves {
     return path.join(this.dir, acct, "shelves.json");
   }
   load(acct) {
+    let d;
     try {
-      const d = JSON.parse(fs.readFileSync(this.file(acct), "utf8"));
-      return { mine: d.mine || [], follows: d.follows || [] };
+      d = JSON.parse(fs.readFileSync(this.file(acct), "utf8"));
+      d = { mine: d.mine || [], follows: d.follows || [] };
     } catch {
       return { mine: [], follows: [] };
     }
+    if ((d.mine.length > 1 || d.mine[0]?.name) && !(this.merging ??= new Set()).has(acct)) {
+      this.merging.add(acct);
+      try {
+        this.merge(acct, d);
+      } finally {
+        this.merging.delete(acct);
+      }
+    }
+    return d;
+  }
+  // «Домашня бібліотека» (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv): one unnamed library a reader,
+  // no named shelves. Shelves made before join the one most readers follow (its link stays); each book once; the
+  // others' links lead to it (`old`), their followers follow it; no name. Kept the first time the file is read.
+  merge(acct, d) {
+    // The file as it was, kept once beside it (a few KB; gone with the account).
+    try {
+      if (!fs.existsSync(`${this.file(acct)}.pre-merge`)) fs.copyFileSync(this.file(acct), `${this.file(acct)}.pre-merge`);
+    } catch {}
+    const base = [...d.mine].sort((x, y) => Object.keys(y.seen || {}).length - Object.keys(x.seen || {}).length || !!y.key - !!x.key)[0];
+    const have = new Set(base.books.map((b) => (b.h ? pathOf(b.h) : bookKey(b.t, b.a))));
+    for (const s of d.mine) {
+      if (s === base) continue;
+      for (const b of s.books) {
+        const k = b.h ? pathOf(b.h) : bookKey(b.t, b.a);
+        if (have.has(k) || base.books.length >= BOOKS_MAX) continue;
+        have.add(k);
+        base.books.push(b);
+      }
+      if (!base.about && s.about) base.about = s.about;
+      if (s.key) (base.old ??= []).push(s.key), (this.keys[s.key] = [acct, base.id]);
+      for (const [who, at] of Object.entries(s.seen || {})) {
+        if (!base.seen?.[who]) (base.seen ??= {})[who] = at;
+        if (who === acct) continue;
+        const f = this.load(who);
+        f.follows = f.follows.filter((x) => !(x.o === acct && x.id === s.id));
+        if (!f.follows.some((x) => x.o === acct && x.id === base.id)) f.follows.push({ o: acct, id: base.id, at });
+        this.save(who, f);
+      }
+    }
+    if (base.old) this.saveKeys();
+    base.name = "";
+    d.mine = [base];
+    this.save(acct, d);
+    console.log(`shelves: ${acct} merged into one library, ${base.books.length} books`);
   }
   save(acct, d) {
     const f = this.file(acct);
@@ -78,21 +122,24 @@ class Shelves {
     return { d, s: d.mine.find((x) => x.id === id) || null };
   }
 
-  create(acct, name) {
+  // The library: the one there is, else a new one (no name).
+  lib(acct) {
+    return this.load(acct).mine[0] || null;
+  }
+  create(acct) {
     const d = this.load(acct);
-    if (d.mine.length >= SHELVES_MAX) throw Object.assign(new Error(`Полиць може бути до ${SHELVES_MAX}.`), { status: 400 });
-    const s = { id: crypto.randomBytes(5).toString("hex"), name: clean(name, NAME_MAX) || "Полиця", key: "", books: [], seen: {}, at: Date.now() };
+    if (d.mine.length) return d.mine[0];
+    const s = { id: crypto.randomBytes(5).toString("hex"), name: "", key: "", books: [], seen: {}, at: Date.now() };
     d.mine.push(s);
     this.save(acct, d);
     return s;
   }
-  // Rename, the owner's words, add books (a catalog page or title + author once), take some off by index.
+  // The owner's words, add books (a catalog page or title + author once), take some off by index.
   // drop: places in the list; dropBooks: [{ t, a, h }] the books themselves (a change queued offline, web-bridge.js,
   // may come after the list changed on another device), these win when given.
-  change(acct, id, { name, about, add, drop, dropBooks } = {}) {
+  change(acct, id, { about, add, drop, dropBooks } = {}) {
     const { d, s } = this.own(acct, id);
     if (!s) return null;
-    if (name != null && clean(name, NAME_MAX)) s.name = clean(name, NAME_MAX);
     if (about != null) s.about = String(about).replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, ABOUT_MAX);
     const was = s.books.length;
     if (Array.isArray(dropBooks) && dropBooks.length) {
@@ -102,15 +149,18 @@ class Shelves {
       const off = new Set(drop.map(Number));
       s.books = s.books.filter((_, i) => !off.has(i));
     }
+    // Books added now go first, in the order read (Max 2026-11-30: the library shows its newest on top).
     if (Array.isArray(add)) {
       const have = new Set(s.books.map((b) => (b.h ? pathOf(b.h) : bookKey(b.t, b.a))));
+      const fresh = [];
       for (const x of add) {
         const b = { t: clean(x?.t, 200), a: clean(x?.a, 150), h: /^https?:\/\//.test(x?.h || "") ? clean(x.h, 300) : "", c: /^https?:\/\//.test(x?.c || "") ? clean(x.c, 500) : "" };
         const k = b.h ? pathOf(b.h) : bookKey(b.t, b.a);
-        if (!b.t || have.has(k) || s.books.length >= BOOKS_MAX) continue;
+        if (!b.t || have.has(k) || s.books.length + fresh.length >= BOOKS_MAX) continue;
         have.add(k);
-        s.books.push(b);
+        fresh.push(b);
       }
+      s.books.unshift(...fresh);
     }
     s.edited = Date.now();
     this.save(acct, d);
@@ -119,7 +169,8 @@ class Shelves {
   remove(acct, id) {
     const { d, s } = this.own(acct, id);
     if (!s) return false;
-    if (s.key) delete this.keys[s.key], this.saveKeys();
+    for (const k of [s.key, ...(s.old || [])]) if (k) delete this.keys[k];
+    this.saveKeys();
     d.mine = d.mine.filter((x) => x !== s);
     this.save(acct, d);
     return true;
@@ -130,6 +181,8 @@ class Shelves {
     if (!s) return null;
     if (s.key && !fresh) return s.key;
     if (s.key) delete this.keys[s.key];
+    for (const k of s.old || []) delete this.keys[k];
+    delete s.old;
     s.key = crypto.randomBytes(8).toString("base64url").replace(/[-_]/g, "").slice(0, 10).toLowerCase() || crypto.randomBytes(5).toString("hex");
     this.keys[s.key] = [acct, id];
     this.saveKeys();
@@ -152,7 +205,7 @@ class Shelves {
     const k = this.keys[String(key || "").toLowerCase()];
     if (!k) return null;
     const { s } = this.own(k[0], k[1]);
-    if (!s || s.key !== String(key).toLowerCase()) {
+    if (!s || (s.key !== String(key).toLowerCase() && !s.old?.includes(String(key).toLowerCase()))) {
       delete this.keys[key];
       this.saveKeys();
       return null;
@@ -165,9 +218,9 @@ class Shelves {
     if (hit.o === acct) return { ...hit, own: true };
     const f = this.load(acct);
     if (f.follows.some((x) => x.o === hit.o && x.id === hit.id)) return { ...hit, already: true };
-    if (f.follows.length >= FOLLOWS_MAX) throw Object.assign(new Error(`Полиць друзів може бути до ${FOLLOWS_MAX}.`), { status: 400 });
+    if (f.follows.length >= FOLLOWS_MAX) throw Object.assign(new Error(`Бібліотек друзів може бути до ${FOLLOWS_MAX}.`), { status: 400 });
     const { d, s } = this.own(hit.o, hit.id);
-    if (Object.keys(s.seen || {}).length >= SEEN_MAX) throw Object.assign(new Error("Цю полицю вже додали забагато людей."), { status: 400 });
+    if (Object.keys(s.seen || {}).length >= SEEN_MAX) throw Object.assign(new Error("За цією бібліотекою вже стежить забагато людей."), { status: 400 });
     (s.seen ??= {})[acct] = Date.now();
     this.save(hit.o, d);
     f.follows.push({ o: hit.o, id: hit.id, at: Date.now() });

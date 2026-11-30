@@ -124,12 +124,12 @@
     if (key === "buy") return sec(key, buyPart(L.buy, head));
     if (key === "rent") return sec(key, rentPart(L.rent, head));
     if (key === "libs") return sec(key, libsPart(head, grid));
-    // «Є в друзів»: the wanted books on friends' shelves, then the shelves themselves (Max 2026-11-30: only here).
+    // «Є в друзів»: the wanted books in friends' home libraries, then the libraries themselves (Max 2026-11-30: only here).
     if (key === "friends") {
       const fr = window.Shelves?.follows?.() || [];
       const books = L.friends.length ? fold("", L.friends.map(([b, i]) => tile(b, i, window.Shelves.cap(b), "want-shelf-card")).join("")) : "";
-      const sub = `<div class="r-sec-head plain sh-sub"><h2>Полиці друзів${fr.length ? ` · ${fr.length}` : ""}</h2></div>`;
-      return sec(key, head("Є в друзів", L.friends.length) + books + sub + (window.Shelves?.friendRows?.() || "") + `<p class="r-want-p sh-hint">Друг надсилає посилання на свою полицю. Відкрийте його, і полиця буде тут.</p>`);
+      const sub = `<div class="r-sec-head plain sh-sub"><h2>Бібліотеки друзів${fr.length ? ` · ${fr.length}` : ""}</h2></div>`;
+      return sec(key, head("Є в друзів", L.friends.length) + books + sub + (window.Shelves?.friendRows?.() || "") + `<p class="r-want-p sh-hint">Друг надсилає посилання на свою бібліотеку. Відкрийте його, і вона буде тут.</p>`);
     }
     return "";
   }
@@ -153,7 +153,7 @@
       n("buy") && row("buy", "В магазинах", myShops.length ? `${n("buy")} · ${myShops.join(", ")}` : nb("buy")),
       n("rent") && !off.includes("rent") && row("rent", "BookFlow", `${n("rent")} · напрокат${price ? `, ${price} ₴` : ""}`),
       row("libs", "Бібліотеки", picks.length ? `${libBusy ? "…" : n("libs")} · ${picks.map((p) => short(p.branch)).join(", ")}` : "Оберіть свою бібліотеку"),
-      !off.includes("friends") && row("friends", "Є в друзів", fr.length ? `${n("friends")} · ${fr.map((f) => String(f.who || "").split(" ")[0]).filter((w, i, a) => a.indexOf(w) === i).join(", ")}` : "Ще нема полиць друзів"),
+      !off.includes("friends") && row("friends", "Є в друзів", fr.length ? `${n("friends")} · ${fr.map((f) => String(f.who || "").split(" ")[0]).filter((w, i, a) => a.indexOf(w) === i).join(", ")}` : "Ще нема бібліотек друзів"),
     ].filter(Boolean).join("");
     return `<section class="r-src">${top(books.length)}<div class="r-src-rows">${rows}</div></section>`;
   }

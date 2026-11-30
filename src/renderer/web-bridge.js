@@ -1231,32 +1231,34 @@
     // «Хочу прочитати» (GET /api/want): the site's want shelf with where to get each book; null when there is none.
     wantShelf: () => viewed("/api/want/shelf").catch(() => null),
     want: (again) => viewed("/api/want", `/api/want${again ? "?again=1" : ""}`).catch(() => null),
-    // «Полиці» (shelves.js, server/shelves.js): one's own shelves and friends' ones added by their links.
+    // «Домашня бібліотека» (shelves.js, server/shelves.js): one's own library and friends' ones added by their links.
     shelves: () => viewed("/api/shelves"),
-    shelfNew: (name) => ok(api("POST", "/api/shelves", { name })),
+    shelfNew: () => ok(api("POST", "/api/shelves", {})),
     shelfGet: (id) => viewed(`/api/shelves/${encodeURIComponent(id)}`),
-    // name, about, add, drop (places; `dropBooks` the same books, which the server goes by).
+    // about, add, drop (places; `dropBooks` the same books, which the server goes by).
     shelfChange: (id, change) => {
       const one = `/api/shelves/${encodeURIComponent(id)}`;
       const shelf = (d) => d.shelf || d;
-      return write("PATCH", one, change, async (r) => {
+      const apply = (s) => {
         const dropped = new Set((change.dropBooks || []).map(shKey));
-        const n = await editView(one, (d) => {
-          const s = shelf(d);
-          if (change.name) s.name = change.name;
-          if (change.about != null) s.about = change.about;
-          if (dropped.size) s.books = (s.books || []).filter((b) => !dropped.has(shKey(b)));
-          if (Array.isArray(change.add)) {
-            const have = new Set((s.books || []).map(shKey));
-            for (const b of change.add) if (b?.t && !have.has(shKey(b))) have.add(shKey(b)), (s.books ??= []).push({ t: b.t, a: b.a || "", h: b.h || "", c: b.c || "" });
-          }
-          return (s.books || []).length;
-        });
+        if (change.about != null) s.about = change.about;
+        if (dropped.size) s.books = (s.books || []).filter((b) => !dropped.has(shKey(b)));
+        if (Array.isArray(change.add)) {
+          const have = new Set((s.books || []).map(shKey));
+          const fresh = [];
+          for (const b of change.add) if (b?.t && !have.has(shKey(b))) have.add(shKey(b)), fresh.push({ t: b.t, a: b.a || "", h: b.h || "", c: b.c || "" });
+          s.books = [...fresh, ...(s.books || [])];
+        }
+        return (s.books || []).length;
+      };
+      return write("PATCH", one, change, async (r) => {
+        const n = await editView(one, (d) => apply(shelf(d)));
+        // «Домашня бібліотека» (2026-11-30): «Мої книжки» draws the library from the list's `lib`.
         await editView("/api/shelves", (d) => {
+          if (d.lib?.id === id) apply(d.lib);
           const x = d.mine?.find((y) => y.id === id);
-          if (!x) return false;
-          if (change.name) x.name = change.name;
-          x.n = r?.n ?? n ?? x.n;
+          if (x) x.n = r?.n ?? n ?? d.lib?.books?.length ?? x.n;
+          if (!x && d.lib?.id !== id) return false;
         });
         return r || { ok: true, n, added: change.add?.length || 0, queued: true };
       });

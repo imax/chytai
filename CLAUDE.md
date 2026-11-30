@@ -943,12 +943,15 @@ A flag only when Max asks for one, or when the change could break what readers u
   «Мої книжки» with a book dims the page and rings the real «+», then «Пошук», then the avatar; any end = `"done"`
   (never back), so the other device doesn't repeat it; a tap on the ring ends it and presses the control. `?tour` shows
   it anyway. A new hint for newcomers is a step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»). home.js copies `.r-hact` into `.r-head-s/-add`; a guest keeps the avatar there
-  (settings), no «+», no tabs. «Мої книжки» (`homePageHtml`) = two blocks (Max 2026-11-30, Г2 of canvas
-  6igJ5NmKdh89Y8PtWmpLz2): Читаю зараз over Мої книжки (`mineHtml`: filters, grid/list, every book, no page `mine`; no
-  «+» tile since the header's «+») ·
-  «Спільні полиці» (`Shelves.block()` = the old «Полиці» page's list, `listBody`, one's own shelves only; friends'
-  shelves are in «Пошук» → «Є в друзів», `Shelves.friendRows()`, Max 2026-11-30; a shelf opened there goes back to
-  «Пошук», `Shelves.from()`). No «Налаштувати головну» (settings
+  (settings), no «+», no tabs. «Мої книжки» (`homePageHtml`; Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv)
+  = Читаю зараз · «Електронні · N» (`mineHtml` over the non-paper books: filters, grid/list; no «Паперові» tab) ·
+  «Домашня бібліотека · N» (`libHtml`: paper books one reads first with «Читаю» on the cover, then the library's books
+  from `Shelves.lib()`, a book that is both once; «+ Додати книжки» · «Поділитися»; unfolded, «Шукати в бібліотеці»,
+  `libQ`, only hides cards). Both fold (`foldGrids` after every draw, a filter tap and a new width; `data-fold` e / l,
+  `unfolded`): the grid's own column count, 3 rows (2 when 6+ columns), the last cell the tile «+N · Показати всі»
+  (`.r-fold`, the rest `.r-over`), which unfolds in place, «Згорнути» at the end; list view doesn't fold. Friends'
+  libraries are in «Пошук» → «Є в друзів» (`Shelves.friendRows()`; one opened there goes back to «Пошук»,
+  `Shelves.from()`). No «Налаштувати головну» (settings
   `home` gone). A guest keeps the one page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
   каталог»: one's notes and explanations are searched at the top of «Нотатки»), every book found, with «Хочу
   прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field: the add rows (kept
@@ -1067,18 +1070,28 @@ A flag only when Max asks for one, or when the change could break what readers u
   Book.ua, Абук, publishers' own shops), and `shops` = {name: {kind, formats}}; the page picks the reader's itself
   (no extra call). Tile = the lowest price in a picked shop (+ its name when 2+ picked); the card puts those shops
   first in «Де взяти», bold. Yakaboo, «Є», Readeat give no stock. Feeds = online stock, not a shop's own shelf.
-- Reader «Полиці» (Max 2026-11-28, variant A of canvas H7RtPE5ytNgCN2uEt22xD7; `server/shelves.js`,
-  `src/renderer/shelves.js`, panel after «Хочу прочитати», `r-pnav-shelves`, page `shelves`): paper books at home, in an
-  office, at a friend's. A shelf comes from photos of spines (`POST /api/shelves-read` with a JPEG: Sonnet, 30 photos a
-  reader a day, 300 for all, Telegram once) or a pasted list (`{text}`: Haiku, 20 a reader a day), each title found by
-  `catalogFind` (`match`: the read title's words whole in the found one, and its head or the author the same), then a
-  review with ticks. Kept in `accounts/<id>/shelves.json`, keys in `DATA_DIR/shelf-keys.json`. «Поділитися» = a link
-  `/p/<key>` (on app.chytai.org.ua, `publicOrigin`: the app runs on chytai.fly.dev, so a link a reader passes on never takes the request's host) (→ `/?shelf=<key>`, a guest signs in first), seen only by it; «Нове посилання» drops the old key,
-  «Прибрати» takes one friend off. A friend's «Стежити» puts it in their «Полиці»; `/api/want` gives each book
-  `shelves` (by catalog page, else title head + surname, `shelves.index`), want.js shows «Є в друзів» in «Спільні полиці» (was «Полиці друзів» after «Можна
-  читати зараз», only when the reader has a friend's shelf) and «У друзів» first in the card's «Де взяти». No messages,
-  no contacts: they write each other themselves. Max hears of a shelf's first books and of every shelf added
-  (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in `#shelf-dialog` (styled with `#libs-dialog`).
+- Reader «Домашня бібліотека» (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv; was «Полиці» of 2026-11-28,
+  canvas H7RtPE5ytNgCN2uEt22xD7; `server/shelves.js`, `src/renderer/shelves.js`): one unnamed library of paper books an
+  account, the second section of «Мої книжки» (home.js `libHtml`). No named shelves: `load()` merges an account's
+  shelves into the one most followed (its key stays, the others' keys go into `old` and still open it, their followers
+  follow it, each book once, `name` ""), `create()` gives the one there is. `GET /api/shelves` → `lib` {id, about,
+  books, link, seen} (+ `mine`, `follows`). Books come from photos of spines (`POST /api/shelves-read` with a JPEG:
+  Sonnet, 30 photos a reader a day, 300 for all, Telegram once) or a pasted list (`{text}`: Haiku, 20 a reader a day),
+  each title found by `catalogFind` (`match`: the read title's words whole in the found one, and its head or the author
+  the same), then a review with ticks (page `shelves`, «Додати в бібліотеку»; back to «Мої книжки»); added books go
+  first. Kept in `accounts/<id>/shelves.json`, keys in `DATA_DIR/shelf-keys.json`. «Поділитися» (sheet «Поділитися
+  бібліотекою») = a link `/p/<key>` (on app.chytai.org.ua, `publicOrigin`: the app runs on chytai.fly.dev, so a link a
+  reader passes on never takes the request's host) (→ `/?shelf=<key>`, a guest signs in first), seen only by it; under
+  it the owner's words for friends (`about`, 1,000 characters, Max 2026-11-28 «чи даю я книжки»; shown on top of the
+  library to followers, Russian paragraphs left out, `shelfAbout`; a reader's new words mail + Telegram Max), who
+  follows with «Прибрати», «Нове посилання» (drops the old key and `old`). A friend's «Стежити» puts it in their
+  «Пошук» → «Є в друзів» (page `shelves`, «Домашня бібліотека · Макс», their wanted books first); `/api/want` gives
+  each book `shelves` (by catalog page, else title head + surname, `shelves.index`), the cover's caption «Макс» and
+  «У друзів» first in the card's «Де взяти». No messages, no contacts: they write each other themselves. Max hears of
+  a library's first books and of every follow (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in
+  `#shelf-dialog` (styled with `#libs-dialog`). A library book's card: «Читаю» (paper.js `add`: a paper book being
+  read, it opens and then shows first with «Читаю»), «Хочу прочитати» as a line (the `#mn-want` slot `Mentions.want`
+  fills), «Прибрати з бібліотеки»; on a friend's: whose, «Напишіть, щоб позичити», «Хочу прочитати».
   Books the catalog lacked (Max 2026-11-28, «ставити в чергу додавання в каталог»): `shelfFill` in server/index.js, every
   3 min (and 5 s after books are added), sends five of one account's book with no page to the site's
   `POST /api/reader-shelfbooks` (catalog again, also by search with every word whole and the same author; then
@@ -1086,13 +1099,6 @@ A flag only when Max asks for one, or when the change could break what readers u
   no AI), which adds a found one (source `shelf`, 60 a reader / 200 a day, meta `shelfbooks:<day>`; Max hears of other
   readers' new books) and answers page and cover; not found = `q` on the book, asked again in a month (`RETRY_MS`).
   Status: `curl -s https://app.chytai.org.ua/agent/shelf-fill -H "$H"` (counts per account).
-  A book's card on any shelf (own or a friend's) has «Хочу прочитати» (Max 2026-11-28: the `#mn-want` slot
-  `Mentions.want` fills, as in a topic's card).
-  The pencil's sheet has the shelf's own words under the name (`about`, 1,000 characters; Max 2026-11-28, «чи даю я
-  книжки»), shown under the shelf's line to the owner and to followers (Russian paragraphs left out, `shelfAbout`);
-  a reader's new words mail + Telegram Max.
-  The top of one's own shelf (Max 2026-11-28): a pencil by the name (in the phone's header too, `.sh-hpen`), one grey
-  line, «+ Додати книжки» and «Поділитися» in one row, the search like «Хочу прочитати»'s; the header's ‹ goes to the list.
   Locally without a key: `ANTHROPIC_BASE_URL` to a server that answers `{"books":[{title,author}]}`.
 - «Мої книгарні й бібліотеки» on the site too (Max 2026-11-28, variant C of canvas UfKURsapQDWb2P1VA9XtD5; `web/places.js`):
   one choice for the site and the reader, kept on the site (table `reader_places`: shops by name ≤5, branches {lib,

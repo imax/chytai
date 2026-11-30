@@ -2182,17 +2182,21 @@ const shelfUrl = (req, key) => `${publicOrigin(req)}/p/${key}`;
 const shelfAbout = (s) => String(s.about || "").split(/\n{2,}/).filter((p) => !/[ыэъё]/i.test(p)).join("\n\n");
 const shelfBooks = (s) => s.books.map((b) => ({ t: b.t, a: b.a, h: b.h, c: b.c }));
 const shelfFail = (res, err) => res.status(err.status || 500).json({ error: err.status ? err.message : "Не вийшло." });
-// The list: one's own shelves and the friends' ones, each with three covers for the row.
+const shelfSeen = (s) => Object.entries(s.seen || {}).filter(([id]) => state.accounts[id]).sort((x, y) => y[1] - x[1]).map(([id]) => ({ id, name: accountName(id), username: state.accounts[id]?.username || "" }));
+// One's own library whole (books, about, link, who follows; «Мої книжки» draws it) and the friends' ones, each with
+// three covers for the row. `mine` stays a list of one for pages loaded before 2026-11-30.
 api.get("/shelves", noShelves, (req, res) => {
   const { mine } = shelves.load(req.acct);
+  const s = mine[0];
   res.json({
+    lib: s ? { id: s.id, about: s.about || "", books: shelfBooks(s), link: s.key ? shelfUrl(req, s.key) : "", seen: shelfSeen(s) } : null,
     mine: mine.map((s) => ({ id: s.id, name: s.name, n: s.books.length, covers: s.books.filter((b) => b.c).slice(0, 3).map((b) => b.c), seen: Object.keys(s.seen || {}).filter((id) => state.accounts[id]).length })),
     follows: shelves.followed(req.acct).map(({ o, id, shelf }) => ({ o, id, name: shelf.name, who: accountName(o), n: shelf.books.length, covers: shelf.books.filter((b) => b.c).slice(0, 3).map((b) => b.c) })),
   });
 });
 api.post("/shelves", noShelves, (req, res) => {
   try {
-    res.json({ shelf: shelves.create(req.acct, req.body?.name) });
+    res.json({ shelf: shelves.create(req.acct) });
   } catch (err) {
     shelfFail(res, err);
   }
@@ -2200,26 +2204,25 @@ api.post("/shelves", noShelves, (req, res) => {
 // One's own shelf whole: its books, its link, who added it.
 api.get("/shelves/:id", noShelves, (req, res) => {
   const { s } = shelves.own(req.acct, req.params.id);
-  if (!s) return res.status(404).json({ error: "Полиці немає." });
-  const seen = Object.entries(s.seen || {}).filter(([id]) => state.accounts[id]).sort((x, y) => y[1] - x[1]).map(([id]) => ({ id, name: accountName(id), username: state.accounts[id]?.username || "" }));
-  res.json({ shelf: { id: s.id, name: s.name, about: s.about || "", books: shelfBooks(s), link: s.key ? shelfUrl(req, s.key) : "", seen } });
+  if (!s) return res.status(404).json({ error: "Бібліотеки немає." });
+  res.json({ shelf: { id: s.id, name: s.name, about: s.about || "", books: shelfBooks(s), link: s.key ? shelfUrl(req, s.key) : "", seen: shelfSeen(s) } });
 });
 api.patch("/shelves/:id", noShelves, (req, res) => {
   const was = shelves.own(req.acct, req.params.id).s?.books.length || 0;
   const before = shelves.own(req.acct, req.params.id).s?.about || "";
-  const r = shelves.change(req.acct, req.params.id, { name: req.body?.name, about: req.body?.about, add: req.body?.add, drop: req.body?.drop, dropBooks: req.body?.dropBooks });
-  if (!r) return res.status(404).json({ error: "Полиці немає." });
+  const r = shelves.change(req.acct, req.params.id, { about: req.body?.about, add: req.body?.add, drop: req.body?.drop, dropBooks: req.body?.dropBooks });
+  if (!r) return res.status(404).json({ error: "Бібліотеки немає." });
   if (r.added && r.shelf.books.some((b) => !b.h)) setTimeout(shelfFill, 5000).unref();
   // The owner's words under the name are written by a reader: Max hears of them (not of his own).
-  if ((r.shelf.about || "") !== before && r.shelf.about && req.acct !== OWNER_ID) alertOwner(`Опис полиці в Читалці: ${r.shelf.name}`, `${shelfWho(req.acct)} написав(ла) про полицю «${r.shelf.name}»:\n\n${r.shelf.about}`);
+  if ((r.shelf.about || "") !== before && r.shelf.about && req.acct !== OWNER_ID) alertOwner("Опис домашньої бібліотеки в Читалці", `${shelfWho(req.acct)} написав(ла) про свою домашню бібліотеку:\n\n${r.shelf.about}`);
   // A shelf's first books are a new thing a reader made: Max hears of it (not of his own).
-  if (!was && r.shelf.books.length && req.acct !== OWNER_ID) alertOwner(`Полиця в Читалці: ${r.shelf.name}`, `${shelfWho(req.acct)} зробив(ла) полицю «${r.shelf.name}»: ${r.shelf.books.length} кн.\n\n${r.shelf.books.slice(0, 8).map((b) => `${b.t}${b.a ? ` — ${b.a}` : ""}`).join("\n")}`);
+  if (!was && r.shelf.books.length && req.acct !== OWNER_ID) alertOwner("Домашня бібліотека в Читалці", `${shelfWho(req.acct)} додав(ла) книжки в домашню бібліотеку: ${r.shelf.books.length} кн.\n\n${r.shelf.books.slice(0, 8).map((b) => `${b.t}${b.a ? ` — ${b.a}` : ""}`).join("\n")}`);
   res.json({ ok: true, n: r.shelf.books.length, added: r.added });
 });
 api.delete("/shelves/:id", noShelves, (req, res) => res.json({ ok: shelves.remove(req.acct, req.params.id) }));
 api.post("/shelves/:id/share", noShelves, (req, res) => {
   const key = shelves.share(req.acct, req.params.id, !!req.body?.fresh);
-  return key ? res.json({ link: shelfUrl(req, key) }) : res.status(404).json({ error: "Полиці немає." });
+  return key ? res.json({ link: shelfUrl(req, key) }) : res.status(404).json({ error: "Бібліотеки немає." });
 });
 api.delete("/shelves/:id/seen/:who", noShelves, (req, res) => res.json({ ok: shelves.kick(req.acct, req.params.id, req.params.who) }));
 // A photo of a shelf (JPEG/PNG body) or a pasted list ({ text }): the books read, each found in the catalog.
@@ -2252,7 +2255,7 @@ api.post("/shelves-read", noShelves, (req, res, next) => aiBudget(req, res, next
 // A shelf by its link: what the page shows before «Стежити».
 api.get("/shelf/:key", noShelves, (req, res) => {
   const hit = shelves.open(req.params.key);
-  if (!hit) return res.status(404).json({ error: "Такої полиці немає. Можливо, посилання вже змінили." });
+  if (!hit) return res.status(404).json({ error: "Такої бібліотеки немає. Можливо, посилання вже змінили." });
   res.json({ o: hit.o, id: hit.id, name: hit.shelf.name, about: hit.o === req.acct ? hit.shelf.about || "" : shelfAbout(hit.shelf), who: accountName(hit.o), books: shelfBooks(hit.shelf), own: hit.o === req.acct, on: !!hit.shelf.seen?.[req.acct] });
 });
 api.post("/shelf/:key/follow", noShelves, (req, res) => {
@@ -2262,14 +2265,14 @@ api.post("/shelf/:key/follow", noShelves, (req, res) => {
   } catch (err) {
     return shelfFail(res, err);
   }
-  if (!hit) return res.status(404).json({ error: "Такої полиці немає. Можливо, посилання вже змінили." });
-  if (!hit.own && !hit.already && req.acct !== OWNER_ID) alertOwner(`Полиця друга: ${hit.shelf.name}`, `${shelfWho(req.acct)} стежить за полицею «${hit.shelf.name}» читача ${shelfWho(hit.o)} (${hit.shelf.books.length} кн.).`);
+  if (!hit) return res.status(404).json({ error: "Такої бібліотеки немає. Можливо, посилання вже змінили." });
+  if (!hit.own && !hit.already && req.acct !== OWNER_ID) alertOwner("Бібліотека друга в Читалці", `${shelfWho(req.acct)} стежить за домашньою бібліотекою читача ${shelfWho(hit.o)} (${hit.shelf.books.length} кн.).`);
   res.json({ ok: true, o: hit.o, id: hit.id });
 });
 // A friend's shelf the reader added: its books; «Прибрати» takes it off.
 api.get("/shelves/of/:o/:id", noShelves, (req, res) => {
   const s = shelves.friend(req.acct, req.params.o, req.params.id);
-  if (!s) return res.status(404).json({ error: "Цієї полиці у вас уже немає." });
+  if (!s) return res.status(404).json({ error: "Цієї бібліотеки у вас уже немає." });
   res.json({ shelf: { o: req.params.o, id: s.id, name: s.name, about: shelfAbout(s), who: accountName(req.params.o), books: shelfBooks(s) } });
 });
 api.delete("/shelves/of/:o/:id", noShelves, (req, res) => {
