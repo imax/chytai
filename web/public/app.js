@@ -286,8 +286,9 @@
         };
         libs.sort((a, b) => b.on.length - a.on.length);
         const all = `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${libs.map(city).join(` <span class="muted">·</span> `)} <details class="where-more"><summary>які</summary>${libs.map(detail).join("")}</details></span></div>`;
-        // The reader's own branches (`mine`, places.js) that hold it: one bold row on top, the rest folds under «Ще де
-        // взяти» with the shops (Max 2026-11-28, variant C); every copy lent out is not «є».
+        // The reader's own branches (`mine`, places.js) that hold it: the libraries row stays last (Max 2026-11-30:
+        // «не зміщував порядок», nothing folds for a library) and names only those, in bold, no other library.
+        // Every copy lent out is not «є»: then the row lists all libraries as usual.
         const mine = [];
         for (const l of list) for (const r of l.records) for (const b of r.branches) {
           if (!b.mine || !(b.onShelf || b.unknown) || mine.some((m) => m.name === b.branch)) continue;
@@ -295,29 +296,16 @@
         }
         mine.sort((a, b) => b.on - a.on);
         const foot = $(".where-foot", where);
-        let rest = $(".where-rest", where);
+        const rest = $(".where-rest", where);
+        const box = $(".where-mine", where);
         if (mine.length) {
-          let box = $(".where-mine", where);
-          if (!box) {
-            // No shop of theirs had it: the rows the page came with fold now (below).
-            $(".where-label", where).insertAdjacentHTML("afterend", `<div class="where-mine"></div>`);
-            box = $(".where-mine", where);
-          }
-          if (!rest) {
-            box.insertAdjacentHTML("afterend", `<details class="where-rest"><summary>Ще де взяти: <span class="where-names"></span></summary></details>`);
-            rest = $(".where-rest", where);
-            const names = [];
-            for (const row of $$(":scope > .where-row", where)) {
-              for (const a of $$(".where-what > a:not(.muted)", row)) if (!names.includes(a.textContent)) names.push(a.textContent);
-              rest.append(row);
-            }
-            $(".where-names", rest).textContent = names.length > 3 ? `${names.slice(0, 3).join(", ")} і ще ${names.length - 3}` : names.join(", ");
-          }
+          // A shop of theirs had it (pages.js `where`): their rows show, the rest folded; their library goes last
+          // among the shown rows. Else at the end, as any libraries row.
           const short = (s) => ((t) => t.charAt(0).toUpperCase() + t.slice(1))(s.replace(/^бібліотека\s+/i, ""));
-          box.insertAdjacentHTML("beforeend", `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${mine.map((m) => `<b><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(short(m.name))}</a></b><span class="${m.on ? "ok" : "muted"}">, ${m.on ? "на полиці" : "є"}</span>`).join(` <span class="muted">·</span> `)}</span></div>`);
-          rest.insertAdjacentHTML("beforeend", all);
-          const n = $(".where-names", rest);
-          n.textContent = n.textContent ? `${n.textContent}, бібліотеки` : "бібліотеки";
+          const row = `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${mine.map((m) => `<b><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(short(m.name))}</a></b><span class="${m.on ? "ok" : "muted"}">, ${m.on ? "на полиці" : "є"}</span>`).join(` <span class="muted">·</span> `)}</span></div>`;
+          if (box) box.insertAdjacentHTML("beforeend", row);
+          else if (foot) foot.insertAdjacentHTML("beforebegin", row);
+          else where.insertAdjacentHTML("beforeend", row);
         } else if (rest) {
           rest.insertAdjacentHTML("beforeend", all);
           const n = $(".where-names", rest);

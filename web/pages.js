@@ -798,8 +798,9 @@ function mine(book, entry, user, now = false, readUrl = "") {
 // other links (a hand-picked free text, openlinks.js), and the libraries that hold the book (filled in by
 // app.js from /api/libraries).
 // «Мої книгарні й бібліотеки» (`places`, places.js; Max 2026-11-28, variant C): when a reader's own shop has the book in
-// stock, only those rows show, in bold, and the rest folds under «Ще де взяти»; app.js does the same for the reader's
-// library branches. When none of theirs has it, everything as before. A line under it names theirs, «змінити».
+// stock, only those rows show, in bold, and the rest folds under «Ще де взяти». The reader's library branches fold
+// nothing (Max 2026-11-30): app.js keeps the libraries row last and names only theirs when one holds it.
+// When none of theirs has it, everything as before. A line under it names theirs, «змінити».
 // «Формати» (places.js, Max 2026-11-28, variant Б): an e-book row says its files («EPUB, PDF», «лише Kindle», «у
 // застосунку»); with formats picked one's own rows are only those in them, and formats without shops = any shop.
 function where(book, ukrlib = null, sluhay = null, bookflow = null, places = null) {

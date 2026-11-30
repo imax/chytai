@@ -1044,7 +1044,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   `libs.unchecked`; `libraries.fill` asks the catalogs about missing or old books in the background, one at a time,
   at most half a library's `perHour` (Kyiv 60 of 120; the budget is counted in table `library_budget`, shared with
   the book page's lookups). The page asks again every 30 s while books are unchecked. `library_cache` rows older than
-  60 days go once a day (`sweep`). Card: «Бібліотека» first in «Де взяти».
+  60 days go once a day (`sweep`). Card: «Бібліотека» after the book's shops in «Де взяти» (Max 2026-11-30, as on the site).
   Kyiv's central library (Max 2026-11-30, «Ми тебе не чекали» at Коніського): only the lending desk («Loan Dep.») counts;
   the stacks' copy («Stock usage Dep.», Книгосховище ВВФ) is a reserve copy and is left out. A copy with readers waiting
   isn't free: the X-server says only `requested` Y/N, the count is the copies page's «В черзі» (`alephQueue`, asked only
@@ -1097,7 +1097,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `/api/want` sends its copy to `/api/reader-want`, which answers `places`; the newer wins (`places.sync`), a reader's
   old picks came over on its first ask. «Де взяти» (pages.js `where(…, places)`): when one's own shop has the book in
   stock only those rows show, bold (`.where-mine`), the rest under «Ще де взяти» (`.where-rest`); `/api/libraries/:id`
-  marks one's own branches `mine` and app.js adds them on top (folding the rows then if no shop of theirs had it);
+  marks one's own branches `mine`; the libraries row stays last and, when one of theirs holds it, names only those
+  (Max 2026-11-30: «не зміщував порядок», no other library, nothing folds for a library);
   none of theirs = as before. Under it «Ваші: … · змінити» or «Оберіть свої…». One's own shelf: chip «Є у ваших · N»
   (`yoursOf` in server.js, want rows only, libraries from the cache + `libraries.fill`).
 - «Формати» (Max 2026-11-28, variant Б of canvas SqmWq3J5cbW2yAgofvw5g7, hotsyk: «шукаю тільки epub»): `formats` in the
