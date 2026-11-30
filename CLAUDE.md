@@ -321,7 +321,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   canvas BhbekynuRLFeUwnDyXsEjD, no ✕; taps `intro`). One text, `ABOUT` in pages.js, for that band, the footer band on
   other pages (`joinBand`, taps `join`) and /welcome's steps (`aboutSteps`): change it there. The band is the title,
   Max's one sentence (`ABOUT.band`) and «Доєднатися», no links (Max 2026-11-30: «Хай реєструються, потім все
-  побачать»). The welcome letter
+  побачать»). The band's pages are `JOIN_PATHS`; a form opts out with `layout({ join: false })`. The welcome letter
   (web/welcome-mail.md) is Max's own text: change only what he asks.
   Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks, Для вас,
   Добірки, Дочитують, Обговорюють, then Читалка (with «Безкоштовна класика →» to /publishers/chytai-free); «Українські
@@ -698,6 +698,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   (what the reader wanted): that page's place in the old and new results.
 
 ## «Книжковий ринок України», /market (`web/market.js`, `marketPage` in pages.js)
+
+- Not in the footer since 2026-11-30 (Max); the page itself stays.
 
 - Open numbers only, typed in by hand (Max 2026-11-16): Книжкова палата's yearly PDF (ukrbook.net/statistika_.html),
   УІК's «Показники книжкової галузі» (ubi.org.ua/uk/activity/doslidzhennya) and its quarterly єКнига results (a public

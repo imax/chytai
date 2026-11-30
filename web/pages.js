@@ -120,8 +120,8 @@ const NAV = [
 ];
 
 // `wide`: the image is a wide picture (a list's), shown big in a shared link.
-function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, noindex = false, jsonld = null, type = "website" }) {
-  const on = (p) => (p ? ' class="on"' : "");
+function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, noindex = false, jsonld = null, type = "website", join = true }) {
+  const on =(p) => (p ? ' class="on"' : "");
   const nav = [
     ...NAV.map(([href, name, is]) => `<a href="${href}"${on(is(path))}>${name}</a>`),
     // «Попросити книжку» (2026-11-08): an experiment, for the owner and the readers he let in; the number is new talks.
@@ -175,9 +175,9 @@ ${path === "/" ? `<meta name="google-site-verification" content="5cswdBTj0bCY9oY
 <main class="${home ? "home" : ""}">
 ${path === "/admin" && user?.owner ? adminNav() : ""}
 ${body}
-${!user && JOIN_PATHS.has(path) ? joinBand(canonical) : ""}
+${!user && join && JOIN_PATHS.has(path) ? joinBand(canonical) : ""}
 </main>
-<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/updates">Що нового</a><a href="/market">Книжковий ринок</a><a href="/privacy">Приватність</a><a href="mailto:ischenko@gmail.com">Написати нам</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
+<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/updates">Що нового</a><a href="/privacy">Приватність</a><a href="mailto:ischenko@gmail.com">Написати нам</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
 <script src="${ASSETS.js}"></script>
 </body>
 </html>`;
@@ -550,8 +550,10 @@ const adminNav = () => `<nav class="admin-nav">${ADMIN_TABS.map(([name, links, m
 
 // For guests, at the bottom of the pages people land on from a search engine: what the site is and a way in
 // (Max, 2026-10-27, variant B of three). Its words are ABOUT's (2026-11-26); on the home page it is on top instead
-// (readPage). Not search, sign-in or settings. On book pages the «Хочу прочитати» block itself is not shown to guests.
-const JOIN_PATHS = new Set(["/book", "/author", "/genre", "/publishers", "/@", "/lists", "/community", "/club"]);
+// (readPage). Not search, sign-in, settings or a form (`join: false`, /calendar/add). On book pages the «Хочу
+// прочитати» block itself is not shown to guests. /calendar, /ask, /market, /updates since 2026-11-30 (Max: «на
+// івентах немає? глянь інші сторінки теж»).
+const JOIN_PATHS = new Set(["/book", "/author", "/genre", "/publishers", "/@", "/lists", "/community", "/club", "/calendar", "/ask", "/market", "/updates"]);
 const joinBand = (back) => aboutBand(back);
 const SHOW_REVIEWS = false;
 // «AI-рекомендація» (advice.js): Claude's take on the book for this reader, by their own shelf, on a click.
@@ -2702,7 +2704,7 @@ function calendarAddPage({ user, values = {}, error = "" }) {
   });
 })();
 </script>`;
-  return layout({ title: "Додати подію", body, user, path: "/calendar", noindex: true });
+  return layout({ title: "Додати подію", body, user, path: "/calendar", noindex: true, join: false });
 }
 // «Події» on an author's page (Max 2026-11-16, was «Наживо»): the next events (calendar.forAuthor), the ones that were
 // (a year back, calendar.pastForAuthor) and «Стежити за подіями» (a letter when a new one comes). No events ever: no block.
