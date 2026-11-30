@@ -316,7 +316,7 @@
     const html = pb ? window.Paper.pageHtml(pb) : pageHtml();
     // The library comes twice (the saved copy, then the server's) and again when the app comes back to the
     // front: drawing the same covers anew made them flicker, so an unchanged screen is left alone.
-    if (html === homeHtml) return;
+    if (html === homeHtml) return tourLater();
     homeHtml = html;
     // Going to «Додати книжку» and back drew every cover anew: each one showed its typographic stand-in for a
     // moment before the picture came (Max 2026-11-05, «подьоргування»). The page left is kept as it was and put
@@ -333,6 +333,25 @@
     else body.innerHTML = html;
     kept.delete(page);
     drawn = { page, html };
+    tourLater();
+  }
+
+  // «Підсвітка» (tour.js): once, on «Мої книжки» with a book on it, for an account marked at the start screen;
+  // `?tour` shows it anyway. Not over a dialog, a book or the new version's button (it takes the «+»'s place).
+  const PREVIEW_TOUR = new URLSearchParams(location.search).has("tour");
+  let tourTimer = 0;
+  function tourLater() {
+    clearTimeout(tourTimer);
+    if (settings.guest || page !== "home" || !(settings.tour === "due" || PREVIEW_TOUR) || window.Tour?.open()) return;
+    if (!myBooks().length) return;
+    tourTimer = setTimeout(() => {
+      if (page !== "home" || !isOpen() || document.querySelector("dialog[open]") || document.hidden) return;
+      window.Tour?.start((seen) => {
+        if (!seen || PREVIEW_TOUR) return;
+        settings.tour = "done";
+        window.reader.setSettings({ tour: "done" }).catch(() => {});
+      });
+    }, 700);
   }
 
   // An empty shelf (Max 2026-11-18, «Level up your reading», variant 1A of the canvas; texts
@@ -364,7 +383,12 @@
   // book being read over them) and «Спільні полиці»; «Хочу прочитати» is in «Пошук». A guest keeps the one page.
   function homePageHtml() {
     const books = myBooks();
-    if (!settings.guest && (!books.length || PREVIEW_START)) return startHtml();
+    if (!settings.guest && (!books.length || PREVIEW_START)) {
+      // A new reader (Max 2026-11-30, «Підсвітка»): the start screen's big button goes once the first book is in, so
+      // the account is marked to be shown the «+» then (tour.js), on whichever device comes first.
+      if (!books.length && !settings.tour) (settings.tour = "due"), window.reader.setSettings({ tour: "due" }).catch(() => {});
+      return startHtml();
+    }
     if (!settings.guest) setTimeout(() => fetchAboutAhead(books), 3000);
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
@@ -1601,6 +1625,7 @@
   // the swipe that opens the panel left the app): close what is open, and from a book do what that swipe does here.
   // false = nothing to close, the app goes to the background.
   window.__chytaiBack = () => {
+    if (window.Tour?.open()) return window.Tour.close(), true;
     const dlg = document.querySelector("dialog[open]");
     if (dlg) return dlg.close(), true;
     if (!$("#done").classList.contains("hidden")) return $("#done").classList.add("hidden"), true;

@@ -102,7 +102,7 @@ function loadDotEnv(file) {
 
 // Explanations on Opus, «Переклад» (translation only) on the cheaper model (Max, 2026-10-26).
 const SHARED_DEFAULTS = { model: "claude-opus-5-5", translateModel: "claude-sonnet-5-5", language: "українська" };
-const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, lastBook: null, positions: {} };
+const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, lastBook: null, positions: {} };
 const SHARED_KEYS = new Set(Object.keys(SHARED_DEFAULTS));
 const USER_KEYS = new Set(Object.keys(USER_DEFAULTS));
 
@@ -1975,6 +1975,8 @@ api.patch("/settings", (req, res) => {
     // «Формати» in the same dialog (Max 2026-11-28, variant Б): web/places.js FORMATS codes.
     else if (k === "formats") (u[k] = ["paper", "epub", "pdf", "kindle", "audio", "app"].filter((c) => Array.isArray(v) && v.includes(c))), (placesChanged = true);
     // «Де шукати» on «Пошук» (home.js `sourcesHtml`): the places switched off, by key.
+    // «Підсвітка» for new readers (tour.js): "due" from the start screen, "done" once seen; never back from "done".
+    else if (k === "tour") u[k] = v === "done" || u.tour === "done" ? "done" : v === "due" ? "due" : u.tour ?? null;
     else if (k === "sources") u[k] = { off: ["free", "rent", "friends"].filter((x) => Array.isArray(v?.off) && v.off.includes(x)) };
     else if (USER_KEYS.has(k) && k !== "positions") u[k] = v;
   }
