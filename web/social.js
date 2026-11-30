@@ -150,8 +150,9 @@ class Social {
     // A reader's rows of one day with the same status are one line, «хоче прочитати 6 книжок», «прочитано 40
     // книжок», with their covers (only /community): wishes are not news one by one (2026-11-06), nor forty books
     // marked read one after another (@omordach went through his shelf by hand, 2026-11-11). Wishes fold from
-    // two, the rest from three; a row with a note or a rating stays its own line.
-    const dayKey = (it) => shelves && !it.shelf && !it.entry.note && it.entry.rating == null && !this.store.seriesOf(it.id) && `${it.reader.id}|${it.entry.status || ""}|${kyivDay(at(it.entry))}`;
+    // two, the rest from three; a row with a note or a rating stays its own line. A wished book of a series is in
+    // the day's line too (Max 2026-11-30: 13 wishes in one line and «Dust», «Фундація» each on its own).
+    const dayKey = (it) => shelves && !it.shelf && !it.entry.note && it.entry.rating == null && (it.entry.status === "want" || !this.store.seriesOf(it.id)) && `${it.reader.id}|${it.entry.status || ""}|${kyivDay(at(it.entry))}`;
     const daySize = new Map();
     if (shelves) for (const it of items) {
       const k = dayKey(it);

@@ -116,7 +116,17 @@ const noteScore = (p) => {
 const ruText = ({ cyr, latin, ru, uk }, loose) => cyr >= 4 && cyr >= latin && ((ru >= 2 && ru > uk * 2) || (loose && ru >= 1 && uk === 0));
 const ABOUT_LANG = /\b(review|translation)\b[^\n]*\b(russian|english)\b|\b(russian|english)\b[^\n]*\b(below|follow)/i;
 const ruNoteMemo = new Map();
+// A label a chat put where the reader's words go («Recommended by AI», «Порада від ШІ»; @cooluck's 15 wished
+// books, 2026-11-29, Max 2026-11-30): not a note. The MCP tools don't save it, others never see it, and the ones
+// saved before went once (dropAiNotes). Only a short note that is nothing but such a label.
+const AI_WHO = String.raw`(?:an?\s+)?(?:ai|a\.i\.|ші|ii|штучн\p{L}*\s+інтелект\p{L}*|chat\s?gpt|gpt[\w.-]*|claude|клод\p{L}*|gemini|copilot|perplexity|llm|mcp|(?:ai\s+)?assistant|асистент\p{L}*|чат\p{L}*|notebooklm)`;
+const AI_NOTE = new RegExp(String.raw`^(?:(?:recommended|suggested|recommendation|picked|chosen|added|selected|found)\s+(?:by|from|via|with|through)\s+${AI_WHO}|${AI_WHO}\s+(?:recommendation|recommended|suggestion|suggested|pick)|(?:рекомендовано|рекомендує|рекомендація|рекомендував\p{L}*|порада|порадив\p{L}*|радить|запропонував\p{L}*|запропоновано|додано|додав\p{L}*|знайдено|обрано)\s+(?:від\s+|через\s+|з\s+|у\s+|в\s+)?${AI_WHO}|(?:рекомендація|порада)\s+${AI_WHO})(?:\s*[\p{P}\p{S}].*)?$`, "iu");
+const aiNote = (note) => {
+  const t = String(note || "").trim().replace(/[\s.!:;,)]+$/u, "").replace(/^[\s(«"“]+|[»"”]+$/gu, "");
+  return !!t && t.length <= 60 && AI_NOTE.test(t);
+};
 const publicNote = (note) => {
+  if (aiNote(note)) return "";
   if (!note || !/[ыэъё]|[а-я]{3}/i.test(note)) return note || "";
   if (ruNoteMemo.has(note)) return ruNoteMemo.get(note);
   const all = ruText(noteScore(note), true);
@@ -435,6 +445,7 @@ class Store {
     }
     this.moveToArticles();
     this.dropArticles();
+    this.dropAiNotes();
     // The shelves: the seed, or the newer copy a refresh wrote under dataDir before the database.
     const seedShelves = readJson(path.join(SEED, "shelves.json"));
     if (!db.get("baseline")) db.set("baseline", seedShelves.baseline || seedShelves.fetched);
@@ -464,6 +475,20 @@ class Store {
   // `moved_to_articles` to put back by hand. «Статті», where they went, is gone too (Max, 2026-11-10).
   // «Статті» are gone (Max, 2026-11-10: «Стерти», after the export in project files chytai-articles-export): their
   // tables and the owner's seeding marks go once. Nightly backups and Fly snapshots still hold them for a while.
+  // Notes that are only a chat's label (aiNote) go once: @cooluck's 15 «Recommended by AI», 2026-11-29. Meta
+  // `fix:ai-notes` keeps what was cleared ({reader, book, note}) to put back by hand.
+  dropAiNotes() {
+    const db = this.db;
+    if (db.get("fix:ai-notes")) return;
+    db.tx(() => {
+      if (db.get("fix:ai-notes")) return;
+      const gone = db.prepare("SELECT reader, book, note FROM entries WHERE note <> '' AND length(note) <= 80").all().filter((r) => aiNote(r.note));
+      const clear = db.prepare("UPDATE entries SET note = '' WHERE reader = ? AND book = ?");
+      for (const r of gone) clear.run(r.reader, r.book);
+      db.set("fix:ai-notes", JSON.stringify({ at: new Date().toISOString(), gone }));
+    });
+  }
+
   dropArticles() {
     const db = this.db;
     if (db.get("articles_dropped")) return;
@@ -2936,4 +2961,4 @@ class Store {
   }
 }
 
-module.exports = { publicNote, publicEntry, DROPPED, fromOpenLibrary, sameCover, sameAuthor, editDistance, OPEN_LIBRARY, mainGenres, isRussian, shopLanguage, langGuess, Store, slugify, soundOf, norm, workName, OWNER };
+module.exports = { aiNote, publicNote, publicEntry, DROPPED, fromOpenLibrary, sameCover, sameAuthor, editDistance, OPEN_LIBRARY, mainGenres, isRussian, shopLanguage, langGuess, Store, slugify, soundOf, norm, workName, OWNER };

@@ -828,6 +828,9 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 ## Standing rules (Max)
 
+- A note is the reader's own words (Max 2026-11-30): a chat's label («Recommended by AI», «Порада від ШІ») is never
+  saved by the MCP tools and never shown to others (`store.aiNote`, in `publicNote`); the 15 saved before went once
+  (meta `fix:ai-notes`). Wished books of one day fold into one feed line, series volumes too (social.js `dayKey`).
 - No reviews in Russian (Max 2026-11-23): others see a reader's note through `store.publicNote` / `publicEntry`
   (Russian paragraphs out; a Russian note keeps only its Ukrainian or English ones); the writer sees it whole on their
   own shelf. A new place that shows someone's note to others goes through it.

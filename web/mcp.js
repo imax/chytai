@@ -17,6 +17,7 @@ const crypto = require("crypto");
 const dns = require("dns").promises;
 const net = require("net");
 const { privateIp } = require("./bookpage");
+const { aiNote } = require("./store");
 
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const rand = (prefix) => `${prefix}${crypto.randomBytes(32).toString("base64url")}`;
@@ -28,6 +29,14 @@ const REFRESH_TTL = 365 * 24 * 3600 * 1000;
 const CALLS_A_DAY = 200;
 const BOOKS_A_DAY = 300;
 const BOOKS_A_CALL = 100;
+// A note is the reader's own words, shown to everyone under the book (feed, shelf, book page). A chat that
+// labelled 15 wished books «Recommended by AI» (@cooluck, 2026-11-29) put that line in the feed under each of
+// them (Max 2026-11-30): such a label is never saved (store.aiNote), and the tools say so.
+const NOTE_HELP = "Only words the reader dictated for this book; it is public under the book. Leave it out otherwise. Never a label of where the book came from (e.g. «Recommended by AI»).";
+const cleanNote = (v) => {
+  const t = String(v || "").trim().slice(0, 2000);
+  return aiNote(t) ? "" : t;
+};
 const QUIET_FROM = 4; // this many new books or more in one call are history, not news, and skip the feed
 const STATUSES = ["read", "reading", "want", "abandoned"];
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -264,7 +273,7 @@ class Mcp {
                   status,
                   rating,
                   year,
-                  note: { type: "string", maxLength: 2000, description: "The reader's own short note. It is public on their shelf, so only what they asked to write." },
+                  note: { type: "string", maxLength: 2000, description: NOTE_HELP },
                   now,
                   create_if_missing: { type: "boolean", default: false, description: "Add the book to the catalog if it is not there" },
                 },
@@ -280,7 +289,7 @@ class Mcp {
         name: "update_book",
         title: "Змінити книжку на полиці",
         description: "Change the status, rating, year or note of a book on the reader's shelf (a book not yet there is added). Books cannot be removed this way; the reader does that on the site.",
-        inputSchema: { type: "object", properties: { id: { type: "string", description: "Book id from list_my_books or search_books" }, status, now, rating: { ...rating, minimum: 0, description: "1 to 5 stars, halves allowed; 0 clears the rating" }, year, note: { type: "string", maxLength: 2000 } }, required: ["id"] },
+        inputSchema: { type: "object", properties: { id: { type: "string", description: "Book id from list_my_books or search_books" }, status, now, rating: { ...rating, minimum: 0, description: "1 to 5 stars, halves allowed; 0 clears the rating" }, year, note: { type: "string", maxLength: 2000, description: NOTE_HELP } }, required: ["id"] },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
     ];
@@ -372,7 +381,7 @@ class Mcp {
       // A book with no id yet is the one to make (importEntries makes it; findWork found nothing).
       if (id) taken.add(id);
       // As in update_book: a new «Читаю» book is the one the reader is on now, unless now: false.
-      rows.push({ i, out, now: x.now === true || (x.now === undefined && status === "reading"), row: { id, title, author, status, rating, year, note: String(x.note || "").trim().slice(0, 2000) } });
+      rows.push({ i, out, now: x.now === true || (x.now === undefined && status === "reading"), row: { id, title, author, status, rating, year, note: cleanNote(x.note) } });
       results.push(null);
     }
     // A few books are news (the reader just finished one); a long list is the past and goes in quietly, dated
@@ -421,7 +430,7 @@ class Mcp {
       patch.rating = r === 0 ? null : Math.round(r * 2) / 2;
     }
     if (year !== undefined && year !== null) patch.year = Number(year) || null;
-    if (note !== undefined && note !== null) patch.note = String(note).trim().slice(0, 2000);
+    if (note !== undefined && note !== null && !aiNote(String(note).trim())) patch.note = cleanNote(note);
     if (!Object.keys(patch).length && now === undefined) throw new Error("nothing to change");
     if (!this.store.entry(reader.id, bookId)) {
       if (this.used(reader.id, "books") >= BOOKS_A_DAY) throw new Error(`daily limit of ${BOOKS_A_DAY} new books reached; try tomorrow`);
