@@ -192,10 +192,18 @@
   }
 
   // «Бібліотеки»: a branch's short name («Бібліотека ім. А. Головка» → «ім. А. Головка», no address); how it holds
-  // the book: on the shelf now, there (Kyiv's branches don't say whether it is lent), every copy lent.
+  // the book: on the shelf now, there (Kyiv's branches don't say whether it is lent), every copy lent (till when, Kyiv's
+  // central library), readers waiting for it (Max 2026-11-30: a book with a queue is not one to go for).
   const short = (n) => n.replace(/\s*\(.*\)\s*$/, "").replace(/^Бібліотека(-філія)?\s+/, "").trim() || n;
-  const STATE = { on: "на полиці", held: "є", out: "усі видані" };
-  const RANK = { on: 0, held: 1, out: 2 };
+  // Max 2026-11-30: «видана до 28.11 і черга з 3 людей».
+  const said = (l) => {
+    if (l.state === "on") return "на полиці";
+    if (l.state === "held") return "є";
+    const lent = l.due ? `видана до ${l.due.slice(6)}.${l.due.slice(4, 6)}` : "";
+    const q = l.queue ? `черга з ${l.queue} ${l.queue % 10 === 1 && l.queue % 100 !== 11 ? "людини" : "людей"}` : "";
+    return [lent, q].filter(Boolean).join(" і ") || "усі видані";
+  };
+  const RANK = { on: 0, held: 1, out: 2, queue: 3 };
   const best = (b) => [...b.lib].sort((x, y) => RANK[x.state] - RANK[y.state])[0];
   function libsPart(head, grid) {
     const change = `<button type="button" class="r-link r-want-fold" data-act="want-libs">Змінити</button>`;
@@ -207,8 +215,10 @@
     have.sort((x, y) => RANK[best(x[0]).state] - RANK[best(y[0]).state] || x[1] - y[1]);
     const cap = (b) => {
       const t = best(b);
-      if (t.state === "out") return STATE.out;
-      return picks.length > 1 ? short(t.branch) + (b.lib.length > 1 ? ` +${b.lib.length - 1}` : "") : STATE[t.state];
+      // A tile has room for one short line; the card says it whole.
+      if (t.state === "queue") return `черга з ${t.queue}`;
+      if (t.state === "out") return t.due ? "видана" : "усі видані";
+      return picks.length > 1 ? short(t.branch) + (b.lib.length > 1 ? ` +${b.lib.length - 1}` : "") : said(t);
     };
     const names = picks.map((p) => short(p.branch)).join(", ");
     const wait = libBusy ? `${SPIN}Дивимося в бібліотеках…` : libs?.unchecked ? `Ще перевіряємо ${libs.unchecked} ${plural(libs.unchecked, "книжку", "книжки", "книжок")}, список доповниться.` : "";
@@ -353,7 +363,7 @@
   function where(b) {
     const mine = mineOf(b);
     const path = readNow(b);
-    const lib = b.lib?.length ? `<div><span class="r-want-k">Бібліотека</span><span>${[...b.lib].sort((x, y) => RANK[x.state] - RANK[y.state]).map((l) => `${link(l.url, esc(l.branch.replace(/\s*\(.*\)\s*$/, "")))}<span class="r-want-m">, ${STATE[l.state]}</span>`).join("<br>")}</span></div>` : "";
+    const lib = b.lib?.length ? `<div><span class="r-want-k">Бібліотека</span><span>${[...b.lib].sort((x, y) => RANK[x.state] - RANK[y.state]).map((l) => `${link(l.url, esc(l.branch.replace(/\s*\(.*\)\s*$/, "")))}<span class="r-want-m">, ${said(l)}</span>`).join("<br>")}</span></div>` : "";
     const own = (window.Shelves?.cardRow(b) || "") + lib + (b.online?.length ? `<div><span class="r-want-k">Онлайн</span><span>${b.online.map((l) => link(l.url, `${esc(l.label)} ↗`)).join(` <span class="r-want-m">·</span> `)}</span></div>` : "") + lines(b, b.lang === "en" ? "Англійською" : "Інше");
     // Max 2026-11-24: «показувати де версію англ можна взяти… навіть якщо є, іноді я свідомо хочу читати в оригіналі».
     // Only the language over the other version's shops, not its title (Max: «тільки конфьюзить»); links alone = one row.

@@ -256,19 +256,32 @@
             x.total += b.total;
             x.onShelf += b.onShelf;
             x.unknown += b.unknown || 0;
+            x.queue = (x.queue || 0) + (b.queue || 0);
+            if (b.due && (!x.due || b.due < x.due)) x.due = b.due;
             by.set(b.branch, x);
           }
-          // A library whose branches do not record loans (Kyiv) only says which of them hold a copy.
+          // A library whose branches do not record loans (Kyiv) only says which of them hold a copy. Kyiv's central
+          // library says till when a copy is lent and how many readers wait for it (Max 2026-11-30).
           const on = [...by].filter(([, x]) => x.onShelf).map(([n]) => n);
           const held = [...by].filter(([, x]) => !x.onShelf && x.unknown).map(([n]) => n);
-          return { l, on, held };
+          const lent = [...by].filter(([, x]) => !x.onShelf && !x.unknown);
+          return { l, on, held, lent };
         });
-        const city = ({ l, on, held }) =>
-          `<a href="${esc(l.records[0].url)}" target="_blank" rel="noopener">${esc(l.city)}</a><span class="${on.length ? "ok" : "muted"}">, ${on.length ? `${on.length} на полиці` : held.length ? "є" : "усі видані"}</span>`;
-        const detail = ({ l, on, held }) => {
+        // Max 2026-11-30: «видана до 28.11 і черга з 3 людей».
+        const lentSaid = (x) => {
+          const lent = x.due ? `видана до ${x.due.slice(6)}.${x.due.slice(4, 6)}` : "";
+          const q = x.queue ? `черга з ${x.queue} ${x.queue % 10 === 1 && x.queue % 100 !== 11 ? "людини" : "людей"}` : "";
+          return [lent, q].filter(Boolean).join(" і ") || "усі видані";
+        };
+        // One lent branch (the central library) says its own words; several say «усі видані».
+        const lentLine = (lent) => (lent.length === 1 ? lentSaid(lent[0][1]) : "усі видані");
+        const city = ({ l, on, held, lent }) =>
+          `<a href="${esc(l.records[0].url)}" target="_blank" rel="noopener">${esc(l.city)}</a><span class="${on.length ? "ok" : "muted"}">, ${on.length ? `${on.length} на полиці` : held.length ? "є" : lentLine(lent)}</span>`;
+        const detail = ({ l, on, held, lent }) => {
           const parts = [];
           if (on.length) parts.push(`<span class="ok">на полиці</span> <span class="muted">${names(on)}</span>`);
           if (held.length) parts.push(`${on.length ? "також є" : "є"} <span class="muted">${names(held)}</span>`);
+          for (const [n, x] of lent) if (x.queue || x.due) parts.push(`${lentSaid(x)} <span class="muted">${names([n])}</span>`);
           return `<span><a href="${esc(l.records[0].url)}" target="_blank" rel="noopener">${esc(l.name)}</a>: ${parts.length ? parts.join(" · ") : `<span class="muted">усі примірники видані</span>`}</span>`;
         };
         libs.sort((a, b) => b.on.length - a.on.length);

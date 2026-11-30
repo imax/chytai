@@ -2920,7 +2920,7 @@ function yoursOf(readerId, rows) {
     let libs = [];
     if (pl.libs.length) {
       const lb = store.book(store.resolve(r.id) || r.id);
-      if (lb) libBooks.push(lb), (libs = libraries.picked(store.db, lb, pl.libs).filter((l) => l.state !== "out"));
+      if (lb) libBooks.push(lb), (libs = libraries.picked(store.db, lb, pl.libs).filter((l) => l.state !== "out" && l.state !== "queue"));
     }
     if (shops.length || libs.length) out.set(r.id, { shops, libs });
   }

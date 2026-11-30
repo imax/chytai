@@ -8,14 +8,14 @@
 // Chytai to link to it on 2026-10-20 and to query it «в тестовому режимі», gently, on 2026-10-21. Its X-Server answers a search
 // as XML (/X?op=find, op=present) and lists a record's copies (op=item-data): a branch («Branch39»,
 // collection 039) has no loans in the system, so only that it holds a copy is known; the central library
-// («Loan Dep.», «Stock usage Dep.») shows whether a copy is out. Branch names come from the copies page.
+// («Loan Dep.») shows whether a copy is out, till when, and how many readers wait. Branch names come from the copies page.
 // A book is looked up when its page asks (/api/libraries/:id), by ISBN, or by title and author when
 // it has none, and the answer is kept for a day.
 
 const LIBRARIES = [
   { id: "cherkasy", name: "Черкаські міські бібліотеки", city: "Черкаси", base: "https://opac.lib.cherkasy.ua" },
   { id: "uzhhorod", name: "Ужгородська публічна бібліотека", city: "Ужгород", base: "https://lib.itc.gov.ua" },
-  { id: "kyiv", kind: "aleph", name: "Бібліотека ім. Лесі Українки", city: "Київ", base: "http://alpha.lukl.kyiv.ua", home: "http://alpha.lukl.kyiv.ua/F", v: 3, ttl: 3 * 86400000, perHour: 120 },
+  { id: "kyiv", kind: "aleph", name: "Бібліотека ім. Лесі Українки", city: "Київ", base: "http://alpha.lukl.kyiv.ua", home: "http://alpha.lukl.kyiv.ua/F", v: 3, perHour: 120 },
 ];
 
 const HEADERS = { "User-Agent": "Mozilla/5.0 (Chytai library lookup; chytai.org.ua)" };
@@ -120,6 +120,14 @@ async function alephFind(lib, request, fetchImpl) {
     .filter((r) => r.doc && !r.article);
 }
 
+// The copies page's «В черзі» per copy: barcode -> readers waiting («    3 ( 3/ 1)» = 3). Each row has the count, then
+// the barcode in a comment.
+function alephQueue(html) {
+  const out = new Map();
+  for (const m of String(html).matchAll(/<!--No Requests-->\s*<td[^>]*>\s*(\d*)[^<]*<\/td>\s*<!--Barcode-->\s*<!--\s*<td[^>]*>([^<]*)<\/td>/g)) if (+m[1]) out.set(m[2].trim(), +m[1]);
+  return out;
+}
+
 async function lookupAleph(lib, book, fetchImpl) {
   let found = [];
   for (const isbn of isbnsOf(book)) found.push(...(await alephFind(lib, `020=${isbn}`, fetchImpl)));
@@ -136,23 +144,37 @@ async function lookupAleph(lib, book, fetchImpl) {
   const records = [];
   for (const h of found) {
     const xml = await get(`${lib.base}/X?op=item-data&base=LUL01&doc_number=${h.doc}`, fetchImpl);
-    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => ({ sub: tag(m[1], "sub-library"), code: tag(m[1], "collection"), due: tag(m[1], "loan-due-date") }));
-    if (items.some((it) => it.code && !alephNames.has(it.code))) {
-      const html = await get(`${lib.base}/F/?func=item-global&doc_library=LUL01&doc_number=${h.doc}`, fetchImpl);
-      for (const m of html.matchAll(/<option value=(\d{3})>([^<]+)</g)) alephNames.set(m[1], alephBranch(m[2]));
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => ({ sub: tag(m[1], "sub-library"), code: tag(m[1], "collection"), due: tag(m[1], "loan-due-date"), barcode: tag(m[1], "barcode"), asked: tag(m[1], "requested") === "Y" || tag(m[1], "on-hold") === "Y" }));
+    // The central library's lending desk. Its stacks («Stock usage Dep.», Книгосховище ВВФ) keep a reserve copy that
+    // isn't lent (Max 2026-11-30, «Ми тебе не чекали»: «на полиці» there, the desk's copy lent and 3 waiting): left out.
+    const central = (it) => it.sub === "Loan Dep.";
+    // The copies page: branch names, and how many readers wait for each copy («В черзі»: the X-server says only
+    // whether anyone does, `requested`). Asked only when a name is new or a central copy has a queue.
+    let page = "";
+    if (items.some((it) => (it.code && !alephNames.has(it.code)) || (central(it) && it.asked))) {
+      page = await get(`${lib.base}/F/?func=item-global&doc_library=LUL01&doc_number=${h.doc}`, fetchImpl);
+      for (const m of page.matchAll(/<option value=(\d{3})>([^<]+)</g)) alephNames.set(m[1], alephBranch(m[2]));
       for (const it of items) if (it.code && !alephNames.has(it.code)) alephNames.set(it.code, null); // not asked again
     }
+    const queue = alephQueue(page);
     const by = new Map();
     for (const it of items) {
-      // The central library's lending desk and its stacks (a copy there is ordered to the desk).
-      const central = it.sub === "Loan Dep." || it.sub === "Stock usage Dep.";
-      const branch = central ? "центральна (Кониського, 83/85)" : alephNames.get(it.code);
+      if (it.sub === "Stock usage Dep.") continue;
+      const branch = central(it) ? "центральна (Кониського, 83/85)" : alephNames.get(it.code);
       if (!branch) continue; // «Moved collection» and the like
       const b = by.get(branch) || { branch, total: 0, onShelf: 0, unknown: 0 };
       b.total++;
-      if (!it.due) central ? b.onShelf++ : b.unknown++; // a branch's loans are not in the catalog
+      if (central(it)) {
+        // A copy is free when it is not lent and not kept for a reader who asked for it.
+        const wait = queue.get(it.barcode) || (it.asked ? 1 : 0);
+        if (wait) b.queue = (b.queue || 0) + wait;
+        if (it.due) b.due = !b.due || it.due < b.due ? it.due : b.due; // the first copy back, YYYYMMDD
+        else if (!it.asked) b.onShelf++;
+      } else if (!it.due) b.unknown++; // a branch's loans are not in the catalog
       by.set(branch, b);
     }
+    // Readers in the queue get the free copies first: what is left is on the shelf for someone who walks in.
+    for (const b of by.values()) if (b.queue) b.onShelf = Math.max(0, b.onShelf - b.queue);
     if (by.size) records.push({ title: h.title, url: `${lib.home}/?func=direct&doc_number=${h.doc}&local_base=LUL01`, branches: [...by.values()] });
   }
   return records.length ? { id: lib.id, name: lib.name, city: lib.city, records } : null;
@@ -249,8 +271,9 @@ function branchList(db) {
   return list;
 }
 
-// Which of the picked branches hold a book, from the cache only: [{ lib, city, branch, state, url }], state = "on"
-// (on the shelf now), "held" (Kyiv's branches record no loans: a copy is there) or "out" (every copy lent).
+// Which of the picked branches hold a book, from the cache only: [{ lib, city, branch, state, url, queue?, due? }],
+// state = "on" (on the shelf now), "held" (Kyiv's branches record no loans: a copy is there), "queue" (readers wait
+// for it: `queue` of them) or "out" (every copy lent; `due` = the first back, YYYYMMDD, Kyiv's central library).
 function picked(db, book, picks) {
   tables(db);
   const out = [];
@@ -261,15 +284,16 @@ function picked(db, book, picks) {
       let best = null;
       for (const rec of data?.records || []) for (const b of rec.branches || []) {
         if (place(b.branch) !== p.branch) continue;
-        const state = b.onShelf ? "on" : b.unknown ? "held" : "out";
-        const rank = { on: 0, held: 1, out: 2 }[state];
-        if (!best || rank < best.rank) best = { rank, state, url: rec.url };
+        const state = b.onShelf ? "on" : b.unknown ? "held" : b.queue ? "queue" : "out";
+        const rank = RANK[state];
+        if (!best || rank < best.rank) best = { rank, state, url: rec.url, queue: b.queue, due: b.due };
       }
-      if (best) out.push({ lib: lib.id, city: lib.city, branch: p.branch, state: best.state, url: best.url });
+      if (best) out.push({ lib: lib.id, city: lib.city, branch: p.branch, state: best.state, url: best.url, ...(best.state === "queue" ? { queue: best.queue } : {}), ...(best.due && best.state !== "on" && best.state !== "held" ? { due: best.due } : {}) });
     }
   }
   return out;
 }
+const RANK = { on: 0, held: 1, out: 2, queue: 3 }; // lent with nobody waiting comes back to you first
 // How many of the books the cache has no answer for yet, for the picked libraries.
 function unchecked(db, books, picks) {
   tables(db);

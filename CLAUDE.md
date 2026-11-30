@@ -1036,11 +1036,16 @@ A flag only when Max asks for one, or when the change could break what readers u
   settings `libraries` = [{lib, branch}], per account). The list: `GET /api/want/libraries` → the site's
   `GET /api/reader-libraries` (`libraries.branchList`: branch names seen 3+ times in `library_cache`, normalized by
   `place()`, an hour's cache). The reader sends the picks as `libs` to `/api/reader-want`; each book gets `lib`
-  (`libraries.picked`, from the cache only, state on / held (Kyiv: no loans known) / out) and the answer
+  (`libraries.picked`, from the cache only, state on / held (Kyiv's branches: no loans known) / out / queue) and the answer
   `libs.unchecked`; `libraries.fill` asks the catalogs about missing or old books in the background, one at a time,
   at most half a library's `perHour` (Kyiv 60 of 120; the budget is counted in table `library_budget`, shared with
   the book page's lookups). The page asks again every 30 s while books are unchecked. `library_cache` rows older than
   60 days go once a day (`sweep`). Card: «Бібліотека» first in «Де взяти».
+  Kyiv's central library (Max 2026-11-30, «Ми тебе не чекали» at Коніського): only the lending desk («Loan Dep.») counts;
+  the stacks' copy («Stock usage Dep.», Книгосховище ВВФ) is a reserve copy and is left out. A copy with readers waiting
+  isn't free: the X-server says only `requested` Y/N, the count is the copies page's «В черзі» (`alephQueue`, asked only
+  then); `queue` and `due` (first copy back) per branch, «видана до 28.11 і черга з 3 людей» (Max's words; a tile:
+  «черга з 3» / «видана»). Answers kept a day. Branches and Koha (Черкаси, Ужгород) give no queue.
   Adding books: «Пошук» (its catalog rows' «Хочу прочитати»); the page's own field (bot №59) went with the page
   on 2026-11-29 (`GET /api/want/shelf` stays).
   Each part shows all its books (Max 2026-11-29: no «Усі», one hides or moves a block instead).
