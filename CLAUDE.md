@@ -1096,7 +1096,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   or in the reader's dialog: the reader's PATCH /settings sends it to `POST /api/reader-places` with `placesAt`, and
   `/api/want` sends its copy to `/api/reader-want`, which answers `places`; the newer wins (`places.sync`), a reader's
   old picks came over on its first ask. «Де взяти» (pages.js `where(…, places)`): when one's own shop has the book in
-  stock only those rows show, bold (`.where-mine`), the rest under «Ще де взяти» (`.where-rest`); `/api/libraries/:id`
+  stock it leads its row in bold, the row's usual two shops after it, nothing folds (Max 2026-11-30: «теж не ховати»); `/api/libraries/:id`
   marks one's own branches `mine`; the libraries row stays last and, when one of theirs holds it, names only those
   (Max 2026-11-30: «не зміщував порядок», no other library, nothing folds for a library);
   none of theirs = as before. Under it «Ваші: … · змінити» or «Оберіть свої…». One's own shelf: chip «Є у ваших · N»

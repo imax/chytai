@@ -295,23 +295,13 @@
           mine.push({ name: b.branch, url: r.url, on: b.onShelf > 0 });
         }
         mine.sort((a, b) => b.on - a.on);
+        const short = (s) => ((t) => t.charAt(0).toUpperCase() + t.slice(1))(s.replace(/^бібліотека\s+/i, ""));
+        const row = mine.length
+          ? `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${mine.map((m) => `<b><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(short(m.name))}</a></b><span class="${m.on ? "ok" : "muted"}">, ${m.on ? "на полиці" : "є"}</span>`).join(` <span class="muted">·</span> `)}</span></div>`
+          : all;
         const foot = $(".where-foot", where);
-        const rest = $(".where-rest", where);
-        const box = $(".where-mine", where);
-        if (mine.length) {
-          // A shop of theirs had it (pages.js `where`): their rows show, the rest folded; their library goes last
-          // among the shown rows. Else at the end, as any libraries row.
-          const short = (s) => ((t) => t.charAt(0).toUpperCase() + t.slice(1))(s.replace(/^бібліотека\s+/i, ""));
-          const row = `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${mine.map((m) => `<b><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(short(m.name))}</a></b><span class="${m.on ? "ok" : "muted"}">, ${m.on ? "на полиці" : "є"}</span>`).join(` <span class="muted">·</span> `)}</span></div>`;
-          if (box) box.insertAdjacentHTML("beforeend", row);
-          else if (foot) foot.insertAdjacentHTML("beforebegin", row);
-          else where.insertAdjacentHTML("beforeend", row);
-        } else if (rest) {
-          rest.insertAdjacentHTML("beforeend", all);
-          const n = $(".where-names", rest);
-          n.textContent = n.textContent ? `${n.textContent}, бібліотеки` : "бібліотеки";
-        } else if (foot) foot.insertAdjacentHTML("beforebegin", all);
-        else where.insertAdjacentHTML("beforeend", all);
+        if (foot) foot.insertAdjacentHTML("beforebegin", row);
+        else where.insertAdjacentHTML("beforeend", row);
         where.classList.remove("hidden");
       })
       .catch(() => {});

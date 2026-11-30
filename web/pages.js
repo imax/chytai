@@ -798,9 +798,8 @@ function mine(book, entry, user, now = false, readUrl = "") {
 // other links (a hand-picked free text, openlinks.js), and the libraries that hold the book (filled in by
 // app.js from /api/libraries).
 // «Мої книгарні й бібліотеки» (`places`, places.js; Max 2026-11-28, variant C): when a reader's own shop has the book in
-// stock, only those rows show, in bold, and the rest folds under «Ще де взяти». The reader's library branches fold
-// nothing (Max 2026-11-30): app.js keeps the libraries row last and names only theirs when one holds it.
-// When none of theirs has it, everything as before. A line under it names theirs, «змінити».
+// stock, they come first in their row, in bold; nothing folds (Max 2026-11-30: «теж не ховати»). The libraries row
+// stays last and names only the reader's branches when one holds it (app.js). When none of theirs has it, as before. A line under it names theirs, «змінити».
 // «Формати» (places.js, Max 2026-11-28, variant Б): an e-book row says its files («EPUB, PDF», «лише Kindle», «у
 // застосунку»); with formats picked one's own rows are only those in them, and formats without shops = any shop.
 function where(book, ukrlib = null, sluhay = null, bookflow = null, places = null) {
@@ -857,8 +856,8 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
     return `${go(e)}${esc(e.shelf.name)}</a>${tail ? ` <span class="muted">${esc(tail)}</span>` : ""}`;
   };
   const row = (label, first, rest = "") => `<div class="where-row"><span class="where-kind">${label}</span><span class="where-what">${first}${rest}</span></div>`;
-  // The reader's own shops that have it now: one row a format, each shop once (its cheapest), cheapest first; those rows
-  // leave the folded rest.
+  // The reader's own shops that have it now: one row a format, each shop once (its cheapest), cheapest first; they lead
+  // their kind's row below.
   const myShops = places?.shops || [];
   const myFormats = places?.formats || [];
   const ours = (e) => (myShops.length ? myShops.includes(e.shelf.name) : myFormats.length > 0) && require("./places").fits(e, myFormats);
@@ -876,14 +875,17 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
     // Megogo is cheaper), then in stock, then the cheapest.
     const first = (e) => (e.own && e.status === "є" ? 0 : 1);
     const list = others.filter((e) => kindOf(e) === k).sort((a, b) => first(a) - first(b) || (a.status === "є" ? 0 : 1) - (b.status === "є" ? 0 : 1) || price(a) - price(b));
-    if (!list.length) continue;
+    // The reader's own shops that have it come first in their row, in bold, then the two shops the row shows anyway;
+    // nothing folds (Max 2026-11-30: «теж не ховати»).
+    const own = mine.find(([l]) => l === label)?.[1] || [];
+    if (!list.length && !own.length) continue;
     // A shop named once in the short line; its other editions wait under «ще».
     const firstShops = [];
     for (const e of list) if (firstShops.length < 2 && !firstShops.some((x) => x.shelf.id === e.shelf.id)) firstShops.push(e);
     // The same shop, reader and price in another edition (Абук's two «Тигролови» read by Борис Лобода) is not another row.
     const said = new Set(firstShops.map((e) => [e.shelf.id, e.narrator, e.price].join("|")));
     const rest = list.filter((e) => !firstShops.includes(e) && ((k) => !said.has(k) && said.add(k))([e.shelf.id, e.narrator, e.price].join("|")));
-    rows.push(row(label, firstShops.map(short).join(` <span class="muted">·</span> `), rest.length ? ` <details class="where-more"><summary>ще ${rest.length}</summary>${rest.map((e) => `<span>${full(e)}</span>`).join("")}</details>` : ""));
+    rows.push(row(label, [...own.map((e) => short(e, true)), ...firstShops.map((e) => short(e))].join(` <span class="muted">·</span> `), rest.length ? ` <details class="where-more"><summary>ще ${rest.length}</summary>${rest.map((e) => `<span>${full(e)}</span>`).join("")}</details>` : ""));
   }
   if (links.length) rows.push(row("Інше", links.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
   // No shop has it at all (a book a reader brought from outside, Max 2026-10-30): the want-mail (wantmail.js) says when one does.
@@ -900,11 +902,7 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   const change = `/settings/places?back=${encodeURIComponent(book.href || "")}`;
   const foot = !places ? "" : theirs.length ? `<p class="where-foot small muted">Ваші: ${esc(theirs.join(" · "))} · <a class="text-link" href="${attr(change)}">змінити</a></p>` : `<p class="where-foot small muted"><a class="text-link" href="${attr(change)}">Оберіть свої книгарні й бібліотеки</a>, і вони будуть тут першими.</p>`;
   const src = ` data-src="/api/libraries/${attr(encodeURIComponent(book.id))}"`;
-  if (!mine.length) return `<div class="where${rows.length ? "" : " hidden"}" data-block="where"${src}><span class="where-label">Де взяти</span>${rows.join("")}${foot}</div>`;
-  // The names under «Ще де взяти»: the other shops, the free texts, BookFlow (app.js adds «бібліотеки»).
-  const names = [...new Set([...others.filter((e) => e.status !== "немає").map((e) => e.shelf.name), ...links.map((l) => l.label), ...(bookflow ? ["BookFlow"] : [])])];
-  const restBox = rows.length ? `<details class="where-rest"><summary>Ще де взяти: <span class="where-names">${esc(names.length > 4 ? `${names.slice(0, 3).join(", ")} і ще ${names.length - 3}` : names.join(", "))}</span></summary>${rows.join("")}</details>` : "";
-  return `<div class="where" data-block="where"${src}><span class="where-label">Де взяти</span><div class="where-mine">${mine.map(([label, l]) => row(label, l.map((e) => short(e, true)).join(` <span class="muted">·</span> `))).join("")}</div>${restBox}${foot}</div>`;
+  return `<div class="where${rows.length ? "" : " hidden"}" data-block="where"${src}><span class="where-label">Де взяти</span>${rows.join("")}${foot}</div>`;
 }
 
 // The volumes of the series this book belongs to, each with its own page and where to get it.
