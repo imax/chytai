@@ -2295,6 +2295,25 @@ api.get("/want/libraries", guestsCannot("Без входу списку нема
   }
 });
 
+// «Що нового» (Max 2026-11-30, bot №102): the reader's lines of the site's web/updates.md (`/api/reader-updates`,
+// pages.js readerUpdates), 10 minutes in memory; a site that doesn't answer gets the last copy.
+let newsKept = null; // { at, rows }
+api.get("/news", guestsCannot("Без входу цього немає."), async (req, res) => {
+  if (newsKept && Date.now() - newsKept.at < 10 * 60e3) return res.json({ rows: newsKept.rows });
+  try {
+    const r = await fetch(`${WEB_URL}/api/reader-updates`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const { rows } = await r.json();
+    if (!Array.isArray(rows)) throw new Error("no rows");
+    newsKept = { at: Date.now(), rows: rows.slice(0, 300) };
+    res.json({ rows: newsKept.rows });
+  } catch (err) {
+    console.error("news:", err.message);
+    if (newsKept) return res.json({ rows: newsKept.rows });
+    res.status(502).json({ error: "Сайт не відповів. Спробуйте ще раз." });
+  }
+});
+
 api.get("/journey", guestsCannot("Без входу статистики немає."), (req, res) => {
   const acct = req.acct;
   const u = state.users[acct] || {};

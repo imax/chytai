@@ -838,6 +838,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   (Max 2026-10-22/23, again 2026-11-29: «словесне недержання»; e.g. «28.11 · Читалка на телефоні: вкладки внизу»).
   Read that day's entries (and that feature's last one) first: a change in the same section or feature goes into the
   existing line, not a new one (Max 2026-11-15, 2026-11-29). No small fixes, admin or Max-only experiments.
+  A reader feature's line names it («Читалка: …»): the reader's own «Що нового» (Max 2026-11-30, bot №102; «Я» sheet
+  → page `news`, home.js) shows only lines with «Читалк…/Читалц…» from 2026-11-01, «Читалка: » cut (pages.js
+  `readerUpdates` → site `GET /api/reader-updates` → reader `GET /api/news`, 10 min in memory). A new line shows once
+  as a card on top of «Мої книжки» (localStorage `chytai-news-seen`; ×, «Усе, що нового» or leaving the page).
 - Test on production only under a test account, never Max's. No mail to test domains.
 - «Статті» (web articles and essays) were taken out on 2026-11-10 and went to Max's blog («не ліпляться вони в
   Читай»): don't bring them back, on the site or in the reader. Their tables were dropped (store.dropArticles); the export is in project files `chytai-articles-export/`.

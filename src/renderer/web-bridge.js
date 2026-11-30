@@ -1277,6 +1277,8 @@
     wantLibraries: () => viewed("/api/want/libraries").catch(() => null),
     // «Статистика» (GET /api/journey): explanations, notes and finished books by book and by month; null when there is none.
     journey: () => viewed("/api/journey").catch(() => null),
+    // «Що нового» (GET /api/news): the reader's lines of the site's «Що нового», newest first; null when there is none.
+    news: () => viewed("/api/news").catch(() => null),
     // «Нотатки» (scratch.js, server/scratch.js): topics with thoughts and books; an error's words come as the Error's.
     scratchList: () => viewed(SCR),
     scratchTopics: async () => {

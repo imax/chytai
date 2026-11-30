@@ -136,7 +136,7 @@
   // The panel: search in your books, Мої книжки / Додати книжку / Нещодавно видалені, the books opened lately,
   // feedback and your settings. Always open on a computer; on a phone the header's button (or, in the app, a
   // swipe from the left edge) slides the page aside to show it. Safari keeps that edge for «back».
-  let page = "home"; // home | mine | add | journey | want | shelves | scratch | admin | how | paper
+  let page = "home"; // home | mine | add | journey | news | want | shelves | scratch | admin | how | paper
   let backTo = "home"; // where «назад» goes: «Як це працює» opened from «Додати книжку» goes back there (Max 2026-11-22, №36)
   let paperPath = null; // the paper book on «paper» (paper.js)
   let addQuery = "";
@@ -147,9 +147,11 @@
   const phone = () => matchMedia("(max-width: 760px)").matches;
 
   function setPage(next, { push = true } = {}) {
-    if ((next === "mine" || next === "add" || next === "journey" || next === "want" || next === "scratch" || next === "shelves") && settings.guest) return;
+    if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "scratch" || next === "shelves") && settings.guest) return;
     if (next === "admin" && !settings.owner) return;
     if (next === "journey") loadJourney();
+    if (next === "news") loadNews(), newsDone();
+    if (page === "home" && next !== "home") newsLeft();
     if (next === "scratch") window.Scratch.enter();
     if (next === "want" || next === "mine") next = "home"; // both are blocks of «Мої книжки» now (Max 2026-11-29)
     if (next === "shelves") window.Shelves.enter();
@@ -297,7 +299,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "journey" ? journeyHtml() : page === "scratch" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "journey" ? journeyHtml() : page === "news" ? newsHtml() : page === "scratch" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
@@ -363,6 +365,7 @@
     if (!settings.guest) setTimeout(() => fetchAboutAhead(books), 3000);
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
+    if (!newsAsked) (newsAsked = true), setTimeout(loadNews, 4000);
     const want = window.Want?.parts?.() || {};
     const blk = {
       now: () => nowHtml(cur),
@@ -372,8 +375,9 @@
     };
     // «Хочу прочитати»'s parts are blocks like the rest, with no title of their own over them (Max 2026-11-29).
     let html = "";
+    const card = newsCardHtml();
     for (const k of homeOrder().filter((k) => !homeOff().includes(k))) html += k[0] === "w" ? want[k] || "" : blk[k](!html);
-    return html + `<p class="r-home-set"><button type="button" class="r-link" data-act="home-set">Налаштувати головну</button></p>`;
+    return card + html + `<p class="r-home-set"><button type="button" class="r-link" data-act="home-set">Налаштувати головну</button></p>`;
   }
 
   // «Налаштувати головну» (Max 2026-11-29, variant А of board K): the blocks of «Мої книжки» in the reader's order, each
@@ -541,6 +545,63 @@
       </ul>
       <button class="r-pill r-how-add" data-act="cover-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Додати паперову книжку</button>
     </section>`;
+  }
+
+  // «Що нового» (Max 2026-11-30, bot №102, variant В of canvas 3dt5ftpNE4BTG5pe5vWFPg): a page from the «Я» sheet with
+  // the reader's lines of the site's «Що нового» (GET /api/news), and a card on top of «Мої книжки» when a line came
+  // that this device hasn't seen: × , «Усе, що нового» or leaving the page puts it away (localStorage
+  // chytai-news-seen = the newest line seen). A first visit only notes the newest line.
+  let news = null; // { rows: [{ day, t }] } newest first, "…" while asked
+  let newsCard = null; // the line the card shows
+  let newsDrawn = false; // the card was on screen
+  let newsAsked = false;
+  const newsKey = (r) => `${r.day} ${r.t}`;
+  function loadNews() {
+    if (news === "…") return;
+    const was = news;
+    news = was || "…";
+    window.reader.news?.().then((n) => {
+      news = n?.rows ? n : was && was !== "…" ? was : null;
+      const top = news?.rows?.[0];
+      let seen = null;
+      try { seen = localStorage.getItem("chytai-news-seen"); } catch {}
+      if (top && (!seen || page === "news")) newsDone(), (seen = newsKey(top));
+      newsCard = top && seen !== newsKey(top) ? top : null;
+      if (page === "news" || (page === "home" && newsCard)) (homeHtml = ""), renderHome();
+    });
+  }
+  function newsDone() {
+    const top = news?.rows?.[0];
+    if (top) try { localStorage.setItem("chytai-news-seen", newsKey(top)); } catch {}
+    if (newsCard) (newsCard = null), (newsDrawn = false), (homeHtml = "");
+  }
+  // Leaving «Мої книжки» (another page, a book) after the card was seen.
+  function newsLeft() {
+    if (newsCard && newsDrawn) newsDone();
+  }
+  function newsCardHtml() {
+    if (!newsCard) return "";
+    if (!newsDrawn) (newsDrawn = true), window.ReadingTime?.count?.("news-card");
+    return `<div class="r-news-card"><span class="r-news-k">Нове в Читалці</span><p>${esc(newsCard.t)}</p>
+      <button type="button" class="r-news-all" data-page="news" id="news-all">Усе, що нового ›</button>
+      <button type="button" class="r-news-x" data-act="news-x" aria-label="Сховати">×</button></div>`;
+  }
+  const NEWS_MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+  function newsHtml() {
+    if (!news || news === "…") return `<section class="r-news">${news === "…" ? `<p class="r-empty"><span class="spinner"></span>Збираємо…</p>` : `<p class="r-empty">Без мережі цього не показати.</p>`}</section>`;
+    let html = `<section class="r-news"><h1 class="r-jh">Що нового</h1><p class="r-jsince">Найновіше зверху.</p>`;
+    let month = "";
+    for (const r of news.rows) {
+      const [y, m, d] = r.day.split("-");
+      if (`${y}-${m}` !== month) {
+        html += `${month ? "</ul>" : ""}<div class="r-sec-head"><h2>${NEWS_MONTHS[+m - 1]} ${y}</h2></div><ul class="r-news-list">`;
+        month = `${y}-${m}`;
+      }
+      html += `<li><span>${d}.${m}</span><span>${esc(r.t)}</span></li>`;
+    }
+    if (month) html += "</ul>";
+    if (!news.rows.length) html += `<p class="r-empty">Поки нічого.</p>`;
+    return html + `<p class="r-news-more"><a href="https://chytai.org.ua/updates" target="_blank" rel="noopener">Раніше — на chytai.org.ua ↗</a></p></section>`;
   }
 
   function journeyHtml() {
@@ -913,6 +974,7 @@
   // ---------- Clicks ----------
 
   function openBook(path) {
+    if (page === "home") newsLeft();
     const b = lib?.books.find((x) => x.path === path) || lib?.free?.find((x) => x.path === path);
     if (b) b.seen = true;
     // Back from the book is your books, not the page it was found on.
@@ -967,6 +1029,7 @@
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "me") return settings.guest ? openSettings() : (renderPanel(), $("#me-sheet").showModal());
     if (el.dataset.act === "home-set") return homeSet();
+    if (el.dataset.act === "news-x") return newsDone(), renderHome();
     if (el.dataset.act === "shops-all") return (shopsAll = !shopsAll), renderHome();
     if (el.dataset.act === "settings") return panel(false), openSettings();
     if (el.dataset.act === "admin-off") return adminOff(el);

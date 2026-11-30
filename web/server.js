@@ -1617,6 +1617,7 @@ app.post("/api/readers-gone", (req, res) => {
 
 app.get("/privacy", (req, res) => res.send(pages.privacyPage({ user: req.user })));
 app.get("/updates", (req, res) => res.send(pages.updatesPage({ user: req.user })));
+app.get("/api/reader-updates", (req, res) => res.set("Cache-Control", "public, max-age=300").json(pages.readerUpdates()));
 // «Книжковий ринок України» (Max 2026-11-16): open numbers in web/market.js, the top books as our pages.
 app.get("/market", (req, res) => {
   const market = require("./market");

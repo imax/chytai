@@ -1018,6 +1018,9 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-head-j h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-j, #shell[data-page="journey"] .r-head:not(.r-head-j) { display: none; }
 #shell[data-page="journey"] .r-head-j { display: flex; }
+.r-head-n h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
+#shell .r-head-n, #shell[data-page="news"] .r-head:not(.r-head-n) { display: none; }
+#shell[data-page="news"] .r-head-n { display: flex; }
 .r-head-how h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-how, #shell[data-page="how"] .r-head:not(.r-head-how) { display: none; }
 #shell[data-page="how"] .r-head-how { display: flex; }
@@ -1123,6 +1126,21 @@ a.r-frow:hover .r-frow-go.plain { color: var(--r-ochre); }
 
 /* «Статистика» (2026-11-19): a few numbers, the months, every book with its explanations as a bar. */
 .r-jour { max-width: 720px; }
+/* «Що нового» (Max 2026-11-30, variant В of canvas 3dt5ftpNE4BTG5pe5vWFPg): the page, and the card on «Мої книжки». */
+.r-news { max-width: 720px; }
+.r-news .r-sec-head { margin: 18px 0 0; }
+.r-news-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.r-news-list li { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--r-rule); font-size: 15px; line-height: 1.4; }
+.r-news-list li > span:first-child { flex: 0 0 40px; padding-top: 1px; font-size: 13px; color: var(--r-ink2); font-variant-numeric: tabular-nums; }
+.r-news-more { margin: 18px 0 0; font-size: 14px; }
+.r-news-more a { color: var(--r-ochre); text-decoration: none; font-weight: 500; }
+.r-news-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 560px; margin: 0 0 22px;
+  padding: 12px 44px 12px 14px; box-sizing: border-box; background: var(--r-menu); border: 1px solid var(--r-rule); border-radius: 12px; }
+.r-news-k { font: 500 11px var(--r-sans); text-transform: uppercase; letter-spacing: .14em; color: var(--r-ochre); }
+.r-news-card p { margin: 0; font: 400 16px/1.4 var(--r-serif); color: var(--r-ink); }
+.r-news-all { border: none; background: none; padding: 2px 0; font: 500 14px var(--r-sans); color: var(--r-ochre); cursor: pointer; }
+.r-news-x { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: none; background: none; color: var(--r-ink2); font-size: 22px; line-height: 1; cursor: pointer; }
+@media (hover: hover) { .r-news-all:hover, .r-news-more a:hover { text-decoration: underline; } .r-news-x:hover { color: var(--r-ink); } }
 .r-jsince { margin: 0 0 14px; font-size: 14px; color: var(--r-ink2); }
 .r-jtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; background: var(--r-rule); border: 1px solid var(--r-rule); }
 .r-jt { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px; background: var(--r-paper); }
@@ -1376,7 +1394,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 #paper-found .pf-add + .pf-page { margin-top: 16px; }
 .r-jh { display: none; margin: 0 0 6px; font: 600 32px/1.1 var(--r-serif); letter-spacing: -0.01em; }
 @media (min-width: 761px) {
-  #shell[data-page="journey"] .r-head-j, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p { display: none; }
+  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p { display: none; }
   #shell[data-page="how"] .r-head-how { display: none; }
   .r-how-add { align-self: flex-start; }
   .r-jh { display: block; }
