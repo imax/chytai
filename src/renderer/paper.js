@@ -33,6 +33,11 @@
   let ideasKey = "";
   let aboutOpen = false; // «Про книжку» at the end is unfolded (Max 2026-11-05: in place, no dialog)
 
+  // A paper book's notes go by page (Max 2026-12-01: a photo taken later or a corrected number moves the note to
+  // its place); the same page by when written, notes with no page last, newest first.
+  const pageOfNote = (n) => Number(n.page) || Number((n.chapter || "").match(/стор\.\s*(\d+)/)?.[1]) || 0;
+  const byPage = (list) => [...list].sort((x, y) => (pageOfNote(x) || 1e9) - (pageOfNote(y) || 1e9) || (pageOfNote(x) ? (x.createdAt || 0) - (y.createdAt || 0) : (y.createdAt || 0) - (x.createdAt || 0)));
+  window.PaperSort = byPage;
   const where = (b, p = b.page) => [p ? `стор. ${p}` : "", b.chapter].filter(Boolean).join(" · ");
 
   // ---------- Photos ----------
@@ -285,7 +290,7 @@
           <p class="pp-scan-hint">Виділіть, що незрозуміло.</p>
           <div class="pp-scan-acts"><button type="button" class="r-pill" data-pp="explain">Пояснити</button><button type="button" class="r-pill-line" data-pp="quote">В нотатки</button></div></div>`;
     }
-    const sortedNotes = [...notes].sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
+    const sortedNotes = byPage(notes);
     const allSorted = [...chats].sort((x, y) => (y.at || 0) - (x.at || 0));
     const sortedChats = allChats ? allSorted : allSorted.filter((c, i) => i < CHATS_SHOWN || c.id === openChat || lives.has(c.id));
     const moreChats = allSorted.length > CHATS_SHOWN

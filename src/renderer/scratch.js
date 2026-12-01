@@ -72,6 +72,9 @@
   // The last time the reader did something in a topic (`touched`: a thought, a book in or out, «Порадити ще»; older
   // entries: their thoughts), the newest on top (Max 2026-11-26).
   const updated = (x) => Math.max(x.touched || 0, x.at || 0, ...(x.thoughts || []).map((t) => t.at || 0), ...Object.values(x.added || {}).map(Number).filter(Boolean), ...(x.ai?.books || []).map((b) => b.wanted || 0));
+  // A paper book's notes by page (paper.js), others newest first.
+  const paperSorted = (list) => list.length && list.every((n) => String(n.cfi || "").startsWith("paper:")) && window.PaperSort
+    ? window.PaperSort(list) : [...list].sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
   const topics = () => (items || []).filter((x) => !(x.status === "ok" && x.ai?.kind === "unclear") && x.status !== "fail").sort((a, b) => updated(b) - updated(a));
   const loose = () => (items || []).filter((x) => (x.status === "ok" && x.ai?.kind === "unclear") || x.status === "fail");
 
@@ -430,7 +433,7 @@
     const d = bookData?.path === book ? bookData : null;
     if (!d) return `${html}<p class="r-empty">${SPIN}Завантажуємо…</p></section>`;
     if (d.failed) return `${html}<p class="r-empty">Без мережі нотаток не показати.</p></section>`;
-    const notes = [...d.notes].sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
+    const notes = paperSorted(d.notes);
     const chats = [...d.chats].sort((x, y) => (y.at || 0) - (x.at || 0));
     const ml = [...(ment?.[book] || [])].sort((x, y) => lastOf(y) - lastOf(x));
     if ((tab === "chats" && !chats.length) || (tab === "books" && !ml.length)) tab = "notes";
@@ -629,7 +632,7 @@
     const b = libBook(book);
     const d = bookData;
     if (!b || !d) return;
-    const list = tab === "chats" ? [...d.chats].sort((x, y) => (y.at || 0) - (x.at || 0)) : [...d.notes].sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
+    const list = tab === "chats" ? [...d.chats].sort((x, y) => (y.at || 0) - (x.at || 0)) : paperSorted(d.notes);
     const x = list[i];
     if (!x) return;
     window.Shell.go({ kind: tab === "chats" ? (b.paper ? "paperChat" : "chat") : "note", book: b.path, id: x.id, cfi: x.cfi, posKey: x.posKey });
