@@ -18,13 +18,13 @@
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" ? el : null;
   };
-  // Max 2026-12-01: no «+» at the top any more (adding books is in «Пошук» for now), «Нотатки» a tab again, the
-  // avatar back in the header: settings and statistics.
+  // Max 2026-12-01: adding books is the tab «Додати» (a computer: «+ Додати» before the avatar), «Нотатки» a tab again,
+  // the avatar back in the header: settings and statistics.
   const STEPS = [
     {
-      el: () => (desk() ? shown($("#r-dnav-search")) : shown($("#r-tab-search"))),
-      t: "Пошук",
-      p: "Тут додаєте свої книжки й шукаєте в каталозі Chytai.",
+      el: () => (desk() ? shown($("#r-dnav-add")) : shown($("#r-tab-add"))),
+      t: "Додати",
+      p: "Тут додаєте свої книжки.",
       top: `<div class="tour-ic">${icon("file", "Файл")}${icon("cam", "Паперова")}${icon("book", "Вільна полиця")}${icon("bag", "Куплені")}</div>`,
     },
     { el: () => (desk() ? shown($("#r-dnav-scratch")) : shown($("#r-tab-scratch"))), t: "Нотатки", p: "Ваші нотатки й теми." },

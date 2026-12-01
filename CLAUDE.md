@@ -956,34 +956,36 @@ A flag only when Max asks for one, or when the change could break what readers u
   API key field) were taken out of the page on 2026-11-18; library-view.js keeps only the list, adding books
   (`Library.add`) and «Назва, автор, обкладинка». Their server routes (`/api/wish`, `/api/club`, `/api/notes/all`) stay.
 - Reader layout (Max 2026-11-29, «Головна 5» of canvas Vz6a7Y7DGUEzeinmcz4tic, after variant А of 2026-11-28;
-  docs/reader-design.md §4): a phone has three tabs at the bottom (`#r-tabs`: `r-tab-home` · `r-tab-search` ·
-  `r-tab-scratch` = pages home / add / scratch; Max 2026-12-01: «Нотатки» a tab again, after a day of the avatar as the
-  third tab), only on those pages. The header's right end is the avatar (М) (`.r-hava`, back where the «+» was, Max
-  2026-12-01); it opens `#me-sheet`: Статистика, Що нового, Налаштування, Кошик, Адмінка. No «+» in the header:
-  adding books is the add rows in «Пошук» for now (Max will rethink it with a design; the `add-sheet` act and
-  `#r-sheet` stay). New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas
+  docs/reader-design.md §4): a phone has four tabs at the bottom (`#r-tabs`: `r-tab-home` · `r-tab-search` ·
+  `r-tab-scratch` = pages home / add / scratch, and `r-tab-add` = the `add-sheet` act, the sheet «Додати книжку» in
+  `#r-sheet`, no page; Max 2026-12-01: «Нотатки» a tab again, «Додати» variant Б of canvas 6tHty98EbKYeikPnB1JuyT),
+  only on those pages; a computer has «+ Додати» (`#r-dnav-add`, `.r-dadd`) before the avatar. The header's right end is the avatar (М) (`.r-hava`, back where the «+» was, Max
+  2026-12-01); it opens `#me-sheet`: Статистика, Що нового, Налаштування, Кошик, Адмінка. No «+» in the header. New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas
   3aJGKt32e9saut7cLoWUSe; `src/renderer/tour.js`): the start screen marks the account `settings.tour = "due"`, the first
-  «Мої книжки» with a book dims the page and rings the real «Пошук» (where books are added), then «Нотатки», then the avatar; any end = `"done"`
+  «Мої книжки» with a book dims the page and rings the real «Додати», then «Нотатки», then the avatar; any end = `"done"`
   (never back), so the other device doesn't repeat it; a tap on the ring ends it and presses the control. `?tour` shows
   it anyway. A new hint for newcomers is a step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»). home.js copies `.r-hact` into `.r-head-s/-add`; a guest keeps the avatar there
   (settings), no tabs. «Мої книжки» (`homePageHtml`; Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv)
-  = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs with «Паперові», statuses,
+  = Читаю зараз (under it «Ще читаю», `alsoHtml`: up to 3 other started books as rows, a computer's right column; Max
+  2026-12-01, variant Г) · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs with «Паперові», statuses,
   grid/list) · «Домашня бібліотека · N» (`libHtml`: only `Shelves.lib()`'s books, no statuses or tags; two separate
   sections, Max 2026-11-30: a paper book one reads may be a library's, and taking a book out of the home library changes
   nothing in «Мої книжки»; under the books (Max 2026-11-30) «+ Додати книжки», the link with «Копіювати» (an icon,
   `Shelves.link()` makes the key once) and a grey line with «Налаштування»; unfolded, «Шукати в бібліотеці», `libQ`, only hides cards). Both fold (`foldGrids` after every draw, a filter tap and a new width; `data-fold` e / l,
   `unfolded`): the grid's own column count, 3 rows (2 when 6+ columns), the last cell the tile «+N · Показати всі»
   (`.r-fold`, the rest `.r-over`), which unfolds in place, «Згорнути» at the end; list view doesn't fold. Friends'
-  libraries are in «Пошук» → «Є в друзів» (`Shelves.friendRows()`; one opened there goes back to «Пошук»,
-  `Shelves.from()`). No «Налаштувати головну» (settings
+  libraries are blocks in «Пошук» (one opened there goes back to «Пошук», `Shelves.from()`). No «Налаштувати головну» (settings
   `home` gone). A guest keeps the one page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
   каталог»: one's notes and explanations are searched at the top of «Нотатки»), every book found, with «Хочу
-  прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field: the add rows (the
-  only place to add books since 2026-12-01), then «Хочу прочитати · N» as one row a place (`Want.sources`, variant В: free, buy, rent, libs, friends; a tap =
-  `wantPart`, `Want.part(k)` with «← Пошук») and «Де шукати» (`sourcesHtml` in `#r-sheet`: the shops / libraries /
-  formats pickers, switches in `settings.sources.off` = free, rent, friends hide their rows). «Полиці» has «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
+  прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field (Max 2026-12-01, «як були на
+  головній»): blocks (`Want.blocks(order, off)`): «Хочу прочитати» by place (free, buy, rent, libs; an empty one is
+  left out but libs) and each followed friend's library (key `f:<owner>:<library>`: its wanted books, «Усі» opens it),
+  then «Налаштувати пошук» (`sourcesHtml` in `#r-sheet`: the blocks with ≡ to drag and a switch, settings `sources`
+  {order, off}; the shops / libraries / formats pickers; «Згодом: Мої кабінети», Kobo / Yakaboo logins as more
+  catalogs later). A new place or catalog = a block in want.js `BLOCKS` and a row there. The «Додати книжку» sheet's
+  «Вільна полиця» / «Куплені на Yakaboo чи Book.ua» open on top of «Пошук» (`freeAll`, `shopsAll`). «Полиці» has «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
   A computer (Max 2026-11-29, variant Б): no panel; `.r-head-home` on every page like the site's header (logo, menu
-  `.r-dnav` Мої книжки · Пошук · Нотатки, the avatar's menu dropping under it), pages centred at 1020 px, «/» opens
+  `.r-dnav` Мої книжки · Пошук · Нотатки, «+ Додати», the avatar's menu dropping under it), pages centred at 1020 px, «/» opens
   «Пошук». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
 - Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
   home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,

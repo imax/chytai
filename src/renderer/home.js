@@ -492,32 +492,78 @@
     $("#rs-body").innerHTML = body;
     if (!$("#r-sheet").open) $("#r-sheet").showModal();
   }
-  // «Де шукати» (Max 2026-11-30): the reader's shops, libraries and formats (the picker they always had), and switches
-  // for the places that need no pick. Settings `sources.off`; «Мої кабінети» (Kobo, Yakaboo, Amazon) later.
+  // «Налаштувати пошук» (Max 2026-12-01, «як було на головній»): «Пошук»'s blocks in the reader's order, each with ≡ to
+  // drag and a switch (a friend's library too); then the reader's shops, libraries and formats (the picker they always
+  // had); «Мої кабінети» (Kobo, Yakaboo: more catalogs to search) later. Settings `sources` {order, off}, the account's.
   const srcOff = () => settings.sources?.off || [];
+  const srcOrder = () => settings.sources?.order || [];
+  const GRIP = `<span class="hs-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
   function sourcesHtml() {
     const W = window.Want;
+    const all = W.blockList();
+    const keys = all.map(([k]) => k);
+    const order = [...srcOrder().filter((k) => keys.includes(k)), ...keys.filter((k) => !srcOrder().includes(k))];
+    const isOff = (k) => srcOff().includes(k) || (k[0] === "f" && srcOff().includes("friends"));
+    const rows = order.map((k) => all.find((x) => x[0] === k)).map(([k, t, sub]) => `<div class="hs-row" data-k="${esc(k)}">${GRIP}<b>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</b>
+      <button type="button" class="hs-sw" role="switch" aria-checked="${!isOff(k)}" aria-label="${esc(t)}" data-act="src-sw"><i></i></button></div>`).join("");
     const go = (act, t, sub) => `<button type="button" class="rs-row" data-act="${act}"><span><b>${t}</b><small>${esc(sub)}</small></span><i>›</i></button>`;
-    const sw = (k, t, sub = "") => `<div class="rs-row"><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span><button type="button" class="hs-sw" role="switch" aria-checked="${!srcOff().includes(k)}" aria-label="${t}" data-act="src-sw" data-k="${k}"><i></i></button></div>`;
-    return go("src-pick-shops", "Книгарні", W.shops().join(", ") || "Усі") + go("src-pick-libs", "Бібліотеки", W.libNames().join(", ") || "Не обрано") + go("src-pick-formats", "Формати", W.formats().join(", ") || "Усі")
-      + sw("rent", "BookFlow", "Напрокат") + sw("free", "Безкоштовно на Chytai") + sw("friends", "Бібліотеки друзів")
-      + `<p class="rs-cap">Згодом</p><div class="rs-row rs-soon"><span><b>Мої кабінети</b><small>Kobo, Yakaboo, Amazon</small></span></div>`;
+    return `<p class="r-want-p rs-hint">Потягніть за ≡, щоб змінити порядок.</p><div class="hs-list">${rows}</div>
+      ${keys.some((k) => k[0] === "f") ? "" : `<p class="r-want-p rs-hint">Друг надсилає посилання на свою бібліотеку. Відкрийте його, і вона буде тут.</p>`}
+      <p class="rs-cap">Мої книгарні й бібліотеки</p>
+      ${go("src-pick-shops", "Книгарні", W.shops().join(", ") || "Усі") + go("src-pick-libs", "Бібліотеки", W.libNames().join(", ") || "Не обрано") + go("src-pick-formats", "Формати", W.formats().join(", ") || "Усі")}
+      <p class="rs-cap">Згодом</p><div class="rs-row rs-soon"><span><b>Мої кабінети</b><small>Kobo, Yakaboo, Amazon</small></span></div>`;
+  }
+  function srcSave() {
+    const rows = [...document.querySelectorAll("#rs-body .hs-row")];
+    settings.sources = { order: rows.map((r) => r.dataset.k), off: rows.filter((r) => r.querySelector(".hs-sw").getAttribute("aria-checked") === "false").map((r) => r.dataset.k) };
+    window.reader.setSettings({ sources: settings.sources }).catch(() => {});
+    renderHome();
   }
   $("#rs-body").addEventListener("click", (e) => {
     const el = e.target.closest("[data-act]");
     if (!el) return;
     if (el.dataset.act === "src-sw") {
-      const on = el.getAttribute("aria-checked") === "false";
-      el.setAttribute("aria-checked", on);
-      settings.sources = { off: on ? srcOff().filter((k) => k !== el.dataset.k) : [...srcOff(), el.dataset.k] };
-      window.reader.setSettings({ sources: settings.sources }).catch(() => {});
-      return renderHome();
+      el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "false");
+      return srcSave();
     }
     $("#r-sheet").close();
     if (el.dataset.act === "src-pick-shops") return window.Want.pickShops("shop");
     if (el.dataset.act === "src-pick-formats") return window.Want.pickShops("format");
     if (el.dataset.act === "src-pick-libs") return window.Want.pickLibs();
     tap(el);
+  });
+  // ≡ drags a row: it follows the finger, and the rows it passes make way.
+  $("#rs-body").addEventListener("pointerdown", (e) => {
+    const grip = e.target.closest(".hs-grip");
+    if (!grip) return;
+    e.preventDefault();
+    const row = grip.closest(".hs-row"), list = row.parentNode;
+    const start = [...list.children].indexOf(row);
+    let y0 = e.clientY;
+    row.classList.add("drag");
+    grip.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      row.style.transform = `translateY(${ev.clientY - y0}px)`;
+      const prev = row.previousElementSibling, next = row.nextElementSibling;
+      const mid = (el) => ((r) => r.top + r.height / 2)(el.getBoundingClientRect());
+      const top = row.getBoundingClientRect();
+      // The neighbour moves, never the row: moving the row would drop the grip's pointer capture.
+      if (prev && top.top < mid(prev)) (y0 -= prev.offsetHeight), list.insertBefore(prev, row.nextSibling);
+      else if (next && top.bottom > mid(next)) (y0 += next.offsetHeight), list.insertBefore(next, row);
+      else return;
+      row.style.transform = `translateY(${ev.clientY - y0}px)`;
+    };
+    const up = () => {
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", up);
+      grip.removeEventListener("pointercancel", up);
+      row.classList.remove("drag");
+      row.style.transform = "";
+      if ([...list.children].indexOf(row) !== start) window.ReadingTime?.count("src-move"), srcSave();
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up);
+    grip.addEventListener("pointercancel", up);
   });
   // The book being read, on top of «Мої книжки».
   function nowHtml(cur) {
@@ -528,7 +574,7 @@
           <div class="r-now-text"><span class="pp-tag">Паперова</span><h3 class="r-now-t">${esc(cur.title)}</h3>
             <p class="r-now-meta">${meta}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
-        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
+        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>${alsoHtml(cur)}</section>`;
     }
     if (!cur) return "";
     const where = [cur.chapter || (cur.parts ? `розділ ${cur.part} з ${cur.parts}` : "")].filter(Boolean).map(esc).join("");
@@ -538,7 +584,17 @@
             <div class="r-progress"><span style="width:${cur.pct}%"></span></div>
             <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
-        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
+        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>${alsoHtml(cur)}</section>`;
+  }
+  // «Ще читаю» (Max 2026-12-01, variant Г of canvas 6tHty98EbKYeikPnB1JuyT): up to three other started books, e-books
+  // and paper, as rows under «Читаю зараз» (a computer: on its right). They stay in «Мої книжки» too.
+  function alsoHtml(cur) {
+    if (settings.guest) return "";
+    const also = myBooks().filter((b) => b !== cur && isReading(b)).slice(0, 3);
+    if (!also.length) return "";
+    const sub = (b) => (b.paper ? ["Паперова", b.page ? `стор. ${b.page}` : ""].filter(Boolean).join(" · ") : `${b.pct}%`);
+    return `<div class="r-also"><h3 class="r-also-h">Ще читаю</h3>${also.map((b) => `<button type="button" class="r-also-row" data-open="${esc(b.path)}" data-act="also-open">
+      <span class="r-also-c">${rcover(b)}</span><span class="r-also-x"><b>${esc(b.title)}</b><small>${esc(sub(b))}</small></span><em>Читати</em></button>`).join("")}</div>`;
   }
   function mineHtml(books, cur, title = `Мої книжки · ${books.length}`) {
     // The book on top is also the first in «Мої книжки» (Max 2026-11-22, bot report №23): its «⋯» is there, as on every
@@ -731,25 +787,26 @@
     return q ? addFoundHtml(q) : searchStartHtml();
   }
   let shopsAll = false; // «Куплені на Yakaboo чи Book.ua» unfolded on «Пошук»
-  let wantPart = null; // one place's books of «Хочу прочитати» on «Пошук» (free, buy, rent, libs, friends)
   // The ways to add a book: under the empty field and in the sheet «Додати книжку» on «Мої книжки».
-  function addRows(inSheet) {
+  function addRows() {
     const free = lib.free || [];
     const row = (act, icon, t, sub, open) => `<button type="button" data-act="${act}"${open != null ? ` aria-expanded="${open}"` : ""}><span><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><b>${t}<small>${sub}</small></b><i>›</i></button>`;
     return `<div class="as-rows">
         ${row("add", '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>', "Файл", "EPUB, PDF, MOBI")}
         ${row("cover-photo", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', "Паперова книжка", "Фото обкладинки")}
-        ${free.length ? row(inSheet ? "free-shelf" : "free-all", '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>', "Вільна полиця", "Класика безкоштовно", inSheet ? null : freeAll) : ""}
-        ${row(inSheet ? "shops-go" : "shops-all", '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>', "Куплені на Yakaboo чи Book.ua", "Як перенести", inSheet ? null : shopsAll)}
+        ${free.length ? row("free-shelf", '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>', "Вільна полиця", "Класика безкоштовно") : ""}
+        ${row("shops-go", '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>', "Куплені на Yakaboo чи Book.ua", "Як перенести")}
       </div>`;
   }
+  // «Пошук» with an empty field (Max 2026-12-01): «Хочу прочитати» as blocks by place and the friends' libraries
+  // (want.js `blocks`), «Налаштувати пошук» at the foot. Adding books is the tab «Додати» (its sheet); the sheet's
+  // «Вільна полиця» and «Куплені на Yakaboo чи Book.ua» open here, on top.
   function searchStartHtml() {
-    // One place's books, «← Пошук» back to the rows (the phone's header has no «‹» on a tab's page).
-    if (wantPart) return `<div class="r-add-c r-srch r-src-part"><p class="sh-up"><button type="button" class="r-link" data-act="src-back">← Пошук</button></p>${window.Want?.part?.(wantPart) || ""}</div>`;
+    const shops = shopsAll ? `<section class="r-where r-srch-shops">${head("Куплені на Yakaboo чи Book.ua")}${shopRow("yakaboo", "Yakaboo", yakabooHtml)}${shopRow("bookua", "Book.ua", bookuaHtml)}</section>` : "";
     return `<div class="r-add-c r-srch">
-      <p class="r-want-p">Шукаємо в каталозі Chytai.</p>
-      <section>${head("Додати книжку")}${addRows()}${shopsAll ? `<div class="r-where r-srch-shops">${shopRow("yakaboo", "Yakaboo", yakabooHtml)}${shopRow("bookua", "Book.ua", bookuaHtml)}</div>` : ""}</section>
-      ${freeSection()}${window.Want?.sources?.(srcOff()) || ""}</div>`;
+      <p class="r-want-p">Шукаємо в каталозі Chytai.</p>${shops}${freeSection()}
+      <div class="r-src">${window.Want?.blocks?.(srcOrder(), srcOff()) || ""}</div>
+      ${settings.guest ? "" : `<p class="r-src-set"><button type="button" class="r-link" data-act="src-set">Налаштувати пошук</button></p>`}</div>`;
   }
 
   // «Вільна полиця» is one row in «Де ще шукаємо»; it opens the whole shelf under the list (Max 2026-11-17:
@@ -1097,7 +1154,6 @@
       // A tab: its page from the top; the page already on screen goes back to its first level and up.
       if (el.closest("#r-tabs, .r-dnav")) {
         if (to === page) $("#home").scrollTo({ top: 0, behavior: "smooth" });
-        if (to === "add" && page === "add" && wantPart) return (wantPart = null), renderHome();
         return to === "home" ? (page === "home" ? renderHome() : backHome()) : setPage(to);
       }
       if (to === "home" && page === "how" && el.closest(".r-pnav")) return setPage("home"); // the panel's «Мої книжки» = one's books
@@ -1110,10 +1166,8 @@
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "me") return settings.guest ? openSettings() : (renderPanel(), $("#me-sheet").showModal());
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
-    if (el.dataset.act === "add-sheet") return sheet("Додати книжку", addRows(true));
-    if (el.dataset.act === "src-set") return sheet("Де шукати", sourcesHtml());
-    if (el.dataset.act === "src-back") return (wantPart = null), renderHome();
-    if (el.dataset.src) return (wantPart = el.dataset.src), renderHome(), $("#home").scrollTo({ top: 0 });
+    if (el.dataset.act === "add-sheet") return sheet("Додати книжку", addRows());
+    if (el.dataset.act === "src-set") return sheet("Налаштувати пошук", sourcesHtml());
     if (el.dataset.act === "shops-go") return (shopsAll = true), setPage("add");
     if (el.dataset.act === "shops-all") return (shopsAll = !shopsAll), renderHome();
     if (el.dataset.act === "settings") return panel(false), openSettings();
@@ -1673,7 +1727,6 @@
     const code = e.code;
     if (e.key === "Escape" && isOpen() && $("#shell").classList.contains("panel-open")) act = () => panel(false);
     else if (e.key === "Escape" && isOpen() && page === "shelves" && window.Shelves.back()) act = () => {};
-    else if (e.key === "Escape" && isOpen() && page === "add" && wantPart) act = () => ((wantPart = null), renderHome());
     else if (e.key === "Escape" && isOpen() && page !== "home") act = backHome;
     else if (e.key === "Escape" && current && isOpen()) act = hide;
     else if (code === "Slash" && !e.shiftKey) {
@@ -1725,7 +1778,6 @@
     if (isOpen() && $("#shell").classList.contains("panel-open")) return panel(false), true;
     if (isOpen() && page === "scratch" && window.Scratch.back()) return true;
     if (isOpen() && page === "shelves" && window.Shelves.back()) return true;
-    if (isOpen() && page === "add" && wantPart) return (wantPart = null), renderHome(), true;
     if (isOpen() && page !== "home") return backHome(), true;
     if (!isOpen() && current && !settings.guest) return panelFromBook(), true;
     return false;

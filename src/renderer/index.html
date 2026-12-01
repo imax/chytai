@@ -194,7 +194,7 @@
                Vz6a7Y7DGUEzeinmcz4tic (Max 2026-11-29): three tabs at the bottom (#r-tabs), the header only the avatar (the «Я»
                sheet). A computer (variant Б of board D, Max 2026-11-29) has this header on every page, like chytai.org.ua's:
                the logo, the menu Мої книжки · Пошук · Нотатки (.r-dnav) and the avatar; no panel. Max 2026-12-01: the avatar is
-               back at the top (no «+»: adding books is in «Пошук» for now), «Нотатки» its own tab again. -->
+               back at the top, «Нотатки» its own tab again; adding books is the fourth tab «Додати» (the button «+ Додати» here). -->
           <header class="r-head r-head-home">
             <div class="r-logo" data-page="home">Chytai<span>читай більше</span></div>
             <!-- A new version of the reader waits on the device (web-bridge.js chytaiUpdate): it takes the place of «+», seen at once (Max 2026-11-20, like Chrome). -->
@@ -204,6 +204,7 @@
               <button type="button" data-page="add" id="r-dnav-search" class="family-only">Пошук</button>
               <button type="button" data-page="scratch" id="r-dnav-scratch" class="family-only">Нотатки</button>
             </nav>
+            <button type="button" class="r-add-btn r-dadd" id="r-dnav-add" data-act="add-sheet"><b>+</b>Додати</button>
             <span class="r-hact">
               <button class="r-hava" type="button" data-act="me" aria-label="Статистика, налаштування" title="Статистика, налаштування"></button>
             </span>
@@ -262,6 +263,8 @@
         <button type="button" data-page="home" id="r-tab-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>Мої книжки</button>
         <button type="button" data-page="add" id="r-tab-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>Пошук</button>
         <button type="button" data-page="scratch" id="r-tab-scratch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5l3.5 3.5v13.5H6z"/><path d="M9.5 11.5h5M9.5 15h3.5"/></svg>Нотатки</button>
+        <!-- Max 2026-12-01, variant Б of canvas 6tHty98EbKYeikPnB1JuyT: adding books is a tab of its own that opens the sheet. -->
+        <button type="button" data-act="add-sheet" id="r-tab-add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Додати</button>
       </nav>
     </div>
     <aside id="r-panel" aria-label="Панель">

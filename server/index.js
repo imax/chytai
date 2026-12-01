@@ -1974,10 +1974,14 @@ api.patch("/settings", (req, res) => {
     else if (k === "shops") (u[k] = [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 80)))].slice(0, 5)), (placesChanged = true); // five shops (bot №85)
     // «Формати» in the same dialog (Max 2026-11-28, variant Б): web/places.js FORMATS codes.
     else if (k === "formats") (u[k] = ["paper", "epub", "pdf", "kindle", "audio", "app"].filter((c) => Array.isArray(v) && v.includes(c))), (placesChanged = true);
-    // «Де шукати» on «Пошук» (home.js `sourcesHtml`): the places switched off, by key.
     // «Підсвітка» for new readers (tour.js): "due" from the start screen, "done" once seen; never back from "done".
     else if (k === "tour") u[k] = v === "done" || u.tour === "done" ? "done" : v === "due" ? "due" : u.tour ?? null;
-    else if (k === "sources") u[k] = { off: ["free", "rent", "friends"].filter((x) => Array.isArray(v?.off) && v.off.includes(x)) };
+    // «Налаштувати пошук» (home.js `sourcesHtml`): the blocks' order and the ones switched off, by key (a place, or
+    // f:<owner>:<library> for a friend's).
+    else if (k === "sources") {
+      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(free|buy|rent|libs|friends|f:[\w-]{1,40}:[\w-]{1,40})$/.test(x)))].slice(0, 60);
+      u[k] = { order: keys(v?.order), off: keys(v?.off) };
+    }
     else if (USER_KEYS.has(k) && k !== "positions") u[k] = v;
   }
   // The shops and branches are the site's (Max 2026-11-28: one choice for the site and the reader): sent there at once.

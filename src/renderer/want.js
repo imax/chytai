@@ -5,7 +5,8 @@
 // (paper.js `Paper.card`): «Читати», «Де взяти» (one line a format, as the book page's «Де взяти»; then the same
 // work in its other language, the original or the Ukrainian translation, with Amazon and the like), «Про книжку»
 // and the book's page. GET /api/want (server/index.js → the site's /api/reader-want). Since 2026-11-29 the parts are
-// rows of «Пошук» (`sources`, Max 2026-11-30), a tap = that place's books (`part`). Taps count by data-act (reading-time.js): act-want-*, act-src-*.
+// blocks of «Пошук» (`blocks`, Max 2026-12-01: «як були на головній»), with each friend's library the reader follows;
+// order and switches in home.js «Налаштувати пошук». Taps count by data-act (reading-time.js): act-want-*, act-src-*.
 // «Бібліотеки» (Max 2026-11-25), the last part: empty until the reader picks one or more library branches
 // (#libs-dialog, settings `libraries`, 5 at most); then the books those branches hold, from the site's cache of the
 // libraries' catalogs (`lib` per book). Books the site hasn't asked them about yet are asked in the background
@@ -124,38 +125,43 @@
     if (key === "buy") return sec(key, buyPart(L.buy, head));
     if (key === "rent") return sec(key, rentPart(L.rent, head));
     if (key === "libs") return sec(key, libsPart(head, grid));
-    // «Є в друзів»: the wanted books in friends' home libraries, then the libraries themselves (Max 2026-11-30: only here).
-    if (key === "friends") {
-      const fr = window.Shelves?.follows?.() || [];
-      const books = L.friends.length ? fold("", L.friends.map(([b, i]) => tile(b, i, window.Shelves.cap(b), "want-shelf-card")).join("")) : "";
-      const sub = `<div class="r-sec-head plain sh-sub"><h2>Бібліотеки друзів${fr.length ? ` · ${fr.length}` : ""}</h2></div>`;
-      return sec(key, head("Є в друзів", L.friends.length) + books + sub + (window.Shelves?.friendRows?.() || "") + `<p class="r-want-p sh-hint">Друг надсилає посилання на свою бібліотеку. Відкрийте його, і вона буде тут.</p>`);
-    }
     return "";
   }
-  // «Хочу прочитати» in «Пошук»: a row a place (the shelves' rows: three covers, the name, how many and where), none
-  // with no books but «Бібліотеки» until one is picked; `off` = the places «Де шукати» switched off.
-  function sources(off = []) {
-    ask();
-    const top = (n) => head("Хочу прочитати", n, `<button type="button" class="r-link r-want-fold r-src-set" data-act="src-set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Де шукати</button>`);
-    if (!books) return `<section class="r-src">${top()}<p class="r-want-p">${failed ? "Без мережі список не показати." : `${SPIN}Збираємо…`}</p></section>`;
-    if (!books.length) return `<section class="r-src">${top(0)}<p class="r-want-p">Знайдіть книжку і натисніть «Хочу прочитати».</p></section>`;
-    const L = lists();
-    const n = (k) => L[k].length;
-    const fan = (list) => `<span class="sh-fan">${list.slice(0, 3).map(([b]) => window.Shell.rcover({ title: b.title, authors: [b.author] }, b.cover || null)).join("")}</span>`;
-    const row = (k, t, sub) => `<button type="button" class="sh-row" data-src="${k}" data-act="src-${k}">${fan(L[k])}<span class="sh-x"><span class="r-frow-t">${t}</span><span class="r-frow-a">${esc(sub)}</span></span><span class="sh-chev">›</span></button>`;
-    const nb = (k) => `${n(k)} ${plural(n(k), "книжка", "книжки", "книжок")}`;
-    const price = L.rent[0] && rentOf(L.rent[0][0]).price;
+  // «Пошук»'s blocks (Max 2026-12-01, «як були на головній»): «Хочу прочитати» by place, then each friend's library
+  // the reader follows, in the reader's order; `order` and `off` are home.js's (settings `sources`). A block with no
+  // books is left out, but «Бібліотеки» (it asks for a pick) and a friend's library (it opens).
+  const BLOCKS = [["free", "Безкоштовно на Chytai"], ["buy", "В магазинах"], ["rent", "BookFlow"], ["libs", "Бібліотеки"]];
+  const fkey = (s) => `f:${s.o}:${s.id}`;
+  // Every block there is: [key, name, sub] (the sheet's rows; friends' libraries after the places).
+  function blockList() {
     window.Shelves?.ensure?.();
     const fr = window.Shelves?.follows?.() || [];
-    const rows = [
-      n("free") && !off.includes("free") && row("free", "Безкоштовно на Chytai", nb("free")),
-      n("buy") && row("buy", "В магазинах", myShops.length ? `${n("buy")} · ${myShops.join(", ")}` : nb("buy")),
-      n("rent") && !off.includes("rent") && row("rent", "BookFlow", `${n("rent")} · напрокат${price ? `, ${price} ₴` : ""}`),
-      row("libs", "Бібліотеки", picks.length ? `${libBusy ? "…" : n("libs")} · ${picks.map((p) => short(p.branch)).join(", ")}` : "Оберіть свою бібліотеку"),
-      !off.includes("friends") && row("friends", "Є в друзів", fr.length ? `${n("friends")} · ${fr.map((f) => String(f.who || "").split(" ")[0]).filter((w, i, a) => a.indexOf(w) === i).join(", ")}` : "Ще нема бібліотек друзів"),
-    ].filter(Boolean).join("");
-    return `<section class="r-src">${top(books.length)}<div class="r-src-rows">${rows}</div></section>`;
+    return [...BLOCKS.map(([k, t]) => [k, t, k === "buy" ? myShops.join(", ") : k === "libs" ? picks.map((p) => short(p.branch)).join(", ") : ""]),
+      ...fr.map((s) => [fkey(s), `Домашня бібліотека · ${window.Shelves.label(s)}`, ""])];
+  }
+  function friendBlock(s, L) {
+    const mine = L.friends.filter(([b]) => (b.shelves || []).some((x) => x.o === s.o && x.id === s.id));
+    const all = `<button type="button" class="r-link r-want-fold" data-sh-open="of:${esc(s.o)}:${esc(s.id)}" data-act="shelf-open">Усі</button>`;
+    const fan = `<span class="sh-fan">${(s.covers || []).slice(0, 3).map((c) => window.Shell.rcover({ title: "", authors: [""] }, c)).join("")}</span>`;
+    const body = mine.length
+      ? fold("", mine.map(([b, i]) => tile(b, i, "", "want-shelf-card")).join(""))
+      : `<button type="button" class="sh-row" data-sh-open="of:${esc(s.o)}:${esc(s.id)}" data-act="shelf-open">${fan}<span class="sh-x"><span class="r-frow-t">${esc(window.Shelves.label(s))}</span><span class="r-frow-a">${s.n} ${plural(s.n, "книжка", "книжки", "книжок")}</span></span><span class="sh-chev">›</span></button>`;
+    return sec(fkey(s), head(`Домашня бібліотека · ${esc(window.Shelves.label(s))}`, null, all) + body);
+  }
+  function blocks(order = [], off = []) {
+    ask();
+    window.Shelves?.ensure?.();
+    const fr = window.Shelves?.follows?.() || [];
+    const keys = blockList().map(([k]) => k);
+    const list = [...order.filter((k) => keys.includes(k)), ...keys.filter((k) => !order.includes(k))].filter((k) => !off.includes(k) && !(k[0] === "f" && off.includes("friends")));
+    if (!books) return `<p class="r-want-p">${failed ? "Без мережі список не показати." : `${SPIN}Збираємо «Хочу прочитати»…`}</p>`;
+    const L = lists();
+    const none = !books.length ? `<p class="r-want-p">Знайдіть книжку і натисніть «Хочу прочитати».</p>` : "";
+    return none + list.map((k) => {
+      if (k[0] === "f") return ((s) => (s ? friendBlock(s, L) : ""))(fr.find((s) => fkey(s) === k));
+      if (!books.length || (k !== "libs" && !L[k].length)) return "";
+      return part(k);
+    }).join("");
   }
 
   // «Мої книгарні»: a book counts when it or its other version (original, translation) is in stock in a picked shop;
@@ -490,5 +496,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { sources, part: (k) => (ask(), part(k)), pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, enter, where, books: () => books || [], refresh: () => load() };
+  window.Want = { blocks, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, enter, where, books: () => books || [], refresh: () => load() };
 })();

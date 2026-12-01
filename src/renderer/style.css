@@ -1406,7 +1406,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 }
 /* Computer (variant Б of board D, Max 2026-11-29): no panel; the home header on every page, like chytai.org.ua's
    (logo, Мої книжки · Пошук, «+», the avatar), the page in the middle, 1020 px. */
-.r-dnav { display: none; }
+.r-dnav, .r-dadd { display: none; }
 @media (min-width: 761px) {
   #r-panel { display: none !important; }
   #shell .r-head:not(.r-head-home) { display: none !important; }
@@ -1417,6 +1417,8 @@ button.nx-th { flex-direction: column; gap: 0; }
   #shell .r-home-sec { margin-bottom: 0; }
   .r-dnav { display: flex; align-self: stretch; gap: 28px; margin-left: auto; }
   body.guest .r-dnav { display: none; }
+  /* «+ Додати» before the avatar (Max 2026-12-01, variant Б of canvas 6tHty98EbKYeikPnB1JuyT). */
+  body:not(.guest) #shell .r-head-home .r-dadd { display: flex; align-self: center; flex: none; width: auto; height: 34px; margin: 0 0 0 28px; padding: 0 14px 0 10px; border-radius: 999px; }
   .r-dnav button { position: relative; padding: 0; border: none; background: none; color: var(--r-ink); font: 15px var(--r-sans); cursor: pointer; white-space: nowrap; }
   .r-dnav button:hover { color: var(--r-ochre); }
   .r-dnav button.on { color: var(--r-ochre); }
@@ -1432,7 +1434,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   #shell[data-page="add"] #home-body { padding-top: 22px; }
   .r-add-top h1 { display: block; }
   .r-add-search { max-width: 640px; }
-  .r-srch { max-width: 640px; }
+  .r-srch > :not(.r-src) { max-width: 640px; }
   .r-srch > .r-want-p { margin: -6px 0 26px; }
   .r-now-row { grid-template-columns: 112px 1fr; gap: 24px; }
   .r-now-t { font-size: 32px; }
@@ -2039,6 +2041,23 @@ button.nx-th { flex-direction: column; gap: 0; }
    =================================================================================================== */
 .pp-tag { display: inline-block; font: 600 10px/1 var(--r-sans); letter-spacing: .12em; text-transform: uppercase; padding: 4px 6px; border-radius: 3px; background: var(--r-rule); color: var(--r-ochre); }
 .r-now-text .pp-tag { margin-bottom: 8px; }
+/* «Ще читаю» under «Читаю зараз» (Max 2026-12-01, variant Г): rows, «Читати» on the right; a computer: the right column. */
+.r-also { margin-top: 20px; }
+.r-also-h { margin: 0 0 2px; font: 500 11px var(--r-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--r-ink2); }
+.r-also-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 10px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.r-also-row:last-child { border-bottom: none; }
+.r-also-c { display: block; width: 40px; height: 60px; overflow: hidden; border-radius: 2px; box-shadow: var(--r-cshadow); }
+.r-also-c .r-cover { width: 40px; height: 60px; font-size: 5px; }
+.r-also-x { min-width: 0; }
+.r-also-x b { display: block; font: 500 16px/1.25 var(--r-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-also-x small { display: block; margin-top: 3px; font: 13px var(--r-sans); color: var(--r-ink2); }
+.r-also-row em { font: normal 500 14px var(--r-sans); color: var(--r-ochre); }
+@media (hover: hover) { .r-also-row:hover b { color: var(--r-ochre); } }
+@media (min-width: 761px) {
+  .r-now:has(.r-also) { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 56px; align-items: start; }
+  .r-now:has(.r-also) > .r-sec-head { grid-column: 1 / -1; }
+  .r-now .r-also { grid-column: 2; grid-row: 2; margin-top: 0; }
+}
 .pp-ctag { position: absolute; left: 6px; top: 0; margin-top: calc((100% * 1.5) - 26px); font: 600 9px/1 var(--r-sans); letter-spacing: .1em; text-transform: uppercase; padding: 4px 5px; border-radius: 3px; background: var(--r-paper); color: var(--r-ochre); pointer-events: none; }
 .r-filtered[data-show="paper"] .r-card:not(.g-paper) { display: none; }
 .r-filtered[data-show="paper"] .r-empty.g-paper { display: block; }
@@ -2609,15 +2628,23 @@ button.rs-row { cursor: pointer; }
 .rs-soon b, .rs-soon small { color: var(--r-ink3) !important; }
 .rs-cap { margin: 20px 0 0; font: 500 11px var(--r-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--r-ochre); }
 @media (hover: hover) { button.rs-row:hover b { color: var(--r-ochre); } }
-/* «Хочу прочитати» in «Пошук»: a row a place (the shelves' rows), «Де шукати» on the right of its heading. */
-.r-src { margin-top: 34px; }
-.r-src-set { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.r-src-set svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.r-src-rows .sh-row:last-child { border-bottom: none; }
-.r-src-part .sh-up { display: block !important; }
-/* «Спільні полиці» on «Мої книжки»: the old page's list; «Мої полиці» / «Полиці друзів» as small labels. */
-.r-src-part .sh-sub { margin-top: 28px; }
-.r-src-part .sh-sub h2 { font-size: 11px; color: var(--r-ink2); }
+/* «Пошук»'s blocks (Max 2026-12-01: «як були на головній»): «Хочу прочитати» by place, a friend's library each,
+   «Налаштувати пошук» at the foot. */
+.r-src { display: flex; flex-direction: column; gap: 34px; margin-top: 8px; }
+.r-src > .r-home-sec { margin: 0; }
+.r-src .sh-row:last-child { border-bottom: none; }
+.r-src-set { margin: 34px 0 0; text-align: center; }
+.r-src-set .r-link { color: var(--r-ink2); font-size: 14px; }
+/* The sheet «Налаштувати пошук»: ≡ to drag, a switch a block; then the pickers and «Згодом». */
+#rs-body .hs-list { margin-top: 4px; }
+.hs-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--r-rule); background: var(--r-paper); }
+.hs-row.drag { position: relative; z-index: 1; box-shadow: 0 6px 20px rgba(27, 26, 23, .18); border-radius: 8px; }
+.hs-grip { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--r-ink2); cursor: grab; touch-action: none; }
+.hs-row.drag .hs-grip { cursor: grabbing; }
+.hs-grip svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.hs-row b { display: flex; flex-direction: column; min-width: 0; font: 500 16px/1.25 var(--r-sans); }
+.hs-row small { margin-top: 1px; font: 12px var(--r-sans); color: var(--r-ink2); }
+#rs-body .rs-hint { margin: 10px 0 0; font-size: 13px; }
 /* «Домашня бібліотека» on «Мої книжки» and the folded grids (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv):
    3 rows on a phone, 2 on a computer, the last cell «+N · Показати всі» (home.js `foldGrids`). */
 .r-lib { margin-top: 8px; }
@@ -2680,7 +2707,7 @@ button.rs-row { cursor: pointer; }
 @media (max-width: 760px) {
   body:not(.guest) #shell:is([data-page="home"], [data-page="add"], [data-page="scratch"]) #r-tabs { display: grid; }
   body:not(.guest) #shell:is([data-page="home"], [data-page="add"], [data-page="scratch"]) #shell-views { bottom: var(--tabbar) !important; }
-  #r-tabs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: var(--tabbar); box-sizing: border-box; grid-template-columns: repeat(3, minmax(0, 1fr));
+  #r-tabs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: var(--tabbar); box-sizing: border-box; grid-template-columns: repeat(4, minmax(0, 1fr));
     padding: 5px 4px env(safe-area-inset-bottom); background: var(--r-paper); border-top: 1px solid var(--r-rule); }
   #r-tabs button { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: none; background: none;
     color: var(--r-ink2); font: 500 11px/1.15 var(--r-sans); text-align: center !important; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
