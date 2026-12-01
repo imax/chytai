@@ -1090,7 +1090,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   Kyiv's children's libraries (Max 2026-12-01, `kyiv-kids`, kind `marcweb`, city «Київ (дитячі)»): the union catalog of
   31 of them at http://books.shevkyivlib.org.ua:8081/ (МАРК-WEB, windows-1251, ґ written as г, no robots.txt; the container's proxy
   can't reach port 8081, Max's built-in browser can). Search = POST `Exe/OPACServlet.exe` (title start + author surname,
-  no ISBN index; ~20 s), copies = `Sigla.asp?DocId&DbVal=18467` (per library «Всього» / «В наявності», ~5 s): the 3
+  no ISBN index; ~20 s), copies = `Sigla.asp?DocId&DbVal=18467` (per library «Всього» / «В наявності», ~5 s): the 6
   newest matching records (a popular title from Fly: over 40 s, so 90 s allowed). 40 lookups an hour, kept 3 days; the book page waits 8 s for it (`patience`), then the
   answer lands in the cache. Its branches are listed in `branches`, so they can be picked before any book was asked.
   Down when the library has no power.

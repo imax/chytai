@@ -19,7 +19,7 @@ const LIBRARIES = [
   // Kyiv's children's libraries (Max 2026-12-01, «Центральна бібліотека ім. Шевченка для дітей»): their union catalog,
   // МАРК-WEB at the Shevchenko library, no robots.txt. Slow (a search ~20 s, a book's copies ~5 s) and off when the
   // library has no power, so gently: 40 an hour, one at a time, answers kept 3 days.
-  { id: "kyiv-kids", kind: "marcweb", name: "Дитячі бібліотеки Києва", city: "Київ (дитячі)", base: "http://books.shevkyivlib.org.ua:8081/MarcWeb", db: "18467", home: "http://books.shevkyivlib.org.ua:8081/", v: 2, perHour: 40, ttl: 3 * 86400000, wait: 90000,
+  { id: "kyiv-kids", kind: "marcweb", name: "Дитячі бібліотеки Києва", city: "Київ (дитячі)", base: "http://books.shevkyivlib.org.ua:8081/MarcWeb", db: "18467", home: "http://books.shevkyivlib.org.ua:8081/", v: 3, perHour: 40, ttl: 3 * 86400000, wait: 90000,
     branches: [
       "Центральна бібліотека ім. Т. Г. Шевченка для дітей", "Центральна районна бібліотека ім. Героїв Небесної Сотні для дітей",
       "Районна бібліотека ім. П. Усенка для дітей", "Районна бібліотека для дітей № 123", "Бібліотека для дітей ім. Грицька Бойка",
@@ -270,9 +270,10 @@ async function lookupMarc(lib, book, fetchImpl) {
     if (own.some((i) => isbns.has(i))) return true;
     return titles.has(g(h.title)) && (!sur || g(h.desc).includes(sur));
   });
-  // The catalog lists the oldest first; the newest three printings are the ones on the shelves.
+  // The catalog lists the oldest first; the newest six printings are the ones on the shelves (a library often keeps
+  // only an older one, so three missed some).
   const records = [];
-  for (const h of hits.slice(-3).reverse()) {
+  for (const h of hits.slice(-6).reverse()) {
     const url = `${lib.base}/Sigla.asp?DocId=${h.doc}&DbVal=${lib.db}`;
     const branches = marcCopies(await get(url, fetchImpl, "cp1251", { wait: lib.wait }));
     if (branches.length) records.push({ title: h.title, url, branches });
