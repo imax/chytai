@@ -632,8 +632,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `p<hash>`, made when its panel opens; a book the model doesn't know is kept as `none`), in the dialog and in the
   panel's inline «Про книжку» (home.js `aboutBlock` / `loadGuide`); the description shows only for a PDF or when the guide can't be made. Kept by the text's hash (`DATA_DIR/guide/<key>.json`, same file = one guide for all), unused
   180 days → gone. EPUBs only, no publishers' books. Caps $5 a day for all (`GUIDE_DAY_USD`, Telegram once), $1 a reader
-  (guests together), Max none; stats day `guide`. Opens from the home book menu, the title in the book's top bar
-  (`act-title-about`) and the panel's «Про книжку». No «Перевірте себе», no change to «Зміст» (Max).
+  (guests together), Max none; stats day `guide`. Opens from the home book menu and the panel's «Про книжку»; the title in the
+  book's top bar opens nothing, in paper books too (Max 2026-12-01, bot №106). No «Перевірте себе», no change to «Зміст» (Max).
   The recap of a started book («Де ви зупинилися / Що було досі / Хто тут хто») was taken out on 2026-11-19 (Max: it
   retold what he read the day before; «Хто тут хто» = the names card): don't bring it back, nor a recap guessed by
   days away, nor «що ви могли пропустити» (Max: condescending).

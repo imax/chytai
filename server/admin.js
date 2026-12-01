@@ -48,7 +48,7 @@ const FEATURES = [
   ["Перед главою: сховали", { seen: ["intro-shown"], use: ["act-intro-hide"] }],
   ["Оновити до нової версії", { seen: ["update-shown"], use: ["update-go", "update-go-panel", "set-update"] }],
   ["Перед главою: зникла сама", { seen: ["intro-shown"], use: ["intro-gone"] }],
-  ["Про книжку", { use: ["bm-about", "act-title-about"] }],
+  ["Про книжку", { use: ["bm-about"] }],
   ["Обкладинка: картка «Про книжку» → додали", { seen: ["cover-card"], use: ["cover-card-add"] }],
   ["Паперова: сторінка вписали / з фото", { use: ["paper-page-num", "paper-page-photo"] }],
   ["Зміст: перейшли до глави", { use: ["toc-go"] }],

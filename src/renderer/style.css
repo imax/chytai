@@ -1571,7 +1571,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   #m-back, #m-search { flex: none; width: 40px; height: 40px; display: grid; place-items: center; }
   #m-back svg { width: 22px; height: 22px; }
   #m-search svg { width: 20px; height: 20px; }
-  .m-ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; cursor: pointer; }
+  .m-ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .m-ttl b { font: 600 17px/1.2 var(--m-serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .m-ttl small { font: 400 12px/1.3 var(--m-sans); color: var(--m-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .m-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }

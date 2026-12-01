@@ -2709,11 +2709,6 @@ $("#about-book").addEventListener("click", (e) => {
   }
 });
 
-// The book's title in the top bar opens the same «Про книжку».
-document.querySelector("#m-top .m-ttl")?.addEventListener("click", () => {
-  const b = aboutBook();
-  if (b && window.Shell?.showAbout) window.Shell.showAbout(b);
-});
 
 function renderNotes() {
   renderAbout();
