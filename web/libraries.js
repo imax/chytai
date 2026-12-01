@@ -19,7 +19,7 @@ const LIBRARIES = [
   // Kyiv's children's libraries (Max 2026-12-01, «Центральна бібліотека ім. Шевченка для дітей»): their union catalog,
   // МАРК-WEB at the Shevchenko library, no robots.txt. Slow (a search ~20 s, a book's copies ~5 s) and off when the
   // library has no power, so gently: 40 an hour, one at a time, answers kept 3 days.
-  { id: "kyiv-kids", kind: "marcweb", name: "Дитячі бібліотеки Києва", city: "Київ (дитячі)", base: "http://books.shevkyivlib.org.ua:8081/MarcWeb", db: "18467", home: "http://books.shevkyivlib.org.ua:8081/", perHour: 40, ttl: 3 * 86400000, wait: 90000,
+  { id: "kyiv-kids", kind: "marcweb", name: "Дитячі бібліотеки Києва", city: "Київ (дитячі)", base: "http://books.shevkyivlib.org.ua:8081/MarcWeb", db: "18467", home: "http://books.shevkyivlib.org.ua:8081/", v: 2, perHour: 40, ttl: 3 * 86400000, wait: 90000,
     branches: [
       "Центральна бібліотека ім. Т. Г. Шевченка для дітей", "Центральна районна бібліотека ім. Героїв Небесної Сотні для дітей",
       "Районна бібліотека ім. П. Усенка для дітей", "Районна бібліотека для дітей № 123", "Бібліотека для дітей ім. Грицька Бойка",
@@ -255,18 +255,20 @@ async function lookupMarc(lib, book, fetchImpl) {
   // The catalog is Ukrainian: a book page for an original asks by its Ukrainian translation's title and author.
   const uk = [book, ...(book.translations || []), ...(book.editions || [])].find((b) => cyrillic(b.title)) || {};
   const title = safeStart(uk.title, 5);
-  const sur = [uk.author, book.author].filter(cyrillic).map((a) => surnameOf({ author: a })).find(Boolean) || "";
+  // The catalog writes ґ as г («Ролінг»; ours: «Ролінґ»).
+  const sur = ([uk.author, book.author].filter(cyrillic).map((a) => surnameOf({ author: a })).find(Boolean) || "").replace(/ґ/g, "г");
   if (!title) return null;
   const Sur = sur ? sur.charAt(0).toUpperCase() + sur.slice(1) : "";
   const form = { T0: lib.db, Mode: "L", D1: "IDX245a2", T1: title, D5: "AND", D2: "IDX100a", T2: Sur, D6: "AND", D3: "IDX650a", T3: "", D7: "AND", D4: "IDX600a", T4: "", S0: "DOC", D8: "0", D9: "0", T5: "50" };
   const body = Object.entries(form).map(([k, v]) => `${k}=${cp1251(v)}`).join("&");
   const html = await get(`${lib.base}/Exe/OPACServlet.exe`, fetchImpl, "cp1251", { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" }, wait: lib.wait });
   const isbns = new Set([...isbnsOf(book), ...(book.translations || []).flatMap((t) => isbnsOf(t))]);
-  const titles = new Set([book.title, book.altTitle, uk.title, ...(book.translations || []).map((t) => t.title)].filter(Boolean).map((t) => norm(t.replace(/[.:(].*$/, ""))));
+  const g = (t) => norm(t.replace(/[.:(].*$/, "")).replace(/ґ/g, "г");
+  const titles = new Set([book.title, book.altTitle, uk.title, ...(book.translations || []).map((t) => t.title)].filter(Boolean).map(g));
   const hits = marcHits(html).filter((h) => {
     const own = (h.desc.match(/ISBN\s*([\dXx-]{10,17})/g) || []).map((x) => x.replace(/[^\dX]/gi, ""));
     if (own.some((i) => isbns.has(i))) return true;
-    return titles.has(norm(h.title.replace(/[.:(].*$/, ""))) && (!sur || norm(h.desc).includes(sur));
+    return titles.has(g(h.title)) && (!sur || g(h.desc).includes(sur));
   });
   // The catalog lists the oldest first; the newest three printings are the ones on the shelves.
   const records = [];
