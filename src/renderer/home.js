@@ -223,8 +223,6 @@
     $("#r-pnav-trash").hidden = !trashCount;
     $("#r-n-trash").textContent = trashCount || "";
     for (const b of document.querySelectorAll(".r-pnav [data-page], #r-tabs [data-page]")) b.classList.toggle("on", b.dataset.page === page);
-    // The avatar tab lights on the page its sheet opens that keeps the tabs («Нотатки»).
-    $("#r-tab-me")?.classList.toggle("on", page === "scratch");
     // The computer's top menu (variant Б, Max 2026-11-29): «Мої книжки» stays lit on the pages its blocks open.
     const part = page === "shelves" ? window.Shelves?.from?.() || "home" : page === "mine" || page === "want" ? "home" : page;
     for (const b of document.querySelectorAll(".r-dnav [data-page]")) b.classList.toggle("on", b.dataset.page === part);
@@ -343,7 +341,7 @@
   }
 
   // «Підсвітка» (tour.js): once, on «Мої книжки» with a book on it, for an account marked at the start screen;
-  // `?tour` shows it anyway. Not over a dialog, a book or the new version's button (it takes the «+»'s place).
+  // `?tour` shows it anyway. Not over a dialog or a book.
   const PREVIEW_TOUR = new URLSearchParams(location.search).has("tour");
   let tourTimer = 0;
   function tourLater() {

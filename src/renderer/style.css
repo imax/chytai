@@ -222,7 +222,6 @@ dialog menu button.primary { border: none; }
 .r-upd i { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
 body.update-ready .r-upd { display: inline-flex; }
 .r-head .r-upd { margin: -8px -4px -8px auto; }
-body.update-ready #shell .r-head-home .r-add-btn { display: none; }
 body.update-ready #shell .r-head-home .r-hact { margin-left: 8px; }
 .r-panel .r-upd, #r-panel .r-upd { margin: 4px 0 12px; align-self: flex-start; }
 #r-panel .r-upd { display: none !important; }
@@ -2708,16 +2707,6 @@ button.rs-row { cursor: pointer; }
 @media (max-width: 360px) {
   .r-head-home .r-logo span { display: none; }
   .r-head-w h1, .r-head-s h1, .r-head-p h1 { font-size: 19px !important; }
-}
-
-/* «+» at the top of «Мої книжки» only, the avatar the third tab (Max 2026-11-30: the old circled «+», the tab
-   without a word). Guests keep the avatar in the header (settings) and no «+». */
-#shell:not([data-page="home"]) .r-hact .r-add-btn { display: none; }
-#r-tabs .r-hava { width: 30px; height: 30px; margin: 0; font-size: 14px; line-height: 30px; pointer-events: none; }
-#r-tabs button.on .r-hava { background: var(--r-ochre); }
-@media (max-width: 760px) {
-  body:not(.guest) #shell .r-hact .r-hava { display: none; }
-  #shell .r-hact .r-add-btn { margin-right: -2px; }
 }
 
 @media (max-width: 340px) {

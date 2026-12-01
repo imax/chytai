@@ -939,16 +939,16 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`Library.add`) and «Назва, автор, обкладинка». Their server routes (`/api/wish`, `/api/club`, `/api/notes/all`) stay.
 - Reader layout (Max 2026-11-29, «Головна 5» of canvas Vz6a7Y7DGUEzeinmcz4tic, after variant А of 2026-11-28;
   docs/reader-design.md §4): a phone has three tabs at the bottom (`#r-tabs`: `r-tab-home` · `r-tab-search` ·
-  `r-tab-me` = pages home / add and the avatar (М) with no word, Max 2026-11-30), only on those pages and «Нотатки» (the
-  avatar tab lit there). The avatar opens `#me-sheet`: Нотатки (`me-scratch`; «Нотатки», not «Мої нотатки», Max
-  2026-11-30), Статистика, Що нового, Налаштування, Кошик, Адмінка. The header: the circled «+» (`.r-add-btn`,
-  `add-sheet` → `#r-sheet` with `addRows(true)`) only on «Мої книжки» (`#shell[data-page="home"]`), phone and computer
-  (a plain tooltip under it was turned down). New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas
+  `r-tab-scratch` = pages home / add / scratch; Max 2026-12-01: «Нотатки» a tab again, after a day of the avatar as the
+  third tab), only on those pages. The header's right end is the avatar (М) (`.r-hava`, back where the «+» was, Max
+  2026-12-01); it opens `#me-sheet`: Статистика, Що нового, Налаштування, Кошик, Адмінка. No «+» in the header:
+  adding books is the add rows in «Пошук» for now (Max will rethink it with a design; the `add-sheet` act and
+  `#r-sheet` stay). New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas
   3aJGKt32e9saut7cLoWUSe; `src/renderer/tour.js`): the start screen marks the account `settings.tour = "due"`, the first
-  «Мої книжки» with a book dims the page and rings the real «+», then «Пошук», then the avatar; any end = `"done"`
+  «Мої книжки» with a book dims the page and rings the real «Пошук» (where books are added), then «Нотатки», then the avatar; any end = `"done"`
   (never back), so the other device doesn't repeat it; a tap on the ring ends it and presses the control. `?tour` shows
   it anyway. A new hint for newcomers is a step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»). home.js copies `.r-hact` into `.r-head-s/-add`; a guest keeps the avatar there
-  (settings), no «+», no tabs. «Мої книжки» (`homePageHtml`; Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv)
+  (settings), no tabs. «Мої книжки» (`homePageHtml`; Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv)
   = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs with «Паперові», statuses,
   grid/list) · «Домашня бібліотека · N» (`libHtml`: only `Shelves.lib()`'s books, no statuses or tags; two separate
   sections, Max 2026-11-30: a paper book one reads may be a library's, and taking a book out of the home library changes
@@ -960,12 +960,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   `Shelves.from()`). No «Налаштувати головну» (settings
   `home` gone). A guest keeps the one page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
   каталог»: one's notes and explanations are searched at the top of «Нотатки»), every book found, with «Хочу
-  прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field: the add rows (kept
-  beside the header's «+» while Max tries both, 2026-11-30), then «Хочу прочитати · N» as one row a place (`Want.sources`, variant В: free, buy, rent, libs, friends; a tap =
+  прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field: the add rows (the
+  only place to add books since 2026-12-01), then «Хочу прочитати · N» as one row a place (`Want.sources`, variant В: free, buy, rent, libs, friends; a tap =
   `wantPart`, `Want.part(k)` with «← Пошук») and «Де шукати» (`sourcesHtml` in `#r-sheet`: the shops / libraries /
   formats pickers, switches in `settings.sources.off` = free, rent, friends hide their rows). «Полиці» has «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
   A computer (Max 2026-11-29, variant Б): no panel; `.r-head-home` on every page like the site's header (logo, menu
-  `.r-dnav` Мої книжки · Пошук, the «+» on «Мої книжки», the avatar's menu dropping under it with Нотатки), pages centred at 1020 px, «/» opens
+  `.r-dnav` Мої книжки · Пошук · Нотатки, the avatar's menu dropping under it), pages centred at 1020 px, «/» opens
   «Пошук». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
 - Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
   home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,
@@ -1150,7 +1150,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   «Читаю». Marking it finished clears it too.
 - Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
   takes over by itself when the page is hidden; while it waits (`body.update-ready`), Мої книжки shows a filled «● Є нова
-  версія» button in place of the phone header's «+» and at the top of the computer's panel (`.r-upd`, Max's variant A,
+  версія» button by the phone header's avatar and at the top of the computer's panel (`.r-upd`, Max's variant A,
   like Chrome: seen at once, never at a page's bottom or only in settings); a tap reloads on the new version. The
   settings keep «Версія від … · Оновити» (`#set-update`: asks the server, waits for the install, reloads). A new version another tab or window took over while this page stayed on screen also shows the button (`stale`; a tap reloads; Max 2026-11-26, a desktop window ran the day before's scripts), and a visible page looks for a new version on focus and every 30 min. Both on `window.chytaiUpdate` in web-bridge.js (`ready`, `apply`, `check`, `version`); sw.js answers
   the message «version» with its hash and `BUILT` (the first start of that hash, `DATA_DIR/sw-versions.json`, so a
