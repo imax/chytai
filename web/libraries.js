@@ -315,14 +315,19 @@ function sweep(db) {
 }
 
 // One library's answer for a book: from the cache when fresh, else asked (within the budget), else a stale one.
+const asking = new Map(); // cache key -> the lookup under way: a second page for the same book waits for it
 async function one(db, lib, book, { fetchImpl = fetch, log = () => {}, cap, counted = false } = {}) {
   const key = keyOf(lib, book.id);
   const row = db.prepare("SELECT data, at FROM library_cache WHERE key = ?").get(key);
   const kept = row && row.data !== "null" ? JSON.parse(row.data) : null;
   if (row && Date.now() - row.at < (lib.ttl || DAY)) return kept;
+  if (asking.has(key)) return asking.get(key).then((r) => r, () => kept);
   if (!counted && !allowed(db, lib, cap)) return kept; // over budget: a stale answer or none
   try {
-    const r = await gate(lib, () => lookupOne(lib, book, fetchImpl));
+    const p = gate(lib, () => lookupOne(lib, book, fetchImpl));
+    asking.set(key, p);
+    p.catch(() => {}).finally(() => asking.delete(key));
+    const r = await p;
     db.prepare("INSERT OR REPLACE INTO library_cache (key, data, at) VALUES (?, ?, ?)").run(key, JSON.stringify(r), Date.now());
     return r;
   } catch (e) {
