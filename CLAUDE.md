@@ -794,6 +794,16 @@ A flag only when Max asks for one, or when the change could break what readers u
 - A shop's Ukrainian book whose original no catalog has: `matches.json` `originals` `{title, author, of, published}`;
   the jobs process makes it once as a book (`store.seedOriginals`, meta `originals:seeded`) and pairs the two.
 
+## Volumes of one work (`store.linkEditions`, /admin/volumes)
+
+- Volumes of one work by one author are one page (Max 2026-10-25, «ти її або прочитав або ні»; meta `volumes:on`):
+  `volumeWork` («… Том 1», «… (у 2 томах)»); `store.volumeGroups`. Since 2026-12-01 also `volumeWorkMore` («Перший
+  том», «1 том», «Т. 3.», «Кн. 1-2», «Part 1»; no workbooks) and `numberedDup` («Трон зі скла. Книга 1» = «Трон зі
+  скла», the page keeps the bare name; one name with several numbers = real volumes, left apart; «Книга III» =
+  «Книга 3», «Том 21» = «Книга 21»), `store.numDups`. Both only once meta `volumes:more` is on (Max's button «З’єднати
+  нові» there; `setVolumesMore`); until then a group folds as before. «Окремі книжки» = `keepApart` (decisions
+  `different`). Check on the test DB: `store.volumeGroups.filter((g) => g.fresh.length)` and `store.numDups`.
+
 ## AI passes over the catalog (`web/catalogpasses.js` on `web/aipass.js`)
 
 - A new pass is a def in `catalogpasses.js` (`model` may be `claude-sonnet-5-5` for text readers see). Trial first:

@@ -309,6 +309,38 @@ const volumeWork = (t) => {
   const base = workName(s.replace(VOL_TAIL, "")).replace(/[\s,.:;–—-]+$/, "");
   return norm(base).length >= 4 ? base : "";
 };
+// More shapes of a volume (Max 2026-12-01, Плутарх's «Порівняльні життєписи. Перший том» stood apart from «Том 1»):
+// the number before the word («Перший том», «1 том», «2-й том»), a number in words («Том три»), a dot after it
+// («Потоп : роман : у 3 т. Т. 3.»), a range of books («Місто карликів. Кн. 1-2», «Волинь. Книга 1, 2»), «Part 1».
+// A single «Книга N» is a series book, not a volume (see numberedDup). Workbooks («3 клас. 1 частина») stay apart.
+// Behind meta `volumes:more` until the owner says yes on /admin/volumes.
+const VOL_WORDS = "один|одна|два|дві|три|чотири|п[’']ять|шість|сім|вісім|дев[’']ять|десять";
+const VOL_N2 = `(?:\\d+|[IVXІ]+(?![\\p{L}])|${VOL_ORD}|${VOL_WORDS})`;
+const VOL_MORE = new RegExp(
+  `[\\s,.:;–—-]*[(\\[]?\\s*(?:(?:\\d+(?:-?(?:й|ий|а|ша|га))?|${VOL_ORD})\\s+(?:том|частина)|(?:том|томи|т\\.|частина|vol\\.?|volume|part)\\s*${VOL_N2}(?:\\s*(?:[-–—,/]|і|та|й)\\s*${VOL_N2})*|(?:книга|книги|кн\\.)\\s*\\d+(?:\\s*[-–—]\\s*|,\\s+|\\s+(?:і|та|й)\\s+)\\d+)\\s*[)\\]]?\\s*\\.?\\s*$`,
+  "iu"
+);
+const VOL_COUNT = /[\s,.:;–—-]*(?:у|в)\s+\d+(?:-?(?:х|ти|ох|ми))?\s+(?:томах|т\.?|кн\.?|книгах|частинах)\s*$/iu;
+const WORKBOOK = /зошит|підручник|\bклас\b|буквар|прописи/iu;
+const volumeWorkMore = (t) => {
+  const s = String(t || "").replace(PROMO, "");
+  if (WORKBOOK.test(s) || !VOL_MORE.test(s)) return "";
+  const base = workName(s.replace(VOL_MORE, "").replace(VOL_COUNT, "").replace(/[\s,.:;–—-]+$/, "")).replace(/[\s,.:;–—-]+$/, "");
+  return norm(base).length >= 4 ? base : "";
+};
+// «Трон зі скла. Книга 1» is a shop's name for «Трон зі скла» with its place in the series (Book.ua mostly): the same
+// book, not a volume. Also «Повість про Ґендзі. Книга III» = «… Книга 3», «Через перевал. Том 21» = «… Книга 21».
+// Returns { base, n } or null.
+const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
+const NUM_TAIL = /[\s,.:;–—-]*[(\[]?\s*(?:книга|кн\.|том|т\.)\s*(\d+(?:[.,]5)?|[IVXІ]+(?![\p{L}]))\s*[)\]]?\s*\.?\s*$/iu;
+const numberedDup = (t) => {
+  const m = NUM_TAIL.exec(String(t || ""));
+  if (!m) return null;
+  const raw = m[1].toLowerCase().replace(/і/g, "i").replace(",", ".");
+  const n = /^\d/.test(raw) ? raw : String(ROMAN[raw] || "");
+  const base = String(t).slice(0, m.index).replace(/[\s,.:;–—-]+$/, "");
+  return n && norm(base).length >= 4 ? { base, n } : null;
+};
 // The ISBNs a library book is known by: its own field, plus the Amazon /dp/<ISBN-10> links from Books.md.
 const isbnsOf = (b) => [...(b.isbns || []), b.isbn || "", ...(b.links || []).map((l) => /amazon\.[a-z.]+\/(?:[^/]+\/)?dp\/([0-9X]{10})/i.exec(l.url || "")?.[1] || "")].map(isbnKey).filter((i) => i.length >= 10);
 
@@ -1746,13 +1778,16 @@ class Store {
     this.volumeGroups = [];
     this.volWork = new Map(); // canonical id -> the work's name, set after the groups are built
     const volOn = this.db.get("volumes:on") === "1";
+    const moreOn = this.db.get("volumes:more") === "1"; // the shapes of volumeWorkMore and the numbered duplicates
     const vols = new Map(); // at:author|work -> items
     for (const si of this.shelfItems.values()) {
       delete si.item.volWork;
-      const base = norm(si.item.author) && !si.item.bundle && volumeWork(si.item.title);
+      if (!norm(si.item.author) || si.item.bundle) continue;
+      const old = volumeWork(si.item.title);
+      const base = old || volumeWorkMore(si.item.title);
       if (!base) continue;
       const key = `at:${norm(si.item.author)}|${norm(base)}`;
-      (vols.get(key) || vols.set(key, []).get(key)).push({ si, base });
+      (vols.get(key) || vols.set(key, []).get(key)).push({ si, base, more: !old });
     }
     // Readers' own books count too (a reader's «… Том 1-2» next to a shop's «… Том 1», Ширер): one with a
     // volume, or the work's bare name next to a shop's volumes. The author may be spelled another way.
@@ -1766,7 +1801,8 @@ class Store {
     for (const b of [...Object.values(this.lib.books), ...this.seedBooks]) {
       if (libSeen.has(b.id) || !norm(b.author)) continue;
       libSeen.add(b.id);
-      const base = volumeWork(b.title);
+      const oldBase = volumeWork(b.title);
+      const base = oldBase || volumeWorkMore(b.title);
       const w = norm(base || workName(b.title));
       const key = (keysByWork.get(w) || []).find((k) => k === `at:${norm(b.author)}|${w}`) || (keysByWork.get(w) || []).find((k) => sameAuthor(vols.get(k)[0].si.item.author, b.author)) || (base && `at:${norm(b.author)}|${w}`);
       if (!key) continue;
@@ -1777,23 +1813,35 @@ class Store {
       if (shop && abc(b.title, b.author) !== abc(shop.title, shop.author)) continue;
       const si = { shelf: { name: "полиця читача" }, item: { id: b.id, title: b.title, altTitle: b.altTitle || "", author: b.author, genres: b.tags || [] }, lib: true };
       if (!vols.has(key)) vols.set(key, []);
-      if (base) vols.get(key).push({ si, base });
+      if (base) vols.get(key).push({ si, base, more: !oldBase });
       (libVols.get(key) || libVols.set(key, []).get(key)).push(si);
     }
     const origOf = (it) => norm(volumeWork(it.altTitle) || workName(it.altTitle || ""));
     const libFolds = []; // [the work's shelf item or first book, library books], folded after step 3
-    for (const [key, vs] of vols) {
-      const libs = libVols.get(key) || [];
-      const whole = [...(groups.get(key) || []).filter((si) => !vs.some((v) => v.si === si)), ...libs.filter((si) => !vs.some((v) => v.si === si))];
-      const all = [...vs.map((v) => v.si), ...whole];
-      if (!vs.length || new Set(all.map((si) => norm(si.item.title))).size < 2) continue;
-      const genres = (it) => [...(this.aiGenres().get(it.id) || []), ...ourGenres(it.genres)];
-      if (all.some((si) => genres(si.item).includes("комікси"))) continue;
-      if (new Set(all.map((si) => origOf(si.item)).filter(Boolean)).size > 1) continue;
-      if (all.some((a) => all.some((b) => no.has(`${a.item.id}|${b.item.id}`)))) continue;
-      const name = (vs.find((v) => !v.si.lib) || vs[0]).base;
-      this.volumeGroups.push({ name, author: all[0].item.author, items: all });
-      if (!volOn) continue;
+    const genres = (it) => [...(this.aiGenres().get(it.id) || []), ...ourGenres(it.genres)];
+    for (const [key, vs0] of vols) {
+      const libs0 = libVols.get(key) || [];
+      // The group with the given volumes: a reader's book that is a volume only in the new shapes stays out with them.
+      const build = (vs) => {
+        const out = new Set(vs0.filter((v) => !vs.includes(v)).map((v) => v.si));
+        const libs = libs0.filter((si) => !out.has(si));
+        const whole = [...(groups.get(key) || []).filter((si) => !vs.some((v) => v.si === si) && !out.has(si)), ...libs.filter((si) => !vs.some((v) => v.si === si))];
+        const all = [...vs.map((v) => v.si), ...whole];
+        if (!vs.length || new Set(all.map((si) => norm(si.item.title))).size < 2) return null;
+        if (all.some((si) => genres(si.item).includes("комікси"))) return null;
+        if (new Set(all.map((si) => origOf(si.item)).filter(Boolean)).size > 1) return null;
+        if (all.some((a) => all.some((b) => no.has(`${a.item.id}|${b.item.id}`)))) return null;
+        return { vs, libs, all };
+      };
+      const full = build(vs0);
+      if (!full) continue;
+      const fresh = vs0.filter((v) => v.more).map((v) => v.si.item.id);
+      // Until the owner says yes to the new shapes, a group folds as it did before them.
+      const cur = fresh.length && !moreOn ? build(vs0.filter((v) => !v.more)) : full;
+      const name = (vs0.find((v) => !v.si.lib && !v.more) || vs0.find((v) => !v.si.lib) || vs0[0]).base;
+      this.volumeGroups.push({ name, author: full.all[0].item.author, items: full.all, fresh });
+      if (!volOn || !cur) continue;
+      const { vs, libs, all } = cur;
       for (const v of vs) {
         if (v.si.lib) continue;
         join(key, v.si);
@@ -1801,6 +1849,59 @@ class Store {
       }
       const shop = all.find((si) => !si.lib);
       if (libs.length) libFolds.push([shop ? shop.item.id : libs[0].item.id, libs.map((si) => si.item.id), name]);
+    }
+
+    // A series book a shop names with its number («Трон зі скла. Книга 1», Book.ua) is the book of that name by the
+    // same author («Трон зі скла»), when the name has one number only (Курков's «Щоденник агресії. Книга 1» and
+    // «… Книга 2» are two books). One number written two ways is one book too: «… Книга III» and «… Книга 3»,
+    // Іваничук's «… Том 21» and «… Книга 21». Not comics, not pairs the owner called «Різні книжки». Listed on
+    // /admin/volumes; joined once the owner says yes (meta `volumes:more`, Max 2026-12-01).
+    this.numDups = [];
+    const numbered = new Map(); // surname|work -> [{ si, n }]
+    const bareOf = new Map(); // surname|work -> items with no number
+    const surname = new Map(); // author as given -> lastName, authors repeat
+    const sur = (a) => (surname.has(a) ? surname.get(a) : surname.set(a, lastName(a)).get(a));
+    const rest = []; // the items with no number: only those by an author of a numbered one are looked at
+    for (const si of this.shelfItems.values()) {
+      const it = si.item;
+      delete it.numDup;
+      if (it.bundle || it.volWork) continue;
+      const d = numberedDup(it.title);
+      if (!d) {
+        rest.push(si);
+        continue;
+      }
+      if (!sur(it.author)) continue;
+      const key = `${sur(it.author)}|${workTitle(d.base)}`;
+      (numbered.get(key) || numbered.set(key, []).get(key)).push({ si, n: d.n });
+    }
+    const surnames = new Set([...numbered.keys()].map((k) => k.slice(0, k.indexOf("|"))));
+    for (const si of rest) {
+      const s = sur(si.item.author);
+      if (!s || !surnames.has(s)) continue;
+      const key = `${s}|${workTitle(si.item.title)}`;
+      if (numbered.has(key)) (bareOf.get(key) || bareOf.set(key, []).get(key)).push(si);
+    }
+    const comic = (si) => this.comicLike(si) || genres(si.item).includes("комікси");
+    const apart = (list) => list.some((a) => list.some((b) => no.has(`${a.item.id}|${b.item.id}`)));
+    for (const [key, list] of numbered) {
+      const ns = new Set(list.map((x) => x.n));
+      const sets = [];
+      const bare = bareOf.get(key) || [];
+      if (ns.size === 1 && bare.length && list.every((x) => /книг|кн\./iu.test(x.si.item.title.slice(-14)))) sets.push({ items: [...bare, ...list.map((x) => x.si)], dup: list.map((x) => x.si) });
+      else
+        for (const n of ns) {
+          const same = list.filter((x) => x.n === n).map((x) => x.si);
+          if (new Set(same.map((si) => norm(si.item.title))).size >= 2) sets.push({ items: same, dup: [] });
+        }
+      for (const { items, dup } of sets) {
+        if (items.some(comic) || apart(items)) continue;
+        if (new Set(items.map((si) => groupOf.get(si.item.id))).size < 2) continue; // one page already
+        this.numDups.push({ name: (bare[0] || items[0]).item.title, author: items[0].item.author, items });
+        if (!moreOn) continue;
+        for (const si of dup) si.item.numDup = true; // the page keeps the name without the number
+        for (const si of items) join(`num:${items[0].item.id}`, si);
+      }
     }
 
     // 2. A shelf item whose title (or original title) is exactly a library book's title is that book.
@@ -1906,7 +2007,7 @@ class Store {
       // own item was hidden as its shelf's second edition and the work left search («Тигролови», 2026-10-28).
       // A new jacket («Керрі + суперобкладинка») is never the work's own page while the plain edition is there.
       const jacket = (it) => (JACKET.test(it.title || "") ? 1 : 0);
-      const sorted = [...new Set(g)].sort((a, b) => (a.item.edition ? 1 : 0) - (b.item.edition ? 1 : 0) || jacket(a.item) - jacket(b.item) || FMT(a.item.format) - FMT(b.item.format) || (PICK[a.item.status] ?? 9) - (PICK[b.item.status] ?? 9) || a.item.id.localeCompare(b.item.id, "en", { numeric: true }));
+      const sorted = [...new Set(g)].sort((a, b) => (a.item.numDup ? 1 : 0) - (b.item.numDup ? 1 : 0) || (a.item.edition ? 1 : 0) - (b.item.edition ? 1 : 0) || jacket(a.item) - jacket(b.item) || FMT(a.item.format) - FMT(b.item.format) || (PICK[a.item.status] ?? 9) - (PICK[b.item.status] ?? 9) || a.item.id.localeCompare(b.item.id, "en", { numeric: true }));
       const canonical = g.map((si) => bookOf(si.item)).find(Boolean) || sorted[0].item.id;
       this.editions.set(canonical, sorted);
       const perShelf = new Set();
@@ -2116,6 +2217,11 @@ class Store {
     this.saveDecisions(d);
   }
   // /admin/volumes: fold the volumes of one work into one book, or stop (linkEditions).
+  setVolumesMore(on) {
+    this.db.set("volumes:more", on ? "1" : "0");
+    this.saveDecisions(this.decisions());
+    this.indexSlugs();
+  }
   setVolumesOn(on) {
     this.db.set("volumes:on", on ? "1" : "0");
     this.saveDecisions(this.decisions());
@@ -2156,7 +2262,7 @@ class Store {
       // An item read before the title pattern knew a numbering (Богдан's «Експансія. Кн. 3») gets it here.
       const v = !it.series && !it.bundle && volumeOf(it.title);
       if (v) (it.series = v.series), (it.volume = v.volume);
-      if (!it.series || it.volWork) continue; // the volumes of one work are one book, not a series
+      if (!it.series || it.volWork || it.numDup) continue; // the volumes of one work are one book, not a series; «Назва. Книга 1» is «Назва»
       if (volumes[it.id]) it.volume = volumes[it.id];
       const key = `${si.shelf.id}|${norm(it.series)}`;
       if (!groups.has(key)) groups.set(key, []);
@@ -2363,7 +2469,10 @@ class Store {
     // A shop's edition note is not the book's name (Max, 2026-10-21: «як мені прибрати "Подарункове видання"»);
     // the «Де взяти» rows keep it, so the reader can tell the editions apart.
     if (si && workName(b.title)) out.title = workName(b.title);
-    if (this.volWork.has(id)) out.title = this.volWork.get(id); // «Злет і падіння Третього Райху», not «… Том 1»
+    if (this.volWork.has(id)) {
+      out.title = this.volWork.get(id); // «Злет і падіння Третього Райху», not «… Том 1»
+      if (out.altTitle) out.altTitle = volumeWork(out.altTitle) || volumeWorkMore(out.altTitle) || out.altTitle; // «Plutarch's Lives», not «… Vol. III»
+    }
     // A Books.md title that carries the author's name («Жадан Арабески», «Genome, Matt Ridley») takes the
     // name a shop gives the same book, once an edition with that name is linked.
     if (seed && eds) {

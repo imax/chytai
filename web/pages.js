@@ -1021,18 +1021,26 @@ ${decideScript}`;
 
 // /admin/volumes: the volumes of one work that fold into one book (store.volumeGroups), and the switch
 // (Max, 2026-10-25: «зʼєднаємо том 1 і том 1-2 в одну книгу»). «Окремі книжки» keeps a group apart for good.
-function volumesPage({ user, groups, on }) {
+function volumesPage({ user, groups, on, dups = [], more = false }) {
   const meta = (it, shelf) => [shelf.name, it.format, it.status].filter(Boolean).join(" · ");
-  const group = (g) => `<div class="dupe"><p class="dupe-author"><b>${esc(g.name)}</b> <span class="muted">· ${esc(g.author)}</span></p>
-${g.items.map(({ shelf, item }) => `<div class="dupe-row"><span><a href="${attr(item.href || "")}" target="_blank">${esc(item.title)}</a><span class="muted"> · ${esc(meta(item, shelf))}</span></span></div>`).join("")}
+  const group = (g) => `<div class="dupe"><p class="dupe-author"><b>${esc(g.name)}</b> <span class="muted">· ${esc(g.author)}</span>${g.fresh?.length && !more ? ` <span class="muted">· нове</span>` : ""}</p>
+${g.items.map(({ shelf, item }) => `<div class="dupe-row"><span><a href="${attr(item.href || "")}" target="_blank">${esc(item.title)}</a><span class="muted"> · ${esc(meta(item, shelf))}</span>${!more && g.fresh?.includes(item.id) ? ` <span class="muted">· нове</span>` : ""}</span></div>`).join("")}
 <form method="post" action="/admin/volumes/apart" class="dupe-foot"><input type="hidden" name="ids" value="${attr(g.items.map(({ item }) => item.id).join(","))}"><button class="btn small ghost">Окремі книжки</button></form>
 </div>`;
+  // The groups the new shapes brought (Max 2026-12-01) go first while they wait for the owner's yes.
+  const fresh = groups.filter((g) => g.fresh?.length);
+  const sorted = more ? groups : [...fresh, ...groups.filter((g) => !g.fresh?.length)];
   const body = `<div class="admin" id="top">
-<p class="crumbs"><a href="/admin/catalog">Каталог</a></p><h1>Томи однієї книжки <span class="muted" id="dupe-count">${groups.length}</span></h1>
-<p class="muted">Томи одного твору від одного автора («… Том 1», «… Том 1-2», «… (у 2 томах)», а з ними й видання без тому), коли їх щонайменше два. Номер тому в кінці назви, без власної назви після нього; комікси, манга й томи з різними оригінальними назвами лишаються окремо. ${on ? "З’єднання <b>увімкнене</b>: кожна група нижче — одна сторінка з назвою без тому, а томи стоять у «Де взяти»." : "Поки <b>вимкнене</b>: нижче те, що з’єднається."} «Окремі книжки» лишає групу окремими сторінками назавжди.</p>
+<p class="crumbs"><a href="/admin/catalog">Каталог</a></p><h1>Томи однієї книжки <span class="muted" id="dupe-count">${groups.length + dups.length}</span></h1>
+<p class="muted">Томи одного твору від одного автора («… Том 1», «… Перший том», «… Т. 3.», «… Кн. 1-2», «… (у 2 томах)», а з ними й видання без тому), коли їх щонайменше два. Номер тому в кінці назви, без власної назви після нього; комікси, манга, робочі зошити й томи з різними оригінальними назвами лишаються окремо. ${on ? "З’єднання <b>увімкнене</b>: кожна група нижче — одна сторінка з назвою без тому, а томи стоять у «Де взяти»." : "Поки <b>вимкнене</b>: нижче те, що з’єднається."} «Окремі книжки» лишає групу окремими сторінками назавжди.</p>
 <form method="post" action="/admin/volumes"><input type="hidden" name="on" value="${on ? "0" : "1"}"><button class="btn${on ? " ghost" : ""}">${on ? "Вимкнути з’єднання" : "З’єднати всі"}</button></form>
-<div id="dupes">${groups.map(group).join("")}</div>
-<p class="muted" id="dupe-none"${groups.length ? " hidden" : ""}>Нічого не знайшлося.</p>
+<div class="dupe"><p class="dupe-author"><b>Нові правила</b> <span class="muted">· ${more ? "увімкнені" : "чекають вашого «так»"}</span></p>
+<p class="muted">${count(fresh.length, "група", "групи", "груп")} томів у нових написаннях («Перший том», «Т. 3.», «Кн. 1-2») і ${count(dups.length, "книжка", "книжки", "книжок")}, які магазин назвав з номером у серії («Трон зі скла. Книга 1» = «Трон зі скла»).${more ? "" : " Поки це окремі сторінки; томи з позначкою «нове» з’єднаються після кнопки."}</p>
+<form method="post" action="/admin/volumes/more"><input type="hidden" name="on" value="${more ? "0" : "1"}"><button class="btn small${more ? " ghost" : ""}">${more ? "Вимкнути нові правила" : "З’єднати нові"}</button></form></div>
+<div id="dupes">${sorted.map(group).join("")}
+<h2 id="numbered">«Назва. Книга N» — та сама книжка <span class="muted">${dups.length}</span></h2>
+${dups.map((g) => group({ ...g, fresh: [] })).join("")}</div>
+<p class="muted" id="dupe-none"${groups.length + dups.length ? " hidden" : ""}>Нічого не знайшлося.</p>
 <div id="decided-box"></div>
 </div>
 ${decideScript}`;
