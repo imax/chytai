@@ -18,6 +18,9 @@ on:
   schedule:
     - cron: "17 22 * * *" # 00:17 Kyiv (GitHub starts it 5–7 h late): the site's database and the reader
     - cron: "0 1 * * 0" # Sunday 04:00 Kyiv: the site's covers
+    # GitHub sometimes never starts a scheduled run (2026-12-01: no 22:17 run at all, Telegram «не вдався» at 10:00).
+    # A second try in the morning takes the database or the reader only when the site has no good copy of it from today.
+    - cron: "47 0 * * *"
   workflow_dispatch:
   # A change to the backup itself runs it once, so it is tested right away.
   push:
@@ -28,9 +31,10 @@ on:
 permissions:
   contents: write
 
+# A push cancels a running copy; a scheduled one waits for it (the morning try must not cut the night's run short).
 concurrency:
   group: backup
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
   AGE_RECIPIENT: age1hv4fyt42a9wjuhh4dtkrdjle8xz6tlk3t0duf2c5a2lqszwmtd6q9q0pfw
@@ -46,6 +50,7 @@ jobs:
       - id: plan
         env:
           SCHEDULE: ${{ github.event.schedule }}
+          SITE_TOKEN: ${{ secrets.FLY_API_TOKEN_WEB }}
         run: |
           # app: the name of the copy (artifact, report); fly: the Fly app; dir: what is packed; exclude: left out of it.
           all='[
@@ -54,7 +59,7 @@ jobs:
             {"app": "chytai", "fly": "chytai", "token": "FLY_API_TOKEN", "url": "https://chytai.fly.dev", "dir": "/data",
              "exclude": "reflow *.epub *.pdf */reflow covers/*.* word-ahead", "keep": 90},
             {"app": "chytai-web-covers", "fly": "chytai-web", "token": "FLY_API_TOKEN_WEB", "url": "https://chytai.org.ua", "dir": "/data/web/covers",
-             "exclude": "t og", "keep": 35}
+             "exclude": "t og og-fonts", "keep": 35}
           ]'
           # The reader leaves out the readers' book files (Max, 2026-11-06: «це ж не наші книжки»): their notes, places and
           # settings are in reader.db; the files are in Fly's daily volume snapshots (30 days). reflow is rebuilt from the
@@ -62,11 +67,23 @@ jobs:
           case "$SCHEDULE" in
             "17 22 * * *") pick='map(select(.app != "chytai-web-covers"))' ;;
             "0 1 * * 0") pick='map(select(.app == "chytai-web-covers"))' ;;
+            "47 0 * * *")
+              # Only the copies with no good report today (Kyiv) on the site; the site not answering = both.
+              need=$(curl -sf -m 30 https://chytai.org.ua/agent/health -H "Authorization: $SITE_TOKEN" | python3 -c '
+          import json, sys, datetime, zoneinfo
+          kyiv = zoneinfo.ZoneInfo("Europe/Kyiv"); today = datetime.datetime.now(kyiv).date()
+          day = lambda t: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(kyiv).date()
+          b = {x["app"]: x for x in json.load(sys.stdin)["backups"]}
+          print(json.dumps([a for a in ("chytai-web", "chytai") if not ((b.get(a) or {}).get("ok") and day(b[a]["ok"]["at"]) == today)]))
+          ' || echo '["chytai-web","chytai"]')
+              echo "copies still missing today: $need"
+              pick="map(select(.app as \$a | $need | index(\$a)))" ;;
             *) pick='.' ;;
           esac
           echo "copies=$(echo "$all" | jq -c "$pick")" >> "$GITHUB_OUTPUT"
   backup:
     needs: plan
+    if: ${{ needs.plan.outputs.copies != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
