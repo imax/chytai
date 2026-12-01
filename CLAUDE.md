@@ -683,6 +683,13 @@ A flag only when Max asks for one, or when the change could break what readers u
   the work's page. «Сватання на Гончарівці» has Kvitka's Russian stage directions: Max chose to translate them (his lines
   stay), `tr` = `scripts/wsbook-tr/<name>.json` {source: translation}, applied per paragraph, a note on the title page.
 
+## Google's index (Max 2026-12-01)
+
+- Only book pages a reader said something about go to Google (`store.withReaders()`: any entry but a bare «Покинуто», on
+  the work or a translation; a minute's cache): the rest are noindex and out of the sitemap, and so is an author page
+  nobody reads. Google demoted the whole site on 2026-11-09 when 80% of book pages were only a shop's blurb (no manual
+  action; Search Console in Max's Chrome, with his OK). Watch impressions in meta `gsc` (`/agent/sql`) before changing it.
+
 ## Search ranking (`store.search`, `searchAll` in web/server.js)
 
 - A book's score: exact title 1000 (its part before «.»/«:» with readers 800), every word whole 500 (as typed,

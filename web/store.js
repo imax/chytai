@@ -1040,6 +1040,23 @@ class Store {
     return [...(this.translations?.get(this.canonical(id)) || [])].map((t) => this.book(t)).filter(Boolean).map((b) => ({ id: b.id, title: b.title, author: b.author, href: this.href(b.id), cover: b.cover || "" }));
   }
 
+  // Works a reader said something about (an entry readersOf() would show, on the work or a translation): the
+  // book pages worth Google's index (Max 2026-12-01: Google dropped the whole /book/ section on 2026-11-09, when
+  // 80% of its pages were a shop's blurb and nothing of ours). A minute's cache: the sitemap and every book page ask.
+  withReaders() {
+    if (this._withReaders && Date.now() - this._withReaders.at < 60 * 1000) return this._withReaders.ids;
+    const ids = new Set();
+    for (const entries of this.entries.values())
+      for (const [id, e] of Object.entries(entries)) {
+        if (e.status === "abandoned" && e.rating == null && !e.note) continue;
+        const c = this.canonical(id);
+        ids.add(c);
+        for (const t of this.translations?.get(c) || []) ids.add(this.canonical(t));
+      }
+    this._withReaders = { at: Date.now(), ids };
+    return ids;
+  }
+
   // The reader's entry for a work, or, failing that, for one of its translations ({ ...entry, via }).
   sharedEntry(reader, id) {
     const own = this.entry(reader, id);
