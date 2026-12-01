@@ -16,6 +16,22 @@ const LIBRARIES = [
   { id: "cherkasy", name: "Черкаські міські бібліотеки", city: "Черкаси", base: "https://opac.lib.cherkasy.ua" },
   { id: "uzhhorod", name: "Ужгородська публічна бібліотека", city: "Ужгород", base: "https://lib.itc.gov.ua" },
   { id: "kyiv", kind: "aleph", name: "Бібліотека ім. Лесі Українки", city: "Київ", base: "http://alpha.lukl.kyiv.ua", home: "http://alpha.lukl.kyiv.ua/F", v: 3, perHour: 120 },
+  // Kyiv's children's libraries (Max 2026-12-01, «Центральна бібліотека ім. Шевченка для дітей»): their union catalog,
+  // МАРК-WEB at the Shevchenko library, no robots.txt. Slow (a search ~20 s, a book's copies ~5 s) and off when the
+  // library has no power, so gently: 60 an hour, one at a time, answers kept 3 days.
+  { id: "kyiv-kids", kind: "marcweb", name: "Дитячі бібліотеки Києва", city: "Київ (дитячі)", base: "http://books.shevkyivlib.org.ua:8081/MarcWeb", db: "18467", home: "http://books.shevkyivlib.org.ua:8081/", perHour: 60, ttl: 3 * 86400000, wait: 40000,
+    branches: [
+      "Центральна бібліотека ім. Т. Г. Шевченка для дітей", "Центральна районна бібліотека ім. Героїв Небесної Сотні для дітей",
+      "Районна бібліотека ім. П. Усенка для дітей", "Районна бібліотека для дітей № 123", "Бібліотека для дітей ім. Грицька Бойка",
+      "Бібліотека для дітей № 16", "Бібліотека для дітей ім. Г. Тютюнника", "Бібліотека для дітей ім. П. Буйка", "Бібліотека для дітей № 2",
+      "Бібліотека \"Книжкова світлиця\" для дітей", "Бібліотека \"Промінець\" для дітей", "Бібліотека \"Преображенська\" для дітей",
+      "Бібліотека для дітей ім. О. Донченка", "Бібліотека для дітей ім. І. Світличного", "Бібліотека \"Джерело\" для дітей",
+      "Бібліотека для дітей ім. Олени Пчілки", "Бібліотека на Пріорці для дітей", "Бібліотека для дітей ім. Н. Забіли",
+      "Бібліотека для дітей ім. М. Коцюбинського", "Бібліотека для дітей ім. М. Трублаїні", "Бібліотека ім. А. Костецького для дітей",
+      "Бібліотека для дітей ім. Г. Чубач", "Бібліотека для дітей ім. С. Васильченка", "Бібліотека для дітей № 9",
+      "Бібліотека для дітей ім. Ю. Збанацького", "Бібліотека для дітей № 115", "Бібліотека для дітей № 117", "Бібліотека для дітей № 118",
+      "Бібліотека для дітей № 119", "Бібліотека для дітей № 122", "Бібліотека для дітей № 142",
+    ] },
 ];
 
 const HEADERS = { "User-Agent": "Mozilla/5.0 (Chytai library lookup; chytai.org.ua)" };
@@ -28,9 +44,10 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[’'ʼ`]/g, "").repl
 // a branch's departments are one place for a reader.
 const branchName = (s) => s.replace(/\s+(абонемент|читальний зал|інтернет-центр|комплектування|(сектор|відділ|методичний відділ)\b[^(]*?)\s*(?=\()/i, " ").replace(/\s+/g, " ").trim();
 
-async function get(url, fetchImpl, as = "text") {
-  const r = await fetchImpl(url, { headers: HEADERS, signal: AbortSignal.timeout(15000) });
+async function get(url, fetchImpl, as = "text", opts = {}) {
+  const r = await fetchImpl(url, { ...opts, headers: { ...HEADERS, ...opts.headers }, signal: AbortSignal.timeout(opts.wait || 15000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (as === "cp1251") return new TextDecoder("windows-1251").decode(await r.arrayBuffer());
   return as === "json" ? r.json() : r.text();
 }
 
@@ -60,6 +77,7 @@ const surnameOf = (book) => norm(String(book.author || "").split(/,|\sта\s|\s�
 // One library's holdings of a book: the matching records, each with its copies by branch.
 async function lookupOne(lib, book, fetchImpl) {
   if (lib.kind === "aleph") return lookupAleph(lib, book, fetchImpl);
+  if (lib.kind === "marcweb") return lookupMarc(lib, book, fetchImpl);
   const isbns = isbnsOf(book);
   let found = [];
   for (const isbn of isbns) found.push(...(await search(lib, { idx: "nb", q: isbn }, fetchImpl)));
@@ -180,6 +198,86 @@ async function lookupAleph(lib, book, fetchImpl) {
   return records.length ? { id: lib.id, name: lib.name, city: lib.city, records } : null;
 }
 
+// ---- МАРК-WEB (Kyiv's children's libraries) ----
+
+// The catalog takes its form in windows-1251; Node encodes only UTF-8, so the Cyrillic letters are mapped by hand.
+const CP1251 = { 0x456: 0xb3, 0x406: 0xb2, 0x457: 0xbf, 0x407: 0xaf, 0x454: 0xba, 0x404: 0xaa, 0x491: 0xb4, 0x490: 0xa5 };
+const cp1251 = (s) =>
+  [...String(s)]
+    .map((ch) => {
+      const c = ch.codePointAt(0);
+      if (c < 128) return encodeURIComponent(ch);
+      const b = c >= 0x410 && c <= 0x44f ? c - 0x410 + 0xc0 : CP1251[c];
+      return b ? `%${b.toString(16).toUpperCase()}` : "";
+    })
+    .join("");
+const cyrillic = (s) => /[а-яіїєґ]/i.test(String(s || ""));
+// «ЦБ ім. Т. Г. Шевченка для дітей м. Києва» -> «Центральна бібліотека ім. Т. Г. Шевченка для дітей»,
+// «Бібліотека для дітей ім. Г.Тютюнника» -> «… ім. Г. Тютюнника».
+const marcBranch = (s) =>
+  ent(s)
+    .replace(/&nbsp;/g, " ")
+    .replace(/^ЦРБ\s/, "Центральна районна бібліотека ")
+    .replace(/^ЦБ\s/, "Центральна бібліотека ")
+    .replace(/\s+м\.\s*Києва\s*$/, "")
+    .replace(/\.(?=[А-ЯІЇЄҐ])/g, ". ")
+    .replace(/\s+/g, " ")
+    .trim();
+// The search's answer: [{ doc, title, desc }] (title = the record's own, before «[Текст]»).
+function marcHits(html) {
+  return [...String(html).matchAll(/name="C\d+"\s+value="(\d+)"><\/td>\s*<td>([\s\S]*?)<\/td>/g)].map((m) => {
+    const desc = ent(m[2].replace(/<A [\s\S]*$/i, "").replace(/<[^>]+>/g, " ")).replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    const after = m[2].replace(/^[\s\S]*?<\/B>\s*(<BR>)?/i, "");
+    const title = ent(after.split(/\[|\s\/\s|<BR>/i)[0].replace(/<[^>]+>/g, "")).replace(/\s*[:;.]\s*$/, "").trim();
+    return { doc: m[1], title, desc };
+  });
+}
+// A record's copies page: [{ branch, total, onShelf }] («Всього прим.», «В наявності»).
+function marcCopies(html) {
+  const cell = (s) => ent(s.replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+  return [...String(html).matchAll(/<tr>\s*<td>([\s\S]*?)<\/td>\s*<td>[\s\S]*?<\/td>\s*<td>([\s\S]*?)<\/td>\s*<td>([\s\S]*?)<\/td>/g)]
+    .map((m) => ({ branch: marcBranch(cell(m[1])), total: +cell(m[2]) || 0, onShelf: +cell(m[3]) || 0 }))
+    .filter((b) => b.branch && b.total);
+}
+// The search form's words: a title's start (up to 5 words, never past a quote or an apostrophe, which the catalog
+// puts into its own query as they are) and the author's surname, capitalised as the catalog keeps it.
+const safeStart = (s, n) => {
+  const out = [];
+  for (const w of String(s || "").replace(/[«»"“”„]/g, "").split(/\s+/)) {
+    if (!w || /['’ʼ`%_\\]/.test(w) || out.length >= n) break;
+    out.push(w.replace(/[.,:;!?]+$/, ""));
+    if (/[.,:;!?]$/.test(w)) break;
+  }
+  return out.join(" ");
+};
+
+async function lookupMarc(lib, book, fetchImpl) {
+  // The catalog is Ukrainian: a book page for an original asks by its Ukrainian translation's title and author.
+  const uk = [book, ...(book.translations || []), ...(book.editions || [])].find((b) => cyrillic(b.title)) || {};
+  const title = safeStart(uk.title, 5);
+  const sur = [uk.author, book.author].filter(cyrillic).map((a) => surnameOf({ author: a })).find(Boolean) || "";
+  if (!title) return null;
+  const Sur = sur ? sur.charAt(0).toUpperCase() + sur.slice(1) : "";
+  const form = { T0: lib.db, Mode: "L", D1: "IDX245a2", T1: title, D5: "AND", D2: "IDX100a", T2: Sur, D6: "AND", D3: "IDX650a", T3: "", D7: "AND", D4: "IDX600a", T4: "", S0: "DOC", D8: "0", D9: "0", T5: "50" };
+  const body = Object.entries(form).map(([k, v]) => `${k}=${cp1251(v)}`).join("&");
+  const html = await get(`${lib.base}/Exe/OPACServlet.exe`, fetchImpl, "cp1251", { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" }, wait: lib.wait });
+  const isbns = new Set([...isbnsOf(book), ...(book.translations || []).flatMap((t) => isbnsOf(t))]);
+  const titles = new Set([book.title, book.altTitle, uk.title, ...(book.translations || []).map((t) => t.title)].filter(Boolean).map((t) => norm(t.replace(/[.:(].*$/, ""))));
+  const hits = marcHits(html).filter((h) => {
+    const own = (h.desc.match(/ISBN\s*([\dXx-]{10,17})/g) || []).map((x) => x.replace(/[^\dX]/gi, ""));
+    if (own.some((i) => isbns.has(i))) return true;
+    return titles.has(norm(h.title.replace(/[.:(].*$/, ""))) && (!sur || norm(h.desc).includes(sur));
+  });
+  // The catalog lists the oldest first; the newest three printings are the ones on the shelves.
+  const records = [];
+  for (const h of hits.slice(-3).reverse()) {
+    const url = `${lib.base}/Sigla.asp?DocId=${h.doc}&DbVal=${lib.db}`;
+    const branches = marcCopies(await get(url, fetchImpl, "cp1251", { wait: lib.wait }));
+    if (branches.length) records.push({ title: h.title, url, branches });
+  }
+  return records.length ? { id: lib.id, name: lib.name, city: lib.city, records } : null;
+}
+
 // A library that asked us to go easy on its server (Kyiv, 2026-10-21: «сподіваємось, що кількість запитів
 // не перенавантажить наш сервер») gets at most perHour lookups an hour, one at a time. The count is in the database,
 // so the web process (book pages) and the background fill for «Хочу прочитати» in the reader share it; the fill takes
@@ -231,11 +329,19 @@ async function one(db, lib, book, { fetchImpl = fetch, log = () => {}, cap, coun
   }
 }
 
-// Every library's holdings of a book, from the cache when it is less than a day old.
-async function holdings(db, book, { fetchImpl = fetch, log = () => {}, includeDraft = false } = {}) {
+// Every library's holdings of a book, from the cache when it is less than a day old. A slow library (`wait`, the
+// children's catalog) doesn't hold the page up: after 8 s its kept answer (or none) goes, and the lookup still
+// finishes into the cache for the next visit.
+const late = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(() => r(fallback()), ms).unref?.())]);
+async function holdings(db, book, { fetchImpl = fetch, log = () => {}, includeDraft = false, patience = 8000 } = {}) {
   tables(db);
   sweep(db);
-  const out = (await Promise.all(LIBRARIES.filter((l) => includeDraft || !l.draft).map((lib) => one(db, lib, book, { fetchImpl, log })))).filter(Boolean);
+  const kept = (lib) => () => {
+    const row = db.prepare("SELECT data FROM library_cache WHERE key = ?").get(keyOf(lib, book.id));
+    return row && row.data !== "null" ? JSON.parse(row.data) : null;
+  };
+  const ask = (lib) => (lib.wait ? late(one(db, lib, book, { fetchImpl, log }), patience, kept(lib)) : one(db, lib, book, { fetchImpl, log }));
+  const out = (await Promise.all(LIBRARIES.filter((l) => includeDraft || !l.draft).map(ask))).filter(Boolean);
   return out.sort((a, b) => LIBRARIES.findIndex((l) => l.id === a.id) - LIBRARIES.findIndex((l) => l.id === b.id));
 }
 
@@ -263,7 +369,9 @@ function branchList(db) {
       for (const rec of JSON.parse(r.data).records || []) for (const b of rec.branches || []) if (/[а-яіїєґ]/i.test(b.branch)) names.add(place(b.branch));
       for (const name of names) n.set(name, (n.get(name) || 0) + 1);
     }
-    // A name seen once or twice is mostly a stray copy record («Moved collection», a typo).
+    // A name seen once or twice is mostly a stray copy record («Moved collection», a typo). A library whose branches
+    // are known (`branches`) offers them all from the start.
+    for (const name of lib.branches || []) n.set(name, Math.max(n.get(name) || 0, 3));
     const branches = [...n].filter(([, c]) => c >= 3).map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, "uk"));
     return { id: lib.id, city: lib.city, name: lib.name, branches };
   });

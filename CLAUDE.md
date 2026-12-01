@@ -1081,6 +1081,13 @@ A flag only when Max asks for one, or when the change could break what readers u
   isn't free: the X-server says only `requested` Y/N, the count is the copies page's «В черзі» (`alephQueue`, asked only
   then); `queue` and `due` (first copy back) per branch, «видана до 28.11 і черга з 3 людей» (Max's words; a tile
   only «видана до 28.11», two lines at most; «черга з 3» when no copy is lent). Answers kept a day. Branches and Koha (Черкаси, Ужгород) give no queue.
+  Kyiv's children's libraries (Max 2026-12-01, `kyiv-kids`, kind `marcweb`, city «Київ (дитячі)»): the union catalog of
+  31 of them at http://books.shevkyivlib.org.ua:8081/ (МАРК-WEB, windows-1251, no robots.txt; the container's proxy
+  can't reach port 8081, Max's built-in browser can). Search = POST `Exe/OPACServlet.exe` (title start + author surname,
+  no ISBN index; ~20 s), copies = `Sigla.asp?DocId&DbVal=18467` (per library «Всього» / «В наявності», ~5 s): the 3
+  newest matching records. 60 lookups an hour, kept 3 days; the book page waits 8 s for it (`patience`), then the
+  answer lands in the cache. Its branches are listed in `branches`, so they can be picked before any book was asked.
+  Down when the library has no power.
   Adding books: «Пошук» (its catalog rows' «Хочу прочитати»); the page's own field (bot №59) went with the page
   on 2026-11-29 (`GET /api/want/shelf` stays).
   Each part shows all its books (Max 2026-11-29: no «Усі», one hides or moves a block instead).
