@@ -195,6 +195,11 @@ app.post("/api/resend/webhook", express.raw({ type: "*/*", limit: "256kb" }), (r
 // shelf of 1,467 books into «Помилка в запиті» (413) and nothing was imported (@tlukyniuk, 2026-11-16).
 app.use(express.urlencoded({ extended: false, limit: "1mb", parameterLimit: 50000 }));
 app.use(express.json({ limit: "1mb" }));
+// Express 5 leaves req.body undefined for a POST with no form or JSON body (a robot's bare POST /login gave a 500).
+app.use((req, res, next) => {
+  if (req.body === undefined) req.body = {};
+  next();
+});
 if (telegram.on()) app.post(telegram.hookPath(), (req, res) => (telegram.update(req.body), res.sendStatus(200)));
 // ---- Threads see production, read only (Max, 2026-11-09; server/agent.js, CLAUDE.md «Прод») ----
 // Before the visit counting below, so a thread's calls are not readers' visits. The key is a Fly token that can see

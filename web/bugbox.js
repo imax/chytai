@@ -29,6 +29,17 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS bug_reports (
   note TEXT NOT NULL DEFAULT '', closed TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS bug_reports_status ON bug_reports (status, at);`;
+// The number Max sees (Max 2026-11-30, bot №109: «скоро на тисячі перейдемо»): it starts again at №1 every Monday,
+// Kyiv time (`week` = that Monday, `num`); `id` stays the row's key for /agent/bugs. Rows before it have num 0 and
+// show their id.
+const WEEK_COLS = ["week TEXT NOT NULL DEFAULT ''", "num INTEGER NOT NULL DEFAULT 0"];
+const kyivDay = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" }).format(new Date(t)); // YYYY-MM-DD
+function weekOf(t) {
+  const d = new Date(`${kyivDay(t)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+const shown = (r) => r.num || r.id;
 // parts: [{ at, kind: text | photo | file | voice | video, text, file, from, reply, error }]
 
 const clip = (t, n) => String(t || "").trim().slice(0, n);
@@ -58,6 +69,8 @@ function media(m) {
 
 function create(db, { dir, telegram, transcribe = null, log = console.log } = {}) {
   db.exec(SCHEMA);
+  const cols = new Set(db.prepare("PRAGMA table_info(bug_reports)").all().map((c) => c.name));
+  for (const c of WEEK_COLS) if (!cols.has(c.split(" ")[0])) db.exec(`ALTER TABLE bug_reports ADD COLUMN ${c}`);
   const get = (id) => db.prepare("SELECT * FROM bug_reports WHERE id = ?").get(id);
   const partsOf = (r) => {
     try {
@@ -96,7 +109,7 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
     // «№N»: one report.
     const album = m.media_group_id ? String(m.media_group_id) : "";
     const toBot = rep?.from?.is_bot && /^(?:Записав |Додав до )?№(\d+)[.,:]/.exec(rep.text || "");
-    const named = toBot && db.prepare("SELECT * FROM bug_reports WHERE id = ? AND chat = ? AND status = 'new'").get(Number(toBot[1]), chat);
+    const named = toBot && db.prepare("SELECT * FROM bug_reports WHERE (num = ? OR (num = 0 AND id = ?)) AND chat = ? AND status = 'new' ORDER BY id DESC LIMIT 1").get(Number(toBot[1]), Number(toBot[1]), chat);
     if (toBot) delete part.reply;
     const last = named || db.prepare("SELECT * FROM bug_reports WHERE chat = ? AND status = 'new' ORDER BY id DESC LIMIT 1").get(chat);
     const wordless = last && partsOf(last).every((p) => !p.text && p.kind !== "voice");
@@ -106,10 +119,13 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
     let id;
     if (join) id = last.id;
     else {
+      const week = weekOf(part.at);
+      const num = (db.prepare("SELECT MAX(num) n FROM bug_reports WHERE week = ?").get(week)?.n || 0) + 1;
       id = db
-        .prepare("INSERT INTO bug_reports (at, last, chat, msg, who, album) VALUES (?, ?, ?, ?, ?, ?)")
-        .run(part.at, part.at, chat, m.message_id || 0, clip(telegram.who(m.from), 120), album).lastInsertRowid;
+        .prepare("INSERT INTO bug_reports (at, last, chat, msg, who, album, week, num) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(part.at, part.at, chat, m.message_id || 0, clip(telegram.who(m.from), 120), album, week, num).lastInsertRowid;
     }
+    const no = shown(get(id));
     if (album) db.prepare("UPDATE bug_reports SET album = ? WHERE id = ?").run(album, id);
 
     if (f) {
@@ -133,11 +149,11 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
     const quiet = join && album && last.album === album; // the rest of an album: one answer is enough
     if (part.kind === "voice" && part.file) {
       const heard = await hear(id, part, f.duration);
-      return telegram.send(heard.text ? `№${id}, почув так:\n«${clip(heard.text, 3000)}»` : `№${id}: войс зберіг, але не розшифрувався (${heard.error}). Краще напишіть текстом.`, chat, null, m.message_id);
+      return telegram.send(heard.text ? `№${no}, почув так:\n«${clip(heard.text, 3000)}»` : `№${no}: войс зберіг, але не розшифрувався (${heard.error}). Краще напишіть текстом.`, chat, null, m.message_id);
     }
     if (quiet) return;
-    if (part.error) return telegram.send(`№${id}: текст зберіг, файл ні (${part.error}).`, chat, null, m.message_id);
-    return telegram.send(join ? `Додав до №${id}.` : `Записав №${id}. Візьму на ранковому розборі помилок.`, chat, null, m.message_id);
+    if (part.error) return telegram.send(`№${no}: текст зберіг, файл ні (${part.error}).`, chat, null, m.message_id);
+    return telegram.send(join ? `Додав до №${no}.` : `Записав №${no}. Візьму на ранковому розборі помилок.`, chat, null, m.message_id);
   }
   // A voice → its words in the part (tgfeed `transcribe` in the jobs process; two minutes at most).
   async function hear(id, part, duration = 0) {
@@ -162,6 +178,7 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
       : db.prepare("SELECT * FROM bug_reports WHERE status = 'new' ORDER BY id").all();
     return rows.map((r) => ({
       id: r.id,
+      num: shown(r),
       at: r.at,
       who: r.who,
       status: r.status,
@@ -184,7 +201,7 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
     if (!STATUS[status]) return { error: `status: ${Object.keys(STATUS).join(" | ")}` };
     note = clip(note, 600);
     db.prepare("UPDATE bug_reports SET status = ?, note = ?, closed = ? WHERE id = ?").run(status, note, status === "new" ? "" : new Date().toISOString(), r.id);
-    if (status === "done" || status === "skip") telegram.send(`№${r.id}: ${STATUS[status]}.${note ? ` ${note}` : ""}`, r.chat, null, r.msg);
+    if (status === "done" || status === "skip") telegram.send(`№${shown(r)}: ${STATUS[status]}.${note ? ` ${note}` : ""}`, r.chat, null, r.msg);
     return { id: r.id, status, note };
   }
   // /bugs in the chat: the open ones in a line each.
@@ -195,7 +212,7 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
     const line = (r) => {
       const t = r.parts.map((p) => p.text).filter(Boolean).join(" ").replace(/\s+/g, " ");
       const n = r.parts.filter((p) => p.file).length;
-      return `№${r.id} ${r.at.slice(5, 10)}: ${clip(t, 90) || "(без тексту)"}${n ? ` [файлів ${n}]` : ""}`;
+      return `№${r.num} ${r.at.slice(5, 10)}: ${clip(t, 90) || "(без тексту)"}${n ? ` [файлів ${n}]` : ""}`;
     };
     return telegram.send(`Відкриті (${l.length}):\n${l.slice(-20).map(line).join("\n")}`, chat);
   }

@@ -192,7 +192,8 @@ technical report (below), so post it only after your fixes are pushed:
    normal: GitHub starts the 00:17 schedule 5–7 hours late.
    Max's bug reports from the Telegram bot (`bugs` in that answer = open ones): `curl -s https://chytai.org.ua/agent/bugs
    -H "$H"` (text, voice transcripts, forwards; screenshots at each part's `file`, fetch them with the same header and
-   look; a screen recording: `ffmpeg -i v.mp4 -vf fps=2 f%02d.jpg`, then look at the frames). Fix each like an error; then `POST /agent/bugs/<id> {"status":"done","note":"…"}` (`skip` = not a bug, `later`
+   look; a screen recording: `ffmpeg -i v.mp4 -vf fps=2 f%02d.jpg`, then look at the frames). Fix each like an error; then `POST /agent/bugs/<id> {"status":"done","note":"…"}` (`id`, not the week's `num`; the note to
+   the report names `num`) (`skip` = not a bug, `later`
    = left for Max); done / skip answer Max in Telegram under his message, so the note is one plain Ukrainian clause.
    A bug or a clear fix: fix it now. An idea that needs talking over, or one with several ways to build it (Max
    2026-11-20): build nothing; `later`, and ask the coordinator for its own thread, where the proposals (variants,
@@ -232,7 +233,8 @@ technical report (below), so post it only after your fixes are pushed:
 - Bug reports (Max 2026-11-18, `web/bugbox.js`): anything but a command that Max's chat or an allowed one writes to
   the bot (text, screenshot, file, voice, forward, a reply to an alert) is a report in table `bug_reports`; each
   message its own unless it comes within 30 s of the last (Max 2026-11-22, `JOIN_SEC`), or is the rest of an album,
-  words within 3 min after a screenshot with none, or a reply to the bot's «Записав №N» (joins №N). The bot answers «Записав №N»; a voice is transcribed by our Telegram
+  words within 3 min after a screenshot with none, or a reply to the bot's «Записав №N» (joins №N). The «№N» Max sees starts at
+  №1 every Monday, Kyiv (Max 2026-11-30, bot №109; `week`, `num`); `/agent/bugs` gives both, POST takes the row's `id`. The bot answers «Записав №N»; a voice is transcribed by our Telegram
   account's Premium (`tgFeed.transcribe` in the jobs process: sent to its Saved Messages, `messages.transcribeAudio`
   plus its `updateTranscribedAudio` updates, the longest text wins: asking again alone cut the words mid-sentence; deleted) and the bot answers with what it heard (the Claude API takes no audio). /bugs lists the open ones. The
   morning review works them (above). Files in `DATA_DIR/web/bugs/<id>/`: gone 14 days after a report is closed, 60

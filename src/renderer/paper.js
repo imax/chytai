@@ -11,6 +11,9 @@
   const offline = (err, what) => (err instanceof TypeError ? `Немає з'єднання: ${what} можна лише онлайн.` : err.message);
 
   let book = null; // the paper book on screen
+  // The same book still on screen? By its path: the library arriving again (the app back from the camera, a reload)
+  // gives the page a new object for it, and a photo's page number that came after that was dropped (bot №107).
+  const same = (b) => !!b && book?.path === b.path;
   let notes = []; // its notes
   let chats = []; // its questions with answers: { id, turns: [{ q, a }], messages, sel, page, at }
   let scan = null; // { text, page, thumb } from the photo attached to the next question, or { busy, thumb }
@@ -289,7 +292,7 @@
       ? `<button type="button" class="pp-allq" data-pp="allq">${allChats ? "Згорнути" : `Показати всі ${allSorted.length}`}</button>` : "";
     return `<div class="pp">
       <div class="pp-bar"><button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-        <button type="button" class="pp-mini" data-pp="about"><span class="pp-mini-c">${window.Shell.rcover(b)}</span><span class="pp-mini-x"><b>${esc(b.title)}</b><small>${b.authors.length ? `${esc(b.authors.join(", "))} · ` : ""}<span class="pp-pgtap" data-pp="page">${b.page ? `стор. ${b.page}` : "+ стор."}</span></small></span></button>
+        <div class="pp-mini"><span class="pp-mini-c">${window.Shell.rcover(b)}</span><span class="pp-mini-x"><b>${esc(b.title)}</b><small>${b.authors.length ? `${esc(b.authors.join(", "))} · ` : ""}<span class="pp-pgtap" data-pp="page">${b.page ? `стор. ${b.page}` : "+ стор."}</span></small></span></div>
         <span class="r-more pp-more" role="button" tabindex="0" data-menu="${esc(b.path)}" title="Ще" aria-label="Ще"><i></i><i></i><i></i></span></div>
       <form class="pp-ask" data-pp-ask>
         <textarea id="pp-q" rows="4" placeholder="${esc(idea || PLACEHOLDER)}" enterkeyhint="send">${esc(draft)}</textarea>
@@ -349,7 +352,7 @@
   function setPage(b, page) {
     b.page = page;
     b.openedAt = Date.now();
-    if (book === b) window.Shell.rerender();
+    if (same(b)) window.Shell.rerender();
     window.reader.paperUpdate(b.path, { page }).catch((err) => showNotice(offline(err, "зберегти сторінку"), false));
   }
   $("#paper-page").addEventListener("click", (e) => {
@@ -379,7 +382,7 @@
       const r = await window.reader.paperScan("pagenum", await shrink(file), b.path);
       if (!r.page) {
         showNotice("Не вдалося прочитати номер. Впишіть його.", false);
-        return book === b && pageSheet();
+        return same(b) && pageSheet();
       }
       setPage(b, r.page);
       showNotice(`Ви на стор. ${r.page}. Пояснення знатимуть, що ви вже прочитали.`, false);
@@ -500,7 +503,7 @@
         await window.reader.notesUpdate(b.path, n.id, { comment: n.comment });
       }
       if (quote) n.quote = true;
-      if (book === b) notes = [...notes.filter((x) => x.id !== n.id), n];
+      if (same(b)) notes = [...notes.filter((x) => x.id !== n.id), n];
       return n;
     } catch (err) {
       showNotice(offline(err, "зберегти нотатку"), false);
@@ -545,7 +548,7 @@
       // Kept as a promise too: «Пояснити» pressed before the number is in waits for it (Max 2026-11-06: the
       // answer showed the page of the photo before).
       ph.pageP = window.reader.paperScan("pagenum", small).then((r) => {
-        if (!r.page || book !== b) return 0;
+        if (!r.page || !same(b)) return 0;
         ph.page = r.page;
         seenPage(r.page);
         if (photo === ph) redraw();
@@ -559,7 +562,7 @@
     // title moves on at once, as it did).
     let quick = 0;
     window.reader.paperScan("pagenum", small).then((r) => {
-      if (!r.page || book !== b) return;
+      if (!r.page || !same(b)) return;
       quick = r.page;
       seenPage(r.page);
       if (scan?.thumb === thumb && !scan.busy && !scan.page) scan.page = r.page;
@@ -567,7 +570,7 @@
     }).catch(() => {});
     try {
       const r = await window.reader.paperScan("page", small);
-      if (book !== b || scan?.thumb !== thumb) return;
+      if (!same(b) || scan?.thumb !== thumb) return;
       if (!r.text) {
         scan = null;
         showNotice("На фото не знайшлося тексту.", false);
@@ -595,7 +598,7 @@
       const marked = shot.marked?.marked;
       const pic = marked ? await (await fetch(`data:image/jpeg;base64,${shot.marked.data}`)).blob() : shot.small;
       const r = await window.reader.paperScan(marked ? "marked" : "page", pic);
-      if (book !== b) return;
+      if (!same(b)) return;
       seenPage(r.page);
       if (!r.text) showNotice(marked ? "Не вдалося прочитати обведене." : "На фото не знайшлося тексту.", false);
       else {
@@ -608,7 +611,7 @@
       showNotice(offline(err, "розпізнати фото"), false);
     }
     noteBusy = false;
-    if (book !== b) return;
+    if (!same(b)) return;
     adding = true;
     redraw();
   }
@@ -788,7 +791,7 @@
     return { selection: text, before: at > 0 ? all.slice(Math.max(0, at - 1500), at) : "", after: at >= 0 ? all.slice(at + text.length, at + text.length + 800) : "" };
   }
 
-  // The cover at the top unfolds it too and brings it into view.
+  // «Про книжку» folds in place; the title at the top no longer opens it (Max 2026-11-30, bot №106).
   function openAbout(scroll) {
     aboutOpen = scroll ? true : !aboutOpen;
     window.Shell.rerender();
@@ -881,7 +884,6 @@
     if (act === "unphoto") return photo && URL.revokeObjectURL(photo.thumb), (photo = null), redraw();
     if (act === "unattach") return (scan = null), (showText = false), window.Shell.rerender();
     if (act === "text") return (showText = !showText), window.Shell.rerender();
-    if (act === "about") return openAbout(true);
     if (act === "page") return pageSheet();
     if (act === "cancel-edit") {
       editing = null;
@@ -990,7 +992,7 @@
         ch.messages = ev.messages;
         ch.turns = [...ch.turns, { q: c.q, a: c.text }];
         // ch.at stays the time it was asked: the list doesn't reshuffle while answers come in.
-        window.reader.paperChatSave(c.book.path, ch).then(() => c.book === book && loadIdeas(book)).catch(() => {});
+        window.reader.paperChatSave(c.book.path, ch).then(() => same(c.book) && loadIdeas(book)).catch(() => {});
       }
     } else if (ev.type === "aborted") {
       if (!c.text) c.error = "Зупинено.";

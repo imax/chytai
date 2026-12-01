@@ -2164,7 +2164,7 @@ button.nx-th { flex-direction: column; gap: 0; }
    questions and the notes. No big cover, no «Я на сторінці». */
 .pp { gap: 26px; }
 .pp-bar { gap: 8px; margin-bottom: -10px; }
-.pp-mini { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: none; background: none; padding: 0; color: var(--r-ink); text-align: left; cursor: pointer; }
+.pp-mini { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: none; background: none; padding: 0; color: var(--r-ink); text-align: left; }
 .pp-mini-c { width: 26px; flex: none; }
 .pp-mini-c .r-cover { box-shadow: none; }
 .pp-mini-c .r-cover-t, .pp-mini-c .r-cover-a { display: none; }
