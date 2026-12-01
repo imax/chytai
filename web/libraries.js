@@ -18,8 +18,8 @@ const LIBRARIES = [
   { id: "kyiv", kind: "aleph", name: "Бібліотека ім. Лесі Українки", city: "Київ", base: "http://alpha.lukl.kyiv.ua", home: "http://alpha.lukl.kyiv.ua/F", v: 3, perHour: 120 },
   // Kyiv's children's libraries (Max 2026-12-01, «Центральна бібліотека ім. Шевченка для дітей»): their union catalog,
   // МАРК-WEB at the Shevchenko library, no robots.txt. Slow (a search ~20 s, a book's copies ~5 s) and off when the
-  // library has no power, so gently: 60 an hour, one at a time, answers kept 3 days.
-  { id: "kyiv-kids", kind: "marcweb", name: "Дитячі бібліотеки Києва", city: "Київ (дитячі)", base: "http://books.shevkyivlib.org.ua:8081/MarcWeb", db: "18467", home: "http://books.shevkyivlib.org.ua:8081/", perHour: 60, ttl: 3 * 86400000, wait: 40000,
+  // library has no power, so gently: 40 an hour, one at a time, answers kept 3 days.
+  { id: "kyiv-kids", kind: "marcweb", name: "Дитячі бібліотеки Києва", city: "Київ (дитячі)", base: "http://books.shevkyivlib.org.ua:8081/MarcWeb", db: "18467", home: "http://books.shevkyivlib.org.ua:8081/", perHour: 40, ttl: 3 * 86400000, wait: 90000,
     branches: [
       "Центральна бібліотека ім. Т. Г. Шевченка для дітей", "Центральна районна бібліотека ім. Героїв Небесної Сотні для дітей",
       "Районна бібліотека ім. П. Усенка для дітей", "Районна бібліотека для дітей № 123", "Бібліотека для дітей ім. Грицька Бойка",
