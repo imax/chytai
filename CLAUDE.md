@@ -801,7 +801,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   том», «1 том», «Т. 3.», «Кн. 1-2», «Part 1»; no workbooks) and `numberedDup` («Трон зі скла. Книга 1» = «Трон зі
   скла», the page keeps the bare name; one name with several numbers = real volumes, left apart; «Книга III» =
   «Книга 3», «Том 21» = «Книга 21»), `store.numDups`. Both only once meta `volumes:more` is on (Max's button «З’єднати
-  нові» there; `setVolumesMore`); until then a group folds as before. «Окремі книжки» = `keepApart` (decisions
+  нові» there; `setVolumesMore`); until then a group folds as before. With both on (since 2026-12-01) the page
+  says «Усе з’єднано, робити нічого не треба» and folds both lists (Max: «що мені з цим всим робити?»). «Окремі книжки» = `keepApart` (decisions
   `different`). Check on the test DB: `store.volumeGroups.filter((g) => g.fresh.length)` and `store.numDups`.
 
 ## AI passes over the catalog (`web/catalogpasses.js` on `web/aipass.js`)

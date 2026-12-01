@@ -1030,6 +1030,23 @@ ${g.items.map(({ shelf, item }) => `<div class="dupe-row"><span><a href="${attr(
   // The groups the new shapes brought (Max 2026-12-01) go first while they wait for the owner's yes.
   const fresh = groups.filter((g) => g.fresh?.length);
   const sorted = more ? groups : [...fresh, ...groups.filter((g) => !g.fresh?.length)];
+  // Both switches on = nothing waits for the owner (Max 2026-12-01: «дофіга книжок і що мені з цим всим робити?»):
+  // one line, the lists folded for a look, «Окремі книжки» inside them for a wrong group.
+  if (on && more) {
+    const done = `<div class="admin" id="top">
+<p class="crumbs"><a href="/admin/catalog">Каталог</a></p><h1>Томи однієї книжки</h1>
+<p><b>Усе з’єднано, робити нічого не треба.</b> ${count(groups.length, "група", "групи", "груп")} томів і ${count(dups.length, "книжка", "книжки", "книжок")} «Назва. Книга N» тепер показані як одна книжка кожна. Побачите неправильну групу: розгорніть список і натисніть «Окремі книжки».</p>
+<div id="dupes">
+<details class="vol-fold"><summary>Томи однієї книжки · <span id="dupe-count">${groups.length}</span></summary>${groups.map(group).join("")}</details>
+<details class="vol-fold"><summary>«Назва. Книга N» — та сама книжка · ${dups.length}</summary>${dups.map((g) => group({ ...g, fresh: [] })).join("")}</details>
+</div>
+<p class="muted" id="dupe-none" hidden>Нічого не знайшлося.</p>
+<div id="decided-box"></div>
+<div class="vol-off muted">Вимкнути: <form method="post" action="/admin/volumes/more"><input type="hidden" name="on" value="0"><button class="btn small ghost">нові правила</button></form> <form method="post" action="/admin/volumes"><input type="hidden" name="on" value="0"><button class="btn small ghost">усе з’єднання</button></form></div>
+</div>
+${decideScript}`;
+    return layout({ title: "Томи однієї книжки", body: done, user, path: "/admin" });
+  }
   const body = `<div class="admin" id="top">
 <p class="crumbs"><a href="/admin/catalog">Каталог</a></p><h1>Томи однієї книжки <span class="muted" id="dupe-count">${groups.length + dups.length}</span></h1>
 <p class="muted">Томи одного твору від одного автора («… Том 1», «… Перший том», «… Т. 3.», «… Кн. 1-2», «… (у 2 томах)», а з ними й видання без тому), коли їх щонайменше два. Номер тому в кінці назви, без власної назви після нього; комікси, манга, робочі зошити й томи з різними оригінальними назвами лишаються окремо. ${on ? "З’єднання <b>увімкнене</b>: кожна група нижче — одна сторінка з назвою без тому, а томи стоять у «Де взяти»." : "Поки <b>вимкнене</b>: нижче те, що з’єднається."} «Окремі книжки» лишає групу окремими сторінками назавжди.</p>
