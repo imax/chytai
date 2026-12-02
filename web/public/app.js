@@ -142,6 +142,10 @@
         const label = $("span", h);
         if (label && !partial) label.textContent = `${n} ${plural(n, "книжка", "книжки", "книжок")}`;
       }
+      // «Без дати» alone (the «Хочу прочитати» tab: no wanted book has a year) says nothing; the tab has the count
+      // (a reader's report 2026-12-02: «Без дати 168 книжок ?»).
+      const open = years.filter((h) => !h.classList.contains("hidden"));
+      if (open.length === 1 && !open[0].dataset.year) open[0].classList.add("hidden");
       if (empty) empty.classList.toggle("hidden", shown > 0);
     }
 

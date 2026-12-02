@@ -3025,7 +3025,10 @@ class Store {
     if (!this.book(id)) return null;
     if (patch.year && this.publishedYear(id, patch.year)) patch = { ...patch, year: null };
     const entries = this.entriesOf(reader);
-    const cur = entries[id] || { status: "", year: null, rating: null, note: "", copy: "", order: Object.keys(entries).length, added: new Date().toISOString().slice(0, 10) };
+    // A new book goes after every other (not at the count of books: after a removal that gave two books one place,
+    // and a book added after an import could land under older ones; a reader 2026-12-02, «рандомний порядок за день»).
+    const last = Object.values(entries).reduce((m, e) => Math.max(m, e.order ?? -1), -1);
+    const cur = entries[id] || { status: "", year: null, rating: null, note: "", copy: "", order: last + 1, added: new Date().toISOString().slice(0, 10) };
     const next = { ...cur, ...patch, updated: new Date().toISOString() };
     if (next.rating === "" || next.rating === undefined) next.rating = cur.rating ?? null;
     // Just marked «Прочитано» this year: today is the day it was read («Статистика» by months).
@@ -3059,13 +3062,19 @@ class Store {
   // in several steps (an import after books added by hand, two imports) never shows a year twice
   // (Max, 2026-10-20: «каша з роками» on an imported shelf).
   // Within a year (and under «Без дати»), books added here come first, the last added on top (Max,
-  // 2026-10-22); Books.md rows have no `added` and keep their own order below them.
+  // 2026-10-22): by the order they came in, then the time of the last change (two books that shared a place
+  // before 2026-12-02); Books.md rows have no `added` and keep their own order below them. Under «Без дати»
+  // (wanted books) the day added goes first: before 2026-12-02 a book added by hand could get a lower place than
+  // an import's books (a reader: «бачити, яка книга остання»); within a year the order is the import's, by date read.
   library(reader) {
-    const rank = (r) => (r.added ? -(r.order ?? 0) : 1e9 + (r.order ?? 0));
+    const rank = (a, b) =>
+      !a.added || !b.added
+        ? (a.added ? 0 : 1) - (b.added ? 0 : 1) || (a.order ?? 0) - (b.order ?? 0)
+        : (a.year == null ? b.added.localeCompare(a.added) : 0) || (b.order ?? 0) - (a.order ?? 0) || (b.updated || "").localeCompare(a.updated || "");
     return Object.entries(reader ? this.entriesOf(reader) : {})
       .map(([id, e]) => ({ id, ...e, book: this.book(id) }))
       .filter((r) => r.book)
-      .sort((a, b) => (b.year ?? -1) - (a.year ?? -1) || rank(a) - rank(b));
+      .sort((a, b) => (b.year ?? -1) - (a.year ?? -1) || rank(a, b));
   }
 
   // ---- shelves and subscriptions ----
