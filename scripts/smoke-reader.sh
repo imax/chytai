@@ -48,6 +48,8 @@ check /api/shelf/x 401
 check /p/x 302
 check /api/mentions 401
 check "/api/mentions/card?title=x" 401
+check "/api/readers?book=x.epub" 401
+check "/api/readers/marks?book=x.epub&ids=a" 401
 check "/api/scratch/topics" 401
 check "/api/notes/book?path=x.epub" 401
 check /api/admin 401

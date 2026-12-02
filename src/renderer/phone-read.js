@@ -302,6 +302,7 @@
               : ""
         }
         ${window.Mentions?.has() ? `<div class="m-grp">Згадані книжки</div>${seg("mentions", [["on", "Підкреслювати"], ["off", "Ні"]], settings.mentions === "off" ? "off" : "on")}` : ""}
+        ${window.Readers?.has() ? `<div class="m-grp">Пояснення читачів</div>${seg("readers", [["on", "Показувати"], ["off", "Ні"]], settings.readers === "off" ? "off" : "on")}` : ""}
       </div>`;
     const box = lookBox();
     for (const b of box.querySelectorAll("[data-size]")) b.onclick = async () => (window.ReadingTime?.count("look-size"), await setFont(Number(b.dataset.size)), renderLook());
@@ -332,6 +333,7 @@
     applyTheme();
     if ("gloss" in patch) for (const c of rendition?.getContents() || []) window.Gloss?.mark(c);
     if ("mentions" in patch) window.Mentions?.remark();
+    if ("readers" in patch) window.Readers?.remark();
     if (marginsChanged) resizeView();
     if (columnChanged) window.DeskRead?.columnChanged();
     if (fontChanged || spacingChanged) applyTypography(true);

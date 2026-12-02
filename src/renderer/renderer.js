@@ -515,6 +515,7 @@ function styleContents(contents) {
   colors.textContent = themeCss(resolvedTheme()) + "\n" + askCss(resolvedTheme());
   window.Gloss?.style(contents);
   window.Mentions?.style(contents);
+  window.Readers?.style(contents);
   if (!doc.documentElement.lang) doc.documentElement.lang = book?.packaging?.metadata?.language || "en";
 }
 
@@ -610,9 +611,11 @@ async function openEpub(payload, { posKey, source }) {
   rendition.hooks.content.register(styleContents);
   rendition.hooks.content.register((contents) => window.Gloss?.mark(contents));
   rendition.hooks.content.register((contents) => window.Mentions?.mark(contents));
+  rendition.hooks.content.register((contents) => window.Readers?.mark(contents));
   rendition.hooks.content.register(askBlocks);
   window.Gloss?.load(payload.path, () => rendition?.getContents());
   window.Mentions?.load(payload.path, () => rendition?.getContents());
+  window.Readers?.load(payload.path, () => rendition?.getContents());
   rendition.hooks.content.register((contents) => contents.on("linkClicked", rememberReturn));
   if (current.protected) rendition.hooks.content.register(limitCopy);
   rendition.themes.fontSize(`${bookFontSize() * BASE_SCALE}%`);
@@ -651,7 +654,7 @@ async function openEpub(payload, { posKey, source }) {
   window.DeskRead?.watchFrames(rendition);
   rendition.on("click", (e) => {
     // A click on a word of the «Словничок» shows its meaning (gloss.js); a touch tap comes through onTouchEnd.
-    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) askTap(e.clientX, e.clientY, e.view?.document) || window.Gloss?.tap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document);
+    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) askTap(e.clientX, e.clientY, e.view?.document) || window.Gloss?.tap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document) || window.Readers?.tap(e.clientX, e.clientY, e.view?.document);
     // A plain click inside the page clears the selection. Touch taps are handled in onTouchEnd:
     // iOS Safari does not deliver clicks on plain text to the iframe's document listener.
     setTimeout(() => {
@@ -860,6 +863,7 @@ function closeBook() {
   bookUk = false;
   window.Gloss?.load(null);
   window.Mentions?.load(null);
+  window.Readers?.load(null);
   $("#btn-search").classList.add("hidden");
   // A failure while tearing down the previous book must never block opening the next one.
   for (const item of [rendition, book, pdfView]) {
@@ -1536,6 +1540,7 @@ function onTouchEnd(e) {
     if (askTap(t.clientX, t.clientY, e.view?.document)) return window.Gloss?.hide();
     if (window.Gloss?.tap(t.clientX, t.clientY, e.view?.document)) return;
     if (window.Mentions?.tap(t.clientX, t.clientY, e.view?.document)) return;
+    if (window.Readers?.tap(t.clientX, t.clientY, e.view?.document)) return;
     tapToPage(t, e.view);
   }
 }

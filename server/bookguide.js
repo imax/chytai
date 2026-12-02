@@ -176,9 +176,8 @@ class Guide {
   // A paper book (Max 2026-11-20): no text, so the same answer from its title, author and the site's description,
   // kept by title + author (one for every reader of that book).
   async paper({ title, authors, blurb, allow = () => true, spend = () => {} }) {
-    const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    if (!norm(title)) return { none: true };
-    const key = `p${crypto.createHash("sha1").update(`${norm(title)}\n${norm((authors || []).join(" "))}`).digest("hex").slice(0, 23)}`;
+    const key = paperKey(title, authors);
+    if (!key) return { none: true };
     const g = this.read(key) || { key };
     const out = { before: g.before || null };
     if (g.before?.v === BEFORE_V || g.before?.none || !this.apiKey) return out.before?.none ? { none: true } : out;
@@ -299,4 +298,11 @@ class Guide {
   }
 }
 
-module.exports = { Guide, BEFORE, INTRO, PIECE };
+// A paper book's key: its title and authors (one guide, and one «Покажчик», for every reader of that book).
+function paperKey(title, authors) {
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  if (!norm(title)) return null;
+  return `p${crypto.createHash("sha1").update(`${norm(title)}\n${norm((authors || []).join(" "))}`).digest("hex").slice(0, 23)}`;
+}
+
+module.exports = { Guide, BEFORE, INTRO, PIECE, paperKey };

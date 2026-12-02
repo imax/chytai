@@ -435,11 +435,14 @@
       <div class="ab-head"><span id="ab-cover"></span><div><h2 id="ab-title"></h2><p id="ab-author"></p></div></div>
       <div id="ab-body"></div>
       <div id="ab-before"></div>
+      <div id="ab-readers"></div>
       <p class="ab-foot"><a id="ab-link" target="_blank" rel="noopener" hidden></a><button value="close" class="r-pill">Закрити</button></p>
     </form>
   </dialog>
   <!-- Paper books (paper.js): what a cover photo found, and the question/explanation card. -->
   <dialog id="paper-found"><div id="pf-body"></div></dialog>
+  <!-- A passage other readers asked about (readers.js): their kept answers. -->
+  <dialog id="rd-dialog"><div id="rd-body"></div></dialog>
   <dialog id="paper-page"><div id="pg-body"></div></dialog>
   <!-- Marking a photo of a paper book's page (v3): circle or underline with a finger, the AI explains what's marked. -->
   <dialog id="paper-mark">
@@ -517,6 +520,7 @@
   <script src="renderer.js"></script>
   <script src="gloss.js"></script>
   <script src="mentions.js"></script>
+  <script src="readers.js"></script>
   <script src="search.js"></script>
   <script src="phone-read.js"></script>
   <script src="desk-read.js"></script>

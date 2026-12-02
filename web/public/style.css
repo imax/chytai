@@ -254,6 +254,9 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .mini .by { display: block; font-size: 13px; }
 .mini .meta { display: block; font-size: 11px; margin-top: 4px; }
 .mini:has(.xs) b { font-size: 14px; }
+/* «Ще почитати» in a book page's main column: the same minis, two or three to a row. */
+.minis.near { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; margin-bottom: 12px; }
+@media (min-width: 760px) { .minis.near { grid-template-columns: 1fr 1fr 1fr; } }
 
 /* ---- the activity feed ---- */
 .feed { display: flex; flex-direction: column; }

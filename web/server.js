@@ -1071,6 +1071,36 @@ app.post("/api/reader-quotes", (req, res) => {
   }
   res.json({ ok: true, book: bookId, quotes: bookId ? quotes.length : 0 });
 });
+// «Ще почитати» from the reader (server/readers.js readersToSite, Max 2026-12-02): the books readers' explanations of
+// a book talk about, sent once the reader builds that book; signed with the owner's reader key. The whole list each
+// time; the catalog's books shown by their page, the rest only counted.
+const bookSlug = (href) => {
+  const m = /\/book\/([^/?#]+)/.exec(String(href || ""));
+  return m ? store.resolve(decodeURIComponent(m[1])) : null;
+};
+app.post("/api/reader-more", (req, res) => {
+  if (!readerKeyOk(OWNER_ID, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
+  const id = bookSlug(req.body?.href);
+  if (!id) return res.status(404).json({ error: "book" });
+  const sent = (Array.isArray(req.body?.books) ? req.body.books : []).slice(0, 60);
+  const seen = new Set([store.canonical(id)]);
+  const books = [];
+  for (const b of sent) {
+    const bid = bookSlug(b?.href);
+    if (!bid || seen.has(store.canonical(bid))) continue;
+    seen.add(store.canonical(bid));
+    books.push(store.canonical(bid));
+  }
+  store.db.prepare("INSERT INTO reader_more (book, books, extra, idx, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (book) DO UPDATE SET books = excluded.books, extra = excluded.extra, idx = excluded.idx, at = excluded.at").run(store.canonical(id), JSON.stringify(books), Math.max(0, sent.length - books.length), Math.max(0, Math.floor(Number(req.body?.index)) || 0), Date.now());
+  res.json({ ok: true, book: store.canonical(id), books: books.length });
+});
+// The book page's «Ще почитати»: its books as the catalog has them now (none Russian), or null.
+function moreRead(book) {
+  const row = store.db.prepare("SELECT books, extra, idx FROM reader_more WHERE book = ?").get(store.canonical(book.id));
+  if (!row) return null;
+  const books = JSON.parse(row.books).map((id) => store.book(id)).filter((b) => b && !isRussian(b));
+  return books.length ? { books, extra: row.extra, index: row.idx } : null;
+}
 // One of the book's quotes, different on every view; nothing when it has none.
 const randomQuote = (book) => store.db.prepare("SELECT text, page FROM reader_quotes WHERE book = ? ORDER BY random() LIMIT 1").get(store.canonical(book.id)) || null;
 
@@ -4443,7 +4473,7 @@ app.get("/book/:id", (req, res) => {
   const alsoBooks = alsoFor(req, book.id);
   const myLists = req.user ? lists.of(req.user.id).map((l) => ({ id: l.id, title: l.title, count: l.count, has: lists.has(l.id, book.id) })) : null;
   const thin = !store.withReaders().has(store.canonical(book.id));
-  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, inLibrary: inLibraryMap(req), readers: readersOf(book.id), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), event: bookEvent(book) }));
+  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, inLibrary: inLibraryMap(req), readers: readersOf(book.id), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), moreRead: moreRead(book), event: bookEvent(book) }));
 });
 
 // A translation and its original in one list are one card (Max, 2026-10-25: two rows «трохи плутає»; 2026-10-26: the same

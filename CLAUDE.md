@@ -1073,6 +1073,22 @@ A flag only when Max asks for one, or when the change could break what readers u
   out again = spliced); `run` merges the entry as it is when Opus answers, so a book added meanwhile stays. «Нотатки»: the section «Згадані книжки» before «З книжок»,
   «Усі» by source book, a book's tab «Книжки». Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
+- Reader «Покажчик», «Ще почитати» and others' explanations in the text (Max 2026-12-02, «Усе три» on canvas
+  J5QupeJmS1Kn2JE9xj3KmP; `server/readers.js`, `src/renderer/readers.js`): what earlier readers asked about a book helps
+  the next one. A book (grouped by «Про книжку»'s text key, a paper book by `paperKey(title, authors)`) with 15+ kept
+  explanations (`items.chatCounts()`, kinds `chats` / `paperChats`) is read once by Opus (`readersRun` every 6 h,
+  `Readers.due`: again at ×1.2 and +5 after 3 days; ~$0.2–0.7 a book, $5 a day, Telegram once; stats day `readers`):
+  an index (names, places, terms, ≤8 words, places = chapter labels or pages; the free shelf's «Словничок» names merged
+  in by `withNames`) and books the explanations lead to (title, author, no «why»; Max: «детальний опис чому тут
+  зайвий»); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
+  `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
+  reader's place (all once finished), and the text's marks (EPUB, others' only; Max sees his own too); `GET
+  /api/readers/marks?book&ids` the kept answers for the card. The page: «Покажчик» and «Ще почитати» in «Про книжку»
+  (dialog and panel), marks as CSS Highlight `rd` (a faint tint, no line), a tap = `#rd-dialog` «Читачі вже питали тут»
+  with «Пояснити по-своєму»; «Аа» → «Пояснення читачів» (`readers`, per device). The site: after a build the reader
+  posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page shows
+  «Ще почитати» (`moreBlock` in pages.js). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
+  now: `POST {"run":true}`. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
 - Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.
   `GET /api/want` (signed in; 60 s cache, `?again`) → the site's `POST /api/reader-want {id, key}` (`readerKeyOk`):

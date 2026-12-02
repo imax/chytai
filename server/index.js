@@ -1374,6 +1374,23 @@ app.use((req, res, next) => {
   // «Згадані книжки» over the explanations kept before the links (server/mentions.js): GET how far, POST {"run":true}
   // (or {"run":true,"acct":"<id>"} for one account) starts it; only with Max's OK in the thread.
   app.get("/agent/mentions", ok, (req, res) => res.json(mentionsFill));
+  // «Покажчик» (server/readers.js): the books built (title, explanations, cost, when, index and books) and whether a run
+  // is on; POST {"run":true} looks for due books now (the same caps as the background run).
+  app.get("/agent/readers", ok, (req, res) => {
+    const books = [];
+    try {
+      for (const n of fs.readdirSync(path.join(DATA_DIR, "readers"))) {
+        const r = readers.read(n.replace(/\.json$/, ""), false);
+        if (r) books.push({ key: r.key, title: r.title, kind: r.kind, n: r.n, cost: r.cost, at: new Date(r.at).toISOString(), index: r.index.length, books: r.books.length, marks: r.marks.length });
+      }
+    } catch {}
+    res.json({ busy: readersBusy, running: readers.running, day: readersDay(), books });
+  });
+  app.post("/agent/readers", ok, express.json(), (req, res) => {
+    if (!req.body?.run) return res.status(400).json({ error: "run" });
+    readersRun().catch((err) => console.error("readers:", err.message));
+    res.json({ started: true });
+  });
   // «Полиці» books the catalog lacked (shelfFill): the loop's counts and, per account with shelves, books in the
   // catalog / waiting / not found.
   app.get("/agent/shelf-fill", ok, (req, res) => {
@@ -3732,6 +3749,150 @@ function unchatMentions(req, book, chatId) {
   if (changed) store.items.save(req.acct, "mentions", book, list);
 }
 const mentionOut = (e) => ({ id: e.id, title: e.title, author: e.author, orig: e.orig || "", at: e.at, last: e.last || e.at, chats: e.chats, text: e.text, cat: mentions.known(e.title, e.author) });
+// «Покажчик», «Ще почитати» and the passages others asked about (Max 2026-12-02, server/readers.js, page
+// src/renderer/readers.js): from every reader's kept explanations of the same text (the «Про книжку» key; a paper
+// book by title and author). A book with readersLib.MIN of them is built by Opus in the background (READERS_RUN_MIN
+// after a start, then every 6 h, one book at a time), READERS_DAY_USD a day for all, Telegram once; stats day
+// `readers` { cost, n }. A built book's «Ще почитати» goes to the site's book page (POST /api/reader-more).
+const readersLib = require("./readers");
+const readers = new readersLib.Readers({ dir: path.join(DATA_DIR, "readers"), apiKey: process.env.ANTHROPIC_API_KEY, match: (t, a, o) => mentions.match(t, a, o) });
+setTimeout(() => readers.cleanup(), 100000).unref();
+setInterval(() => readers.cleanup(), 86400000).unref();
+const READERS_DAY_USD = 5;
+const READERS_RUN_MIN = 3;
+const textKeys = new Map(); // file -> { mtime, key }
+async function textKey(file) {
+  const mtime = fs.statSync(file).mtimeMs;
+  const kept = textKeys.get(file);
+  if (kept?.mtime === mtime) return kept.key;
+  const key = (await guide.book(file))?.key || null;
+  if (textKeys.size > 2000) textKeys.clear();
+  textKeys.set(file, { mtime, key });
+  return key;
+}
+// Which book of the readers' a reader's book is: { key, kind, file, title, author } or null.
+async function readersBook(acct, lib, kind, name) {
+  if (kind === "paperChats" || paper.NAME.test(name)) {
+    const pb = state.users[acct]?.paper?.[name];
+    const key = pb && require("./bookguide").paperKey(pb.title, pb.author ? [pb.author] : []);
+    return key ? { key, kind: "paper", title: pb.title, author: pb.author || "" } : null;
+  }
+  const file = guideFile(lib, name);
+  if (!file) return null;
+  const key = await textKey(file).catch(() => null);
+  if (!key) return null;
+  const info = bookInfo(acct, name);
+  const fixed = lib?.meta?.bookMeta?.[name];
+  let title = fixed?.title || info.title;
+  let author = (fixed?.authors || info.authors || []).join(", ");
+  if (!title) {
+    const meta = (await guide.units(file).catch(() => null))?.meta || {};
+    title = meta.title || name.replace(/\.epub$/i, "");
+    author ||= (meta.authors || []).join(", ");
+  }
+  return { key, kind: "epub", file, title, author, free: isFree(name) ? name : "" };
+}
+// A kept explanation as the build reads it: the first turn only, no translations.
+function readerItem(acct, kind, c) {
+  const t = c?.turns?.[0];
+  if (!t?.a || c.mode === "translate") return null;
+  return { id: String(c.id || ""), acct, cfi: c.cfi || "", chapter: c.chapter || "", page: kind === "paperChats" ? Number(c.page) || 0 : 0, sel: String(c.sel || "").slice(0, 600), q: String(t.q || "").slice(0, 400), a: String(t.a) };
+}
+function readersDay() {
+  const day = statsDay();
+  const d = ((state.stats ??= { since: day, days: {} }).days[day] ??= { explains: 0, users: {}, guests: 0, models: {} });
+  return (d.readers ??= { cost: 0, n: 0 });
+}
+let readersBusy = false;
+async function readersRun() {
+  if (readersBusy || !process.env.ANTHROPIC_API_KEY) return;
+  readersBusy = true;
+  try {
+    const groups = new Map(); // key -> group
+    for (const r of store.items.chatCounts()) {
+      if (!state.accounts[r.acct] && r.acct !== OWNER_ID) continue;
+      const b = await readersBook(r.acct, libOf(r.acct), r.kind, r.book).catch(() => null);
+      if (!b) continue;
+      const g = groups.get(b.key) || { ...b, n: 0, from: [] };
+      g.n += r.n;
+      g.from.push(r);
+      groups.set(b.key, g);
+    }
+    for (const g of [...groups.values()].filter((x) => x.n >= readersLib.MIN).sort((a, b) => b.n - a.n)) {
+      g.items = g.from.flatMap((r) => store.items.list(r.acct, r.kind, r.book).map((c) => readerItem(r.acct, r.kind, c)).filter(Boolean));
+      if (!readers.due(g)) continue;
+      const z = readersDay();
+      if (z.cost >= READERS_DAY_USD) {
+        if (!z.told) (z.told = true), saveState(), telegram(`«Покажчик»: сьогодні вже $${READERS_DAY_USD} на книжки з поясненнями читачів, решта завтра.`);
+        break;
+      }
+      if (g.free) {
+        g.names = glossaryNames.get(g.free)?.names || null;
+        const chapters = new Map();
+        for (const u of await guide.units(g.file)) chapters.set(u.href, (chapters.get(u.href) || "") + u.text);
+        g.chapters = [...chapters].map(([href, text]) => ({ href, text }));
+      }
+      const t = Date.now();
+      try {
+        await readers.build(g, {
+          spend: (c) => {
+            z.cost = Math.round((z.cost + c) * 10000) / 10000;
+            saveState();
+          },
+        });
+        z.n++;
+        saveState();
+        console.log(`readers: «${g.title}» ${g.items.length} explanations, ${((Date.now() - t) / 1000).toFixed(0)} s`);
+        readersToSite(g.key).catch((err) => console.error(`reader-more ${g.key}:`, err.message));
+      } catch (err) {
+        console.error(`readers «${g.title}»:`, err.message);
+      }
+    }
+  } finally {
+    readersBusy = false;
+  }
+}
+setTimeout(() => readersRun().catch((err) => console.error("readers:", err.message)), READERS_RUN_MIN * 60000).unref();
+setInterval(() => readersRun().catch((err) => console.error("readers:", err.message)), 6 * 3600000).unref();
+// «Ще почитати» on the site's page of the book (when the catalog has it): the books, the catalog's by their page.
+async function readersToSite(key) {
+  const r = readers.read(key, false);
+  const ownerKey = state.accounts?.[OWNER_ID]?.key;
+  if (!r || !ownerKey) return;
+  const cat = await mentions.match(r.title, r.author).catch(() => null);
+  if (!cat?.href) return;
+  const books = r.books.map((b) => ({ title: b.title, author: b.author, href: b.cat?.href || "" }));
+  const res = await fetch(`${WEB_URL}/api/reader-more`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: ownerKey, href: cat.href, books, index: r.index.length }), signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+}
+// The reader's book: its built file and where the reader is.
+async function readersFor(req, name) {
+  const pb = !req.guest && paper.NAME.test(name) ? userState(req.acct).paper?.[name] : null;
+  const lib = req.guest ? null : req.lib;
+  const b = pb ? await readersBook(req.acct, lib, "paperChats", name) : await readersBook(req.acct, lib, "chats", name);
+  return b ? { b, r: readers.read(b.key) } : null;
+}
+// GET /api/readers?book=[&at=<the page's CFI>][&page=]: the index and books up to the reader's place (all for a
+// finished book), the marks of the text. { none } when the book has none.
+api.get("/readers", async (req, res) => {
+  const name = safeBookName(req.query.book);
+  if (!name) return res.json({ none: true });
+  const f = await readersFor(req, name).catch(() => null);
+  if (!f?.r) return res.json({ none: true });
+  const u = req.guest ? guestState(req.guest) : userState(req.acct);
+  const at = clean(req.query.at, 300) || u.positions?.[name] || "";
+  const page = Number(req.query.page) || Number(u.paper?.[name]?.page) || null;
+  const mine = new Set(bookItems(req, "chats", name).map((c) => c?.id));
+  res.json(readersLib.forReader(f.r, { pos: readersLib.cfiKey(at), page, all: !!u.finished?.[name], mine, own: !!req.owner }));
+});
+// The kept answers of some marks (ids), for the card.
+api.get("/readers/marks", async (req, res) => {
+  const name = safeBookName(req.query.book);
+  const ids = new Set(String(req.query.ids || "").split(",").slice(0, 10));
+  const f = name && (await readersFor(req, name).catch(() => null));
+  if (!f?.r) return res.json({ marks: [] });
+  res.json({ marks: (f.r.marks || []).filter((m) => ids.has(m.id)).map((m) => ({ id: m.id, sel: m.sel, q: m.q, a: m.a, c: m.c })) });
+});
 // GET /api/mentions?book=: that book's (the page reading it: links for old explanations, the list); with no book,
 // every book's: { books: { path: [entry] } } for «Нотатки»; `cat` = the catalog's book, null = not there, none = not
 // asked yet. Hidden ones (`gone`) stay out. `wait`: the catalog is

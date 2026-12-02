@@ -50,6 +50,7 @@ const LABELS = {
   "reader:scratch": "Читалка: Scratchpad",
   "reader:mentions": "Читалка: згадані книжки",
   "reader:shelves": "Читалка: полиці з фото й списків",
+  "reader:readers": "Читалка: покажчик і «Ще почитати»",
 };
 const label = (app, feature) => LABELS[`${app}:${feature}`] || (app === "reader" ? `Читалка: ${feature}` : feature);
 

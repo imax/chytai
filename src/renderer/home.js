@@ -1416,6 +1416,9 @@
     if (!d.open) d.showModal();
     d.scrollTop = 0;
     showGuide(b, d, opened);
+    // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js).
+    $("#ab-readers").innerHTML = window.Readers?.about(b) || "";
+    window.Readers?.loadAbout(b, () => opened === aboutSeq && d.open && ($("#ab-readers").innerHTML = window.Readers.about(b)));
     const fresh = await window.reader.bookAbout?.(b);
     if (opened !== aboutSeq) return;
     if (fresh && d.open) fill(fresh);
@@ -1478,6 +1481,7 @@
       else body = (([author(b), a.year].filter(Boolean).join(" · ")) ? `<p class="ab-meta">${esc([author(b), a.year].filter(Boolean).join(" · "))}</p>` : "") + (a.found
         ? a.blurb ? a.blurb.split(/\n\n+/).map((p) => `<p>${esc(p)}</p>`).join("") : `<p class="muted">Опису поки немає.</p>`
         : `<p class="muted">Цієї книжки ще немає в каталозі Chytai.</p>`);
+      body += window.Readers?.about(b, { inBook: true }) || "";
       body += siteLink(a);
     }
     return `<section class="ab-block${open ? " open" : ""}"><button type="button" class="pp-row" data-about-toggle><span>Про книжку</span><span class="ab-chev">›</span></button>${open ? `<div class="ab-inline">${body}</div>` : ""}</section>`;
@@ -1487,6 +1491,7 @@
   async function loadAbout(b, done) {
     if (!b || !window.reader.bookAbout) return;
     if (guided(b)) loadGuide(b, done);
+    window.Readers?.loadAbout(b, done);
     const kept = aboutKept.get(b.path) || (await window.reader.bookAbout(b, true));
     if (kept) aboutKept.set(b.path, kept), done();
     const fresh = await window.reader.bookAbout(b);

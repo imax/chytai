@@ -89,6 +89,7 @@ function open(dataDir) {
     fileAdd: db.prepare("INSERT INTO files (sha, path, ino, size) VALUES (?, ?, ?, ?) ON CONFLICT (sha, path) DO UPDATE SET ino = excluded.ino, size = excluded.size"),
     fileDel: db.prepare("DELETE FROM files WHERE sha = ? AND path = ?"),
     noteTimes: db.prepare("SELECT acct, json_extract(value, '$.createdAt') AS at FROM items WHERE kind = 'notes'"),
+    chatCounts: db.prepare("SELECT acct, kind, book, count(*) AS n FROM items WHERE kind IN ('chats', 'paperChats') GROUP BY acct, kind, book"),
   };
   const tx = (fn) => {
     db.exec("BEGIN IMMEDIATE");
@@ -196,6 +197,10 @@ function open(dataDir) {
     },
     noteTimes() {
       return q.noteTimes.all();
+    },
+    // Every reader's kept explanations counted per book, without their text (readers.js: which books have enough).
+    chatCounts() {
+      return q.chatCounts.all();
     },
   };
 
