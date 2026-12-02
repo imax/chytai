@@ -41,6 +41,13 @@ const QUIET_FROM = 4; // this many new books or more in one call are history, no
 const STATUSES = ["read", "reading", "want", "abandoned"];
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
+// Metadata documents of the big chats, as they publish them, for when their site won't answer our server.
+// Each sends the reader back only to its own host, so the copy grants nothing the document wouldn't.
+const KNOWN_CLIENTS = {
+  "https://claude.ai/oauth/mcp-oauth-client-metadata": { id: "https://claude.ai/oauth/mcp-oauth-client-metadata", name: "Claude", redirect_uris: ["https://claude.ai/api/mcp/auth_callback"], uri: "https://claude.ai" },
+  "https://chatgpt.com/oauth/Rycwg7gLDvLC/client.json": { id: "https://chatgpt.com/oauth/Rycwg7gLDvLC/client.json", name: "ChatGPT", redirect_uris: ["https://chatgpt.com/connector/oauth/Rycwg7gLDvLC"], uri: "https://chatgpt.com/" },
+};
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS oauth_clients (id TEXT PRIMARY KEY, data TEXT NOT NULL, created TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS oauth_grants (id TEXT PRIMARY KEY, reader TEXT NOT NULL, client TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, used TEXT);
@@ -103,7 +110,9 @@ class Mcp {
     return { client_id: id, client_id_issued_at: Math.floor(Date.now() / 1000), client_name: name, redirect_uris: uris, token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] };
   }
   // A client that names itself by the URL of its metadata document (the newer MCP way, no registration):
-  // fetched once an hour at most, public addresses only, small.
+  // fetched once an hour at most, public addresses only, small. A failed fetch is tried again after a minute,
+  // and meanwhile the last good copy, else the built-in one (KNOWN_CLIENTS), stands in: claude.ai's
+  // Cloudflare answered 403 to our server from 2026-11-28, so Claude.ai could not connect (@vitalii, 2026-12-02).
   async clientByUrl(id) {
     let url;
     try {
@@ -113,12 +122,12 @@ class Mcp {
     }
     if (url.protocol !== "https:" || url.pathname === "/") return null;
     const hit = this.metaCache.get(id);
-    if (hit && Date.now() - hit.at < 3600 * 1000) return hit.client;
+    if (hit && Date.now() - hit.at < (hit.client ? 3600 * 1000 : 60 * 1000)) return hit.client || hit.last || KNOWN_CLIENTS[id] || null;
     let client = null;
     try {
       const ips = net.isIP(url.hostname) ? [url.hostname] : (await dns.lookup(url.hostname, { all: true })).map((a) => a.address);
       if (!ips.length || ips.some(privateIp)) throw new Error("not a public address");
-      const res = await fetch(url.href, { redirect: "error", signal: AbortSignal.timeout(5000), headers: { Accept: "application/json" } });
+      const res = await fetch(url.href, { redirect: "error", signal: AbortSignal.timeout(5000), headers: { Accept: "application/json", "User-Agent": "Chytai/1.0 (+https://chytai.org.ua/mcp)" } });
       const text = await res.text();
       if (!res.ok || text.length > 20000) throw new Error(`HTTP ${res.status}`);
       const doc = JSON.parse(text);
@@ -128,8 +137,9 @@ class Mcp {
     } catch (e) {
       this.log(`mcp: client metadata ${id}: ${e.message}`);
     }
-    this.metaCache.set(id, { at: Date.now(), client });
-    return client;
+    const last = client || hit?.client || hit?.last || null;
+    this.metaCache.set(id, { at: Date.now(), client, last });
+    return client || last || KNOWN_CLIENTS[id] || null;
   }
   async findClient(id) {
     return this.client(id) || (/^https:\/\//.test(String(id || "")) ? this.clientByUrl(String(id)) : null);

@@ -869,6 +869,10 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 ## Standing rules (Max)
 
+- Chats on /mcp (`web/mcp.js`): Claude.ai and ChatGPT name themselves by their metadata document's URL. When their
+  site refuses our server (claude.ai's Cloudflare 403'd Fly from 2026-11-28: «Цей чат не зареєстрований у Chytai»),
+  the last good copy, else `KNOWN_CLIENTS`, stands in; a failed fetch is tried again after a minute. Log line
+  «mcp: client metadata <url>: …»; a new big chat whose document fails goes into `KNOWN_CLIENTS`.
 - A note is the reader's own words (Max 2026-11-30): a chat's label («Recommended by AI», «Порада від ШІ») is never
   saved by the MCP tools and never shown to others (`store.aiNote`, in `publicNote`); the 15 saved before went once
   (meta `fix:ai-notes`). Wished books of one day fold into one feed line, series volumes too (social.js `dayKey`).
