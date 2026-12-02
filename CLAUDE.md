@@ -1222,14 +1222,15 @@ A flag only when Max asks for one, or when the change could break what readers u
   contents to the last part and its end is not «read», Max 2026-11-28, Хвильовий's three works in one book) and asks the site with
   `peek` (`/api/reader-read`: href, title, author, status, rating, note; nothing changes). When the catalog has the book,
   a small card like «Перед главою» (`#done-card`); a tap on it or a turn past the last page (`doneNext`, wrapped into
-  `rendition.next`) opens a whole screen (`#done`: cover, the site's stars, a few words). The home menu's «Позначити
-  прочитаною» opens the same screen (`window.showDone`, Max 2026-11-20) and no longer marks the site by itself. Only «Опублікувати» changes the
+  `rendition.next`) opens a whole screen (`#done`: cover, the site's stars, a few words). Only «Опублікувати» changes the
   site (Max: «поки форму не заповнив, на сайті ми нічого не помічаємо»): `POST /api/library/review` → `/api/reader-read`
   with `rating` / `note` = «Прочитано» with them, the same entry as /me/book's form, public. New words from a reader (not
   Max) mail + Telegram Max. Guests get nothing. «Функції»: `done-shown`, `done-open`, `act-done-send`.
-- Reader «Позначити покинутою» (Max 2026-11-30, bot №97, variant A of canvas Fi66HbSF2345opCcTQWJWj): a row in the
-  book menu (`bm-abandon`; «Повернути в «Читаю»» once abandoned), one tap, the notice «Книжку покинуто · Повернути».
-  `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
+- The home book menu has no «Позначити прочитаною», «Позначити покинутою» or «Зберегти на телефон» (Max 2026-12-02):
+  a tap on the cover opens the book and keeps its file on the device (`openServerBook` → IDB `books`, bounded by
+  `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.
+- Reader «Покинуті» (Max 2026-11-30, bot №97; its menu row went on 2026-12-02, so only books abandoned before stay
+  there): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
   the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
   sets «Покинуто» (not over «Прочитано») and drops «Читаю зараз», answering `was` / `now`; `off` with them puts the
   entry back as it was. Read again for 5 minutes (`noteReadingNow`) = `abandoned` goes, the site's reader-now makes it

@@ -92,11 +92,8 @@ const FEATURES = [
   ["Перша книжка нового акаунта", { use: ["act-welcome-open"], seen: ["welcome-hint"] }],
   ["Як це працює (паперові)", { use: ["page-how"] }],
   ["Вільна полиця", { use: ["act-free-shelf", "act-free-all"] }],
-  ["Позначити прочитаною", { use: ["bm-finished"] }],
-  ["Позначити покинутою", { use: ["bm-abandon", "act-abandon-undo"] }],
   ["Прочитано: відкрили форму", { seen: ["done-shown"], use: ["done-open"] }],
   ["Прочитано: опублікували на Chytai", { seen: ["done-shown"], use: ["act-done-send"] }],
-  ["На пристрій (без мережі)", { use: ["bm-keep"] }],
   ["Знайти обкладинку: поставили", { seen: ["bm-cover-find"], use: ["cover-pick", "cover-file"] }],
 ];
 // «Функції» rows from uiStats rows (index.js): readers who used it in 7 and 30 days (several names

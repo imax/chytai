@@ -1207,19 +1207,8 @@
 
   let menuBook = null;
   // On a phone a sheet from the bottom; with a mouse a small menu by the ⋯ or where the right click was.
-  // A phone (or a tablet) or a computer, for «на телефоні» and «Зберегти на телефон».
-  const deviceWords = () => (matchMedia("(pointer: coarse)").matches ? ["на телефоні", "на телефон"] : ["на комп'ютері", "на комп'ютер"]);
-  async function keepBook(b) {
-    const [onIt, toIt] = deviceWords();
-    showNotice("Зберігаю…", true);
-    try {
-      await window.reader.libraryKeep(b.path);
-      b.onDevice = true;
-      showNotice(`Збережено ${toIt}.`, false);
-    } catch (err) {
-      showNotice(err instanceof TypeError ? "Немає з'єднання: зберегти можна лише онлайн." : err.code === "full" ? `${onIt[0].toUpperCase()}${onIt.slice(1)} вже забагато книжок.` : `Не вдалося зберегти: ${err.message}`, false);
-    }
-  }
+  // A phone (or a tablet) or a computer, for «на телефоні» under the book's title in its menu.
+  const deviceWord = () => (matchMedia("(pointer: coarse)").matches ? "на телефоні" : "на комп'ютері");
   // «Словничок» in the book's menu, after «Про книжку» (Max 2026-11-18: «готуємо, готово, скільки слів і пояснень»):
   // how much of the book its list covers, its words and the book's people and places. Asked each time the menu opens.
   // A book with none gets «Підготувати словничок» (Max: the reader asks for it, it isn't made by itself).
@@ -1269,10 +1258,10 @@
     const own = !b.free && !b.protected && !b.paper;
     const d = $("#book-menu");
     $("#bm-title").textContent = b.title;
-    // «На телефоні» / «Зберегти на телефон» (Max, 2026-11-10, for everyone): which books open without a network.
-    const keepable = !!window.reader.libraryKeep && !b.paper && !b.protected && /^(epub|pdf)$/.test(b.ext || "");
-    const [onIt, toIt] = deviceWords();
-    $("#bm-author").textContent = [author(b), statusText(b), keepable && b.onDevice ? onIt : ""].filter(Boolean).join(" · ");
+    // «На телефоні»: the book opens without a network. A tap on the cover opens it and keeps it here (web-bridge.js
+    // openServerBook, keepOnDevice); «Зберегти на телефон» went from this menu (Max 2026-12-02).
+    const kept = b.onDevice && !b.paper && !b.protected && /^(epub|pdf)$/.test(b.ext || "");
+    $("#bm-author").textContent = [author(b), statusText(b), kept ? deviceWord() : ""].filter(Boolean).join(" · ");
     $("#bm-cover").innerHTML = rcover(b);
     const pop = !!at && matchMedia("(min-width: 761px)").matches;
     d.classList.toggle("pop", pop);
@@ -1293,13 +1282,7 @@
     // Your own file is deleted; a book from the free shelf or a publisher just leaves the home screen.
     $("#bm-aside").hidden = own;
     $("#bm-delete").hidden = !(own && window.reader.libraryDeleteBook);
-    $("#bm-keep").hidden = !keepable || b.onDevice || b.unavailable;
     glossLine(b);
-    $("#bm-keep").textContent = `Зберегти ${toIt}`;
-    $("#bm-finished").hidden = !window.reader.libraryFinished;
-    $("#bm-finished").textContent = b.finished ? "Позначити непрочитаною" : "Позначити прочитаною";
-    $("#bm-abandon").hidden = !window.reader.libraryAbandoned || b.finished;
-    $("#bm-abandon").textContent = b.abandoned ? "Повернути в «Читаю»" : "Позначити покинутою";
     d.returnValue = "";
     d.showModal();
   }
@@ -1525,31 +1508,10 @@
     const act = $("#book-menu").returnValue;
     if (!b) return;
     if (act === "about") return showAbout(b);
-    if (act === "keep") return keepBook(b);
     if (act === "edit") return window.Library.editBook(b.path);
     if (act === "cover") return showCovers(b);
     if (act === "aside") return setAside(b.path);
     if (act === "epub") return pdfToEpub(b);
-    if (act === "abandon") return abandon(b, !b.abandoned);
-    if (act === "finished") {
-      b.finished = !b.finished;
-      if (b.finished) b.abandoned = false;
-      homeHtml = "";
-      render();
-      // Marked read: the screen «Прочитано» with the site's stars and a few words (renderer.js showDone), when the
-      // site's catalog has the book; nothing reaches the site before «Опублікувати» there.
-      let res;
-      try {
-        res = await window.reader.libraryFinished(b.path, b.finished);
-      } catch {
-        b.finished = !b.finished;
-        homeHtml = "";
-        render();
-        return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
-      }
-      if (b.finished) res.json().then((r) => r?.site && window.showDone?.(b.path, r.site)).catch(() => {});
-      return;
-    }
     if (act !== "delete") return;
     try {
       await window.reader.libraryDeleteBook(b.path);
@@ -1570,33 +1532,6 @@
     undo.onclick = () => restoreBook(b.path).then(() => $("#notice").classList.add("hidden"));
     $("#notice .notice-text").append(" ", undo);
   });
-
-  // «Позначити покинутою» (Max 2026-11-30, variant A): one tap; the notice gives a way back. The site's shelf follows
-  // (server /api/library/abandoned).
-  async function abandon(b, on) {
-    b = lib.books.find((x) => x.path === b.path) || b;
-    const redraw = () => ((homeHtml = ""), render());
-    b.abandoned = on;
-    redraw();
-    try {
-      await window.reader.libraryAbandoned(b.path, on);
-    } catch {
-      b.abandoned = !on;
-      redraw();
-      return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
-    }
-    if (!on) return;
-    showNotice("Книжку покинуто", false);
-    const undo = document.createElement("button");
-    undo.className = "link notice-link";
-    undo.textContent = "Повернути";
-    undo.dataset.act = "abandon-undo";
-    undo.onclick = () => {
-      $("#notice").classList.add("hidden");
-      abandon(b, false);
-    };
-    $("#notice .notice-text").append(" ", undo);
-  }
 
   async function pdfToEpub(b) {
     showNotice(`Перетворюю «${b.title}» на EPUB…`, true);
