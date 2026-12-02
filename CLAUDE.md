@@ -998,9 +998,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   «Мої книжки», Max 2026-11-30): «N книжок», «Шукати в бібліотеці» (`libQ`, 13+ books, only hides cards), the whole grid,
   «+ Додати книжки», the link with «Копіювати» (an icon, `Shelves.link()` makes the key once) and a grey line with
   «Налаштування». Friends' libraries are blocks in «Хочу прочитати» (one opened there goes back to it, `Shelves.from()`).
-  «Хочу прочитати» (page `want`, `wantHtml`; Max 2026-12-02: no field): blocks (`Want.blocks(order, off)`): «Хочу
+  «Хочу прочитати» (page `want`, `wantHtml`; Max 2026-12-02: no field, a grey «N книжок» under the title): blocks (`Want.blocks(order, off)`): «Хочу
   прочитати» by place (free, buy, rent, libs; an empty one is left out but libs) and each followed friend's library (key
-  `f:<owner>:<library>`: its wanted books, «Усі» opens it), then «Налаштувати пошук» (`sourcesHtml` in `#r-sheet`: the
+  `f:<owner>:<library>`: its wanted books, «Усі» opens it), then «Налаштування» (was «Налаштувати пошук»; `sourcesHtml` in `#r-sheet`: the
   blocks with ≡ to drag and a switch, settings `sources` {order, off}; the shops / libraries / formats pickers; «Згодом:
   Мої кабінети»). A new place or catalog = a block in want.js `BLOCKS` and a row there.
   «Додати книжку» (page `add`, «+»): the field «Назва, автор або ISBN» (`#r-aq`); empty = `addStartHtml` (file, paper

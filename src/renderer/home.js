@@ -747,9 +747,12 @@
   // «Хочу прочитати» (a page of the panel again, Max 2026-12-02; no search on it): the books by place and the friends'
   // libraries (want.js `blocks`), «Налаштувати пошук» at the foot (which places, in what order; one's shops and libraries).
   function wantHtml() {
-    return `<section class="r-want r-srch"><h1 class="r-jh">Хочу прочитати</h1>
+    // A grey line under the title, as «Домашня бібліотека» has (Max 2026-12-02: «84 книжки»).
+    const n = window.Want?.count?.() || 0;
+    const sub = n ? `<p class="r-want-p sh-sub">${n} ${plural(n, "книжка", "книжки", "книжок")}</p>` : "";
+    return `<section class="r-want r-srch"><h1 class="r-jh">Хочу прочитати</h1>${sub}
       <div class="r-src">${window.Want?.blocks?.(srcOrder(), srcOff()) || ""}</div>
-      <p class="r-src-set"><button type="button" class="r-link" data-act="src-set">Налаштувати пошук</button></p></section>`;
+      <p class="r-src-set"><button type="button" class="r-link" data-act="src-set">Налаштування</button></p></section>`;
   }
 
   // «Вільна полиця» is one row in «Де ще шукаємо»; it opens the whole shelf under the list (Max 2026-11-17:
@@ -1156,7 +1159,7 @@
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
-    if (el.dataset.act === "src-set") return sheet("Налаштувати пошук", sourcesHtml());
+    if (el.dataset.act === "src-set") return sheet("Налаштування", sourcesHtml());
     if (el.dataset.act === "settings") return panel(false), openSettings();
     if (el.dataset.act === "admin-off") return adminOff(el);
     if (el.dataset.act === "cover-photo") return window.Paper.coverPhoto();

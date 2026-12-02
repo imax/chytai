@@ -1469,8 +1469,9 @@ button.nx-th { flex-direction: column; gap: 0; }
   #shell-under { position: absolute; inset: 0; z-index: 2; background: var(--r-paper); overflow: hidden; pointer-events: none; }
   #shell #shell-under[data-page] #home-body { padding: 22px 20px 40px; gap: 22px; }
   #shell #shell-under[data-page="add"] #home-body { padding-top: 26px; }
-  #shell-under[data-page="home"] .r-head:not(.r-head-add) { display: flex !important; }
-  #shell-under[data-page="home"] .r-head-add, #shell-under[data-page="home"] .r-add-top { display: none !important; }
+  /* Only the page's own header: every other .r-head stays hidden (Max 2026-12-02, they showed stacked during the slide). */
+  #shell-under[data-page="home"] .r-head:not(.r-head-home), #shell-under[data-page="home"] .r-add-top { display: none !important; }
+  #shell-under[data-page="home"] .r-head-home { display: flex !important; }
   #shell-under[data-page="add"] .r-head:not(.r-head-add) { display: none !important; }
   #shell-under[data-page="add"] .r-head-add { display: flex !important; }
   #shell-under[data-page="add"] .r-add-top { display: block !important; padding: 22px 20px 0; }
