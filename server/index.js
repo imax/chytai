@@ -2326,8 +2326,8 @@ api.post("/folders", guestsCannot("Без входу папок немає."), (
   try {
     let r;
     if (mode === "sort") {
-      r = await folders.sort(process.env.ANTHROPIC_API_KEY, books);
-      u.folders = { list: r.folders.map((f) => ({ id: folderId(), ...f })), at: Date.now() };
+      r = await folders.sort(process.env.ANTHROPIC_API_KEY, books, req.body?.n ?? u.folders?.n);
+      u.folders = { list: r.folders.map((f) => ({ id: folderId(), ...f })), at: Date.now(), n: r.n };
     } else if (mode === "place") {
       const have = u.folders?.list || [];
       if (!have.length) return res.status(409).json({ error: "Папок ще немає." });

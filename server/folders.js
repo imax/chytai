@@ -12,7 +12,7 @@ const BOOKS_MAX = 600; // books sent at once
 const FOLDERS_MAX = 12;
 
 const SORT = `You sort a reader's own books into folders, so that on a given evening they can find what they feel like reading.
-Make 5 to 8 folders (fewer for a small shelf), each with at least 3 books where possible. Group by what reading the book is like: its era and place (Ancient Greece and Rome, Ukrainian classics, contemporary Ukrainian writing), its kind (science fiction, adventure and light reading, world classics, war and history, non-fiction about ideas and people). Prefer groups a reader would name themselves; never one folder for «other».
+Make {COUNT} folders (fewer for a small shelf), each with at least 3 books where possible. Group by what reading the book is like: its era and place (Ancient Greece and Rome, Ukrainian classics, contemporary Ukrainian writing), its kind (science fiction, adventure and light reading, world classics, war and history, non-fiction about ideas and people). Prefer groups a reader would name themselves; never one folder for «other».
 Name each folder in Ukrainian, 1 to 3 plain words, sentence case, no quotes or emoji: «Давні греки й римляни», «Фантастика», «Нонфікшн», «Сучасне українське», «Пригоди й легке».
 Every book goes into exactly one folder. Refer to books by their numbers.
 Answer with JSON only: {"folders": [{"name": "...", "books": [1, 5, 9]}]}, the folder you would read from first on top.`;
@@ -39,9 +39,13 @@ async function ask(apiKey, model, system, text, maxTokens) {
 
 // The whole shelf into folders: [{ name, books: [keys] }]. A book Claude left out goes into the folder of its author's
 // other books, else the biggest folder.
-async function sort(apiKey, books) {
+// `n`: how many folders, 3–8, the reader's slider in «Налаштування» (Max 2026-12-02: «8 занадто дрібно, хочу 3–5»).
+const count = (n) => Math.min(8, Math.max(3, Math.round(Number(n)) || 5));
+async function sort(apiKey, books, n) {
   const list = books.slice(0, BOOKS_MAX);
-  const { j, cost } = await ask(apiKey, SORT_MODEL, SORT, `The reader's books:\n${list.map(line).join("\n")}`, 4000);
+  const k = count(n);
+  const system = SORT.replace("{COUNT}", k <= 4 ? `${k} broad` : `about ${k}`);
+  const { j, cost } = await ask(apiKey, SORT_MODEL, system, `The reader's books:\n${list.map(line).join("\n")}`, 4000);
   const seen = new Set();
   const folders = [];
   for (const f of Array.isArray(j.folders) ? j.folders : []) {
@@ -59,7 +63,7 @@ async function sort(apiKey, books) {
     const byAuthor = surname && folders.find((f) => f.books.some((p) => list.find((x) => x.p === p)?.a?.toLowerCase().includes(surname)));
     (byAuthor || folders.reduce((x, y) => (y.books.length > x.books.length ? y : x))).books.push(b.p);
   }
-  return { folders: folders.slice(0, FOLDERS_MAX), cost };
+  return { folders: folders.slice(0, FOLDERS_MAX), n: k, cost };
 }
 
 // New books into the folders there are: { key: folder index }.
@@ -93,7 +97,7 @@ function tidy(v) {
     name: clean(f?.name, 40),
     books: (Array.isArray(f?.books) ? f.books : []).map((p) => String(p || "").slice(0, 500)).filter((p) => p && !seen.has(p) && seen.add(p)).slice(0, 2000),
   })).filter((f) => f.name);
-  return { list, at: Number(v?.at) || Date.now() };
+  return { list, at: Number(v?.at) || Date.now(), ...(v?.n ? { n: count(v.n) } : {}) };
 }
 
-module.exports = { sort, place, pick, tidy, BOOKS_MAX, FOLDERS_MAX };
+module.exports = { sort, place, pick, tidy, count, BOOKS_MAX, FOLDERS_MAX };

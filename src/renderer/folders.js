@@ -4,7 +4,8 @@
 // last. Claude puts the shelf into folders once (POST /api/folders `sort`, Sonnet); a book that comes later goes into
 // the folder that fits it (`place`, Haiku). «Змінити» = the sheet «Папки»: ≡ drags, the pencil renames (an empty name
 // takes the folder away, its books go into the others), «+ Нова папка» with a few words picks the books that fit
-// (`pick`), «Розкласти заново». A book's menu has «Перенести в папку». Kept as the account's settings `folders`
+// (`pick`), «Налаштування»: how it works, a slider for how many folders (3–8, `n`), «Розкласти заново». A folder's page marks «Читаю» on the covers and has the
+// covers / list switch of «Мої книжки». A book's menu has «Перенести в папку». Kept as the account's settings `folders`
 // { list: [{ id, name, books: [paths] }], at }; a finished book shows only in «Прочитані». Taps: act-fd-*.
 (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
@@ -43,7 +44,7 @@
     return { out, loose };
   }
   function save() {
-    settings.folders = { list: list().map((f) => ({ id: f.id, name: f.name, books: f.books })), at: Date.now() };
+    settings.folders = { list: list().map((f) => ({ id: f.id, name: f.name, books: f.books })), at: Date.now(), ...(settings.folders?.n ? { n: settings.folders.n } : {}) };
     window.reader.setSettings({ folders: settings.folders }).catch(() => {});
   }
   async function ask(mode, body = {}) {
@@ -101,9 +102,14 @@
     let bs;
     if (at === DONE) bs = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
     else bs = order((groups(books).out.find((f) => f.id === at)?.books || []).filter((b) => !b.finished));
-    const r = bs.filter(reading).length;
-    return `<section class="r-fold"><h1 class="r-jh">${esc(name())}</h1><p class="r-want-p sh-sub">${nb(bs.length)}${r && at !== DONE ? ` · ${r} читаю` : ""}</p>
-      ${bs.length ? `<div class="r-grid">${bs.map((b) => S().card(b, S().mark(b))).join("")}</div>` : `<p class="r-empty">Тут поки порожньо.</p>`}</section>`;
+    const now = at === DONE ? [] : bs.filter(reading);
+    const sub = `<div class="fd-sub"><p class="r-want-p sh-sub">${nb(bs.length)}${now.length ? ` · ${now.length} читаю` : ""}</p>${bs.length ? S().viewSwitch() : ""}</div>`;
+    // A book being read carries its «N%» on its cover, like «Прочитана» (Max: «просто 2% без «читаю»»; a paper book has none) (Max 2026-12-02: «як зрозуміти, яка з цих книжок
+    // в статусі «Я читаю»?»; two blocks «Читаю» / «Решта» he didn't want). The list says it in its own column.
+    // «Прочитані» says it in its name: no «Прочитана» on every cover there (Max 2026-12-02).
+    const foot = (b) => (at === DONE ? "" : (reading(b) && !b.paper ? `<span class="r-done-tag fd-now">${b.pct}%</span>` : "") + S().mark(b));
+    const body = bs.length ? S().bookGrid(bs, foot) : `<p class="r-empty">Тут поки порожньо.</p>`;
+    return `<section class="r-fold"><h1 class="r-jh">${esc(name())}</h1>${sub}${body}</section>`;
   }
   function open(id) {
     at = id;
@@ -122,7 +128,7 @@
     }).join("");
     return `<div class="fd-sheet"><div class="hs-list fd-list">${rows}</div>
       <p class="fd-tools"><button type="button" class="r-link fd-add" data-act="fd-new">+ Нова папка</button>
-        <button type="button" class="r-link fd-again" data-act="fd-again">Розкласти заново</button></p></div>`;
+        <button type="button" class="r-link fd-again" data-act="fd-set">Налаштування</button></p></div>`;
   }
   function edit() {
     draft = null;
@@ -160,12 +166,35 @@
       if (e.key === "Escape") e.preventDefault(), (input.value = f.name), finish();
     });
   }
+  // «Налаштування» (Max 2026-12-02: in place of «Розкласти заново», «панель, яка пояснює, як це працює… слайдер для
+  // кількості папок»; other ways to sort may come later): the words, the slider, «Розкласти заново».
+  const np = (n) => `${n} ${plural(n, "папка", "папки", "папок")}`;
+  const nNow = () => settings.folders?.n || Math.min(8, Math.max(3, list().length || 5));
+  function setHtml() {
+    const n = nNow();
+    return `<div class="fd-sheet fd-set"><ul class="fd-how">
+        <li>Нові книжки самі йдуть у папку, яка пасує.</li>
+        <li>Дочитані лежать у «Прочитаних».</li>
+        <li>Книжки, які ви читаєте, стоять у папці першими.</li>
+        <li>Видалите папку (олівець, стерти назву), і її книжки розійдуться по інших.</li>
+        <li>«Розкласти заново» складає всі папки з нуля: ваші назви, порядок і перенесені книжки зникнуть. «Скасувати» внизу поверне старі.</li></ul>
+      <h3 class="fd-h">Скільки папок</h3>
+      <div class="fd-range"><span>Менше</span><input type="range" min="3" max="8" step="1" value="${n}" aria-label="Скільки папок" /><span>Більше</span></div>
+      <p class="r-want-p fd-n-now">${np(n)}</p>
+      <p class="fd-btns"><button type="button" class="r-pill-line" data-act="fd-cancel">Назад</button><button type="button" class="r-pill" data-act="fd-again-go">Розкласти заново</button></p></div>`;
+  }
+  document.addEventListener("input", (e) => {
+    if (!e.target.matches?.("#rs-body .fd-range input")) return;
+    const t = $("#rs-body .fd-n-now");
+    if (t) t.textContent = np(Number(e.target.value));
+  });
   async function again() {
+    const n = Number($("#rs-body .fd-range input")?.value) || nNow();
     const was = settings.folders;
     $("#r-sheet").close();
     S().rerender();
     try {
-      const p = ask("again");
+      const p = ask("again", { n });
       S().rerender();
       await p;
     } catch (err) {
@@ -255,7 +284,8 @@
     const act = el.dataset.act;
     if (act === "fd-rename") return rename(el.closest(".fd-row"));
     if (act === "fd-new") return (draft = { name: "", books: null, on: new Set() }), drawDraft();
-    if (act === "fd-again") return again();
+    if (act === "fd-set") return S().sheet("Налаштування папок", setHtml());
+    if (act === "fd-again-go") return again();
     if (act === "fd-cancel") return edit();
     if (act === "fd-create") return create();
     if (act === "fd-to") return moveTo(el.dataset.fd);

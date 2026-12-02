@@ -2871,7 +2871,16 @@ button.rs-row { cursor: pointer; }
   .fd-c.c2 { left: 64px; width: 50px; }
   .fd-n { font-size: 15px; }
 }
-.r-fold .sh-sub { margin-bottom: 16px; }
+.r-fold .sh-sub { margin-bottom: 0; }
+.fd-now { letter-spacing: .06em; }
+.fd-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.fd-h { margin: 0 0 14px; font: 500 12px var(--r-sans); text-transform: uppercase; letter-spacing: .14em; color: var(--r-ochre); }
+.fd-how { margin: 0 0 24px; padding: 0 0 0 18px; font: 15px/1.5 var(--r-sans); color: var(--r-ink); }
+.fd-how li + li { margin-top: 4px; }
+.fd-range { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--r-ink2); }
+.fd-range input { flex: 1; min-width: 0; accent-color: var(--r-ochre); }
+.fd-n-now { margin: 6px 0 0; text-align: center; }
+.fd-set .fd-btns { margin-top: 22px; }
 .fd-row b { min-width: 0; }
 .fd-row b small { display: block; margin-top: 2px; font: 13px/1.35 var(--r-sans); color: var(--r-ink2); }
 .fd-row .lb-q { margin: 0; }
