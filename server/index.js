@@ -2381,22 +2381,33 @@ api.get("/want/libraries", guestsCannot("Без входу списку нема
   }
 });
 
-// «Що нового» (Max 2026-11-30, bot №102): the reader's lines of the site's web/updates.md (`/api/reader-updates`,
-// pages.js readerUpdates), 10 minutes in memory; a site that doesn't answer gets the last copy.
-let newsKept = null; // { at, rows }
-api.get("/news", guestsCannot("Без входу цього немає."), async (req, res) => {
-  if (newsKept && Date.now() - newsKept.at < 10 * 60e3) return res.json({ rows: newsKept.rows });
+// «Що нового» (Max 2026-11-30, bot №102): the reader's own file server/news.md (Max 2026-12-02: the reader's and the
+// site's changes apart, one line a day), «## Грудень 2026» headings and «- 02.12 · …» lines; read again when it changes.
+const NEWS_FILE = path.join(__dirname, "news.md");
+const NEWS_MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+let newsKept = { mtime: 0, rows: [] };
+function newsRows() {
+  const mtime = fs.statSync(NEWS_FILE).mtimeMs;
+  if (mtime === newsKept.mtime) return newsKept.rows;
+  const rows = [];
+  let year = 0;
+  for (const line of fs.readFileSync(NEWS_FILE, "utf8").replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+    const h = line.match(/^##\s+(\S+)\s+(\d{4})/);
+    if (h && NEWS_MONTHS.includes(h[1])) { year = +h[2]; continue; }
+    const m = line.match(/^-\s+(\d\d)\.(\d\d)\s+·\s+(.+)$/);
+    if (!m || !year) continue;
+    const t = m[3].replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
+    rows.push({ day: `${year}-${m[2]}-${m[1]}`, t: t[0].toUpperCase() + t.slice(1) });
+  }
+  newsKept = { mtime, rows: rows.slice(0, 300) };
+  return newsKept.rows;
+}
+api.get("/news", guestsCannot("Без входу цього немає."), (req, res) => {
   try {
-    const r = await fetch(`${WEB_URL}/api/reader-updates`, { signal: AbortSignal.timeout(5000) });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const { rows } = await r.json();
-    if (!Array.isArray(rows)) throw new Error("no rows");
-    newsKept = { at: Date.now(), rows: rows.slice(0, 300) };
-    res.json({ rows: newsKept.rows });
+    res.json({ rows: newsRows() });
   } catch (err) {
     console.error("news:", err.message);
-    if (newsKept) return res.json({ rows: newsKept.rows });
-    res.status(502).json({ error: "Сайт не відповів. Спробуйте ще раз." });
+    res.status(500).json({ error: "Не вдалося. Спробуйте ще раз." });
   }
 });
 

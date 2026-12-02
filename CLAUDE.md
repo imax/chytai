@@ -889,15 +889,14 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Every cache or stored file cleans itself up; disk never grows without bound.
 - Think about performance and scale for every change; say when something is not optimal.
 - Reuse existing designs and components; don't invent a new UI per page.
-- A product decision goes into `docs/decisions.md`; a reader-facing feature gets an entry in `web/updates.md` («Що нового»):
-  ONE short line like a commit title (≤ ~80 characters), the feature's name, no «how it works», no second sentence
-  (Max 2026-10-22/23, again 2026-11-29: «словесне недержання»; e.g. «28.11 · Читалка на телефоні: вкладки внизу»).
-  Read that day's entries (and that feature's last one) first: a change in the same section or feature goes into the
-  existing line, not a new one (Max 2026-11-15, 2026-11-29). No small fixes, admin or Max-only experiments.
-  A reader feature's line names it («Читалка: …»): the reader's own «Що нового» (Max 2026-11-30, bot №102; panel row
-  → page `news`, home.js) shows only lines with «Читалк…/Читалц…» from 2026-11-01, «Читалка: » cut (pages.js
-  `readerUpdates` → site `GET /api/reader-updates` → reader `GET /api/news`, 10 min in memory). A new line shows once
-  as a card on top of «Мої книжки» (localStorage `chytai-news-seen`; ×, «Усе, що нового» or leaving the page).
+- A product decision goes into `docs/decisions.md`; a feature readers see gets a line in «Що нового», the site's and the
+  reader's apart (Max 2026-12-02: «не змішувати», no «Читалка:» prefix): the site's in `web/updates.md` (/updates and
+  the Friday letter's «Нове на сайті»), the reader's in `server/news.md` (its page `news` and, once, the card on top of
+  «Мої книжки», localStorage `chytai-news-seen`; `GET /api/news` reads the file itself). ONE line a day in each file
+  (Max 2026-12-02): pull main first, and a change on a day that has a line goes into that line after a comma, never a
+  new line. Feature names only, no «how it works», no second sentence (Max 2026-10-22/23, 2026-11-29: «словесне
+  недержання»); a busy day drops the least of it. No small fixes, admin or Max-only experiments. November and before
+  stay as they were (a line a feature; the site's November still has the reader's lines).
 - Test on production only under a test account, never Max's. No mail to test domains.
 - «Статті» (web articles and essays) were taken out on 2026-11-10 and went to Max's blog («не ліпляться вони в
   Читай»): don't bring them back, on the site or in the reader. Their tables were dropped (store.dropArticles); the export is in project files `chytai-articles-export/`.

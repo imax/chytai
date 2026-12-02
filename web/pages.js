@@ -3237,33 +3237,6 @@ ${updatesCache.html}
 </section>` });
 }
 
-// The reader's own lines of «Що нового» (Max 2026-11-30, bot №102, canvas 3dt5ftpNE4BTG5pe5vWFPg): the lines that
-// name the reader, from 2026-11-01 (older ones on /updates), «Читалка: » and links taken off. The reader asks /api/reader-updates (its «Що нового» page and the card on «Мої книжки»); one
-// file for both apps.
-const UPD_MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
-let readerUpdatesCache = { mtime: 0 };
-function readerUpdates() {
-  const file = path.join(__dirname, "updates.md");
-  const mtime = fs.statSync(file).mtimeMs;
-  if (mtime === readerUpdatesCache.mtime) return readerUpdatesCache.out;
-  const text = fs.readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "");
-  const rows = [];
-  let year = 0;
-  for (const line of text.split("\n")) {
-    const h = line.match(/^##\s+(\S+)\s+(\d{4})/);
-    if (h && UPD_MONTHS.includes(h[1])) { year = +h[2]; continue; }
-    const m = line.match(/^-\s+(\d\d)\.(\d\d)\s+·\s+(.+)$/);
-    if (!m || !year || !/читал[кц]/i.test(m[3])) continue;
-    const day = `${year}-${m[2]}-${m[1]}`;
-    if (day < "2026-11-01") continue;
-    let t = m[3].replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^Читалка:\s*/, "").trim();
-    t = t[0].toUpperCase() + t.slice(1);
-    rows.push({ day, t });
-  }
-  readerUpdatesCache = { mtime, out: { rows } };
-  return readerUpdatesCache.out;
-}
-
 // ---- «Книжковий ринок України» (/market, Max 2026-11-16): open numbers from web/market.js as plain bars and columns,
 // no chart library and no script. `top` = the most bought books, each with our page when the catalog has it.
 const mkNum = (n) => Math.round(n).toLocaleString("uk-UA");
@@ -4413,6 +4386,6 @@ module.exports = {
   outsideResults,
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
   layout, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, overviewTrialPage, ukTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
-  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, readerUpdates, marketPage, drawPage, DRAW_PATH, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
+  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, drawPage, DRAW_PATH, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
   GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
 };
