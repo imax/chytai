@@ -13,11 +13,12 @@ on:
       "Dockerfile", ".dockerignore", "fly.toml", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
-concurrency: deploy
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # One deploy at a time; a newer one waiting replaces an older one waiting. Only this job: the watch below
+    # holds up no deploy (Max 2026-12-02; the whole run used to hold it, so a push waited out the 15-minute watch).
+    concurrency: deploy
     outputs:
       image: ${{ steps.before.outputs.image }}
       since: ${{ steps.before.outputs.since }}
@@ -29,27 +30,36 @@ jobs:
       - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
       - run: scripts/smoke-reader.sh
       - uses: superfly/flyctl-actions/setup-flyctl@master
-      # The image running now and the time, for the rollout watch below.
+      # The image running now and the time, for the rollout watch below. A deploy within 25 minutes of the last one
+      # carries over that one's start and image (kept in the machine's env, ROLLOUT_*): its watch stops once a
+      # newer commit is live, so the newer watch checks the errors since the first deploy of the burst.
       - id: before
         run: |
-          echo "image=$(flyctl machine list -a chytai --json | jq -r '.[0].config.image // empty')" >> "$GITHUB_OUTPUT"
-          echo "since=$(date -u +%FT%T.000Z)" >> "$GITHUB_OUTPUT"
+          m=$(flyctl machine list -a chytai --json | jq '.[0] // {}')
+          now=$(date -u +%FT%T.000Z); since=$now; image=$(jq -r '.config.image // empty' <<<"$m")
+          at=$(jq -r '.config.env.ROLLOUT_AT // empty' <<<"$m")
+          if [ -n "$at" ] && [ $(( $(date +%s) - $(date -d "$at" +%s) )) -lt 1500 ]; then
+            since=$(jq -r --arg s "$since" '.config.env.ROLLOUT_SINCE // $s' <<<"$m")
+            image=$(jq -r --arg i "$image" '.config.env.ROLLOUT_BEFORE // $i' <<<"$m")
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"; echo "since=$since" >> "$GITHUB_OUTPUT"; echo "at=$now" >> "$GITHUB_OUTPUT"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       # Built here on the GitHub runner, not on Fly's Depot builder, which kept deploys waiting for minutes and
       # failed one on 2026-10-29 (Max: «треба дивитися чому вони так тормозять»); Fly's builder is the fallback.
       - run: |
-          timeout 600 flyctl deploy --local-only -a chytai --build-arg GIT_SHA=${{ github.sha }} || { echo "retrying on Fly's builder"; flyctl deploy --remote-only -a chytai --build-arg GIT_SHA=${{ github.sha }}; }
+          set -- --build-arg GIT_SHA=${{ github.sha }} --env ROLLOUT_AT=${{ steps.before.outputs.at }} --env ROLLOUT_SINCE=${{ steps.before.outputs.since }} --env "ROLLOUT_BEFORE=${{ steps.before.outputs.image }}"
+          timeout 600 flyctl deploy --local-only -a chytai "$@" || { echo "retrying on Fly's builder"; flyctl deploy --remote-only -a chytai "$@"; }
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
   # The rollout watch (scripts/rollout-watch.sh, Max 2026-11-09): 15 minutes after the deploy, new reader errors
   # (the site keeps them) seen twice send a line to Telegram; rollback only
-  # on [rollback-on-errors] in the commit message or ROLLOUT_ROLLBACK=always. A newer deploy cancels it.
+  # on [rollback-on-errors] in the commit message or ROLLOUT_ROLLBACK=always. Watches run side by side; one whose
+  # commit is no longer live stops without a look (the newer one looks, from the burst's first deploy).
   watch:
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    concurrency: { group: reader-watch, cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: superfly/flyctl-actions/setup-flyctl@master

@@ -148,6 +148,10 @@ that were not seen in the week before; one seen twice sends a line to Max's Tele
 run fails. It does not roll back by default (Max: threads pushing and a watch reverting could chase each other, and an
 error need not come from the deploy): the thread that pushed looks, then fixes or reverts its own commit. For a risky
 change put `[rollback-on-errors]` in the commit message: then the watch sends the previous image back itself.
+The watch holds up no deploy (Max 2026-12-02, the reader: a push used to wait out the last run's 15 minutes): only
+the `deploy` job is one at a time. A reader deploy within 25 min of the last carries over its start and image (machine
+env `ROLLOUT_SINCE` / `ROLLOUT_BEFORE` / `ROLLOUT_AT`), so the newest watch looks from the burst's first deploy.
+No Actions run for a push (2026-12-02: none 18:01–19:00 UTC) = look at githubstatus.com before the workflow.
 
 Beyond that, when the Actions run is green, check `/agent/health?since=<deploy time>` yourself, and for a risky change
 schedule a wake-up in about an hour and look again. Outages are fixed or reverted without asking.
