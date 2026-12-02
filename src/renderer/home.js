@@ -137,7 +137,7 @@
   // The panel: search in your books, Мої книжки / Додати книжку / Нещодавно видалені, the books opened lately,
   // feedback and your settings. Always open on a computer; on a phone the header's button (or, in the app, a
   // swipe from the left edge) slides the page aside to show it. Safari keeps that edge for «back».
-  let page = "home"; // home | add | journey | news | want | lib | shelves | scratch | mentions | admin | how | paper
+  let page = "home"; // home | folder (folders.js) | add | journey | news | want | lib | shelves | scratch | mentions | admin | how | paper
   let backTo = "home"; // where «назад» goes: «Як це працює» opened from «Додати книжку» goes back there (Max 2026-11-22, №36)
   let paperPath = null; // the paper book on «paper» (paper.js)
   let addQuery = "";
@@ -148,7 +148,7 @@
   const phone = () => matchMedia("(max-width: 760px)").matches;
 
   function setPage(next, { push = true } = {}) {
-    if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves") && settings.guest) return;
+    if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves" || next === "folder") && settings.guest) return;
     // «Домашня бібліотека» only for Max for now (Max 2026-12-02).
     if ((next === "admin" || next === "lib") && !settings.owner) return;
     if (next === "journey") loadJourney();
@@ -219,7 +219,7 @@
     $("#r-pnav-trash").hidden = !trashCount;
     $("#r-n-trash").textContent = trashCount || "";
     // A friend's library is lit as the part it was opened from.
-    const part = page === "shelves" ? window.Shelves?.from?.() || "want" : page;
+    const part = page === "shelves" ? window.Shelves?.from?.() || "want" : page === "folder" ? "home" : page;
     for (const b of document.querySelectorAll(".r-pnav [data-page]")) b.classList.toggle("on", b.dataset.page === part);
     const shelf = settings.owner ? window.Shelves?.lib?.() : null;
     $("#r-n-lib").textContent = shelf?.books?.length || "";
@@ -298,7 +298,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? journeyHtml() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? journeyHtml() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
@@ -389,7 +389,8 @@
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
     if (!newsAsked) (newsAsked = true), setTimeout(loadNews, 4000);
-    return newsCardHtml() + nowHtml(cur) + (books.length ? mineHtml(books, cur) : "");
+    // «Папки» (folders.js, flag `folders`): tiles of folders in place of the tabs and the grid.
+    return newsCardHtml() + nowHtml(cur) + (books.length ? (window.Folders ? window.Folders.html(books, cur, () => mineHtml(books, cur)) : mineHtml(books, cur)) : "");
   }
   // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo
   // of the shelves or a list), no statuses; it is not «Мої книжки» (a paper book one reads may be a library's or a
@@ -473,6 +474,7 @@
   $("#rs-body").addEventListener("click", (e) => {
     const el = e.target.closest("[data-act]");
     if (!el) return;
+    if (el.closest(".fd-sheet")) return window.Folders.sheetTap(el); // «Папки», «Нова папка», «Перенести в папку»
     if (el.dataset.act === "src-sw") {
       el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "false");
       return srcSave();
@@ -510,7 +512,9 @@
       grip.removeEventListener("pointercancel", up);
       row.classList.remove("drag");
       row.style.transform = "";
-      if ([...list.children].indexOf(row) !== start) window.ReadingTime?.count("src-move"), srcSave();
+      if ([...list.children].indexOf(row) === start) return;
+      if (list.classList.contains("fd-list")) window.ReadingTime?.count("fd-move"), window.Folders.reorder();
+      else window.ReadingTime?.count("src-move"), srcSave();
     };
     grip.addEventListener("pointermove", move);
     grip.addEventListener("pointerup", up);
@@ -1156,6 +1160,8 @@
       return panel(false), openBook(el.dataset.open);
     }
     if (el.dataset.act === "add") return window.Library.add();
+    if (el.dataset.act === "fd-open") return window.Folders.open(el.dataset.fd);
+    if (el.dataset.act === "fd-edit") return window.Folders.edit();
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
@@ -1280,6 +1286,7 @@
     // A PDF added before uploads became EPUB (2026-11-01): it opens slowly, so it can become one now.
     $("#bm-epub").hidden = !(own && /\.pdf$/i.test(b.path) && window.reader.libraryPdfToEpub);
     // Your own file is deleted; a book from the free shelf or a publisher just leaves the home screen.
+    $("#bm-folder").hidden = !window.Folders?.on();
     $("#bm-aside").hidden = own;
     $("#bm-delete").hidden = !(own && window.reader.libraryDeleteBook);
     glossLine(b);
@@ -1594,6 +1601,7 @@
     if (act === "cover") return showCovers(b);
     if (act === "aside") return setAside(b.path);
     if (act === "epub") return pdfToEpub(b);
+    if (act === "folder") return window.Folders.move(b);
     if (act !== "delete") return;
     try {
       await window.reader.libraryDeleteBook(b.path);
@@ -1798,7 +1806,7 @@
   };
 
   window.Shell = {
-    show, hide, panelFromBook, refresh, key, when, setAside, rcover, showAbout, openPaper, aboutBlock, loadAbout,
+    show, hide, panelFromBook, refresh, key, when, setAside, rcover, card, mark, head, sheet, showAbout, openPaper, aboutBlock, loadAbout,
     open: (path) => (panel(false), openBook(path)),
     book: (path) => lib?.books.find((b) => b.path === path) || null,
     books: () => lib?.books || [],

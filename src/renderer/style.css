@@ -1409,7 +1409,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 #paper-found .mn-where .nx-note:last-child .nx-acts2 { border-bottom: 0; padding-bottom: 4px; }
 .r-jh { display: none; margin: 0 0 6px; font: 600 32px/1.1 var(--r-serif); letter-spacing: -0.01em; }
 @media (min-width: 761px) {
-  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="mentions"] .r-head-m, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p, #shell[data-page="lib"] .r-head-l { display: none; }
+  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="mentions"] .r-head-m, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p, #shell[data-page="lib"] .r-head-l, #shell[data-page="folder"] .r-head-f { display: none; }
   #shell[data-page="how"] .r-head-how { display: none; }
   .r-how-add { align-self: flex-start; }
   .r-jh { display: block; }
@@ -2636,7 +2636,7 @@ button.rs-row { cursor: pointer; }
 .r-shc b { max-width: 100%; font: 400 17px/1.2 var(--r-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r-shc small { font: 13px var(--r-sans); color: var(--r-ink2); }
 @media (hover: hover) { .r-shc:hover b { color: var(--r-ochre); } }
-.r-head-w h1, .r-head-s h1, .r-head-p h1, .r-head-l h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15 !important; }
+.r-head-w h1, .r-head-s h1, .r-head-p h1, .r-head-l h1, .r-head-f h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15 !important; }
 /* «Домашня бібліотека»'s header on a phone (page «lib»). */
 .r-head-l h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-l, #shell[data-page="lib"] .r-head:not(.r-head-l) { display: none; }
@@ -2647,7 +2647,7 @@ button.rs-row { cursor: pointer; }
 }
 @media (max-width: 360px) {
   .r-head-home .r-logo span { display: none; }
-  .r-head-w h1, .r-head-s h1, .r-head-p h1, .r-head-l h1 { font-size: 19px !important; }
+  .r-head-w h1, .r-head-s h1, .r-head-p h1, .r-head-l h1, .r-head-f h1 { font-size: 19px !important; }
 }
 
 @media (max-width: 340px) {
@@ -2841,3 +2841,62 @@ button.rs-row { cursor: pointer; }
 #ab-mark .ab-stars i.on { color: var(--r-ochre); }
 #ab-mark .ab-stars i.half { background: linear-gradient(90deg, var(--r-ochre) 50%, var(--r-sline) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 #ab-mark .r-link { margin-left: auto; font-size: 14px; }
+
+/* «Папки» in «Мої книжки» (folders.js, Max 2026-12-02, variant Б): a tile a folder, three covers fanned, «Прочитані» last
+   and quieter; page «folder» is the folder's grid. Two tiles a row on a phone, four on a computer. */
+.r-head-f h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
+#shell .r-head-f, #shell[data-page="folder"] .r-head:not(.r-head-f) { display: none; }
+#shell[data-page="folder"] .r-head-f { display: flex; }
+@media (min-width: 761px) { #shell[data-page="folder"] .r-head-f { display: none; } }
+.fd-mine .r-sec-head { justify-content: space-between; }
+.fd-edit { font-size: 14px; color: var(--r-ink2); }
+.fd-wait { margin: 0 0 14px; }
+.fd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 28px; }
+.fd-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 0; border: none; background: none; color: var(--r-ink); font: inherit; text-align: left; cursor: pointer; }
+.fd-fan { position: relative; display: block; height: 170px; margin-bottom: 4px; }
+.fd-c { position: absolute; bottom: 0; left: 0; width: 104px; z-index: 3; }
+.fd-c.c1 { left: 62px; width: 96px; bottom: 4px; z-index: 2; }
+.fd-c.c2 { left: 116px; width: 88px; bottom: 8px; z-index: 1; }
+.fd-c .r-cover { width: 100%; }
+.fd-c .r-cover-t { font-size: 11px; left: 7px; right: 7px; top: 8px; }
+.fd-c .r-cover-a { display: none; }
+.fd-n { font: 500 19px/1.2 var(--r-serif); overflow-wrap: anywhere; }
+.fd-s { margin-top: -4px; font-size: 13px; color: var(--r-ink2); }
+.fd-tile.quiet .fd-n { color: var(--r-ink2); }
+.fd-tile.quiet .fd-fan { opacity: .75; }
+@media (hover: hover) { .fd-tile:hover .fd-n { color: var(--r-ochre); } }
+@media (max-width: 760px) {
+  .fd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
+  .fd-fan { height: 118px; }
+  .fd-c { width: 72px; }
+  .fd-c.c1 { left: 42px; width: 66px; }
+  .fd-c.c2 { left: 80px; width: 60px; }
+  .fd-n { font-size: 17px; }
+}
+@media (max-width: 340px) {
+  .fd-fan { height: 100px; }
+  .fd-c { width: 60px; }
+  .fd-c.c1 { left: 34px; width: 56px; }
+  .fd-c.c2 { left: 64px; width: 50px; }
+  .fd-n { font-size: 15px; }
+}
+.r-fold .sh-sub { margin-bottom: 16px; }
+.fd-row b { min-width: 0; }
+.fd-row b small { display: block; margin-top: 2px; font: 13px/1.35 var(--r-sans); color: var(--r-ink2); }
+.fd-row .lb-q { margin: 0; }
+.fd-pen { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: none; background: none; color: var(--r-ink2); cursor: pointer; }
+.fd-pen svg, .fd-c svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.fd-tools { display: flex; justify-content: space-between; gap: 12px; margin: 18px 0 0; }
+.fd-tools .fd-add { color: var(--r-ochre); font-size: 15px; }
+.fd-tools .fd-again { color: var(--r-ink2); font-size: 15px; }
+.fd-draft .fd-new-name { margin: 6px 0 4px; }
+.fd-found { margin: 8px 0 4px; }
+.fd-pick { list-style: none; margin: 0; padding: 0; }
+.fd-pick label { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--r-rule); cursor: pointer; }
+.fd-pick .r-cover { width: 40px; }
+.fd-pick .r-cover-t, .fd-pick .r-cover-a { display: none; }
+.fd-pick b { display: block; font: 500 16px/1.25 var(--r-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-pick small { display: block; margin-top: 2px; font-size: 13px; color: var(--r-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--r-ochre); }
+.fd-btns { display: flex; justify-content: flex-end; gap: 10px; margin: 18px 0 0; }
+.fd-move .rs-row > i { color: var(--r-ochre); }

@@ -238,6 +238,10 @@
             <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <h1>Згадані книжки</h1>
           </header>
+          <header class="r-head r-head-f">
+            <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <h1 id="r-fold-t"></h1>
+          </header>
           <header class="r-head r-head-j">
             <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <h1>Статистика</h1>
@@ -386,6 +390,7 @@
         <button value="cover" id="bm-cover-find">Знайти обкладинку</button>
         <button value="edit" id="bm-edit">Назва, автор, обкладинка</button>
         <button value="epub" id="bm-epub" hidden>Перетворити на EPUB</button>
+        <button value="folder" id="bm-folder" hidden>Перенести в папку</button>
         <button value="aside" id="bm-aside" class="danger">Видалити</button>
         <button value="delete" id="bm-delete" class="danger">Видалити</button>
       </div>
@@ -534,6 +539,7 @@
   <script src="scratch.js"></script>
   <script src="want.js"></script>
   <script src="shelves.js"></script>
+  <script src="folders.js"></script>
   <script src="tour.js"></script>
   <script src="reading-time.js"></script>
   <script type="module" src="pdf-view.js"></script>

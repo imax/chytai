@@ -1257,6 +1257,12 @@
     shelfShare: (id, fresh = false) => ok(api("POST", `/api/shelves/${encodeURIComponent(id)}/share`, { fresh })),
     shelfKick: (id, who) => ok(api("DELETE", `/api/shelves/${encodeURIComponent(id)}/seen/${encodeURIComponent(who)}`)),
     shelfRead: (photoOrText) => ok(api("POST", "/api/shelves-read", photoOrText instanceof Blob ? photoOrText : { text: photoOrText })),
+    // «Папки» in «Мої книжки» (folders.js): the answer's folders are the account's settings now, so the kept copy takes them.
+    folders: async (body) => {
+      const r = await ok(api("POST", "/api/folders", body));
+      if (r.folders !== undefined && cachedSettings) (cachedSettings = { ...cachedSettings, folders: r.folders }), kvSet("settings", cachedSettings);
+      return r;
+    },
     shelfByKey: (key) => ok(api("GET", `/api/shelf/${encodeURIComponent(key)}`)),
     shelfFollow: (key) => ok(api("POST", `/api/shelf/${encodeURIComponent(key)}/follow`)),
     shelfOf: (o, id) => viewed(`/api/shelves/of/${encodeURIComponent(o)}/${encodeURIComponent(id)}`),

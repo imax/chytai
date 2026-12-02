@@ -999,6 +999,15 @@ A flag only when Max asks for one, or when the change could break what readers u
   «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
   with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
   folding. A guest keeps the one page.
+  «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; flag `folders`, `src/renderer/folders.js`,
+  `server/folders.js`): from 12 books the tabs and grid give way to folder tiles (three covers fanned, «N книжок · K
+  читаю», «Прочитані» last = every finished book), a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
+  `{mode, books: [{p,t,a}], name}`: `sort` = Sonnet puts the shelf into 5–8 folders once (no folders yet), `place` =
+  Haiku puts books in no folder into the ones there are, `pick` = Haiku's books for «+ Нова папка»'s words (nothing
+  kept); 30 calls a reader a day, 600 for all, Max none; stats day `folders`. Kept as settings `folders` {list: [{id,
+  name, books: [paths]}], at} (`folders.tidy`: a book in one folder only, 12 folders). «Змінити» = `#r-sheet` «Папки»
+  (≡ drag as «Налаштування», pencil renames, an empty name drops the folder), «Розкласти заново» (undo in the
+  notice), the book menu's «Перенести в папку» (`#bm-folder`). Taps `act-fd-*`, `fd-move`, `bm-folder`.
   «Домашня бібліотека» (page `lib`, `libPageHtml` → `libHtml`: only `Shelves.lib()`'s books, no statuses; separate from
   «Мої книжки», Max 2026-11-30): «N книжок», «Шукати в бібліотеці» (`libQ`, 13+ books, only hides cards), the whole grid,
   «+ Додати книжки», the link with «Копіювати» (an icon, `Shelves.link()` makes the key once) and a grey line with

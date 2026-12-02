@@ -102,7 +102,7 @@ function loadDotEnv(file) {
 
 // Explanations on Opus, «Переклад» (translation only) on the cheaper model (Max, 2026-10-26).
 const SHARED_DEFAULTS = { model: "claude-opus-5-5", translateModel: "claude-sonnet-5-5", language: "українська" };
-const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, lastBook: null, positions: {} };
+const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, folders: null, lastBook: null, positions: {} };
 const SHARED_KEYS = new Set(Object.keys(SHARED_DEFAULTS));
 const USER_KEYS = new Set(Object.keys(USER_DEFAULTS));
 
@@ -1999,6 +1999,8 @@ api.patch("/settings", (req, res) => {
       const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(free|buy|rent|libs|none|friends|f:[\w-]{1,40}:[\w-]{1,40})$/.test(x)))].slice(0, 60);
       u[k] = { order: keys(v?.order), off: keys(v?.off) };
     }
+    // «Папки» in «Мої книжки» (folders.js): the reader's renames, order and moves; a book in one folder only.
+    else if (k === "folders") u[k] = v ? folders.tidy(v) : null;
     else if (USER_KEYS.has(k) && k !== "positions") u[k] = v;
   }
   // The shops and branches are the site's (Max 2026-11-28: one choice for the site and the reader): sent there at once.
@@ -2292,6 +2294,65 @@ api.post("/shelf/:key/follow", noShelves, (req, res) => {
   if (!hit.own && !hit.already && req.acct !== OWNER_ID) alertOwner("Бібліотека друга в Читалці", `${shelfWho(req.acct)} стежить за домашньою бібліотекою читача ${shelfWho(hit.o)} (${hit.shelf.books.length} кн.).`);
   res.json({ ok: true, o: hit.o, id: hit.id });
 });
+// «Папки» in «Мої книжки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; server/folders.js, page
+// src/renderer/folders.js; flag `folders`): POST { mode, books: [{ p, t, a }], name }. `sort` = Claude puts the whole shelf
+// into folders (Sonnet, ~2¢), kept as settings `folders`; `place` = books in no folder yet go into the ones there are
+// (Haiku); `pick` = the books that fit a new folder's words (Haiku), nothing kept until the reader saves it.
+// FOLDERS_ACCOUNT calls a reader a day, FOLDERS_DAY for all (Telegram once), Max none; stats day `folders` { n, cost, accts }.
+const folders = require("./folders");
+const FOLDERS_ACCOUNT = 30;
+const FOLDERS_DAY = 600;
+const folderDay = () => {
+  const day = statsDay();
+  const d = ((state.stats ??= { since: day, days: {} }).days[day] ??= { explains: 0, users: {}, guests: 0, models: {} });
+  return (d.folders ??= { n: 0, cost: 0, accts: {} });
+};
+const folderId = () => crypto.randomBytes(4).toString("hex");
+api.post("/folders", guestsCannot("Без входу папок немає."), (req, res, next) => aiBudget(req, res, next), async (req, res) => {
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "Папки зараз не працюють." });
+  if (!(await readerFlags(req.acct)).includes("folders")) return res.status(403).json({ error: "Папки поки не ввімкнені." });
+  const mode = String(req.body?.mode || "");
+  const books = (Array.isArray(req.body?.books) ? req.body.books : []).map((b) => ({ p: String(b?.p || "").slice(0, 500), t: String(b?.t || "").slice(0, 300), a: String(b?.a || "").slice(0, 200) })).filter((b) => b.p && b.t).slice(0, folders.BOOKS_MAX);
+  if (!["sort", "place", "pick"].includes(mode) || !books.length) return res.status(400).json({ error: "Немає книжок." });
+  const z = folderDay();
+  if (!req.owner) {
+    if ((z.accts[req.acct] || 0) >= FOLDERS_ACCOUNT) return res.status(429).json({ error: "На сьогодні досить. Завтра можна ще." });
+    if (z.n >= FOLDERS_DAY) {
+      if (!z.told) (z.told = true), saveState(), telegram(`Папки: сьогодні вже ${FOLDERS_DAY} запитів, решта завтра.`);
+      return res.status(429).json({ error: "На сьогодні досить. Завтра можна ще." });
+    }
+  }
+  const u = userState(req.acct);
+  try {
+    let r;
+    if (mode === "sort") {
+      r = await folders.sort(process.env.ANTHROPIC_API_KEY, books);
+      u.folders = { list: r.folders.map((f) => ({ id: folderId(), ...f })), at: Date.now() };
+    } else if (mode === "place") {
+      const have = u.folders?.list || [];
+      if (!have.length) return res.status(409).json({ error: "Папок ще немає." });
+      const inside = new Set(have.flatMap((f) => f.books));
+      const fresh = books.filter((b) => !inside.has(b.p));
+      const titles = new Map(books.map((b) => [b.p, b.t]));
+      if (fresh.length) {
+        r = await folders.place(process.env.ANTHROPIC_API_KEY, have, fresh, (p) => titles.get(p) || "");
+        for (const [p, i] of Object.entries(r.place)) have[i].books.push(p);
+        u.folders.at = Date.now();
+      }
+    } else r = await folders.pick(process.env.ANTHROPIC_API_KEY, String(req.body?.name || ""), books);
+    if (r) {
+      z.n++;
+      z.accts[req.acct] = (z.accts[req.acct] || 0) + 1;
+      z.cost = Math.round((z.cost + r.cost) * 10000) / 10000;
+    }
+    saveState();
+    res.json(mode === "pick" ? { books: r.books } : { folders: u.folders });
+  } catch (err) {
+    console.error(`folders ${mode} ${req.acct}:`, err.message);
+    res.status(502).json({ error: describeError(err) });
+  }
+});
+
 // A friend's shelf the reader added: its books; «Прибрати» takes it off.
 api.get("/shelves/of/:o/:id", noShelves, (req, res) => {
   const s = shelves.friend(req.acct, req.params.o, req.params.id);

@@ -1,0 +1,274 @@
+// «Папки» in «Мої книжки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H: «Smart Folders, які групують
+// книжки по темах чи по жанрах… щоб мені легше було знайти, що я хочу прочитати»). Flag `folders`. In place of the
+// tabs and the grid: «Читаю зараз», then a tile a folder (three covers fanned, «N книжок · K читаю») and «Прочитані»
+// last. Claude puts the shelf into folders once (POST /api/folders `sort`, Sonnet); a book that comes later goes into
+// the folder that fits it (`place`, Haiku). «Змінити» = the sheet «Папки»: ≡ drags, the pencil renames (an empty name
+// takes the folder away, its books go into the others), «+ Нова папка» with a few words picks the books that fit
+// (`pick`), «Розкласти заново». A book's menu has «Перенести в папку». Kept as the account's settings `folders`
+// { list: [{ id, name, books: [paths] }], at }; a finished book shows only in «Прочитані». Taps: act-fd-*.
+(() => {
+  const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
+  const $ = (s) => document.querySelector(s);
+  const plural = (n, a, b, c) => ((t, u) => (t > 10 && t < 20 ? c : u === 1 ? a : u >= 2 && u <= 4 ? b : c))(n % 100, n % 10);
+  const nb = (n) => `${n} ${plural(n, "книжка", "книжки", "книжок")}`;
+  const fail = (err) => window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
+  const S = () => window.Shell;
+  const MIN = 12; // a smaller shelf keeps the plain grid
+  const DONE = "done"; // «Прочитані», not a folder of its own
+  const GRIP = `<span class="hs-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
+  const PEN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
+
+  let at = null; // the folder on page «folder»
+  let busy = ""; // "sort" | "place" | "again": a question to Claude under way
+  const tried = new Set(); // what failed since the page loaded: not asked again by itself
+  let draft = null; // «+ Нова папка»: { name, books: [paths] | null, on: Set, wait }
+
+  const on = () => !!(typeof settings !== "undefined" && !settings.guest && settings.flags?.includes("folders"));
+  const list = () => (typeof settings !== "undefined" && settings.folders?.list) || [];
+  const touched = (b) => Math.max(b.openedAt || 0, b.addedAt || 0);
+  const reading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct >= 1 && b.pct < 99);
+  const shelf = () => S().books().filter((b) => !(b.aside && (b.free || b.protected || b.paper)));
+  const sendable = (books) => books.map((b) => ({ p: b.path, t: b.title, a: (b.authors || []).slice(0, 2).join(", ") }));
+  // Reading first, then the last opened or added; a left book last.
+  const order = (bs) => [...bs].sort((x, y) => !!x.abandoned - !!y.abandoned || reading(y) - reading(x) || touched(y) - touched(x));
+
+  // Each folder's books as they stand: a book in no folder yet shows in the first until Claude places it.
+  function groups(books) {
+    const byPath = new Map(books.map((b) => [b.path, b]));
+    const seen = new Set();
+    const out = list().map((f) => ({ id: f.id, name: f.name, books: f.books.map((p) => byPath.get(p)).filter((b) => b && !seen.has(b.path) && seen.add(b.path)) }));
+    const loose = books.filter((b) => !seen.has(b.path));
+    if (out.length) out[0].books.push(...loose);
+    return { out, loose };
+  }
+  function save() {
+    settings.folders = { list: list().map((f) => ({ id: f.id, name: f.name, books: f.books })), at: Date.now() };
+    window.reader.setSettings({ folders: settings.folders }).catch(() => {});
+  }
+  async function ask(mode, body = {}) {
+    busy = mode;
+    try {
+      const r = await window.reader.folders({ mode: mode === "again" ? "sort" : mode, books: sendable(shelf()), ...body });
+      if (r.folders !== undefined) settings.folders = r.folders;
+      return r;
+    } finally {
+      busy = "";
+    }
+  }
+  // The first time (or after «Розкласти заново» failed): the whole shelf.
+  function sortLater() {
+    if (busy || tried.has("sort")) return;
+    tried.add("sort");
+    ask("sort").then(() => S().rerender()).catch(() => S().rerender());
+  }
+  // Books that came after the folders were made.
+  function placeLater(loose) {
+    const key = loose.map((b) => b.path).sort().join("\n");
+    if (busy || tried.has(`place:${key}`)) return;
+    tried.add(`place:${key}`);
+    setTimeout(() => ask("place").then(() => S().rerender()).catch(() => {}), 1500);
+  }
+
+  // «Мої книжки» under «Читаю зараз»: the tiles, or `plain()` (the grid with its tabs) for a small shelf, without the
+  // flag, or while Claude sorts the shelf the first time.
+  function html(books, cur, plain) {
+    if (!on() || books.length < MIN) return plain();
+    if (!list().length) {
+      sortLater();
+      return busy === "sort" ? `<p class="r-want-p fd-wait"><span class="spinner"></span>Claude розкладає книжки по папках…</p>${plain()}` : plain();
+    }
+    const { out, loose } = groups(books);
+    if (loose.some((b) => !b.finished)) placeLater(loose);
+    const tile = (id, name, bs, n, quiet) => {
+      const r = bs.filter(reading).length;
+      return `<button type="button" class="fd-tile${quiet ? " quiet" : ""}" data-act="fd-open" data-fd="${esc(id)}"><span class="fd-fan">${bs.slice(0, 3).map((b, i) => `<span class="fd-c c${i}">${S().rcover(b)}</span>`).join("")}</span>
+        <span class="fd-n">${esc(name)}</span><span class="fd-s">${nb(n)}${r && !quiet ? ` · ${r} читаю` : ""}</span></button>`;
+    };
+    const tiles = out.map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs, bs.length) : ""))(order(f.books.filter((b) => !b.finished))));
+    const done = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
+    if (done.length) tiles.push(tile(DONE, "Прочитані", done, done.length, true));
+    return `<section class="r-mine fd-mine">${S().head(`Мої книжки · ${books.length}`, `<button type="button" class="r-link fd-edit" data-act="fd-edit">Змінити</button>`, !cur)}
+      ${busy === "again" ? `<p class="r-want-p fd-wait"><span class="spinner"></span>Claude розкладає книжки по папках…</p>` : ""}<div class="fd-tiles">${tiles.join("")}</div></section>`;
+  }
+
+  // Page «folder»: the folder's books as «Мої книжки» drew them, each with its «⋯».
+  function name() {
+    return at === DONE ? "Прочитані" : list().find((f) => f.id === at)?.name || "";
+  }
+  function pageHtml() {
+    const books = shelf();
+    let bs;
+    if (at === DONE) bs = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
+    else bs = order((groups(books).out.find((f) => f.id === at)?.books || []).filter((b) => !b.finished));
+    const r = bs.filter(reading).length;
+    return `<section class="r-fold"><h1 class="r-jh">${esc(name())}</h1><p class="r-want-p sh-sub">${nb(bs.length)}${r && at !== DONE ? ` · ${r} читаю` : ""}</p>
+      ${bs.length ? `<div class="r-grid">${bs.map((b) => S().card(b, S().mark(b))).join("")}</div>` : `<p class="r-empty">Тут поки порожньо.</p>`}</section>`;
+  }
+  function open(id) {
+    at = id;
+    const t = $("#r-fold-t");
+    if (t) t.textContent = name();
+    S().setPage("folder");
+  }
+
+  // ---------- «Змінити»: the sheet «Папки» ----------
+  function sheetHtml() {
+    const { out } = groups(shelf());
+    const rows = out.map((f) => {
+      const n = f.books.filter((b) => !b.finished).length;
+      return `<div class="hs-row fd-row" data-k="${esc(f.id)}">${GRIP}<b>${esc(f.name)}<small>${nb(n)}</small></b>
+        <button type="button" class="fd-pen" data-act="fd-rename" aria-label="Перейменувати" title="Перейменувати">${PEN}</button></div>`;
+    }).join("");
+    return `<div class="fd-sheet"><div class="hs-list fd-list">${rows}</div>
+      <p class="fd-tools"><button type="button" class="r-link fd-add" data-act="fd-new">+ Нова папка</button>
+        <button type="button" class="r-link fd-again" data-act="fd-again">Розкласти заново</button></p></div>`;
+  }
+  function edit() {
+    draft = null;
+    S().sheet("Папки", sheetHtml());
+  }
+  function reorder() {
+    const ids = [...document.querySelectorAll("#rs-body .fd-row")].map((r) => r.dataset.k);
+    settings.folders.list = ids.map((id) => list().find((f) => f.id === id)).filter(Boolean);
+    save();
+    S().rerender();
+  }
+  function rename(row) {
+    const f = list().find((x) => x.id === row.dataset.k);
+    if (!f || row.querySelector("input")) return;
+    const b = row.querySelector("b");
+    b.innerHTML = `<input class="lb-q fd-name" maxlength="40" value="${esc(f.name)}" aria-label="Назва папки" />`;
+    const input = b.querySelector("input");
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      const v = input.value.replace(/\s+/g, " ").trim().slice(0, 40);
+      if (v) f.name = v;
+      // An empty name takes the folder away; its books go into the others (Claude places them).
+      else if (list().length > 1) settings.folders.list = list().filter((x) => x !== f);
+      save();
+      S().sheet("Папки", sheetHtml());
+      S().rerender();
+    };
+    input.addEventListener("blur", finish);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") e.preventDefault(), finish();
+      if (e.key === "Escape") e.preventDefault(), (input.value = f.name), finish();
+    });
+  }
+  async function again() {
+    const was = settings.folders;
+    $("#r-sheet").close();
+    S().rerender();
+    try {
+      const p = ask("again");
+      S().rerender();
+      await p;
+    } catch (err) {
+      S().rerender();
+      return fail(err);
+    }
+    S().rerender();
+    window.showNotice?.("Книжки розкладено заново.", false);
+    const undo = document.createElement("button");
+    undo.className = "link notice-link";
+    undo.textContent = "Скасувати";
+    undo.onclick = () => {
+      settings.folders = was;
+      window.reader.setSettings({ folders: was }).catch(() => {});
+      S().rerender();
+      $("#notice").classList.add("hidden");
+    };
+    $("#notice .notice-text")?.append(" ", undo);
+  }
+
+  // «+ Нова папка»: a few words, Claude ticks the books that fit, «Створити» keeps the ticked ones there.
+  function draftHtml() {
+    const d = draft;
+    const byPath = new Map(shelf().map((b) => [b.path, b]));
+    let found = "";
+    if (d.wait) found = `<p class="r-want-p"><span class="spinner"></span>Шукаємо у ваших книжках…</p>`;
+    else if (d.books) {
+      const bs = d.books.map((p) => byPath.get(p)).filter(Boolean);
+      found = bs.length
+        ? `<p class="r-want-p fd-found">Знайшли ${bs.length} з ваших книжок. Нові книжки про це теж підуть сюди.</p><ul class="fd-pick">${bs.map((b) => `<li><label>${S().rcover(b)}<span><b>${esc(b.title)}</b><small>${esc((b.authors || []).join(", "))}</small></span>
+            <input type="checkbox" data-p="${esc(b.path)}"${d.on.has(b.path) ? " checked" : ""} /></label></li>`).join("")}</ul>`
+        : `<p class="r-want-p fd-found">Не знайшли таких книжок. Спробуйте інші слова.</p>`;
+    }
+    return `<div class="fd-sheet fd-draft"><input class="lb-q fd-new-name" maxlength="40" placeholder="Кілька слів, наприклад «Давня Греція»" value="${esc(d.name)}" aria-label="Назва папки" />
+      ${found}<p class="fd-btns"><button type="button" class="r-pill-line" data-act="fd-cancel">Скасувати</button><button type="button" class="r-pill" data-act="fd-create"${d.wait ? " disabled" : ""}>Створити</button></p></div>`;
+  }
+  function drawDraft() {
+    S().sheet("Нова папка", draftHtml());
+    const input = $("#rs-body .fd-new-name");
+    if (input && !draft.books && !draft.wait) input.focus();
+  }
+  async function create() {
+    const name = ($("#rs-body .fd-new-name")?.value || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name) return $("#rs-body .fd-new-name")?.focus();
+    // The words changed (or none asked yet): Claude looks first; the second «Створити» keeps the folder.
+    if (!draft.books || draft.asked !== name) {
+      Object.assign(draft, { name, wait: true, books: null });
+      drawDraft();
+      try {
+        const r = await window.reader.folders({ mode: "pick", name, books: sendable(shelf()) });
+        Object.assign(draft, { books: r.books || [], on: new Set(r.books || []), asked: name, wait: false });
+      } catch (err) {
+        draft.wait = false;
+        drawDraft();
+        return fail(err);
+      }
+      return drawDraft();
+    }
+    const books = [...draft.on];
+    for (const f of list()) f.books = f.books.filter((p) => !draft.on.has(p));
+    // A folder the new one emptied goes.
+    settings.folders.list = [{ id: Math.random().toString(16).slice(2, 10), name, books }, ...list().filter((f) => f.books.length)].slice(0, 12);
+    save();
+    draft = null;
+    $("#r-sheet").close();
+    S().rerender();
+  }
+
+  // «Перенести в папку» from a book's «⋯».
+  let moving = null;
+  function move(b) {
+    moving = b.path;
+    const here = list().find((f) => f.books.includes(b.path))?.id;
+    S().sheet("Перенести в папку", `<div class="fd-sheet fd-move">${list().map((f) => `<button type="button" class="rs-row" data-act="fd-to" data-fd="${esc(f.id)}"><span><b>${esc(f.name)}</b></span><i>${f.id === here ? "✓" : ""}</i></button>`).join("")}</div>`);
+  }
+  function moveTo(id) {
+    for (const f of list()) f.books = f.books.filter((p) => p !== moving);
+    list().find((f) => f.id === id)?.books.unshift(moving);
+    moving = null;
+    save();
+    $("#r-sheet").close();
+    S().rerender();
+  }
+
+  // A tap in the sheet while it holds the folders (home.js passes it before its own).
+  function sheetTap(el) {
+    const act = el.dataset.act;
+    if (act === "fd-rename") return rename(el.closest(".fd-row"));
+    if (act === "fd-new") return (draft = { name: "", books: null, on: new Set() }), drawDraft();
+    if (act === "fd-again") return again();
+    if (act === "fd-cancel") return edit();
+    if (act === "fd-create") return create();
+    if (act === "fd-to") return moveTo(el.dataset.fd);
+  }
+  document.addEventListener("change", (e) => {
+    const box = e.target.closest?.("#rs-body .fd-pick input[type=checkbox]");
+    if (!box || !draft) return;
+    if (box.checked) draft.on.add(box.dataset.p);
+    else draft.on.delete(box.dataset.p);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches?.("#rs-body .fd-new-name")) e.preventDefault(), create();
+  });
+
+  window.Folders = { on: () => on() && list().length > 0, html, pageHtml, name, open, edit, move, reorder, sheetTap };
+})();
