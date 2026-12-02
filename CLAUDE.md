@@ -637,8 +637,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `p<hash>`, made when its panel opens; a book the model doesn't know is kept as `none`), in the dialog and in the
   panel's inline «Про книжку» (home.js `aboutBlock` / `loadGuide`); the description shows only for a PDF or when the guide can't be made. Kept by the text's hash (`DATA_DIR/guide/<key>.json`, same file = one guide for all), unused
   180 days → gone. EPUBs only, no publishers' books. Caps $5 a day for all (`GUIDE_DAY_USD`, Telegram once), $1 a reader
-  (guests together), Max none; stats day `guide`. Opens from the home book menu and the panel's «Про книжку»; the title in the
-  book's top bar opens nothing, in paper books too (Max 2026-12-01, bot №106). No «Перевірте себе», no change to «Зміст» (Max).
+  (guests together), Max none; stats day `guide`. Opens from the home book menu, the panel's «Про книжку» and the title in the
+  book's top bar, e-book and paper alike (`act-title-about`; gone 2026-12-01 by bot №106, back 2026-12-02 by Max). No «Перевірте себе», no change to «Зміст» (Max).
   The recap of a started book («Де ви зупинилися / Що було досі / Хто тут хто») was taken out on 2026-11-19 (Max: it
   retold what he read the day before; «Хто тут хто» = the names card): don't bring it back, nor a recap guessed by
   days away, nor «що ви могли пропустити» (Max: condescending).
@@ -1220,7 +1220,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   reader only (`POST /api/library/finished` with `auto`; a book finished before is left alone), and only when the reader
   has been on 60%+ of it (`coverage`: `u.progress[book].cov`, 50 slots of 2%, filled by `/api/position`; a jump by the
   contents to the last part and its end is not «read», Max 2026-11-28, Хвильовий's three works in one book) and asks the site with
-  `peek` (`/api/reader-read`: href, title, author, status, rating, note; nothing changes). When the catalog has the book,
+  `peek` (`/api/reader-read`: href, title, author, status, rating, note; nothing changes). The card comes every time
+  the end is reached (Max 2026-12-02), also for a book finished before or reached by a jump (those the end doesn't
+  mark; «Опублікувати» does), not once the site has it read with stars or words. When the catalog has the book,
   a small card like «Перед главою» (`#done-card`); a tap on it or a turn past the last page (`doneNext`, wrapped into
   `rendition.next`) opens a whole screen (`#done`: cover, the site's stars, a few words). Only «Опублікувати» changes the
   site (Max: «поки форму не заповнив, на сайті ми нічого не помічаємо»): `POST /api/library/review` → `/api/reader-read`

@@ -311,7 +311,7 @@
       ? `<button type="button" class="pp-allq" data-pp="allq">${allChats ? "Згорнути" : `Показати всі ${allSorted.length}`}</button>` : "";
     return `<div class="pp">
       <div class="pp-bar"><button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-        <div class="pp-mini"><span class="pp-mini-c">${window.Shell.rcover(b)}</span><span class="pp-mini-x"><b>${esc(b.title)}</b><small>${b.authors.length ? `${esc(b.authors.join(", "))} · ` : ""}<span class="pp-pgtap" data-pp="page">${b.page ? `стор. ${b.page}` : "+ стор."}</span></small></span></div>
+        <button type="button" class="pp-mini" data-pp="about" data-act="title-about"><span class="pp-mini-c">${window.Shell.rcover(b)}</span><span class="pp-mini-x"><b>${esc(b.title)}</b><small>${b.authors.length ? `${esc(b.authors.join(", "))} · ` : ""}<span class="pp-pgtap" data-pp="page">${b.page ? `стор. ${b.page}` : "+ стор."}</span></small></span></button>
         <span class="r-more pp-more" role="button" tabindex="0" data-menu="${esc(b.path)}" title="Ще" aria-label="Ще"><i></i><i></i><i></i></span></div>
       <form class="pp-ask" data-pp-ask>
         <textarea id="pp-q" rows="4" placeholder="${esc(idea || PLACEHOLDER)}" enterkeyhint="send">${esc(draft)}</textarea>
@@ -904,6 +904,8 @@
     if (act === "unattach") return (scan = null), (showText = false), window.Shell.rerender();
     if (act === "text") return (showText = !showText), window.Shell.rerender();
     if (act === "page") return pageSheet();
+    // The title opens «Про книжку», as an e-book's does (Max 2026-12-02).
+    if (act === "about") return window.Shell.showAbout(book);
     if (act === "cancel-edit") {
       editing = null;
       return window.Shell.rerender();

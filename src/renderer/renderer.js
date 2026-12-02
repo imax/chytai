@@ -2751,6 +2751,12 @@ $("#about-book").addEventListener("click", (e) => {
     $("#about-book").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 });
+// The book's title in the top bar opens «Про книжку» (back by Max's wish, 2026-12-02: «прям складно знайти»), as a
+// paper book's title does (paper.js).
+document.querySelector("#m-top .m-ttl")?.addEventListener("click", () => {
+  const b = aboutBook();
+  if (b && window.Shell?.showAbout) window.Shell.showAbout(b);
+});
 
 
 function renderNotes() {

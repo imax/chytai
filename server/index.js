@@ -3365,17 +3365,23 @@ api.post("/library/finished", async (req, res) => {
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
   const name = safeBookName(req.body?.path);
   if (!name) return res.status(400).json({ error: "bad request" });
+  // The card at the book's end comes every time the end is reached (Max 2026-12-02: «меню оцінки не з'являється навіть
+  // коли догортуєш до 100%»: a book finished before, or one reached by a jump, got nothing). Only the reader's own mark
+  // waits: a book finished before stays as it was, and the end reached by a jump (the contents, a search, a link) is
+  // not the book read; «Опублікувати» on the card marks it then (/library/review).
+  const auto = !!req.body?.auto;
+  const jumped = auto && coverage(u.progress?.[name]) < AUTO_DONE_COVERAGE;
   if (req.body?.done === false) delete u.finished?.[name];
-  else if (req.body?.auto && u.finished?.[name]) return res.json({ ok: true, already: true });
-  // The end reached by a jump (the contents, a search, a link) is not the book read: the reader marks it by hand then.
-  else if (req.body?.auto && coverage(u.progress?.[name]) < AUTO_DONE_COVERAGE) return res.json({ ok: true, skipped: true });
-  else {
+  else if (!(auto && u.finished?.[name]) && !jumped) {
     (u.finished ??= {})[name] = Date.now();
     delete u.abandoned?.[name];
   }
   if (!req.guest || req.share) saveState();
   if (req.body?.done === false) return res.json({ ok: true });
-  res.json({ ok: true, site: await siteRead(req, name, { peek: true }) });
+  const site = await siteRead(req, name, { peek: true });
+  // Read on the site with stars or words already: nothing more to ask at the end.
+  if (auto && site?.status === "read" && (site.rating != null || site.note)) return res.json({ ok: true, done: true });
+  res.json({ ok: true, site });
 });
 // «Позначити покинутою» (Max 2026-11-30, bot report №97, variant A of canvas Fi66HbSF2345opCcTQWJWj): one tap, no
 // form. The book leaves «Читаю зараз» and «Читаю» for the tab «Покинуті»; the site's shelf says «Покинуто» at once
@@ -3420,6 +3426,13 @@ api.post("/library/review", async (req, res) => {
   if (typeof req.body?.note === "string") extra.note = req.body.note.slice(0, 4000);
   const site = await siteRead(req, name, extra);
   if (!site) return res.status(502).json({ error: "Не вдалося зберегти на Chytai." });
+  // Published as read: read here too (the end may have been reached by a jump, so the page did not mark it).
+  const u = userState(req.acct);
+  if (!u.finished?.[name]) {
+    (u.finished ??= {})[name] = Date.now();
+    delete u.abandoned?.[name];
+    saveState();
+  }
   res.json({ ok: true, site });
 });
 
