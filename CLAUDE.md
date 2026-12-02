@@ -1095,7 +1095,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   answer's paragraph with the title bold; 3 newest) and the text's chapters, each with «Перейти» (`Shell.go`: `chat` /
   `paperChat` opens the explanation's card, `text` = the chapter's spine href). Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
-- Reader «Покажчик», «Ще почитати» and others' explanations in the text (Max 2026-12-02, «Усе три» on canvas
+- Reader «Імена й поняття» (the index; «Покажчик» until Max 2026-12-02), «Ще почитати» and others' explanations in the text (Max 2026-12-02, «Усе три» on canvas
   J5QupeJmS1Kn2JE9xj3KmP; `server/readers.js`, `src/renderer/readers.js`): what earlier readers asked about a book helps
   the next one. A book (grouped by «Про книжку»'s text key, a paper book by `paperKey(title, authors)`) with 15+ kept
   explanations (`items.chatCounts()`, kinds `chats` / `paperChats`) is read once by Opus (`readersRun` every 6 h,
@@ -1106,7 +1106,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   зайвий»); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
   reader's place (all once finished), and the text's marks (EPUB, others' only; Max sees his own too); `GET
-  /api/readers/marks?book&ids` the kept answers for the card. The page: «Покажчик» and «Ще почитати» are rows of the book's own «⋯»
+  /api/readers/marks?book&ids` the kept answers for the card. The page: «Імена й поняття» and «Ще почитати» are rows of the book's own «⋯»
   menu, shown only when the book has them (`Readers.kinds`), each a sheet in `#rd-dialog` (`Readers.part`; Max
   2026-12-02, not in «Про книжку»), whole: every index entry, every book a tile (a drawn cover when none); the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard, marks as CSS Highlight `rd` (a faint tint, no line), a tap = `#rd-dialog` «Читачі вже питали тут»
   with «Пояснити по-своєму»; «Аа» → «Пояснення читачів» (`readers`, per device). The site: after a build the reader
@@ -1252,7 +1252,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.
   Marks live in the book's own «⋯» menu instead (Max 2026-12-02; the paper page's «⋯», the e-book's `#m-more` in
   place of the magnifier, desktop `.m-dmore`; home.js `bookMenu(path, at, {inBook, search})`, `menuIn`): «Пошук у
-  книжці» (e-book), «Про книжку», «Покажчик», «Ще почитати», «Словничок», «Позначити прочитаною» (read: «Оцінити»,
+  книжці» (e-book), «Про книжку», «Імена й поняття», «Ще почитати», «Словничок», «Позначити прочитаною» (read: «Оцінити»,
   `markRead`), «Позначити покинутою» (abandoned: «Повернути в «Читаю»»). «Позначити прочитаною» and «Оцінити» open
   the end-of-book screen (`window.showDone`; a read book's site stars by `GET /api/library/site`, a peek), so only
   «Опублікувати» there reaches the site; `/library/review` marks the book read here too. «Про книжку» has no marks.

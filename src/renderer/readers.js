@@ -1,4 +1,4 @@
-// What earlier readers of a book had explained (Max 2026-12-02, server/readers.js): «Покажчик» and «Ще почитати» as rows
+// What earlier readers of a book had explained (Max 2026-12-02, server/readers.js): «Імена й поняття» (the index; was «Покажчик» until Max renamed it 2026-12-02) and «Ще почитати» as rows
 // of the book's «⋯» menu (each a sheet, `part`), and the passages others asked about, tinted in the text like Kindle's popular highlights; a tap shows
 // the kept answer and «Пояснити по-своєму». «Аа» → «Пояснення читачів» Показувати / Ні (`readers`, per device).
 // Only what comes before the reader's place: the server cuts the index and the books there.
@@ -58,7 +58,7 @@ window.Readers = (() => {
       const unit = d.kind === "paper" ? "сторінки" : "глави";
       const upTo = d.total > d.index.length ? " · до місця, де ви" : "";
       const u = ui.get(b.path) || {};
-      html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Покажчик</h3>
+      html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Імена й поняття</h3>
         <p class="rd-line">${d.index.length} ${pl(d.index.length, "ім’я, місце чи поняття", "імена, місця й поняття", "імен, місць і понять")}${upTo} · праворуч ${unit}</p>
         ${d.index.length > 8 ? `<label class="rd-search"><span aria-hidden="true">⌕</span><input type="search" class="rd-q" placeholder="Знайти ім’я, місце, слово" value="${esc(u.q || "")}"></label>` : ""}
         <div class="rd-list">${rowsHtml(b.path, d.index, inBook)}</div></section>`;
