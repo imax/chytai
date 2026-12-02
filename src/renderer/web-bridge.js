@@ -282,7 +282,7 @@
   // How the text looks is kept on each device apart (Max, 2026-11-10: a bigger font on the Android phone
   // made the iPhone's bigger too). The account's copy only starts a device that has none of its own yet,
   // and still takes every change, so a new device opens with the latest choice. The rest stays shared.
-  const LOOK_KEYS = ["theme", "font", "fontSizes", "margins", "spacing", "column", "pageTaps", "deskScroll", "gloss", "mentions", "readers"];
+  const LOOK_KEYS = ["theme", "font", "fontSizes", "margins", "spacing", "column", "pageTaps", "deskScroll", "gloss", "mentions"];
   const LOOK = "chytai-look";
   const pickLook = (from) => Object.fromEntries(LOOK_KEYS.filter((k) => from?.[k] !== undefined).map((k) => [k, from[k]]));
   function deviceLook() {
@@ -1575,7 +1575,6 @@
         return (await kvGet(key)) || null;
       }
     },
-    readerMarks: async (name, ids) => (await api("GET", `/api/readers/marks?${new URLSearchParams({ book: name, ids: ids.join(",") })}`)).json(),
     // Leaving a book: the notes for the saved place (and the next chapter's) are made, so the next opening has them.
     guideAhead: (bookPath) => fetch(`/api/guide/intro?${new URLSearchParams({ book: bookPath, auto: "1" })}`, { credentials: "same-origin", keepalive: true }).catch(() => {}),
     uploadFiles: (files) => uploadAll(files),

@@ -2828,12 +2828,7 @@ button.rs-row { cursor: pointer; }
 /* In a book's panel the reader's colours are the panel's (--m-*). */
 #panel #about-book { --r-ink: var(--m-ink); --r-ink2: var(--m-ink2); --r-ink3: var(--m-ink3); --r-rule: var(--m-rule); --r-ochre: var(--m-ochre); --r-serif: var(--m-serif); --r-sans: var(--m-sans); }
 /* A passage other readers asked about: their kept answers (readers.js). */
-.rd-head { margin: 0 0 10px; font: 600 11px/1.3 var(--r-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--r-ochre); }
-.rd-quote { margin: 0 0 14px; padding-left: 12px; border-left: 3px solid var(--r-ochre); font: italic 15px/1.5 var(--r-serif); color: var(--r-ink2); }
-.rd-one + .rd-one { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--r-rule); }
-.rd-asked { margin: 0 0 6px; font: 600 15px/1.4 var(--r-sans); }
 #rd-dialog .answer { font: 16px/1.55 var(--r-serif); -webkit-user-select: text; user-select: text; }
-.rd-wait { display: flex; justify-content: center; padding: 18px 0; color: var(--r-ink2); }
 .rd-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
 /* «Папки» in «Мої книжки» (folders.js, Max 2026-12-02, variant Б): a tile a folder, three covers fanned, «Прочитані» last
    and quieter; page «folder» is the folder's grid. Two tiles a row on a phone, four on a computer. */

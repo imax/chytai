@@ -515,7 +515,6 @@ function styleContents(contents) {
   colors.textContent = themeCss(resolvedTheme()) + "\n" + askCss(resolvedTheme());
   window.Gloss?.style(contents);
   window.Mentions?.style(contents);
-  window.Readers?.style(contents);
   if (!doc.documentElement.lang) doc.documentElement.lang = book?.packaging?.metadata?.language || "en";
 }
 
@@ -611,18 +610,16 @@ async function openEpub(payload, { posKey, source }) {
   rendition.hooks.content.register(styleContents);
   rendition.hooks.content.register((contents) => window.Gloss?.mark(contents));
   rendition.hooks.content.register((contents) => window.Mentions?.mark(contents));
-  rendition.hooks.content.register((contents) => window.Readers?.mark(contents));
   rendition.hooks.content.register(askBlocks);
   window.Gloss?.load(payload.path, () => rendition?.getContents());
   window.Mentions?.load(payload.path, () => rendition?.getContents());
-  window.Readers?.load(payload.path, () => rendition?.getContents());
+  window.Readers?.load(payload.path);
   rendition.hooks.content.register((contents) => contents.on("linkClicked", rememberReturn));
   if (current.protected) rendition.hooks.content.register(limitCopy);
   rendition.themes.fontSize(`${bookFontSize() * BASE_SCALE}%`);
 
   rendition.on("selected", onSelected);
   rendition.on("relocated", onRelocated);
-  introOpening = true;
   welcomeHintDue = welcomeHintFor() === payload.path;
   const addMark = rendition.annotations.add.bind(rendition.annotations);
   rendition.annotations.add = (...args) => {
@@ -654,7 +651,7 @@ async function openEpub(payload, { posKey, source }) {
   window.DeskRead?.watchFrames(rendition);
   rendition.on("click", (e) => {
     // A click on a word of the «Словничок» shows its meaning (gloss.js); a touch tap comes through onTouchEnd.
-    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) askTap(e.clientX, e.clientY, e.view?.document) || window.Gloss?.tap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document) || window.Readers?.tap(e.clientX, e.clientY, e.view?.document);
+    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) askTap(e.clientX, e.clientY, e.view?.document) || window.Gloss?.tap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document);
     // A plain click inside the page clears the selection. Touch taps are handled in onTouchEnd:
     // iOS Safari does not deliver clicks on plain text to the iframe's document listener.
     setTimeout(() => {
@@ -893,7 +890,6 @@ function closeBook() {
 // «Про книжку»). Once a chapter on a device; left alone, it goes after three page turns.
 const INTRO_SEEN = "chytai:intro-seen";
 let introAt = null; // { book, index }: the chapter last asked about
-let introOpening = false; // the first place of a book just opened
 let introTurns = 0;
 let introPlace = ""; // the page the turns are counted from (epub.js reports one place several times while it lays out)
 function introOn() {
@@ -925,13 +921,12 @@ function introCheck(location) {
   const here = location?.start?.cfi || "";
   if (here !== introPlace && !box.classList.contains("hidden") && !box.classList.contains("open") && ++introTurns > 3) hideIntro(), window.ReadingTime?.count("intro-gone");
   introPlace = here;
-  const opening = introOpening;
-  introOpening = false;
   if (!introOn() || !location?.start || !Number.isInteger(location.start.index)) return;
   const index = location.start.index;
   if (introAt?.book === current.path && introAt.index === index) return;
   introAt = { book: current.path, index };
-  if (opening || location.start.displayed?.page === 1) askIntro(location);
+  // Only on a chapter's first page (Max 2026-12-02: «У цій главі», the card in the middle of one, «не зайшло»).
+  if (location.start.displayed?.page === 1) askIntro(location);
 }
 async function askIntro(location) {
   const forBook = current;
@@ -952,9 +947,8 @@ async function askIntro(location) {
 }
 function showIntro(intro) {
   if (!$("#hint-card").classList.contains("hidden")) return;
-  // On the chapter's first page «Перед главою»; opened in the middle of one, «У цій главі».
-  const first = rendition?.currentLocation?.()?.start?.displayed?.page === 1;
-  $("#intro-label").textContent = first ? "Перед главою" : "У цій главі";
+  if (rendition?.currentLocation?.()?.start?.displayed?.page !== 1) return;
+  $("#intro-label").textContent = "Перед главою";
   $("#intro-line").textContent = intro.notes.map((n) => n[0]).join(" · ");
   $("#intro-notes").replaceChildren(
     ...intro.notes.map(([head, text]) => {
@@ -1540,7 +1534,6 @@ function onTouchEnd(e) {
     if (askTap(t.clientX, t.clientY, e.view?.document)) return window.Gloss?.hide();
     if (window.Gloss?.tap(t.clientX, t.clientY, e.view?.document)) return;
     if (window.Mentions?.tap(t.clientX, t.clientY, e.view?.document)) return;
-    if (window.Readers?.tap(t.clientX, t.clientY, e.view?.document)) return;
     tapToPage(t, e.view);
   }
 }

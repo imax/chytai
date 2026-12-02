@@ -283,9 +283,8 @@ function withNames(index, names, chapters, toc) {
   return out;
 }
 
-// What the page gets: the index and books up to where the reader is (pos: a CFI's key, a page, or `all`); the marks
-// without their answers (asked one by one), the reader's own left out (`mine`: their explanation ids) unless `own`.
-function forReader(r, { pos = null, page = null, all = false, mine = new Set(), own = false } = {}) {
+// What the page gets: the index and books up to where the reader is (pos: a CFI's key, a page, or `all`).
+function forReader(r, { pos = null, page = null, all = false } = {}) {
   const reached = (p) => {
     if (all) return true;
     if (r.kind === "paper") return page != null && p.p != null && p.p <= page;
@@ -295,8 +294,7 @@ function forReader(r, { pos = null, page = null, all = false, mine = new Set(), 
   };
   const index = r.index.map((e) => ({ name: e.name, line: e.line, at: e.at.filter(reached).map(({ cfi, h, c, p }) => ({ cfi, h, c, p })) })).filter((e) => e.at.length);
   const books = r.books.filter((b) => !b.at.length || b.at.some(reached)).map(({ title, author, orig, cat }) => ({ title, author, orig, cat }));
-  const marks = (r.marks || []).filter((m) => own || !mine.has(m.id)).map((m) => ({ id: m.id, cfi: m.cfi, sel: m.sel.slice(0, 40) }));
-  return { kind: r.kind, total: r.index.length, index, books, marks };
+  return { kind: r.kind, total: r.index.length, index, books };
 }
 
 module.exports = { Readers, forReader, cfiKey, cfiCmp, tocOf, withNames, MIN };

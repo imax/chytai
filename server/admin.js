@@ -84,7 +84,6 @@ const FEATURES = [
   ["Нотатки в панелі: перейти до нотатки", { use: ["act-scr-go"] }],
   ["Імена й поняття (у «⋯» книжки)", { use: ["bm-index", "act-rd-go", "act-rd-all"], seen: ["readers-index"] }],
   ["Ще почитати (у «⋯» книжки)", { use: ["bm-moreread", "act-rd-book"] }],
-  ["Пояснення читачів у тексті", { use: ["readers-mark", "act-rd-own"] }],
   ["Згадані книжки: сторінка в панелі", { use: ["r-pnav-mentions"] }],
   ["Згадані книжки: відкрили картку", { use: ["mention-link", "mention-text", "act-scr-mentions"] }],
   ["Згадані книжки: «Перейти» до пояснення", { use: ["act-mention-go"], seen: ["mention-card"] }],

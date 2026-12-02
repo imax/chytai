@@ -657,8 +657,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 - «Перед главою» (Max 2026-11-19, flag `chapter-intro`, `GET /api/guide/intro?book&href&snip&pct`, renderer.js
   `introCheck`): up to 3 notes for the chapter the reader is in, like an annotated edition's (history, customs,
   references, earlier threads; `INTRO`): never what happens, no hints that something matters, never «ви» (Max:
-  «самопомічник», not «ти міг пропустити»). A small card at the page's foot when a book opens and on a chapter's first
-  page; a tap opens the notes, × hides; once a chapter a device (`chytai:intro-seen`), gone after 3 page turns. A
+  «самопомічник», not «ти міг пропустити»). A small card at the page's foot on a chapter's first page only (Max
+  2026-12-02: «У цій главі», the card in the middle of a chapter when a book opened, «не зайшло»); a tap opens the notes, × hides; once a chapter a device (`chytai:intro-seen`), gone after 3 page turns. A
   chapter = a spine file (`epubParts` `hrefs`), cut into 24,000-character pieces; Opus once a piece for every reader of
   the same file (~$0.04–0.09), same caps as above. Leaving a book (`auto=1`) makes the saved place's notes and, near a
   chapter's end, the next one's. Try a prompt: `.tmp/recap-try/try2.js` on Max's Mac (key from .env).
@@ -1100,16 +1100,16 @@ A flag only when Max asks for one, or when the change could break what readers u
   the next one. A book (grouped by «Про книжку»'s text key, a paper book by `paperKey(title, authors)`) with 15+ kept
   explanations (`items.chatCounts()`, kinds `chats` / `paperChats`) is read once by Opus (`readersRun` every 6 h,
   `Readers.due`: again at ×1.2 and +5 after 3 days; ~$0.2–0.7 a book, $5 a day, Telegram once; stats day `readers`;
-  a HEAD to its own address every 30 s keeps Fly's autostop from cutting a build):
+  a HEAD to its own address every 30 s keeps Fly's autostop from cutting a build; it still keeps `marks`, which nothing shows):
   an index (names, places, terms, ≤8 words, places = chapter labels or pages; the free shelf's «Словничок» names merged
   in by `withNames`) and books the explanations lead to (title, author, no «why»; Max: «детальний опис чому тут
   зайвий»); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
-  reader's place (all once finished), and the text's marks (EPUB, others' only; Max sees his own too); `GET
-  /api/readers/marks?book&ids` the kept answers for the card. The page: «Імена й поняття» and «Ще почитати» are rows of the book's own «⋯»
+  reader's place (all once finished). The page: «Імена й поняття» and «Ще почитати» are rows of the book's own «⋯»
   menu, shown only when the book has them (`Readers.kinds`), each a sheet in `#rd-dialog` (`Readers.part`; Max
-  2026-12-02, not in «Про книжку»), whole: every index entry, every book a tile (a drawn cover when none); the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard, marks as CSS Highlight `rd` (a faint tint, no line), a tap = `#rd-dialog` «Читачі вже питали тут»
-  with «Пояснити по-своєму»; «Аа» → «Пояснення читачів» (`readers`, per device). The site: after a build the reader
+  2026-12-02, not in «Про книжку»), whole: every index entry, every book a tile (a drawn cover when none); the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard. Others' passages tinted
+  in the text («Читачі вже питали тут», «Аа» → «Пояснення читачів») were taken out the same day (Max: «Не зайшло мені»):
+  don't bring them back. The site: after a build the reader
   posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page's
   «Ще почитати» (`moreBlock` in pages.js) is hidden for now (`SHOW_MORE_READ` in web/server.js, Max 2026-12-02: «Будемо Читалку спочатку»). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
   now: `POST {"run":true}`. New books paused (Max 2026-12-02, «будемо на цих тестувати»): `READERS_NEW = false`

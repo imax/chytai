@@ -3978,7 +3978,7 @@ async function readersFor(req, name) {
   return b ? { b, r: readers.read(b.key) } : null;
 }
 // GET /api/readers?book=[&at=<the page's CFI>][&page=]: the index and books up to the reader's place (all for a
-// finished book), the marks of the text. { none } when the book has none.
+// finished book). { none } when the book has none. (The marks of the text went 2026-12-02, Max: «Не зайшло мені».)
 api.get("/readers", async (req, res) => {
   const name = safeBookName(req.query.book);
   if (!name) return res.json({ none: true });
@@ -3987,16 +3987,7 @@ api.get("/readers", async (req, res) => {
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
   const at = clean(req.query.at, 300) || u.positions?.[name] || "";
   const page = Number(req.query.page) || Number(u.paper?.[name]?.page) || null;
-  const mine = new Set(bookItems(req, "chats", name).map((c) => c?.id));
-  res.json(readersLib.forReader(f.r, { pos: readersLib.cfiKey(at), page, all: !!u.finished?.[name], mine, own: !!req.owner }));
-});
-// The kept answers of some marks (ids), for the card.
-api.get("/readers/marks", async (req, res) => {
-  const name = safeBookName(req.query.book);
-  const ids = new Set(String(req.query.ids || "").split(",").slice(0, 10));
-  const f = name && (await readersFor(req, name).catch(() => null));
-  if (!f?.r) return res.json({ marks: [] });
-  res.json({ marks: (f.r.marks || []).filter((m) => ids.has(m.id)).map((m) => ({ id: m.id, sel: m.sel, q: m.q, a: m.a, c: m.c })) });
+  res.json(readersLib.forReader(f.r, { pos: readersLib.cfiKey(at), page, all: !!u.finished?.[name] }));
 });
 // GET /api/mentions?book=: that book's (the page reading it: links for old explanations, the list); with no book,
 // every book's: { books: { path: [entry] } } for «Нотатки»; `cat` = the catalog's book, null = not there, none = not

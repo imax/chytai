@@ -1,21 +1,16 @@
 // What earlier readers of a book had explained (Max 2026-12-02, server/readers.js): «Імена й поняття» (the index; was «Покажчик» until Max renamed it 2026-12-02) and «Ще почитати» as rows
-// of the book's «⋯» menu (each a sheet, `part`), and the passages others asked about, tinted in the text like Kindle's popular highlights; a tap shows
-// the kept answer and «Пояснити по-своєму». «Аа» → «Пояснення читачів» Показувати / Ні (`readers`, per device).
+// of the book's «⋯» menu (each a sheet, `part`). The passages others asked about, tinted in the text with a card
+// «Читачі вже питали тут», were taken out the same day (Max: «Не зайшло мені»): don't bring them back.
 // Only what comes before the reader's place: the server cuts the index and the books there.
 window.Readers = (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
-  const enabled = () => settings.readers !== "off";
-  const flat = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ­]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+  const flat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u00ad]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
   const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 
   let book = null; // the e-book open in the reader, by path
-  let contentsOf = () => [];
-  let marks = []; // [{ id, cfi, sel, step }]
-  const marked = new WeakMap(); // a chapter's document -> [{ range, ids }]
   const kept = new Map(); // book path -> the server's answer for «Про книжку»
   const ui = new Map(); // book path -> { q, all }
-  let lit = null;
 
   // ---------- «Про книжку» ----------
   const placeLabel = (p) => {
@@ -85,7 +80,6 @@ window.Readers = (() => {
     if (!d) return;
     const was = JSON.stringify(kept.get(b.path) || null);
     kept.set(b.path, d);
-    if (b.path === book && Array.isArray(d.marks)) setMarks(d.marks);
     if (JSON.stringify(d) !== was) done?.();
     if (d.index?.length) window.ReadingTime?.count("readers-index");
   }
@@ -124,116 +118,15 @@ window.Readers = (() => {
     }
   });
 
-  // ---------- in the text ----------
-  async function load(name, list) {
+  // The book open in the reader: its index and books, ready for the «⋯» menu.
+  async function load(name) {
     book = name;
-    marks = [];
-    contentsOf = list || (() => []);
     if (!name || !/\.epub$/i.test(name)) return;
     const d = await window.reader.readers(name).catch(() => null);
     if (book !== name || !d || d.none) return;
     kept.set(name, d);
-    setMarks(d.marks || []);
-  }
-  function setMarks(list) {
-    const was = marks.map((m) => m.id).join();
-    marks = list.map((m) => ({ ...m, step: Number(/^epubcfi\(\/\d+\/(\d+)/.exec(m.cfi)?.[1]) || 0 }));
-    if (marks.map((m) => m.id).join() !== was) remark();
-  }
-  function style(contents) {
-    const doc = contents.document;
-    let el = doc.getElementById("chytai-readers");
-    if (!el) {
-      el = doc.createElement("style");
-      el.id = "chytai-readers";
-      doc.head.appendChild(el);
-    }
-    const dark = document.body.dataset.theme === "dark";
-    el.textContent = `::highlight(rd){background-color:${dark ? "rgba(217,163,90,.16)" : "rgba(181,128,58,.15)"}}::highlight(rd-on){background-color:${dark ? "rgba(217,163,90,.32)" : "rgba(181,128,58,.30)"}}`;
-  }
-  // Every chapter drawn (renderer.js content hook): its passages, each checked against the words it was asked about
-  // (another edition's CFI may point elsewhere); passages that overlap are one place.
-  function mark(contents) {
-    const doc = contents.document;
-    const win = contents.window;
-    if (!doc?.body) return;
-    win.CSS?.highlights?.delete("rd");
-    marked.delete(doc);
-    if (!enabled() || !marks.length || !win.CSS?.highlights || !win.Highlight) return;
-    const step = (contents.sectionIndex + 1) * 2;
-    const found = [];
-    for (const m of marks) {
-      if (m.step !== step) continue;
-      let range = null;
-      try {
-        range = contents.range(m.cfi);
-      } catch {}
-      if (!range || range.collapsed) continue;
-      const head = flat(m.sel).slice(0, 12);
-      if (head && !flat(range.toString()).startsWith(head)) continue;
-      const same = found.find((f) => f.range.compareBoundaryPoints(Range.START_TO_END, range) > 0 && f.range.compareBoundaryPoints(Range.END_TO_START, range) < 0);
-      if (same) {
-        same.ids.push(m.id);
-        if (same.range.compareBoundaryPoints(Range.START_TO_START, range) > 0) same.range.setStart(range.startContainer, range.startOffset);
-        if (same.range.compareBoundaryPoints(Range.END_TO_END, range) < 0) same.range.setEnd(range.endContainer, range.endOffset);
-        continue;
-      }
-      found.push({ range, ids: [m.id] });
-    }
-    if (!found.length) return;
-    style(contents);
-    marked.set(doc, found);
-    win.CSS.highlights.set("rd", new win.Highlight(...found.map((f) => f.range)));
-  }
-  function remark() {
-    for (const c of contentsOf() || []) mark(c);
-  }
-  // A tap or a click at (x, y) in a chapter's frame: the card when it is on a tinted passage.
-  function tap(x, y, doc) {
-    const list = doc && marked.get(doc);
-    if (!list?.length || !enabled()) return false;
-    const inside = (r) => [...r.getClientRects()].some((b) => x >= b.left - 2 && x <= b.right + 2 && y >= b.top - 2 && y <= b.bottom + 2);
-    const hit = list.find((f) => inside(f.range));
-    if (!hit) return false;
-    const win = doc.defaultView;
-    win.CSS.highlights.set("rd-on", new win.Highlight(hit.range));
-    lit = { doc };
-    window.ReadingTime?.count("readers-mark");
-    open(hit, doc);
-    return true;
-  }
-  function unlit() {
-    lit?.doc?.defaultView?.CSS?.highlights?.delete("rd-on");
-    lit = null;
   }
   const dlg = () => document.querySelector("#rd-dialog");
-  async function open(hit, doc) {
-    const d = dlg();
-    const name = book;
-    const sel = hit.range.toString().replace(/­/g, "").replace(/\s+/g, " ").trim();
-    const c = (contentsOf() || []).find((x) => x.document === doc);
-    let href = "";
-    try {
-      href = rendition?.book?.spine?.get?.(c.sectionIndex)?.href || "";
-    } catch {}
-    d.hit = { cfi: c ? c.cfiFromRange(hit.range) : "", href, sel };
-    d.classList.remove("rd-full");
-    const n = hit.ids.length;
-    const head = `<p class="rd-head">Читачі вже питали тут${n > 1 ? ` · ${n}` : ""}</p><blockquote class="rd-quote">${esc(sel.length > 280 ? `${sel.slice(0, 280)}…` : sel)}</blockquote>`;
-    const foot = `<div class="rd-foot"><button type="button" class="r-pill" data-rd-own data-act="rd-own">Пояснити по-своєму</button><button type="button" class="r-link" data-rd-close>Закрити</button></div>`;
-    document.querySelector("#rd-body").innerHTML = `${head}<p class="rd-wait"><span class="spinner"></span></p>${foot}`;
-    if (!d.open) d.showModal();
-    let got = [];
-    try {
-      got = (await window.reader.readerMarks(name, hit.ids)).marks || [];
-    } catch {}
-    if (dlg().hit?.sel !== sel || !d.open) return;
-    const answers = got.length
-      ? got.map((m) => `<div class="rd-one">${m.q ? `<p class="rd-asked">${esc(m.q)}</p>` : ""}<div class="answer">${md(m.a)}</div></div>`).join("")
-      : `<p class="rd-wait">${navigator.onLine ? "Не вдалося завантажити." : "Немає з'єднання."}</p>`;
-    document.querySelector("#rd-body").innerHTML = `${head}${answers}${foot}`;
-    d.scrollTop = 0;
-  }
   // Which of «Покажчик» / «Ще почитати» the book has (from what was loaded).
   function kinds(b) {
     const d = b && kept.get(b.path);
@@ -244,7 +137,6 @@ window.Readers = (() => {
     const d = dlg();
     const html = about(b, { inBook: true, kind });
     if (!d || !html) return;
-    d.hit = null;
     // The index keeps its height while its search narrows the list (Max 2026-12-02, bug video: on an iPhone the
     // sheet shrank to one row and dropped under the keyboard, its field out of sight).
     d.classList.toggle("rd-full", kind === "index");
@@ -252,22 +144,12 @@ window.Readers = (() => {
     if (!d.open) d.showModal();
     d.scrollTop = 0;
   }
-  document.querySelector("#rd-dialog")?.addEventListener("click", async (e) => {
+  document.querySelector("#rd-dialog")?.addEventListener("click", (e) => {
     const d = dlg();
-    // The backdrop is motion.js's: the click after the tap that opened the card lands there (paper.js, Android).
+    // The backdrop is motion.js's: the click after the tap that opened the sheet lands there (paper.js, Android).
     if (e.target === d) return;
     if (e.target.closest("[data-rd-close]")) return d.close();
-    if (e.target.closest("[data-rd-own]") && d.hit?.cfi) {
-      const { cfi, href, sel } = d.hit;
-      d.close();
-      const context = await noteContext({ text: sel, cfi, chapter: chapterTitle(href, cfi) });
-      startExplanation({ cfiRange: cfi, context }, { mode: "explain" });
-    }
-  });
-  document.querySelector("#rd-dialog")?.addEventListener("close", () => {
-    dlg().hit = null;
-    unlit();
   });
 
-  return { about, kinds, part, loadAbout, load, mark, remark, tap, style: (c) => enabled() && marked.has(c.document) && style(c), has: () => marks.length > 0 };
+  return { about, kinds, part, loadAbout, load };
 })();
