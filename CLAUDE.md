@@ -1136,6 +1136,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   Book.ua, Абук, publishers' own shops), and `shops` = {name: {kind, formats}}; the page picks the reader's itself
   (no extra call). Tile = the lowest price in a picked shop (+ its name when 2+ picked); the card puts those shops
   first in «Де взяти», bold. Yakaboo, «Є», Readeat give no stock. Feeds = online stock, not a shop's own shelf.
+- Yakaboo and «Є» (Max 2026-12-02): both behind Cloudflare to servers, so a row «Шукати» links to their own search
+  (title before «:»/«(» + author's surname, Ukrainian books only, no price): `pages.shopSearch`, the site's `where`,
+  `/api/reader-want` → `search`, want.js `lines`. Feed requests sent by Max (project files `chytai-yakaboo-ye/`).
 - Reader «Домашня бібліотека»: only Max for now (Max 2026-12-02, «поки виключемо для всіх, крім мене»: home.js draws it
   for `settings.owner` only, shelves.js `follows()` gives others no friends' blocks in «Пошук»; data and routes stay).
   (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv; was «Полиці» of 2026-11-28,

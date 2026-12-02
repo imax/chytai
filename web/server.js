@@ -1399,7 +1399,7 @@ app.post("/api/reader-want", (req, res) => {
     const libAll = libBook.has(r.id) ? libraries.pickedAll(store.db, libBook.get(r.id), picks) : [];
     const lib = libAll.filter((l) => l.state !== "none");
     const libNone = libAll.filter((l) => l.state === "none").map((l) => l.branch);
-    return { id: store.canonical(r.id), title: book.title, author: book.author || "", year: book.published || null, cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status } : {}) };
+    return { id: store.canonical(r.id), title: book.title, author: book.author || "", year: book.published || null, cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), search: pages.shopSearch(book), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status } : {}) };
   });
   if (!picks.length) return res.json({ books, shops: shopKinds, places: placesOut });
   const list = [...libBook.values()];

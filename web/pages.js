@@ -889,6 +889,8 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
     const rest = list.filter((e) => !firstShops.includes(e) && ((k) => !said.has(k) && said.add(k))([e.shelf.id, e.narrator, e.price].join("|")));
     rows.push(row(label, [...own.map((e) => short(e, true)), ...firstShops.map((e) => short(e))].join(` <span class="muted">·</span> `), rest.length ? ` <details class="where-more"><summary>ще ${rest.length}</summary>${rest.map((e) => `<span>${full(e)}</span>`).join("")}</details>` : ""));
   }
+  const look = shopSearch(book);
+  if (look.length) rows.push(row("Шукати", look.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
   if (links.length) rows.push(row("Інше", links.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
   // No shop has it at all (a book a reader brought from outside, Max 2026-10-30): the want-mail (wantmail.js) says when one does.
   if (book.source === "search" && !have.length && !out.length) rows.unshift(row("Магазини", `<span class="muted">поки немає</span>`));
@@ -905,6 +907,21 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   const foot = !places ? "" : theirs.length ? `<p class="where-foot small muted">Ваші: ${esc(theirs.join(" · "))} · <a class="text-link" href="${attr(change)}">змінити</a></p>` : `<p class="where-foot small muted"><a class="text-link" href="${attr(change)}">Оберіть свої книгарні й бібліотеки</a>, і вони будуть тут першими.</p>`;
   const src = ` data-src="/api/libraries/${attr(encodeURIComponent(book.id))}?mine=1"`;
   return `<div class="where${rows.length ? "" : " hidden"}" data-block="where"${src}><span class="where-label">Де взяти</span>${rows.join("")}${foot}</div>`;
+}
+
+// Yakaboo and Книгарня «Є» give no feed and let no robot in (2026-11-30, both behind Cloudflare): «Шукати» links to
+// their own search by the title and the author's surname, opened in the reader's browser (Max 2026-12-02, variant Б;
+// no price). Ukrainian books only. The reader's card shows the same row (server.js reader-want `search`).
+const SHOP_SEARCH = [
+  ["Yakaboo", "https://www.yakaboo.ua/ua/search?q="],
+  ["Книгарня «Є»", "https://book-ye.com.ua/catalogsearch/result/?q="],
+];
+function shopSearch(book) {
+  if (!book?.title || !isUk(book)) return [];
+  const title = String(book.title).replace(/\s*[:(].*$/, "").trim();
+  const surname = String(book.author || "").split(/[,;]/)[0].trim().split(/\s+/).pop() || "";
+  const words = `${title} ${surname}`.trim();
+  return title ? SHOP_SEARCH.map(([label, base]) => ({ label, url: base + encodeURIComponent(words) })) : [];
 }
 
 // The volumes of the series this book belongs to, each with its own page and where to get it.
@@ -4355,6 +4372,7 @@ ${wait ? `<script>(() => { const steps = ${JSON.stringify(ASK_STEPS)}; const lin
 
 module.exports = {
   avail,
+  shopSearch,
   statsPage,
   statsAll,
   calendarPage, calendarAddPage, eventPage, eventOg, homeOg,
