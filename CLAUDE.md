@@ -1077,7 +1077,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   J5QupeJmS1Kn2JE9xj3KmP; `server/readers.js`, `src/renderer/readers.js`): what earlier readers asked about a book helps
   the next one. A book (grouped by «Про книжку»'s text key, a paper book by `paperKey(title, authors)`) with 15+ kept
   explanations (`items.chatCounts()`, kinds `chats` / `paperChats`) is read once by Opus (`readersRun` every 6 h,
-  `Readers.due`: again at ×1.2 and +5 after 3 days; ~$0.2–0.7 a book, $5 a day, Telegram once; stats day `readers`):
+  `Readers.due`: again at ×1.2 and +5 after 3 days; ~$0.2–0.7 a book, $5 a day, Telegram once; stats day `readers`;
+  a HEAD to its own address every 30 s keeps Fly's autostop from cutting a build):
   an index (names, places, terms, ≤8 words, places = chapter labels or pages; the free shelf's «Словничок» names merged
   in by `withNames`) and books the explanations lead to (title, author, no «why»; Max: «детальний опис чому тут
   зайвий»); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in

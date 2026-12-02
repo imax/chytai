@@ -3807,6 +3807,9 @@ let readersBusy = false;
 async function readersRun() {
   if (readersBusy || !process.env.ANTHROPIC_API_KEY) return;
   readersBusy = true;
+  // Fly stops an idle machine (auto_stop_machines) whatever runs inside it: a build cut there is paid for and lost
+  // (2026-12-02, two restarts within a minute of a build). A request through Fly's proxy every 30 s keeps it up.
+  const awake = READER_DOMAIN ? setInterval(() => fetch(`https://${READER_DOMAIN}/manifest.json`, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(10000) }).catch(() => {}), 30000) : null;
   try {
     const groups = new Map(); // key -> group
     for (const r of store.items.chatCounts()) {
@@ -3850,6 +3853,7 @@ async function readersRun() {
     }
   } finally {
     readersBusy = false;
+    clearInterval(awake);
   }
 }
 setTimeout(() => readersRun().catch((err) => console.error("readers:", err.message)), READERS_RUN_MIN * 60000).unref();
