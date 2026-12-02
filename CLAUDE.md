@@ -1102,7 +1102,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   reader's place (all once finished), and the text's marks (EPUB, others' only; Max sees his own too); `GET
   /api/readers/marks?book&ids` the kept answers for the card. The page: «Покажчик» and «Ще почитати» are rows of the book's own «⋯»
   menu, shown only when the book has them (`Readers.kinds`), each a sheet in `#rd-dialog` (`Readers.part`; Max
-  2026-12-02, not in «Про книжку»), marks as CSS Highlight `rd` (a faint tint, no line), a tap = `#rd-dialog` «Читачі вже питали тут»
+  2026-12-02, not in «Про книжку»), whole: every index entry, every book a tile (a drawn cover when none), marks as CSS Highlight `rd` (a faint tint, no line), a tap = `#rd-dialog` «Читачі вже питали тут»
   with «Пояснити по-своєму»; «Аа» → «Пояснення читачів» (`readers`, per device). The site: after a build the reader
   posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page's
   «Ще почитати» (`moreBlock` in pages.js) is hidden for now (`SHOW_MORE_READ` in web/server.js, Max 2026-12-02: «Будемо Читалку спочатку»). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build

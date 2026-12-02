@@ -5,7 +5,6 @@
 window.Readers = (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
-  const SHOWN = 14; // index entries before «Усі N»
   const enabled = () => settings.readers !== "off";
   const flat = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ­]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
   const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
@@ -34,7 +33,8 @@ window.Readers = (() => {
   function rowsHtml(path, index, inBook) {
     const u = ui.get(path) || {};
     const q = flat(u.q);
-    const list = q ? index.filter((e) => flat(`${e.name} ${e.line}`).includes(q)) : u.all ? index : index.slice(0, SHOWN);
+    // Its own sheet now (Max 2026-12-02: «немає сенсу їх ужимати»): the whole index, no «Усі N».
+    const list = q ? index.filter((e) => flat(`${e.name} ${e.line}`).includes(q)) : index;
     let letter = "";
     let html = "";
     for (const e of list) {
@@ -46,7 +46,6 @@ window.Readers = (() => {
       html += `<div class="rd-ix"><span><b>${esc(e.name)}</b> <span class="rd-w">${esc(e.line)}</span></span><span class="rd-at">${places}</span></div>`;
     }
     if (q && !list.length) html = `<p class="rd-none">Нічого не знайшлося.</p>`;
-    if (!q && !u.all && index.length > SHOWN) html += `<button type="button" class="rd-all" data-rd-all data-act="rd-all">Усі ${index.length} ›</button>`;
     return html;
   }
   // The sections for a book (b: { path, paper }); "" when it has none or isn't loaded yet. kind: "index" / "more" = one.
@@ -65,14 +64,10 @@ window.Readers = (() => {
         <div class="rd-list">${rowsHtml(b.path, d.index, inBook)}</div></section>`;
     }
     if (d.books?.length && kind !== "index") {
-      const withCover = d.books.filter((x) => x.cat?.cover);
-      const rest = d.books.filter((x) => !x.cat?.cover);
-      // The model's title (the catalog keeps some lowercased: «Планета полин»), its head before «:».
+      // Every book a tile, a drawn cover when the catalog has none (Max 2026-12-02: the sheet shows them all, no «Ще: …» line).
       const title = (x) => x.title.replace(/:.*/, "");
-      const at = (x) => d.books.indexOf(x);
       html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Ще почитати</h3>
-        ${withCover.length ? `<div class="rd-grid">${withCover.map((x) => `<button type="button" class="rd-bk" data-rd-bk="${at(x)}" data-act="rd-book">${window.Shell.rcover({ title: title(x), authors: [x.cat.author || x.author] }, x.cat.cover)}<b>${esc(title(x))}</b><span>${esc(x.cat.author || x.author)}</span></button>`).join("")}</div>` : ""}
-        ${rest.length ? `<p class="rd-more">${withCover.length ? "Ще: " : ""}${rest.map((x) => `<button type="button" class="rd-bt" data-rd-bk="${at(x)}" data-act="rd-book">${esc(title(x).replace(/^(.{40}).+$/, "$1…"))}</button>${x.author ? ` · ${esc(x.author)}` : ""}`).join("; ")}</p>` : ""}
+        <div class="rd-grid">${d.books.map((x, i) => `<button type="button" class="rd-bk" data-rd-bk="${i}" data-act="rd-book">${window.Shell.rcover({ title: title(x), authors: [x.cat?.author || x.author] }, x.cat?.cover || null)}<b>${esc(title(x))}</b><span>${esc(x.cat?.author || x.author || "")}</span></button>`).join("")}</div>
       </section>`;
     }
     return html;
@@ -111,11 +106,6 @@ window.Readers = (() => {
     const path = sec.dataset.rdBook;
     const d = kept.get(path);
     if (!d) return;
-    if (e.target.closest("[data-rd-all]")) {
-      ui.set(path, { ...(ui.get(path) || {}), all: true });
-      sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#about-book, .pp, #rd-dialog"));
-      return;
-    }
     const go = e.target.closest("[data-rd-go]");
     if (go && path === book) {
       const [i, j] = go.dataset.rdGo.split(":").map(Number);
