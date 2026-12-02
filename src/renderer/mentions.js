@@ -229,10 +229,12 @@ window.Mentions = (() => {
 
   // ---------- the card ----------
   // «Хочу прочитати»: the site's want shelf; a book the catalog lacks is looked for first (`data-mn-new`).
-  function wantHtml(cat, b) {
+  function wantHtml(cat, b, pending) {
     const st = b?.status || "";
     return !cat?.href
-      ? `<button type="button" class="r-pill pf-add" data-mn-new data-act="mention-want-new">Хочу прочитати</button>`
+      ? pending
+        ? `<p class="mn-on">✓ У «Хочу прочитати»</p>`
+        : `<button type="button" class="r-pill pf-add" data-mn-new data-act="mention-want-new">Хочу прочитати</button>`
       : st === "want"
         ? `<p class="mn-on">✓ У «Хочу прочитати»</p>`
         : st
@@ -252,7 +254,7 @@ window.Mentions = (() => {
     } catch {}
     const slot = d.querySelector("#mn-want");
     if (!data || !d.open || d.mention !== m || !slot) return;
-    slot.innerHTML = wantHtml(data.cat, data.book);
+    slot.innerHTML = wantHtml(data.cat, data.book, data.pending);
   }
   // m: { title, author, orig, cat? (the catalog's book, when known), id + src (the list's entry and its book) }.
   async function open(m, from) {
@@ -265,9 +267,9 @@ window.Mentions = (() => {
       const b = data?.book || null;
       let top = `<p class="mn-from">${esc(from)}</p>`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
-      const none = data && !cat && !b ? `<p class="r-want-none mn-none">Цієї книжки немає на Chytai.</p>` : "";
+      const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">Цієї книжки немає на Chytai.</p>` : "";
       // No «Де взяти» here (Max 2026-11-27, bot №89: a mentioned book's card is not a shop; «Хочу прочитати» has it).
-      const want = guest() || !data ? "" : wantHtml(cat, b);
+      const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
       const page = cat?.href ? `<p class="pf-page"><a href="${esc(cat.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
       const drop = m.id && m.src ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";
       d.mention = m;
@@ -292,33 +294,38 @@ window.Mentions = (() => {
     const tout = e.target.closest("[data-mn-tout]");
     if (tout) return outOfTopic(tout.dataset.mnTout);
     if (e.target.closest("[data-mn-tnew]")) return newTopic();
+    // A failure is said in the card itself: a notice would sit under the open card (bot report id 116).
+    const failed = (btn, err) => {
+      btn.disabled = false;
+      btn.insertAdjacentHTML("beforebegin", `<p class="r-want-none mn-err">${esc(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.")}</p>`);
+    };
     const w = e.target.closest("[data-mn-want]");
     if (w) {
       w.disabled = true;
+      d.querySelector(".mn-err")?.remove();
       try {
         await window.reader.mentionWant(w.dataset.mnWant);
         w.outerHTML = `<p class="mn-on">✓ У «Хочу прочитати»</p>`;
         document.dispatchEvent(new CustomEvent("want-added", { detail: w.dataset.mnWant }));
       } catch (err) {
-        w.disabled = false;
-        window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
+        failed(w, err);
       }
       return;
     }
+    // A book the catalog lacks: in the list at once (Max 2026-12-02: «просто додасть»); the reader's server looks for
+    // its Ukrainian edition, else the English one, in the background.
     const nw = e.target.closest("[data-mn-new]");
     if (nw && d.mention) {
       const m = d.mention;
       nw.disabled = true;
-      nw.innerHTML = `${SPIN}Шукаємо книжку…`;
+      d.querySelector(".mn-err")?.remove();
       try {
-        const r = await window.reader.mentionWantNew(m.title, m.author || "");
-        const none = d.querySelector(".mn-none");
-        if (none) none.remove();
-        nw.outerHTML = `<p class="mn-on">${r.status && r.status !== "want" ? "✓ На вашій полиці" : "✓ У «Хочу прочитати»"}</p>${r.href ? `<p class="pf-page"><a href="${esc(r.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : ""}`;
+        await window.reader.mentionWantNew(m.title, m.author || "", m.orig || "");
+        d.querySelector(".mn-none")?.remove();
+        nw.outerHTML = `<p class="mn-on">✓ У «Хочу прочитати»</p>`;
+        window.Want?.refresh?.();
       } catch (err) {
-        nw.disabled = false;
-        nw.textContent = "Хочу прочитати";
-        window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
+        failed(nw, err);
       }
       return;
     }

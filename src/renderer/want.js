@@ -112,6 +112,9 @@
       rent: buy.filter(([b]) => rentOf(b)),
       libs: picks.length ? all.filter(([b]) => b.lib?.length) : [],
       friends: all.filter(([b]) => !readNow(b) && b.shelves?.length),
+      // «Українською немає» (Max 2026-12-02, variant Б of canvas RbrSYKq2KAEpawHYPtWU9c): a book with no Ukrainian
+      // version that no other place shows (an English edition, one asked for on a mention's card and not found yet).
+      none: all.filter(([b]) => !readNow(b) && b.lang !== "uk" && !(b.other || []).some((v) => v.lang === "uk") && !(b.get?.length || b.other?.some((v) => v.get?.length)) && !rentOf(b) && !(picks.length && b.lib?.length)),
     };
   }
   const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t}${n != null ? ` · ${n}` : ""}</h2>${aside}</div>`;
@@ -125,12 +128,13 @@
     if (key === "buy") return sec(key, buyPart(L.buy, head));
     if (key === "rent") return sec(key, rentPart(L.rent, head));
     if (key === "libs") return sec(key, libsPart(head, grid));
+    if (key === "none") return sec(key, head("Українською немає", L.none.length) + grid(L.none));
     return "";
   }
   // «Пошук»'s blocks (Max 2026-12-01, «як були на головній»): «Хочу прочитати» by place, then each friend's library
   // the reader follows, in the reader's order; `order` and `off` are home.js's (settings `sources`). A block with no
   // books is left out, but «Бібліотеки» (it asks for a pick) and a friend's library (it opens).
-  const BLOCKS = [["free", "Безкоштовно на Chytai"], ["buy", "В магазинах"], ["rent", "BookFlow"], ["libs", "Бібліотеки"]];
+  const BLOCKS = [["free", "Безкоштовно на Chytai"], ["buy", "В магазинах"], ["rent", "BookFlow"], ["libs", "Бібліотеки"], ["none", "Українською немає"]];
   const fkey = (s) => `f:${s.o}:${s.id}`;
   // Every block there is: [key, name, sub] (the sheet's rows; friends' libraries after the places).
   function blockList() {
@@ -386,6 +390,8 @@
   }
   // The card: «Читати», where to get it, then the card's «Про книжку».
   function card(b) {
+    // A book asked for on a mention's card that the catalog doesn't have yet: only the reader's own list knows it.
+    if (b.local) return window.Paper.card({ title: b.title, author: b.author, cover: "", href: "" }, { top: `<p class="r-want-none">Цієї книжки немає на Chytai.</p>`, noAdd: true, foot: `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="" data-want-local="${esc(b.title)}" data-want-by="${esc(b.author)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` });
     // No «Додати в мої книжки» here (Max 2026-11-24, bot №52): the book is on one's list already.
     window.Paper.card(
       { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year },
@@ -397,15 +403,19 @@
     const btn = e.target.closest("[data-want-drop]");
     if (!btn) return;
     btn.disabled = true;
+    const local = btn.dataset.wantLocal;
+    btn.parentElement.querySelector(".mn-err")?.remove();
     try {
-      await window.reader.mentionWant(btn.dataset.wantDrop, true);
+      if (local) await window.reader.mentionWantNewOff(local, btn.dataset.wantBy || "");
+      else await window.reader.mentionWant(btn.dataset.wantDrop, true);
     } catch (err) {
       btn.disabled = false;
-      return window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
+      // In the card: a notice would sit under it.
+      return btn.insertAdjacentHTML("beforebegin", `<span class="r-want-none mn-err">${esc(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.")}</span><br>`);
     }
     const href = btn.dataset.wantDrop;
     document.querySelector("#paper-found").close();
-    if (books) books = books.filter((x) => x.href !== href);
+    if (books) books = books.filter((x) => (local ? !(x.local && x.title === local) : x.href !== href));
     const n = document.querySelector("#r-n-want");
     if (n && books) n.textContent = books.length || "";
     if (shown()) redraw();

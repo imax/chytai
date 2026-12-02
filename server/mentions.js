@@ -61,6 +61,12 @@ For each work once per explanation:
 - "orig": the original title when the work is not Ukrainian, else "".
 Answer with JSON only: {"items": [{"n": 1, "books": [{"q": "...", "title": "...", "author": "...", "orig": "..."}]}]}; leave out explanations that name no work.`;
 
+// «Хочу прочитати» for a work with no Ukrainian edition (Max 2026-12-02, bot report id 116, variant Б): the English
+// edition's title and the author's name in Latin, so the site can find it in Google Books / Open Library.
+const ENGLISH_PROMPT = `You get a written work by its Ukrainian title and author (and maybe its original title). Name its published English edition: the English title it is sold under (the original title when the work was written in English) and the author's name as English editions print it.
+If the work has no English edition you are sure of, or you don't know the work, answer {"title": "", "author": ""}.
+Answer with JSON only: {"title": "...", "author": "..."}.`;
+
 const textOf = (m) => (m.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
 const json = (t) => {
   const s = String(t || "");
@@ -237,6 +243,29 @@ class Mentions {
       if (!g || Date.now() - (g.used || 0) > UNUSED_DAYS * 86400000) fs.rmSync(path.join(this.textDir, f), { force: true }), n++;
     }
     if (n) console.log(`mentions: ${n} books' titles unused ${UNUSED_DAYS} days, gone`);
+  }
+
+  // The catalog's book for a title, found later (an English edition the site added for a reader's «Хочу прочитати»):
+  // every reader's card of that title shows it from now on.
+  remember(title, author, book) {
+    if (!book?.href) return;
+    this.cat[keyOf(title, author)] = { at: Date.now(), book: { href: book.href, title: book.title || title, author: book.author || "", year: book.year || null, cover: book.cover || "" } };
+    this.saveCat();
+  }
+  // The English edition's { title, author } of a work, or null (ENGLISH_PROMPT).
+  async english(title, author, orig = "", { spend = () => {} } = {}) {
+    const m = await this.client().messages.create({
+      model: MODEL,
+      max_tokens: 200,
+      system: ENGLISH_PROMPT,
+      messages: [{ role: "user", content: JSON.stringify({ title, author, orig }) }],
+    });
+    spend(measure(m.model, m.usage).cost);
+    const a = json(textOf(m));
+    const t = clip(a?.title, 200);
+    const au = clip(a?.author, 150);
+    // Latin letters only: a Cyrillic answer is no English edition.
+    return t && au && !/[а-яіїєґёыэъ]/i.test(t + au) ? { title: t, author: au } : null;
   }
 
   // ---- explanations from before the links (the backfill) ----

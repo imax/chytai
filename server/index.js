@@ -2098,7 +2098,9 @@ api.get("/want", guestsCannot("Без входу списку немає."), asy
   // №84: «Прочитано» in the reader marks the site only once its form is sent).
   const done = userState(req.acct).finished || {};
   const onShelves = shelves.index(req.acct, accountName);
-  const unread = (books) => (books || []).filter((b) => !(b?.mine && done[b.mine])).map((b) => ((l) => (l.length ? { ...b, shelves: l } : b))(onShelves(b)));
+  // Books asked for on a mention's card that the catalog doesn't have (yet): `local`, after the site's.
+  const own = (userState(req.acct).wantNew || []).map((e) => ({ title: e.t, author: e.a, local: true, lang: "", href: "" }));
+  const unread = (books) => [...(books || []).filter((b) => !(b?.mine && done[b.mine])).map((b) => ((l) => (l.length ? { ...b, shelves: l } : b))(onShelves(b))), ...own];
   if (same && Date.now() - kept.at < 60000 && !req.query.again) return res.json({ books: unread(kept.books), libs: kept.libs, shops: kept.shops, picks, myShops, myFormats });
   try {
     const r = await fetch(`${WEB_URL}/api/reader-want`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key, libs: picks, shops: myShops, formats: myFormats, placesAt: userState(req.acct).placesAt || 0 }), signal: AbortSignal.timeout(15000) });
@@ -3774,7 +3776,9 @@ api.get("/mentions/card", async (req, res) => {
   try {
     cat = href ? { href } : await mentions.match(title, author, clean(req.query.orig, 200));
   } catch {}
-  if (!cat?.href || req.guest || !state.accounts[req.acct]?.key) return res.json({ cat, book: null });
+  // Asked for already and still looked for (or not found): «✓ У «Хочу прочитати»».
+  const pending = !cat?.href && !req.guest && (userState(req.acct).wantNew || []).some((e) => sameWant(e, title, author));
+  if (!cat?.href || req.guest || !state.accounts[req.acct]?.key) return res.json({ cat, book: null, ...(pending ? { pending } : {}) });
   try {
     const r = await fetch(`${WEB_URL}/api/reader-want`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key: state.accounts[req.acct].key, hrefs: [cat.href] }), signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -3800,22 +3804,86 @@ api.post("/mentions/want", noScratch, async (req, res) => {
     res.status(502).json({ error: "Сайт не відповів." });
   }
 });
-// «Хочу прочитати» for a mentioned book the catalog lacks (bot №66): the site looks for its Ukrainian edition, makes it
-// a book and puts it on the shelf; 404 = not found anywhere.
-api.post("/mentions/wantnew", noScratch, async (req, res) => {
+// «Хочу прочитати» for a mentioned book the catalog lacks (bot №66; Max 2026-12-02, bot report id 116, variant Б of
+// canvas RbrSYKq2KAEpawHYPtWU9c: «просто додасть»). The tap answers at once: the book goes into the account's own
+// list (`wantNew` in userState: {t, a, o, at, tried, en}), and in the background the site looks for its Ukrainian
+// edition (`/api/reader-wantnew`); none = Haiku names the English edition (mentions.english, once a book) and the
+// site looks for that (`english`). Found = on the site's shelf, out of the list, and the mention's catalog match for
+// everyone (mentions.remember). Not found = it stays here (shown in «Пошук» → «Українською немає») and is asked again
+// after WANTNEW_AGAIN_DAYS; the site busy = the next hourly round.
+const WANTNEW_MAX = 100;
+const WANTNEW_AGAIN_DAYS = 7;
+const wantNewOf = (acct) => (userState(acct).wantNew ??= []);
+const sameWant = (e, title, author) => mentionsLib.keyOf(e.t, e.a) === mentionsLib.keyOf(title, author);
+const wantNewBusy = new Set(); // acct|key being asked now
+async function wantNewTry(acct, e) {
+  const k = `${acct}|${mentionsLib.keyOf(e.t, e.a)}`;
+  const key = state.accounts[acct]?.key;
+  if (!key || wantNewBusy.has(k)) return;
+  wantNewBusy.add(k);
+  const ask = async (title, author, english) => {
+    const r = await fetch(`${WEB_URL}/api/reader-wantnew`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key, title, author, english }), signal: AbortSignal.timeout(30000) });
+    if (r.status === 404) return null;
+    const a = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`site ${r.status} ${a.error || ""}`);
+    return a;
+  };
+  try {
+    let found = await ask(e.t, e.a, false);
+    if (!found && e.en === undefined) {
+      const caps = mentionCaps({ acct, owner: acct === OWNER_ID });
+      e.en = caps.allow() ? (await mentions.english(e.t, e.a, e.o, { spend: caps.spend })) || null : undefined;
+      saveState();
+    }
+    if (!found && e.en) found = await ask(e.en.title, e.en.author, true);
+    if (found) {
+      mentions.remember(e.t, e.a, found.book);
+      const list = wantNewOf(acct);
+      const i = list.indexOf(e);
+      if (i >= 0) list.splice(i, 1);
+      wantKept.delete(acct);
+      shelfKept.delete(acct);
+      console.log(`wantnew ${acct}: «${e.t}» → ${found.href}`);
+    } else if (e.en !== undefined) e.tried = Date.now();
+    saveState();
+  } catch (err) {
+    console.error(`wantnew ${acct} «${e.t}»: ${err.message}`);
+  } finally {
+    wantNewBusy.delete(k);
+  }
+}
+// The hourly round: books not asked yet (the site was busy, a deploy) and ones not found a week ago.
+function wantNewRound() {
+  let n = 0;
+  for (const [acct, u] of Object.entries(state.users || {}))
+    for (const e of u.wantNew || []) {
+      if (n >= 20) return;
+      if (e.tried ? Date.now() - e.tried > WANTNEW_AGAIN_DAYS * 86400000 : Date.now() - e.at > 10 * 60000) n++, wantNewTry(acct, e);
+    }
+}
+setInterval(wantNewRound, 3600 * 1000).unref();
+api.post("/mentions/wantnew", noScratch, (req, res) => {
   const title = clean(req.body?.title, 200);
   const author = clean(req.body?.author, 200);
   if (!state.accounts[req.acct]?.key || !title) return res.status(400).json({ error: "Немає книжки." });
-  try {
-    const r = await fetch(`${WEB_URL}/api/reader-wantnew`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key: state.accounts[req.acct].key, title, author }), signal: AbortSignal.timeout(25000) });
-    const a = await r.json();
-    if (!r.ok) return res.status(r.status === 404 || r.status === 429 ? r.status : 502).json({ error: a.error || "Сайт не відповів." });
+  const list = wantNewOf(req.acct);
+  let e = list.find((x) => sameWant(x, title, author));
+  if (!e) {
+    e = { t: title, a: author, o: clean(req.body?.orig, 200), at: Date.now() };
+    list.unshift(e);
+    list.splice(WANTNEW_MAX);
+    saveState();
     wantKept.delete(req.acct);
-    shelfKept.delete(req.acct);
-    res.json(a);
-  } catch {
-    res.status(502).json({ error: "Сайт не відповів." });
+    wantNewTry(req.acct, e);
   }
+  res.json({ ok: true, status: "want" });
+});
+// Out of the account's own list (the «Українською немає» card's «Прибрати з «Хочу прочитати»»).
+api.delete("/mentions/wantnew", noScratch, (req, res) => {
+  const list = wantNewOf(req.acct);
+  const i = list.findIndex((x) => sameWant(x, clean(req.query.title, 200), clean(req.query.author, 200)));
+  if (i >= 0) list.splice(i, 1), saveState(), wantKept.delete(req.acct);
+  res.json({ ok: true });
 });
 // «Прибрати зі згаданих»: hidden for good in that book (the text's Haiku would bring it back otherwise).
 api.delete("/mentions", noScratch, (req, res) => {

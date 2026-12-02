@@ -1070,8 +1070,16 @@ A flag only when Max asks for one, or when the change could break what readers u
   «Поки немає» (open, Max 2026-11-25), under a cover «Читати» (opens it) or the lowest price; a tap = `Paper.card(b, {top, foot, noAdd})` with
   «Читати», «Де взяти», the book's page and «Прибрати з «Хочу прочитати»» (`/api/mentions/want {off}` → the site's
   `/api/reader-wantit {off}`: only a book that is only wanted). A mentioned book the catalog lacks gets «Хочу прочитати»
-  too: `/api/mentions/wantnew` → the site's `/api/reader-wantnew` (book.ua's Ukrainian edition, else Google Books / Open
-  Library; source `mention`, 10 a reader a day, Max hears of each). Every `Paper.card` from elsewhere (want, «Нотатки»,
+  too, at once (Max 2026-12-02, variant Б of canvas RbrSYKq2KAEpawHYPtWU9c, bot report id 116): `/api/mentions/wantnew`
+  keeps it in the account's own list (`userState.wantNew`, ≤100) and in the background asks the site's
+  `/api/reader-wantnew` (book.ua's Ukrainian edition, else Google Books / Open Library; source `mention`, 10 a reader a
+  day, Max hears of each); not found = Haiku names the English edition (`mentions.english`, once a book) and the site
+  is asked with `english` (Google Books / Open Library). Found = on the site's shelf, out of the list, the mention's
+  catalog match for all (`mentions.remember`); not found = stays (asked again in 7 days, `wantNewRound` hourly).
+  `/api/want` adds the list's books as `local`; their card has «Прибрати» (`DELETE /api/mentions/wantnew`). «Пошук»'s
+  place «Українською немає» (want.js `none`) = books with no Ukrainian version that no other place shows (English
+  books of the shelf were shown nowhere before). A card's failure is said in the card (`mn-err`): `showNotice` sits
+  under an open `<dialog>`. Every `Paper.card` from elsewhere (want, «Нотатки»,
   «Згадані книжки») keeps «Про книжку» folded and asks the guide only once it is unfolded (Max 2026-11-26). The other language too (Max 2026-11-24: «іноді я свідомо хочу читати в
   оригіналі»): `abroad` (the book page's Amazon, Google Books, Gutenberg links and a Kobo search for a book not in Ukrainian; no Open
   Library, Max: «це якийсь фейк») and `other`, up to 3

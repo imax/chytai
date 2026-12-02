@@ -1351,7 +1351,8 @@
         if (off) await editView("/api/want", (d) => void (d.books = (d.books || []).filter((x) => x.href !== href)));
         return r || { ok: true, queued: true };
       }),
-    mentionWantNew: (title, author) => ok(api("POST", "/api/mentions/wantnew", { title, author })),
+    mentionWantNew: (title, author, orig) => ok(api("POST", "/api/mentions/wantnew", { title, author, orig })),
+    mentionWantNewOff: (title, author) => ok(api("DELETE", `/api/mentions/wantnew?${new URLSearchParams({ title, author })}`)),
     mentionDrop: (book, id) =>
       write("DELETE", `/api/mentions?${new URLSearchParams({ book, id })}`, undefined, async (r) => {
         const off = (d) => {

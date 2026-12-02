@@ -1418,27 +1418,32 @@ app.post("/api/reader-wantit", (req, res) => {
 // «Хочу прочитати» for a book the catalog lacks (the reader's «Згадані книжки» card, Max 2026-11-26, bot №66): its
 // Ukrainian edition on book.ua, else in Google Books / Open Library (as the calendar's books), never Russian or an
 // audiobook; made as a book (source `mention`) and put on the shelf; Max hears of each new one. 10 new books a
-// reader a day. Not found: 404, the card says so.
+// reader a day. Not found: 404. `english` (Max 2026-12-02, bot report id 116, variant Б): no Ukrainian edition, so
+// the reader asks again with the English edition's title and author (Haiku names them there); Google Books / Open
+// Library only. The answer's `book` = the catalog's book, which the reader keeps as that mention's match.
 const wantNewDay = new Map(); // reader -> { day, n }
 app.post("/api/reader-wantnew", async (req, res) => {
   const id = String(req.body?.id || "");
   if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
   const title = String(req.body?.title || "").trim().slice(0, 200);
   const author = String(req.body?.author || "").trim().slice(0, 200);
+  const english = !!req.body?.english;
   if (title.length < 2) return res.status(400).json({ error: "Немає назви." });
   const put = (bookId) => {
     bookId = store.canonical(bookId);
     const e = store.entry(id, bookId);
     if (!e?.status) store.setEntry(id, bookId, { status: "want" });
-    res.json({ ok: true, status: e?.status || "want", href: `${SITE}${store.href(bookId)}` });
+    const b = store.book(bookId) || {};
+    const href = `${SITE}${store.href(bookId)}`;
+    res.json({ ok: true, status: e?.status || "want", href, book: { href, title: b.title || title, author: b.author || author, year: b.published || null, cover: readerCover(b.cover) } });
   };
   const had = store.findWork({ title, author });
   if (had) return put(had);
   const day = new Date().toISOString().slice(0, 10);
   const used = wantNewDay.get(id)?.day === day ? wantNewDay.get(id) : { day, n: 0 };
   if (used.n >= 10) return res.status(429).json({ error: "На сьогодні досить нових книжок." });
-  const got = await bookFromOutside(title, author);
-  if (!got) return res.status(404).json({ error: "Не знайшли цю книжку українською." });
+  const got = await bookFromOutside(title, author, { english });
+  if (!got) return res.status(404).json({ error: english ? "Не знайшли цю книжку англійською." : "Не знайшли цю книжку українською." });
   if (got.had) return put(got.had);
   const made = store.addBook({ ...got.book, source: "mention" });
   wantNewDay.set(id, { day, n: used.n + 1 });
