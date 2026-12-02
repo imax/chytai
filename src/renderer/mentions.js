@@ -298,6 +298,7 @@ window.Mentions = (() => {
       try {
         await window.reader.mentionWant(w.dataset.mnWant);
         w.outerHTML = `<p class="mn-on">✓ У «Хочу прочитати»</p>`;
+        document.dispatchEvent(new CustomEvent("want-added", { detail: w.dataset.mnWant }));
       } catch (err) {
         w.disabled = false;
         window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);

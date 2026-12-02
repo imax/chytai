@@ -980,19 +980,24 @@ A flag only when Max asks for one, or when the change could break what readers u
   `Shelves.link()` makes the key once) and a grey line with «Налаштування»; unfolded, «Шукати в бібліотеці», `libQ`, only hides cards). Both fold (`foldGrids` after every draw, a filter tap and a new width; `data-fold` e / l,
   `unfolded`): the grid's own column count, 3 rows (2 when 6+ columns), the last cell the tile «+N · Показати всі»
   (`.r-fold`, the rest `.r-over`), which unfolds in place, «Згорнути» at the end; list view doesn't fold. Friends'
-  libraries are blocks in «Пошук» (one opened there goes back to «Пошук», `Shelves.from()`). No «Налаштувати головну» (settings
-  `home` gone). A guest keeps the one page. «Пошук» (page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
-  каталог»: one's notes and explanations are searched at the top of «Нотатки»), every book found, with «Хочу
-  прочитати» (`wantFromCatalog` → `mentionWant`) and «Читаю паперову», no price line (Max 2026-11-30: «занадто накручено»). Empty field (Max 2026-12-01, «як були на
+  libraries are blocks in «Хочу прочитати» (one opened there goes back to it, `Shelves.from()`). No «Налаштувати головну» (settings
+  `home` gone). A guest keeps the one page. «Хочу прочитати» (the tab `r-tab-search` with a bookmark, «Хочу» at ≤370 px; was «Пошук»
+  2026-11-29–12-01, Max 2026-12-02 brought the name back; page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
+  каталог»: one's notes and explanations are searched at the top of «Нотатки»), every book found as a row; a tap opens
+  the book's card (`catalogCard`: `Paper.card` with «Хочу прочитати» (mentions.js `data-mn-want`, event `want-added`),
+  «Читаю паперову» as text (paper.js `data-pf-add`), `Want.where` from `/api/mentions/card`, the book's page; Max
+  2026-12-01: «картка книги… а не відправляти зразу на сайт»), no price line (Max 2026-11-30: «занадто накручено»);
+  under the results only «Сфотографуйте обкладинку», when nothing was found. Empty field (Max 2026-12-01, «як були на
   головній»): blocks (`Want.blocks(order, off)`): «Хочу прочитати» by place (free, buy, rent, libs; an empty one is
   left out but libs) and each followed friend's library (key `f:<owner>:<library>`: its wanted books, «Усі» opens it),
   then «Налаштувати пошук» (`sourcesHtml` in `#r-sheet`: the blocks with ≡ to drag and a switch, settings `sources`
   {order, off}; the shops / libraries / formats pickers; «Згодом: Мої кабінети», Kobo / Yakaboo logins as more
   catalogs later). A new place or catalog = a block in want.js `BLOCKS` and a row there. The «Додати книжку» sheet's
-  «Вільна полиця» / «Куплені на Yakaboo чи Book.ua» open on top of «Пошук» (`freeAll`, `shopsAll`). «Полиці» has «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
+  «Вільна полиця» / «Куплені на Yakaboo чи Book.ua» open as a view of their own on page `add` (`addView`, `#shell[data-view]`:
+  title «Додати книжку», no field or blocks, «‹ Назад» to where the sheet was; Max 2026-12-01: the page mixed adding and wanting). «Полиці» has «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
   A computer (Max 2026-11-29, variant Б): no panel; `.r-head-home` on every page like the site's header (logo, menu
-  `.r-dnav` Мої книжки · Пошук · Нотатки, «+ Додати», the avatar's menu dropping under it), pages centred at 1020 px, «/» opens
-  «Пошук». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
+  `.r-dnav` Мої книжки · Хочу прочитати · Нотатки, «+ Додати», the avatar's menu dropping under it), pages centred at 1020 px, «/» opens
+  «Хочу прочитати». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
 - Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
   home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,
   finished from `u.finished`, minutes from `days[d].readBooks[acct]` since 2026-11-04). No streaks or goals.

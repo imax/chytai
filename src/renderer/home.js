@@ -145,7 +145,11 @@
   let backTo = "home"; // where «назад» goes: «Як це працює» opened from «Додати книжку» goes back there (Max 2026-11-22, №36)
   let paperPath = null; // the paper book on «paper» (paper.js)
   let addQuery = "";
-  let freeAll = false;
+  // «Вільна полиця» and «Куплені на Yakaboo чи Book.ua» from the «Додати книжку» sheet: a view of their own on the
+  // page, without «Хочу прочитати»'s field and blocks (Max 2026-12-01: the page mixed adding and wanting), «‹ Назад»
+  // to where the sheet was opened.
+  let addView = ""; // "" | free | shops
+  let addFrom = "home";
   let shopOpen = null; // "yakaboo" | "bookua": the store whose «як додати» is open
   const found = new Map(); // query -> { books } | { error } | "…" while asked
   let panelHtml = "";
@@ -163,6 +167,7 @@
     if (next === "add" && page !== "add") window.Want?.enter?.();
     if (next === "shelves") window.Shelves.enter();
     if (next === "admin") loadAdmin();
+    if (next !== "add" && addView) setView("");
     const was = page;
     page = next;
     $("#shell").dataset.page = page;
@@ -784,9 +789,27 @@
   // explanations, the free shelf and the catalog; while it is empty, the ways to add a book under it.
   function addPageHtml() {
     const q = norm(addQuery);
-    return q ? addFoundHtml(q) : searchStartHtml();
+    return q && !addView ? addFoundHtml(q) : searchStartHtml();
   }
-  let shopsAll = false; // «Куплені на Yakaboo чи Book.ua» unfolded on «Пошук»
+  function setView(v) {
+    addView = v;
+    if (v) $("#shell").dataset.view = v;
+    else delete $("#shell").dataset.view;
+    // The page's title says where one is: these views come from the sheet «Додати книжку».
+    for (const h of document.querySelectorAll(".r-head-add h1, .r-add-top h1")) h.textContent = v ? "Додати книжку" : "Хочу прочитати";
+  }
+  function openAddView(v) {
+    if (!addView) addFrom = page;
+    setView(v);
+    page === "add" ? renderHome() : setPage("add");
+    $("#home").scrollTo({ top: 0 });
+  }
+  function closeAddView() {
+    const to = addFrom;
+    setView("");
+    if (to === "add") return renderHome();
+    to === "home" ? backHome() : setPage(to);
+  }
   // The ways to add a book: under the empty field and in the sheet «Додати книжку» on «Мої книжки».
   function addRows() {
     const free = lib.free || [];
@@ -802,9 +825,12 @@
   // (want.js `blocks`), «Налаштувати пошук» at the foot. Adding books is the tab «Додати» (its sheet); the sheet's
   // «Вільна полиця» and «Куплені на Yakaboo чи Book.ua» open here, on top.
   function searchStartHtml() {
-    const shops = shopsAll ? `<section class="r-where r-srch-shops">${head("Куплені на Yakaboo чи Book.ua")}${shopRow("yakaboo", "Yakaboo", yakabooHtml)}${shopRow("bookua", "Book.ua", bookuaHtml)}</section>` : "";
+    if (addView) {
+      const back = `<p class="r-view-back"><button type="button" class="r-link" data-act="add-view-x">‹ Назад</button></p>`;
+      const shops = `<section class="r-where r-srch-shops">${head("Куплені на Yakaboo чи Book.ua")}${shopRow("yakaboo", "Yakaboo", yakabooHtml)}${shopRow("bookua", "Book.ua", bookuaHtml)}</section>`;
+      return `<div class="r-add-c r-srch">${back}${addView === "shops" ? shops : freeSection()}</div>`;
+    }
     return `<div class="r-add-c r-srch">
-      <p class="r-want-p">Шукаємо в каталозі Chytai.</p>${shops}${freeSection()}
       <div class="r-src">${window.Want?.blocks?.(srcOrder(), srcOff()) || ""}</div>
       ${settings.guest ? "" : `<p class="r-src-set"><button type="button" class="r-link" data-act="src-set">Налаштувати пошук</button></p>`}</div>`;
   }
@@ -813,7 +839,7 @@
   // the app is about one's own books, the cover strip took a screen).
   function freeSection() {
     const free = lib.free || [];
-    if (!free.length || !freeAll) return "";
+    if (!free.length) return "";
     const newest = [...free].sort((x, y) => y.order - x.order);
     const fcls = (b) => (newest.indexOf(b) < 16 ? " g-new" : "") + (b.group === "Для дітей" ? " g-kids" : "") + (/класика/i.test(b.group) ? " g-classics" : "");
     return `<section class="r-free" id="r-free">${head(`Вільна полиця · ${free.length} <span class="r-sub">Можна читати безкоштовно</span>`, tabs([["new", "Нові"], ["kids", "Для дітей"], ["classics", "Класика"], ["all", "Усі"]], freeTab, "data-free-tab"))}
@@ -856,15 +882,20 @@
     else if (cat.error) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p></section>`;
     else if (cat.books.length) {
       const paperOf = new Map(lib.books.filter((b) => b.paper && !b.aside && b.href).map((b) => [b.href, b.path]));
-      const rows = cat.books.map((b, i) => `<div class="r-frow r-frow-cat"><a class="r-frow-c" href="${esc(b.href)}" target="_blank" rel="noopener">${rcover({ title: b.title, authors: [b.author] }, b.cover || null)}</a>
-        <a class="r-frow-x" href="${esc(b.href)}" target="_blank" rel="noopener"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span></a>
-        <span class="r-frow-two">${wantLabel(b.href) ? `<span class="r-frow-go done">${wantLabel(b.href)}</span>` : `<button class="r-frow-go" data-want-add="${i}" data-act="search-want">Хочу прочитати</button>`}
-          ${paperOf.has(b.href) ? `<button class="r-frow-go plain" data-open="${esc(paperOf.get(b.href))}">Паперова в моїх</button>` : `<button class="r-frow-go plain" data-paper-add="${i}">Читаю паперову</button>`}</span></div>`);
-      html += group(`Каталог Chytai · ${cat.books.length}`, rows, `<p class="r-fnote">Купили електронну? <button class="r-link" data-act="add">Додайте файл</button>, і вона буде тут.</p>`);
+      // A tap = the book's card, as in the other parts (Max 2026-12-01: «нам треба картка книги… а не відправляти
+      // зразу на сайт»); the row only says where the book is already.
+      const rows = cat.books.map((b, i) => {
+        const st = wantLabel(b.href) || (paperOf.has(b.href) ? "Паперова в моїх" : "");
+        return `<button type="button" class="r-frow r-frow-cat" data-cat-card="${i}" data-act="search-card"><span class="r-frow-c">${rcover({ title: b.title, authors: [b.author] }, b.cover || null)}</span>
+        <span class="r-frow-x"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span></span>
+        ${st ? `<span class="r-frow-go done">${esc(st)}</span>` : "<span></span>"}</button>`;
+      });
+      html += group(`Каталог Chytai · ${cat.books.length}`, rows); // adding a file is the tab «Додати» (Max 2026-12-01)
     }
     if (cat && cat !== "…" && !cat.error && !cat.books.length)
       html += `<p class="r-empty">Нічого не знайшлося. <a class="r-link" href="https://chytai.org.ua/search?q=${encodeURIComponent(addQuery.trim())}" target="_blank" rel="noopener">Шукати на chytai.org.ua ↗</a></p>`;
-    html += `<p class="r-fnote r-fpaper">Читаєте на папері, а книжки нема? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
+    // The cover photo only when the catalog found nothing (Max 2026-12-01: the two lines under every result were noise).
+    if (cat && cat !== "…" && !cat.error && !cat.books.length) html += `<p class="r-fnote r-fpaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
     return `<div class="r-found">${html}</div>`;
   }
 
@@ -873,20 +904,36 @@
   const wantSaid = new Map(); // book page -> what the row says now
   const WANT_WAS = { read: "Уже прочитано", reading: "Читаєте", abandoned: "Кинули читати" };
   const wantLabel = (href) => wantSaid.get(href) || ((window.Want?.books?.() || []).some((w) => w.href === href) ? "✓ У «Хочу прочитати»" : "");
-  async function wantFromCatalog(btn) {
-    const b = found.get(norm(addQuery))?.books?.[Number(btn.dataset.wantAdd)];
+  // A catalog book's card (Max 2026-12-01): «Хочу прочитати» (or where it is on one's shelf), «Де взяти» as on a
+  // wanted book's card (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
+  // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
+  async function catalogCard(i) {
+    const b = found.get(norm(addQuery))?.books?.[i];
     if (!b) return;
-    btn.disabled = true;
+    const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null };
+    const page = `<p class="pf-page"><a href="${esc(b.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`;
+    const paperRow = settings.guest ? "" : `<p class="mn-dropp"><button type="button" class="r-link" data-pf-add data-act="search-paper">Читаю паперову</button></p>`;
+    const draw = (top) => window.Paper.card(book, { top, noAdd: true, foot: page });
+    const d = $("#paper-found");
+    d.searchHref = b.href;
+    draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span>Дивлюся, де її взяти…</p>${paperRow}`);
+    if (settings.guest) return;
+    let data = null;
     try {
-      const r = await window.reader.mentionWant(b.href);
-      wantSaid.set(b.href, WANT_WAS[r?.status] || "✓ У «Хочу прочитати»");
-    } catch (err) {
-      btn.disabled = false;
-      return window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
-    }
-    renderHome();
-    window.Want?.refresh();
+      data = await window.reader.mentionCard({ title: b.title, author: b.author, href: b.href });
+    } catch {}
+    if (!d.open || d.searchHref !== b.href) return;
+    const st = data?.book?.status || "";
+    const want = st === "want" ? `<p class="mn-on">✓ У «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="search-want">Хочу прочитати</button>`;
+    // The second action under the main one is text (docs/reader-design.md §3).
+    draw(want + paperRow + (data?.book && window.Want?.where ? window.Want.where({ ...data.book, href: b.href, title: b.title, author: b.author }) : ""));
   }
+  // «Хочу прочитати» pressed on a card (mentions.js): the row and «Пошук»'s blocks follow.
+  document.addEventListener("want-added", (e) => {
+    wantSaid.set(e.detail, "✓ У «Хочу прочитати»");
+    window.Want?.refresh();
+    if (page === "add") renderHome();
+  });
 
   // A search field's × (Max 2026-11-29: every search field has one): empties it as typing would, focus stays.
   document.addEventListener("click", (e) => {
@@ -1129,7 +1176,7 @@
   }
 
   $("#shell").addEventListener("click", (e) => {
-    const el = e.target.closest("[data-menu], [data-hit], [data-open], [data-want-add], [data-act], [data-page], [data-take], [data-paper-add]");
+    const el = e.target.closest("[data-menu], [data-hit], [data-open], [data-cat-card], [data-act], [data-page], [data-take]");
     // #shell itself carries data-page (the page shown): a tap on anything else, the search field in the phone's
     // panel too, came here as «Мої книжки» and closed the panel, so search did nothing on a phone (Max, 2026-11-03).
     if (!el || el.id === "shell") return;
@@ -1147,12 +1194,12 @@
   function tap(el) {
     if (el.dataset.menu) return bookMenu(el.dataset.menu, el);
     if (el.dataset.take) return takeBook(el.dataset.take, el);
-    if (el.dataset.paperAdd != null) return paperFromCatalog(Number(el.dataset.paperAdd));
-    if (el.dataset.wantAdd != null) return wantFromCatalog(el);
+    if (el.dataset.catCard != null) return catalogCard(Number(el.dataset.catCard));
     if (el.dataset.page) {
       const to = el.dataset.page;
       // A tab: its page from the top; the page already on screen goes back to its first level and up.
       if (el.closest("#r-tabs, .r-dnav")) {
+        if (to === "add" && addView) return setView(""), renderHome(), $("#home").scrollTo({ top: 0 });
         if (to === page) $("#home").scrollTo({ top: 0, behavior: "smooth" });
         return to === "home" ? (page === "home" ? renderHome() : backHome()) : setPage(to);
       }
@@ -1168,22 +1215,12 @@
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
     if (el.dataset.act === "add-sheet") return sheet("Додати книжку", addRows());
     if (el.dataset.act === "src-set") return sheet("Налаштувати пошук", sourcesHtml());
-    if (el.dataset.act === "shops-go") return (shopsAll = true), setPage("add");
-    if (el.dataset.act === "shops-all") return (shopsAll = !shopsAll), renderHome();
+    if (el.dataset.act === "shops-go") return openAddView("shops");
+    if (el.dataset.act === "add-view-x") return closeAddView();
     if (el.dataset.act === "settings") return panel(false), openSettings();
     if (el.dataset.act === "admin-off") return adminOff(el);
     if (el.dataset.act === "cover-photo") return window.Paper.coverPhoto();
-    if (el.dataset.act === "free-shelf") {
-      freeAll = true;
-      setPage("add");
-      return setTimeout(() => $("#r-free")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-    }
-    if (el.dataset.act === "free-all") {
-      freeAll = !freeAll;
-      renderHome();
-      if (freeAll) $("#r-free")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
+    if (el.dataset.act === "free-shelf") return openAddView("free");
     if (el.dataset.act === "yakaboo" || el.dataset.act === "bookua") return (shopOpen = shopOpen === el.dataset.act ? null : el.dataset.act), renderHome();
   }
   // The avatar on every tab's page (the home header has the original).
@@ -1203,10 +1240,6 @@
     if (!matchMedia("(pointer: coarse)").matches) setTimeout(() => $("#pp-q")?.focus(), 50);
   }
   // «Читаю паперову» on a catalog book.
-  function paperFromCatalog(i) {
-    const b = found.get(norm(addQuery))?.books?.[i];
-    if (b) window.Paper.add({ title: b.title, author: b.author, cover: b.cover || "", href: b.href });
-  }
 
   // The book stops counting as one you read (for you only; notes and the place in it stay) until you open it again.
   async function setAside(path) {
@@ -1778,6 +1811,7 @@
     if (isOpen() && $("#shell").classList.contains("panel-open")) return panel(false), true;
     if (isOpen() && page === "scratch" && window.Scratch.back()) return true;
     if (isOpen() && page === "shelves" && window.Shelves.back()) return true;
+    if (isOpen() && page === "add" && addView) return closeAddView(), true;
     if (isOpen() && page !== "home") return backHome(), true;
     if (!isOpen() && current && !settings.guest) return panelFromBook(), true;
     return false;

@@ -1351,6 +1351,10 @@ button.nx-th { flex-direction: column; gap: 0; }
 #shell[data-page="want"] .r-head-w { display: flex; }
 .r-want { max-width: 1100px; }
 .r-want-p { margin: 0 0 22px; font-size: 14px; color: var(--r-ink2); }
+/* «Вільна полиця» / «Куплені на Yakaboo чи Book.ua» opened from «Додати книжку»: their own view, no field (home.js `addView`). */
+#shell[data-view] .r-add-top { display: none; }
+.r-view-back { margin: 0 0 14px; }
+.r-view-back .r-link { font-size: 14px; color: var(--r-ink2); text-decoration: none; }
 .r-want-p a { color: inherit; }
 /* A shelf of covers (design B), like «Мої книжки»: under each one word on how to get it. */
 .r-want-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 22px 18px; margin-bottom: 34px; }
@@ -2070,7 +2074,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 #shell[data-page="paper"] .r-head { display: none; }
 #shell[data-page="paper"] #home-body { padding-top: 0; }
 .pp-acts svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: -4px; margin-right: 8px; }
-.r-frow-cat { grid-template-columns: 36px 1fr auto; }
+.r-frow-cat { grid-template-columns: 36px 1fr auto; width: 100%; border: none; background: none; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .r-frow-cat:hover .r-frow-t { color: var(--r-ochre); } }
 .r-frow-cat .r-frow-x { color: inherit; text-decoration: none; }
 .r-frow-two { display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
 .r-frow-two .r-frow-go { padding: 3px 0 3px 8px; text-decoration: none; }
@@ -2714,6 +2719,12 @@ button.rs-row { cursor: pointer; }
     color: var(--r-ink2); font: 500 11px/1.15 var(--r-sans); text-align: center !important; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
   #r-tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   #r-tabs button.on { color: var(--r-ochre); }
+  /* «Хочу прочитати» is «Хочу» where four tabs can't hold it (274–370 px). */
+  #r-tabs .tab-s { display: none; }
+  @media (max-width: 370px) { #r-tabs .tab-l { display: none; } #r-tabs .tab-s { display: inline; } }
+  /* «Вільна полиця» / Yakaboo opened from «Додати книжку»: «Додати» is the tab that's on. */
+  #shell[data-view] #r-tabs #r-tab-search.on { color: var(--r-ink2); }
+  #shell[data-view] #r-tabs #r-tab-add { color: var(--r-ochre); }
   /* A tab's own page has no «‹» and has the avatar; any other page («Хочу прочитати», «Полиці», all one's books, a
      topic) has «‹» and no avatar. */
   #shell:not(.scr-deep) .r-head-s .r-back, #shell .r-head-add .r-back { display: none; }
