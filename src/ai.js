@@ -93,8 +93,11 @@ function paperMessage(ctx, mode) {
     earlier.length ? "the reader's earlier questions about this book with your answers in <earlier_questions> (they show the places and people the reader has met so far; an answer there may be a guess, don't repeat a guess as a fact)" : "",
     notes.length ? "the reader's notes and quotes from the book in <reader_notes>" : "",
   ].filter(Boolean);
+  // Background, not threads to tie together (Max 2026-12-01, bot №5 of the week: nearly every answer said «перегукується
+  // з вашою нотаткою на с. 29», «відповідь на сумнів зі с. 33», mostly with no real link).
+  const apart = earlier.length || notes.length ? " Use the earlier questions and the notes only to know how far the reader is and who is who: answer this passage on its own. Don't tie it to an earlier answer, page or note («перегукується з…», «як на с. 33», «пор. вашу нотатку»), unless the passage itself points back to it or can't be understood without it." : "";
   const knowing = known.length
-    ? `Rely on what you know about the book and on these: ${known.join("; ")}. Don't open with a disclaimer about how well you know the book; where an answer needs a fact you don't have, say so in a few words at that point.`
+    ? `Rely on what you know about the book and on these: ${known.join("; ")}. Don't open with a disclaimer about how well you know the book; where an answer needs a fact you don't have, say so in a few words at that point.${apart}`
     : "Rely on what you know about the book. If you don't know this book well, say so in one line and answer from general knowledge.";
   parts.push(`The reader is reading a printed copy of this book, not in the app${where ? `, and is at ${where} as far as the app knows (from their last photo of a page; they may have read on)` : ""}. If the question says where they are, trust that instead. ${knowing} Never reveal plot, twists or conclusions that come after where they are${where ? "" : " (if you can't tell how far they are, ask or avoid spoilers altogether)"}; if the question can't be answered without them, say so and offer to answer once they've read on.`);
   if (ctx.image) {
