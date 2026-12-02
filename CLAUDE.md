@@ -1091,8 +1091,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   /api/readers/marks?book&ids` the kept answers for the card. The page: «Покажчик» and «Ще почитати» in «Про книжку»
   (dialog and panel), marks as CSS Highlight `rd` (a faint tint, no line), a tap = `#rd-dialog` «Читачі вже питали тут»
   with «Пояснити по-своєму»; «Аа» → «Пояснення читачів» (`readers`, per device). The site: after a build the reader
-  posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page shows
-  «Ще почитати» (`moreBlock` in pages.js). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
+  posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page's
+  «Ще почитати» (`moreBlock` in pages.js) is hidden for now (`SHOW_MORE_READ` in web/server.js, Max 2026-12-02: «Будемо Читалку спочатку»). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
   now: `POST {"run":true}`. New books paused (Max 2026-12-02, «будемо на цих тестувати»): `READERS_NEW = false`
   in server/index.js, only the 15 built ones are rebuilt as their explanations grow. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
 - Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
