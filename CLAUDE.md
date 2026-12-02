@@ -128,7 +128,9 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
   book text and pictures go after the breakpoint. Below 512 tokens (all our 5.x models) nothing caches, marker or
   not. Check a new call on `ai_usage.cache_read`. The tech report's «Кеш промптів» line (`aiusage.cacheLine`, only on a day a feature broke) gives
   the day's share read from the cache, the week against the week before, and who sends most uncached; a feature
-  that usually reads ≥30% from the cache and today under half of that sends one Telegram line (`cacheBroken`). The
+  that usually reads ≥30% from the cache and today under half of that sends one Telegram line (`cacheBroken`; judged per
+  calling file, not per label: «Проби» joins genretrial, which caches, and origtrial, whose prompt is too short to, and
+  their mix alone set off a false alarm on 2026-12-02). The
   total alone moves with the mix: on 2026-11-19 Anthropic's «−31%» was the overview loop gone (cached) and new
   features sending book text and pictures (never cached), no prompt broke.
 - A job registered with `{ run: true }` (`bg.register`) starts a fresh web process after every run (log «main: the jobs

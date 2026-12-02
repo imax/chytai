@@ -129,7 +129,15 @@ function line(day) {
   return `AI за добу: ${money(total)}${total >= DAY_ALERT ? ", понад норму" : ""}${parts.length ? ` (${parts.join(", ")})` : ""}.`;
 }
 
-// Input tokens by label for the days [from, to]: { label: { unc, read, write, calls } }.
+// Input tokens by calling file for the days [from, to]: { name: { unc, read, write, calls } }. By file, not by label:
+// a label can join files that cache and files that never do (the trials: genretrial caches, origtrial's prompt is
+// under the minimum), and their mix alone moved the label's share (2026-12-02: «Проби» 14%, звично 56%, no prompt
+// changed). A file whose label it shares with another is named «label · file».
+const shared = new Set(Object.values(LABELS).filter((l, i, a) => a.indexOf(l) !== i));
+const cacheName = (app, feature) => {
+  const l = label(app, feature);
+  return shared.has(l) ? `${l} · ${feature}` : l;
+};
 function cacheRows(from, to = from) {
   if (!db) return {};
   const out = {};
@@ -137,7 +145,7 @@ function cacheRows(from, to = from) {
     .prepare("SELECT app, feature, SUM(calls) calls, SUM(input) unc, SUM(cache_read) read, SUM(cache_write) write FROM ai_usage WHERE day >= ? AND day <= ? GROUP BY app, feature")
     .all(from, to);
   for (const r of rows) {
-    const o = (out[label(r.app, r.feature)] ??= { unc: 0, read: 0, write: 0, calls: 0 });
+    const o = (out[cacheName(r.app, r.feature)] ??= { unc: 0, read: 0, write: 0, calls: 0 });
     for (const k of ["unc", "read", "write", "calls"]) o[k] += r[k] || 0;
   }
   return out;
