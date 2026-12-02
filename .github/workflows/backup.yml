@@ -16,11 +16,18 @@ name: Backup
 
 on:
   schedule:
-    - cron: "17 22 * * *" # 00:17 Kyiv (GitHub starts it 5–7 h late): the site's database and the reader
+    - cron: "17 22 * * *" # 00:17 Kyiv: the site's database and the reader
     - cron: "0 1 * * 0" # Sunday 04:00 Kyiv: the site's covers
-    # GitHub sometimes never starts a scheduled run (2026-12-01: no 22:17 run at all, Telegram «не вдався» at 10:00).
-    # A second try in the morning takes the database or the reader only when the site has no good copy of it from today.
+    # GitHub starts this repo's schedules late, more each week (2026-12-02: «Free shelf» 19 h late), and sometimes
+    # never (2026-12-01 and 12-02: no backup run by 10:00 Kyiv, Telegram «не вдався»). So more tries: two more crons,
+    # and every finished deploy (pushes come most mornings). Each try takes only the copies with no good report from
+    # today (Kyiv) on the site, so a try after a good copy is a 10-second check.
     - cron: "47 0 * * *"
+    - cron: "17 3 * * *"
+  workflow_run:
+    workflows: ["Deploy web", "Deploy"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   # A change to the backup itself runs it once, so it is tested right away.
   push:
@@ -40,7 +47,8 @@ env:
   AGE_RECIPIENT: age1hv4fyt42a9wjuhh4dtkrdjle8xz6tlk3t0duf2c5a2lqszwmtd6q9q0pfw
 
 jobs:
-  # Which copies this run takes: the nightly schedule the database and the reader, the Sunday one the covers,
+  # Which copies this run takes: a schedule or a finished deploy the database and the reader still missing today,
+  # the Sunday schedule the covers,
   # a push or «Run workflow» all three.
   plan:
     runs-on: ubuntu-latest
@@ -49,6 +57,7 @@ jobs:
     steps:
       - id: plan
         env:
+          EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           SITE_TOKEN: ${{ secrets.FLY_API_TOKEN_WEB }}
         run: |
@@ -64,10 +73,9 @@ jobs:
           # The reader leaves out the readers' book files (Max, 2026-11-06: «це ж не наші книжки»): their notes, places and
           # settings are in reader.db; the files are in Fly's daily volume snapshots (30 days). reflow is rebuilt from the
           # books on demand, and so are the covers taken out of the books (covers/*.*, 560 MB); readers' own covers stay.
-          case "$SCHEDULE" in
-            "17 22 * * *") pick='map(select(.app != "chytai-web-covers"))' ;;
-            "0 1 * * 0") pick='map(select(.app == "chytai-web-covers"))' ;;
-            "47 0 * * *")
+          case "$EVENT:$SCHEDULE" in
+            "schedule:0 1 * * 0") pick='map(select(.app == "chytai-web-covers"))' ;;
+            schedule:*|workflow_run:*)
               # Only the copies with no good report today (Kyiv) on the site; the site not answering = both.
               need=$(curl -sf -m 30 https://chytai.org.ua/agent/health -H "Authorization: $SITE_TOKEN" | python3 -c '
           import json, sys, datetime, zoneinfo

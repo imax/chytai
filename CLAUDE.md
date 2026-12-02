@@ -214,8 +214,9 @@ technical report (below), so post it only after your fixes are pushed:
 
 ## Backups (`backup.yml`, `web/backups.js`)
 
-- Nightly, set for 00:17 Kyiv (GitHub starts it 5–7 h late, and on 2026-12-01 not at all): a second cron at 02:47 Kyiv takes
-  only the copies with no good report today (`/agent/health` → `backups`). Both apps' `/data` without the big parts, encrypted with age, 90-day artifacts; the site's
+- Nightly, set for 00:17 Kyiv, but GitHub starts this repo's schedules hours late or never (2026-12-01 and 12-02: no run
+  by 10:00). So every try (crons 00:17, 02:47, 05:17 Kyiv and every finished «Deploy web» / «Deploy», `workflow_run`)
+  takes only the copies with no good report today (`/agent/health` → `backups`); a try after a good copy is a short check. Both apps' `/data` without the big parts, encrypted with age, 90-day artifacts; the site's
   job also makes the `test-db` release. The site's own covers (`web/covers`, no `t/` cache) go apart on Sunday
   (`chytai-web-covers`, 35 days; `test-db` asset `chytai-web-covers.tar.gz.age`, fetched once by `fetch-test-db.sh`).
   A new big folder on a volume: leave it out of the nightly copy, or give it its own weekly copy. The covers' copy must hold
