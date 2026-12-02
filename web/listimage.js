@@ -228,7 +228,7 @@ ${title}${cells}
 
 // ---- The cards' drawings (cardFile): SVG on 1200×630, the site's paper and fonts, as the stats card ----
 const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p" };
-const CARD_LOOK = "1"; // a change to a drawing below takes a new number: every card gets a new name and is drawn again
+const CARD_LOOK = "2"; // a change to a drawing below takes a new number: every card gets a new name and is drawn again
 const PAPER = "#f7f4ee";
 const INK = "#1b1a17";
 const MUTED = "#6b675f";
@@ -320,7 +320,7 @@ const CARDS = {
     `<text x="76" y="214" font-family="${SERIF}" font-size="104" font-weight="600" fill="${INK}">Chytai</text>` +
     texts(wrap(title, 20, 2), 80, 300, 50, `font-family="${SERIF}" font-size="42" fill="${INK}"`) +
     texts(wrap(line, 27, 2), 80, 418, 40, `font-family="${SANS}" font-size="28" fill="${MUTED}"`) +
-    fan(covers, { cx: 860, cw: 200, ch: 300, step: 112, top: 150, shadow: "p" }) +
+    fan(covers, { cx: 850, cw: 180, ch: 270, step: 100, top: 170, shadow: "p" }) +
     foot("chytai.org.ua"),
   // /market: { years: [[year, titles]] } (the page's first chart).
   market: ({ years }) => {
