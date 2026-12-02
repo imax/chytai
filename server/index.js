@@ -1310,7 +1310,7 @@ function landingPage(req) {
   // Google refuses sign-in inside an app's embedded browser, so the button is for real browsers only, and for the
   // Mac app from 2.0 (Swift), which opens it in the browser and gets the ticket back by chytai:// (mac/Chytai.swift).
   const google = (!inside || /ChytaiMac\/([2-9]|\d\d)/.test(ua)) && !/; wv\)/.test(ua);
-  return renderLanding({ webUrl: WEB_URL, mac: !inside, android: false, google, testimonials: TESTIMONIALS });
+  return renderLanding({ webUrl: WEB_URL, origin: publicOrigin(req), mac: !inside, android: false, google, testimonials: TESTIMONIALS });
 }
 
 // ---------- App ----------
@@ -1440,7 +1440,7 @@ app.post("/api/sw-state", express.json({ limit: "2kb", type: () => true }), (req
 
 // Public: icon and manifest, so the phone can show them before login.
 app.get("/icon.png", (_req, res) => res.sendFile(path.join(ROOT, "build", "icon.png")));
-for (const f of ["landing-desk.mp4", "landing-phone.mp4", "landing-desk-poster.jpg", "landing-phone-poster.jpg"]) app.get(`/${f}`, (_req, res) => res.sendFile(path.join(ROOT, "build", f), { maxAge: "7d" }));
+for (const f of ["landing-desk.mp4", "landing-phone.mp4", "landing-desk-poster.jpg", "landing-phone-poster.jpg", "landing-og.jpg"]) app.get(`/${f}`, (_req, res) => res.sendFile(path.join(ROOT, "build", f), { maxAge: "7d" }));
 app.get("/manifest.webmanifest", (_req, res) => {
   res.type("application/manifest+json").json({
     name: "Chytai",

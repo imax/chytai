@@ -449,6 +449,26 @@ const readerCover = (u) => {
 app.get("/t/:w/:sig/:src", (req, res) => thumbs.serve(req, res).catch(() => res.status(500).end()));
 // A list's picture for social networks, made of its covers (listimage.js).
 const listImage = new (require("./listimage").ListImage)({ dir: COVERS, thumbs, log: console.log });
+// Other pages' link pictures (Max 2026-12-02: /calendar, events, the homepage, /market, books with readers): the page
+// names its card's file (`ogUrl`, a hash of what it shows) and remembers the card; the picture is drawn when a
+// network first asks for it (`/og/c/<name>`), then kept. An unknown name or the day's cap: the page's old picture.
+const ogCards = new Map(); // name -> { kind, card, old }, the last 3,000 pages
+const WARM_OG = new Set(["calendar", "home", "market"]);
+function ogUrl(kind, card, old = "/icon.png") {
+  const name = listImage.cardName(kind, card);
+  ogCards.delete(name);
+  ogCards.set(name, { kind, card, old });
+  if (ogCards.size > 3000) ogCards.delete(ogCards.keys().next().value);
+  // The few pages shared most have theirs drawn ahead, so the first link shared waits for nothing (~5 s of covers).
+  if (WARM_OG.has(kind) && !listImage.cardKept(name)) listImage.cardFile(kind, card).catch(() => {});
+  return `/og/c/${name}`;
+}
+app.get("/og/c/:name", async (req, res) => {
+  const want = ogCards.get(req.params.name);
+  const file = listImage.cardKept(req.params.name) || (want && (await listImage.cardFile(want.kind, want.card).catch(() => null)));
+  if (!file) return res.redirect(302, want?.old || "/icon.png");
+  res.set("Cache-Control", "public, max-age=31536000, immutable").type("image/jpeg").sendFile(file);
+});
 bg.every("thumbs-prune", 24 * 3600 * 1000, () => thumbs.prune(), { db: store.db, first: 30 * 60 * 1000 });
 // The search index is kept by changed rows (store.indexSearch); once a night it is made anew, which also clears
 // whatever a damaged FTS index may keep (2026-10-28).
@@ -1635,7 +1655,7 @@ app.get("/api/reader-updates", (req, res) => res.set("Cache-Control", "public, m
 app.get("/market", (req, res) => {
   const market = require("./market");
   const top = market.topBooks(store).map((t) => ({ ...t, book: t.book && bookFor(req, workFor(req, t.book), false) }));
-  res.send(pages.marketPage({ user: req.user, m: market, top }));
+  res.send(pages.marketPage({ og: ogUrl("market", { years: market.YEARS.map((y) => [y.y, y.titles]) }), user: req.user, m: market, top }));
 });
 // ---- «Що почитати далі?» (ask.js, Max 2026-11-11): a field on /ask, open to guests too; each answer at /ask/<id>.
 // The field is behind the flag `ask`; an answer's own page is open to anyone with the link (Max asks for someone
@@ -2387,8 +2407,24 @@ app.get("/calendar", (req, res) => {
     const soon = all.filter((e) => (e.kind === "author" && (isMine(e) || !calendarLib.presentation(e))) || e.kind === "festival").sort((a, b) => (isMine(b) ? 1 : 0) - (isMine(a) ? 1 : 0)).slice(0, 4).map((e) => calCard(req, e, mineSet));
     watch = { authors: cand.map((a) => ({ ...a, on: calendar.isWatching(req.user?.id, "author", a.slug) })), soon };
   }
-  res.send(pages.calendarPage({ user: req.user, events: withBooks, cities: calendar.cities(), city, mine, mineCount: mineSet ? all.filter(isMine).length : 0, owner: !!req.owner, query, kind, place: placeInfo, all: !!req.query.all || pres, pres, presCount, counts, total: rows.length, feed: calFeed(mine ? req.user.id : "", city, query, kind, place), subscribed: calendar.subscribed(req.user?.id, choice), subs: calendar.subs(req.user?.id).length, watch }));
+  res.send(pages.calendarPage({ og: calendarOg(), user: req.user, events: withBooks, cities: calendar.cities(), city, mine, mineCount: mineSet ? all.filter(isMine).length : 0, owner: !!req.owner, query, kind, place: placeInfo, all: !!req.query.all || pres, pres, presCount, counts, total: rows.length, feed: calFeed(mine ? req.user.id : "", city, query, kind, place), subscribed: calendar.subscribed(req.user?.id, choice), subs: calendar.subs(req.user?.id).length, watch }));
 });
+// /calendar's link picture (Max 2026-12-02, variant В): a guest's count of events and cities (presentations out, a
+// tour one event, «Онлайн» no city) and the books the clubs discuss first; ten minutes.
+let calOgAt = null;
+function calendarOg() {
+  if (calOgAt && Date.now() - calOgAt.at < 10 * 60 * 1000) return calOgAt.card ? ogUrl("calendar", calOgAt.card) : "";
+  const rows = calendarLib.tours(calendar.upcoming().filter((e) => !calendarLib.presentation(e)));
+  const cities = new Set(rows.flatMap((e) => (e.stops || [e]).map((s) => s.city)).filter((c) => c && c !== "Онлайн"));
+  const covers = [];
+  for (const e of [...rows.filter((e) => e.kind === "club"), ...rows.filter((e) => e.kind !== "club")])
+    for (const id of e.books) {
+      const b = store.book(id) && ukWork(store.book(id));
+      if (covers.length < 5 && b?.cover && !isRussian(b) && !covers.includes(b.cover)) covers.push(b.cover);
+    }
+  calOgAt = { at: Date.now(), card: covers.length >= 3 ? { total: rows.length, cities: cities.size, covers } : null };
+  return calOgAt.card ? ogUrl("calendar", calOgAt.card) : "";
+}
 // The authors a search on /calendar names: one the words name (a typo forgiven: «Артр Дрон» → Артур Дронь), else the
 // author of the books they name («Пісні про Бога і про війну» → Артур Дронь), at most 2, each with up to 4 covers
 // (the book searched for first). → [{ slug, name, image, count, via, books: [{id, title, cover, href}] }]
@@ -2501,7 +2537,10 @@ app.get(/^\/calendar\/(?:[^/]*-)?([0-9a-f]{8})(\.ics)?$/, (req, res) => {
   const kindNow = rel.length && rel.every((x) => x.kind === e.kind) && e.kind;
   const relatedLabel = city === "Онлайн" ? "Ще онлайн" : city ? `Ще події · ${city}` : "Ще події";
   const relatedHref = `/calendar?${[kindNow ? `kind=${e.kind}` : "", city ? `city=${encodeURIComponent(city)}` : "", !kindNow ? "all=1" : ""].filter(Boolean).join("&")}`;
-  res.send(pages.eventPage({ e: card, user: req.user, owner: !!req.owner, books, stops, related: rel, relatedLabel, relatedHref, site: SITE, going: req.user ? calendar.isGoing(req.user.id, e.id) : false, goingCount: calendar.goingCount(e.id), remindOff: req.user ? calendar.remindOff(req.user.id) : false }));
+  // The link's picture: the head and the first book's cover (the one the page shows), else the day as a tile.
+  const first = e.books.map((id) => store.book(id)).find(Boolean);
+  const og = ogUrl("event", pages.eventOg(e, (first && ukWork(first)?.cover) || ""), (first && ukWork(first)?.cover) || "/icon.png");
+  res.send(pages.eventPage({ og, e: card, user: req.user, owner: !!req.owner, books, stops, related: rel, relatedLabel, relatedHref, site: SITE, going: req.user ? calendar.isGoing(req.user.id, e.id) : false, goingCount: calendar.goingCount(e.id), remindOff: req.user ? calendar.remindOff(req.user.id) : false }));
 });
 // «Хочу піти» (Max 2026-11-16): the reader's mark, then back to the event with its calendar links open. A guest signs
 // in and comes back already marked (/do/ skips /welcome).
@@ -2972,7 +3011,10 @@ app.get("/@:username", (req, res) => {
   if (own) return res.send(pages.libraryPage({ yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }) }));
   // Others don't see the parts of notes written in Russian (store.publicNote, Max 2026-11-23).
   const shown = rows.map((r) => (r.note && publicNote(r.note) !== r.note ? { ...r, note: publicNote(r.note) } : r));
-  res.send(pages.libraryPage({ part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, ask: !!req.owner && flags.on("chat", req.user), now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows }));
+  // The link's picture: the statistics page's (Max 2026-12-02).
+  const card = part ? null : statsCard(reader, store.library(reader.id));
+  const og = card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "";
+  res.send(pages.libraryPage({ og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, ask: !!req.owner && flags.on("chat", req.user), now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows }));
 });
 // «Статистика» of a shelf (pages.statsPage): open like the shelf itself; ?year= picks the year.
 app.get("/@:username/stats", (req, res) => {
@@ -3774,7 +3816,10 @@ app.get("/", (req, res) => {
         .map((x) => ({ book: x.it, shelf: x.sh }));
   // Chosen and ranked by the Ukrainian edition; a reader who wants originals sees those in its place.
   const as = (list) => (req.user?.originals ? list.map((x) => ({ ...x, book: workFor(req, x.book) })) : list);
-  res.send(pages.readPage({ user: req.user, f, filters: READ_FILTERS, picks, finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
+  // The link's picture (Max 2026-12-02): ABOUT's words and the first screen's covers (the same for everyone).
+  const ogCovers = [...new Set([...picks.map((p) => p.uk.cover), ...finish.map((w) => w.book.cover)].filter(Boolean))].slice(0, 5);
+  const og = !f && ogCovers.length >= 3 ? ogUrl("home", pages.homeOg(ogCovers)) : "";
+  res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
 });
 
 app.get("/publishers", (req, res) => {
@@ -4374,6 +4419,16 @@ for (const what of ["read", "epub"]) {
     res.redirect(`${READER_URL}/${what === "epub" ? "free-file" : "free"}/${encodeURIComponent(free.name)}`);
   });
 }
+// A book's link picture (Max 2026-12-02: only books with readers' ratings or notes, as for Google): cover, title,
+// author, the stars; the rest keep the cover alone.
+function bookOg(book, thin) {
+  if (thin || isRussian(book) || !book.cover) return "";
+  const s = social.stats(book.id);
+  const notes = s.rated ? 0 : readersOf(book.id).filter((r) => publicNote(r.entry.note || "").trim()).length;
+  if (!s.rated && !notes) return "";
+  const year = /^\d{4}/.test(String(book.published || "")) ? String(book.published).slice(0, 4) : "";
+  return ogUrl("book", { cover: book.cover, kicker: mainGenres(book.tags).slice(0, 2).join(" · "), title: book.title, author: book.author || "", year, avg: s.avg != null ? s.avg.toFixed(1).replace(".", ",") : "", rated: s.rated, notes }, book.cover);
+}
 app.get("/book/:id", (req, res) => {
   const id = store.resolve(req.params.id);
   if (!id) return res.status(404).send(pages.messagePage({ title: "Немає такої книжки", text: "", user: req.user }));
@@ -4387,7 +4442,8 @@ app.get("/book/:id", (req, res) => {
   const free = !file && freeFileFor(book);
   const alsoBooks = alsoFor(req, book.id);
   const myLists = req.user ? lists.of(req.user.id).map((l) => ({ id: l.id, title: l.title, count: l.count, has: lists.has(l.id, book.id) })) : null;
-  res.send(pages.bookPage({ thin: !store.withReaders().has(store.canonical(book.id)), places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, inLibrary: inLibraryMap(req), readers: readersOf(book.id), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), event: bookEvent(book) }));
+  const thin = !store.withReaders().has(store.canonical(book.id));
+  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, inLibrary: inLibraryMap(req), readers: readersOf(book.id), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), event: bookEvent(book) }));
 });
 
 // A translation and its original in one list are one card (Max, 2026-10-25: two rows «трохи плутає»; 2026-10-26: the same

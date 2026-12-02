@@ -846,11 +846,25 @@ A flag only when Max asks for one, or when the change could break what readers u
   The link's picture (Max 2026-11-24): `/og/stats/<nick>.jpg`, «Статистика читання», the name and «За всі роки»
   (`pages.statsAll`) drawn by libvips (`listImage.statsFile`, kept 30 days unused like a list's), in the site's fonts as
   TTF (`web/og-fonts/`, from public/fonts by fontTools: Pango reads no woff2; a font change = convert again).
+  The profile /@nick shows the same picture.
 - Shelf quick picks (`.shelf-picks`, app.js `filters.pick`): «4,5+», «Українською», the reader's 3 biggest families;
   rows carry `data-fam` and `data-uk`.
 - /community «Схожий смак» (`similarReaders` in server.js): up to 3 readers with the most read books in common (a work
   and its translations count as one; 3+, the viewer needs 5+ read; not those they follow), covers of books both rated
   4+. At the top on a phone, in the side column on a computer. ~0.2 s on the test DB; precompute it if readers grow.
+
+## Link pictures (og:image, Max 2026-12-02, canvas QEW2EPy5j66JnzJmPNiU27)
+
+- 1200×630 cards drawn by libvips like a list's (`listimage.js` `CARDS`): /calendar (variant В: «Книжкові події», the
+  count of events and cities, the clubs' books fanned on the lists' green; `calendarOg`, 10 min), an event (its head,
+  the first book's cover or the day as a tile; `pages.eventOg`), the homepage (ABOUT's words, the first screen's
+  covers; `pages.homeOg`), /market (titles a year), a book only with readers' ratings or notes and not noindex
+  (`bookOg`; the rest keep their cover). Lists and stats keep their own routes; the reader's landing has a static
+  `build/landing-og.jpg` (made once from the same look; a new text = draw it again).
+- A page calls `ogUrl(kind, card)` → `/og/c/<letter + hash of the card>.jpg` and passes it as `og` to `layout()`; the
+  card waits in memory (3,000) until a network asks, then the file is drawn (calendar, home and market ahead).
+  Files in `<covers>/og`: 30 days unused, 200 MB in all, 400 new cards a day (then the page's old picture). A change to
+  a drawing: bump `CARD_LOOK`. Try: local site, `curl` the page's og:image, open the JPEG.
 
 ## Standing rules (Max)
 

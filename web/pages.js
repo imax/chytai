@@ -120,7 +120,9 @@ const NAV = [
 ];
 
 // `wide`: the image is a wide picture (a list's), shown big in a shared link.
-function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, noindex = false, jsonld = null, type = "website", join = true }) {
+function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, og = "", noindex = false, jsonld = null, type = "website", join = true }) {
+  // og: our own 1200×630 picture for the link (listimage.js cardFile, Max 2026-12-02).
+  if (og) (image = abs(og)), (imageSize = [1200, 630]), (wide = true);
   const on =(p) => (p ? ' class="on"' : "");
   const nav = [
     ...NAV.map(([href, name, is]) => `<a href="${href}"${on(is(path))}>${name}</a>`),
@@ -466,7 +468,7 @@ function authorBlock(a) {
 </section>`;
 }
 
-function bookPage({ thin = false, places = null, club = [], ukrlib = null, sluhay = null, bookflow = null,inGenre = null, fresh = null, pick = null, awards = [], authorInfo = null, lists = [], myLists = null, book, entry, now = false, user, shelf, inLibrary = new Map(), readers = [], also = [], alsoTitle = "Також сподобалось", writings = [], reviewError = "", editionError = "", ukAsk = null, readUrl = "", freeRead = false, freeFile = false, advice = null, overview = null, overviewVote = null, bookQuote = null, event = null }) {
+function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = null, sluhay = null, bookflow = null,inGenre = null, fresh = null, pick = null, awards = [], authorInfo = null, lists = [], myLists = null, book, entry, now = false, user, shelf, inLibrary = new Map(), readers = [], also = [], alsoTitle = "Також сподобалось", writings = [], reviewError = "", editionError = "", ukAsk = null, readUrl = "", freeRead = false, freeFile = false, advice = null, overview = null, overviewVote = null, bookQuote = null, event = null }) {
   const s = statsOf(book.id);
   // A book in Russian stays on its reader's shelf, and its page shows no «Про книжку» and no side blocks
   // (Max 2026-10-23): nothing that would lead people to it or on from it.
@@ -529,7 +531,7 @@ function bookPage({ thin = false, places = null, club = [], ukrlib = null, sluha
 </div>
 ${myLists ? listsDialog(book, myLists) : ""}`;
   const description = [book.author, book.blurb?.replace(/\s+/g, " ") || stripMd(readers.find((r) => r.entry.note)?.entry.note || "")].filter(Boolean).join(". ");
-  return layout({ title: book.title, body, user, path: "/book", description, canonical: book.href, image: abs(book.cover || ""), type: "book", noindex: thin || require("./store").isRussian(book), jsonld: bookLd(book, shelf, s, readers) });
+  return layout({ title: book.title, body, user, path: "/book", description, canonical: book.href, image: abs(book.cover || ""), og, type: "book", noindex: thin || require("./store").isRussian(book), jsonld: bookLd(book, shelf, s, readers) });
 }
 
 // «Огляди» are hidden on book pages for now (Max, 2026-10-23); /admin/reviews, the API and the data stay.
@@ -1321,7 +1323,7 @@ function twoParts(items, n, part) {
   return { first: html(items.slice(0, cut)), rest: cut < items.length ? ` data-rest="${items.length - cut}"` : "" };
 }
 
-function libraryPage({ yours = null, ask = null, part = "", clubTopics = [], lists = [], savedLists = [], favOffer = null, rows, user, reader, own = false, mineIds = null, mineDirect = null, following = false, follows = { followers: [], following: [] }, now = null }) {
+function libraryPage({ og = "", yours = null, ask = null, part = "", clubTopics = [], lists = [], savedLists = [], favOffer = null, rows, user, reader, own = false, mineIds = null, mineDirect = null, following = false, follows = { followers: [], following: [] }, now = null }) {
   const year = new Date().getFullYear();
   // Stars in the row only for the reader's own entry of this very book (not one reached through a
   // translation or a series, where a rating would land on another book).
@@ -1424,7 +1426,7 @@ ${parts.first}
   </aside>
 </div>
 `;
-  return layout({ title: own ? "Моя полиця" : reader.name, body, user, path: own ? "/me" : "/@", canonical: own ? "" : reader.href, noindex: true, description: own ? "" : `Книжки, які читає ${reader.name}: ${books(rows.length)}, оцінки й нотатки.`, jsonld: own ? null : { "@context": "https://schema.org", "@type": "ProfilePage", mainEntity: { "@type": "Person", name: reader.name, url: ORIGIN + reader.href } } });
+  return layout({ title: own ? "Моя полиця" : reader.name, body, user, path: own ? "/me" : "/@", canonical: own ? "" : reader.href, og, noindex: true, description: own ? "" : `Книжки, які читає ${reader.name}: ${books(rows.length)}, оцінки й нотатки.`, jsonld: own ? null : { "@context": "https://schema.org", "@type": "ProfilePage", mainEntity: { "@type": "Person", name: reader.name, url: ORIGIN + reader.href } } });
 }
 
 // «Статистика» of a shelf (/@user/stats, Max 2026-11-24, variant B of canvas AU9dirwZUmhH8iYbCmkPjM, from Tanya's
@@ -1711,7 +1713,7 @@ function aboutBand(back = "", top = false) {
   <a class="btn primary" rel="nofollow" href="${attr(back ? `/login?next=${encodeURIComponent(back)}` : "/login")}">Доєднатися</a>
 </section>`;
 }
-function readPage({ user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], ask = false, events = null, smart = false, examples = [] }) {
+function readPage({ og = "", user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], ask = false, events = null, smart = false, examples = [] }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
   const advice = (p) => `<article class="advice">
@@ -1747,7 +1749,7 @@ ${f ? row("Українські автори", "", ua) : ""}
 ${f ? row("Найбільше хочуть прочитати", "", wanted, (x) => `${x.n} ${plural(x.n, "хоче", "хочуть", "хочуть")}`) : ""}
 ${f ? row("Безкоштовно", "класика в Читалці", free.map((b) => ({ book: b }))) : ""}
 </div>`;
-  return layout({ title: "", body, user, path: "/", home: true, canonical: "/", description: "Що почитати далі: книжки з оцінками й нотатками читачів.", jsonld: { "@context": "https://schema.org", "@type": "WebSite", name: "Chytai", url: ORIGIN, image: `${ORIGIN}/icon.png`, inLanguage: "uk", potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${ORIGIN}/search?q={q}` }, "query-input": "required name=q" } } });
+  return layout({ title: "", body, user, path: "/", home: true, canonical: "/", og, description: "Що почитати далі: книжки з оцінками й нотатками читачів.", jsonld: { "@context": "https://schema.org", "@type": "WebSite", name: "Chytai", url: ORIGIN, image: `${ORIGIN}/icon.png`, inLanguage: "uk", potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${ORIGIN}/search?q={q}` }, "query-input": "required name=q" } } });
 }
 
 // ---- /admin/genres-trial: our genres next to Haiku's for 200 books (genretrial.js) ----
@@ -2613,7 +2615,7 @@ function calWatch(w, { query, back, user, owner, today }) {
   const soon = w.soon.length ? `<section class="cal-sec">${label("Найближчі зустрічі з авторами", `<a href="/calendar">Усі події</a>`)}<div class="cal-lns">${w.soon.map((e) => calLine(e, { user, owner, today })).join("")}</div></section>` : "";
   return head + soon;
 }
-function calendarPage({ user, events, cities, city = "", mine = false, mineCount = 0, owner = false, query = "", feed = "", kind = "", place = null, all = false, counts = {}, total = 0, subscribed = false, watch = null, pres = false, presCount = 0 }) {
+function calendarPage({ og = "", user, events, cities, city = "", mine = false, mineCount = 0, owner = false, query = "", feed = "", kind = "", place = null, all = false, counts = {}, total = 0, subscribed = false, watch = null, pres = false, presCount = 0 }) {
   const today = cal().kyivDay();
   // An address with today's choice, changed by `over` (kind, city, mine, q, place, all). Another city drops the place.
   const href = (over = {}) => {
@@ -2677,7 +2679,7 @@ ${tools}
 ${presCount && !watch ? `<p class="small cal-pres"><a class="text-link" href="${attr(`/calendar?pres=1${city ? `&city=${encodeURIComponent(city)}` : ""}`)}">Інші презентації книжок · ${presCount}</a></p>` : ""}
 <p class="small cal-about">З афіш книгарень і фестивалів, від видавців і читачів. <a class="text-link" href="/calendar/add">Знаєте подію? Додайте</a></p>
 ${inCalendar}`;
-  return layout({ title: "Книжкові події", body: page, user, path: "/calendar", canonical: "/calendar", noindex: !overview, description: "Зустрічі з авторами, книжкові клуби, лекції й фестивалі в Україні та онлайн." });
+  return layout({ title: "Книжкові події", body: page, user, path: "/calendar", canonical: "/calendar", og, noindex: !overview, description: "Зустрічі з авторами, книжкові клуби, лекції й фестивалі в Україні та онлайн." });
 }
 function calendarAddPage({ user, values = {}, error = "" }) {
   const v = (k) => attr(values[k] || "");
@@ -2744,10 +2746,20 @@ const authorEvents = (events, { past = [], user = null, slug = "", on = false } 
 // One line on a book's page about the next event with it or its author.
 const eventLine = (e) => (e ? `<p class="awards cal-line" data-block="book-event"><span>Подія:</span> <a class="text-link" href="${attr(cal().eventPath(e))}">${esc(e.title)}</a>, ${esc(cal().shortWhen(e))}${e.city ? `, ${esc(e.city)}` : ""}</p>` : "");
 
+// The link's picture of an event (listimage.js CARDS.event): the page's head as it is, and its first book's cover.
+function eventOg(e, cover = "") {
+  const C = cal();
+  const d = new Date(`${e.starts}T12:00:00Z`);
+  const kind = C.KINDS.find((k) => k.key === e.kind);
+  const day = (e.ends ? C.span(e) : C.dayName(e.starts)).replace(/^./, (c) => c.toUpperCase());
+  return { kicker: kind ? (kind.key === "club" ? "Книжковий клуб" : KIND_ONE[kind.key]) : "Книжкова подія", day, time: e.time || "", title: e.title, meta: [e.city, e.place].filter(Boolean).join(" · "), cover: cover || "", dd: String(d.getUTCDate()), mon: C.MONTHS[d.getUTCMonth()].slice(0, 4) };
+}
+// The homepage's (CARDS.home): ABOUT's title and the band's first sentence.
+const homeOg = (covers) => ({ title: ABOUT.title, line: ABOUT.band.split(/(?<=\.) /)[0], covers });
 // An event's own page, /calendar/<title>-<key> (Max 2026-11-15, variant A of a design canvas: the shape of a book's
 // page). The book's cover or the day, the day and time, the title, where (with a map), what it is, the organizer's
 // link and «Додати в календар»; the books with «Хочу прочитати»; a tour's other stops; more events nearby.
-function eventPage({ e, user, owner = false, books = [], stops = [], related = [], relatedLabel = "", relatedHref = "/calendar", site = "", going = false, goingCount = 0, remindOff = false }) {
+function eventPage({ og = "", e, user, owner = false, books = [], stops = [], related = [], relatedLabel = "", relatedHref = "/calendar", site = "", going = false, goingCount = 0, remindOff = false }) {
   const C = cal();
   const today = C.kyivDay();
   const past = (e.ends || e.starts) < today;
@@ -2831,7 +2843,7 @@ function eventPage({ e, user, owner = false, books = [], stops = [], related = [
     ...(book?.cover ? { image: abs(book.cover) } : {}),
     url: page, // our page is the event's address for search; the organizer's link stays on the button
   };
-  return layout({ title: e.title, body, user, path: "/calendar", canonical: C.eventPath(e), noindex: past || e.hidden, description: [when, [e.city, e.place].filter(Boolean).join(", "), e.sub].filter(Boolean).join(". ").slice(0, 300), image: book?.cover ? abs(book.cover) : "", jsonld });
+  return layout({ title: e.title, body, user, path: "/calendar", canonical: C.eventPath(e), noindex: past || e.hidden, description: [when, [e.city, e.place].filter(Boolean).join(", "), e.sub].filter(Boolean).join(". ").slice(0, 300), image: book?.cover ? abs(book.cover) : "", og, jsonld });
 }
 
 // ---- sign in / sign up / settings ----
@@ -3246,7 +3258,7 @@ function mkCols(rows, { val, text, label: name }) {
     .map((r) => `<div class="mk-col"><span class="mk-val">${text(r)}</span><span class="mk-colbar" style="height:${Math.max(2, (val(r) / top) * 100).toFixed(1)}%"></span><span class="mk-year">${esc(String(name(r)))}</span></div>`)
     .join("")}</div>`;
 }
-function marketPage({ user, m, top }) {
+function marketPage({ og = "", user, m, top }) {
   const y25 = m.YEARS[m.YEARS.length - 1], y21 = m.YEARS[0];
   const fiction = m.SUBJECTS.find((s) => s.name === "Художня література");
   const uk25 = 13379, ukCopies25 = 30785.6; // Книжкова палата 2025, Ukrainian-language books
@@ -3333,7 +3345,7 @@ ${mkBars(m.RUNS, { val: (r) => r.titles, text: (r) => `${mkNum(r.titles)} наз
 <p class="mk-note">Книжкова палата рахує те, що видавці їй надіслали, тож справжній випуск трохи більший. Помітили помилку чи знаєте ще відкриті дані? <a class="text-link" href="mailto:ischenko@gmail.com">Напишіть нам</a>.</p>
 </section>
 </section>`;
-  return layout({ title: "Книжковий ринок України", user, path: "/market", canonical: "/market", description: "Скільки книжок видають в Україні, що купують і як часто читають: відкриті дані Книжкової палати, Інституту книги й Мінкульту з графіками.", body });
+  return layout({ title: "Книжковий ринок України", user, path: "/market", canonical: "/market", og, description: "Скільки книжок видають в Україні, що купують і як часто читають: відкриті дані Книжкової палати, Інституту книги й Мінкульту з графіками.", body });
 }
 
 // ---- The weekly draw page (draw.js, Max 2026-10-28). The title, lead, steps and rules (draw.md) were
@@ -4345,7 +4357,7 @@ module.exports = {
   avail,
   statsPage,
   statsAll,
-  calendarPage, calendarAddPage, eventPage,
+  calendarPage, calendarAddPage, eventPage, eventOg, homeOg,
   askPage, askAnswerPage, askRows,
   asksPage, askTalkPage, setAskNav,
   commentsAdminPage,
