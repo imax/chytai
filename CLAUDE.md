@@ -967,7 +967,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   toolbar); on Android it comes back while a text field has the focus (`FIELD_REPORTER`), else nothing could be pasted
   (a reader's sign-in code, 2026-11-17). No overscroll stretch: `overScrollMode="never"` there and
   `overscroll-behavior: none` on the page and the book's scroller. Android's back (also the edge swipe that opens the panel, bug №20; it reaches the page first as our own edge swipe, which a `touchcancel` undoes, №25) asks the page's `window.__chytaiBack()` (home.js):
-  it closes what is open, from a book opens the panel over one's books; `false` = the app goes to the background.
+  it closes what is open, from a book opens the panel over one's books, on «Мої книжки» after a touch at an edge
+  (`edgeTouch`, 48 px, 2 s) opens the panel (left) or «Додати книжку» (right) (Max 2026-12-02); `false` = the app goes to the background.
   An App.js change reaches iPhones over the air and Android by a new APK.
 - Reader's purpose (Max 2026-11-18): «Level up your reading», reading books that feel too hard. Not in the reader's UI
   any more: minutes («Цей тиждень»: «хвилини не про це»), printing a book, «Дати почитати» links, OPDS in settings

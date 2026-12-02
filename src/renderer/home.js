@@ -1748,7 +1748,18 @@
   // Android's back (the app, app/App.js), which a swipe from the screen's edge also is (bug report №20, 2026-11-20:
   // the swipe that opens the panel left the app): close what is open, and from a book do what that swipe does here.
   // false = nothing to close, the app goes to the background.
+  // On Android a swipe from either edge is the system's back (bug report №20): on «Мої книжки», where back had nothing
+  // to close and the app went to the background, it does what that swipe does in the app (Max 2026-12-02): from the
+  // left edge the panel opens, from the right «Додати книжку». The page still sees the touch start before the system
+  // takes it (№25), so the side is the one touched just before; Android's gesture strip is wider than our own EDGE.
+  let edgeTouch = null;
+  document.addEventListener("touchstart", (e) => {
+    const x = e.touches[0]?.clientX ?? -1;
+    edgeTouch = x >= 0 && x < 48 ? { side: "left", t: Date.now() } : x > innerWidth - 48 ? { side: "right", t: Date.now() } : null;
+  }, { capture: true, passive: true });
   window.__chytaiBack = () => {
+    const swiped = edgeTouch && Date.now() - edgeTouch.t < 2000 ? edgeTouch.side : null;
+    edgeTouch = null;
     if (window.Tour?.open()) return window.Tour.close(), true;
     const dlg = document.querySelector("dialog[open]");
     if (dlg) return dlg.close(), true;
@@ -1759,6 +1770,8 @@
     if (isOpen() && page === "shelves" && window.Shelves.back()) return true;
     if (isOpen() && page !== "home") return backHome(), true;
     if (!isOpen() && current && !settings.guest) return panelFromBook(), true;
+    if (isOpen() && page === "home" && swiped === "left") return panel(true), true;
+    if (isOpen() && page === "home" && swiped === "right" && !settings.guest) return slidePage("add") || setPage("add"), true;
     return false;
   };
 
