@@ -1979,7 +1979,7 @@ api.patch("/settings", (req, res) => {
     // «Налаштувати пошук» (home.js `sourcesHtml`): the blocks' order and the ones switched off, by key (a place, or
     // f:<owner>:<library> for a friend's).
     else if (k === "sources") {
-      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(free|buy|rent|libs|friends|f:[\w-]{1,40}:[\w-]{1,40})$/.test(x)))].slice(0, 60);
+      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(free|buy|rent|libs|none|friends|f:[\w-]{1,40}:[\w-]{1,40})$/.test(x)))].slice(0, 60);
       u[k] = { order: keys(v?.order), off: keys(v?.off) };
     }
     else if (USER_KEYS.has(k) && k !== "positions") u[k] = v;

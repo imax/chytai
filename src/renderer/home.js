@@ -507,12 +507,12 @@
     const all = W.blockList();
     const keys = all.map(([k]) => k);
     const order = [...srcOrder().filter((k) => keys.includes(k)), ...keys.filter((k) => !srcOrder().includes(k))];
-    const isOff = (k) => srcOff().includes(k) || (k[0] === "f" && srcOff().includes("friends"));
+    const isOff = (k) => srcOff().includes(k) || (k.startsWith("f:") && srcOff().includes("friends"));
     const rows = order.map((k) => all.find((x) => x[0] === k)).map(([k, t, sub]) => `<div class="hs-row" data-k="${esc(k)}">${GRIP}<b>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</b>
       <button type="button" class="hs-sw" role="switch" aria-checked="${!isOff(k)}" aria-label="${esc(t)}" data-act="src-sw"><i></i></button></div>`).join("");
     const go = (act, t, sub) => `<button type="button" class="rs-row" data-act="${act}"><span><b>${t}</b><small>${esc(sub)}</small></span><i>›</i></button>`;
     return `<p class="r-want-p rs-hint">Потягніть за ≡, щоб змінити порядок.</p><div class="hs-list">${rows}</div>
-      ${keys.some((k) => k[0] === "f") ? "" : `<p class="r-want-p rs-hint">Друг надсилає посилання на свою бібліотеку. Відкрийте його, і вона буде тут.</p>`}
+      ${keys.some((k) => k.startsWith("f:")) ? "" : `<p class="r-want-p rs-hint">Друг надсилає посилання на свою бібліотеку. Відкрийте його, і вона буде тут.</p>`}
       <p class="rs-cap">Мої книгарні й бібліотеки</p>
       ${go("src-pick-shops", "Книгарні", W.shops().join(", ") || "Усі") + go("src-pick-libs", "Бібліотеки", W.libNames().join(", ") || "Не обрано") + go("src-pick-formats", "Формати", W.formats().join(", ") || "Усі")}
       <p class="rs-cap">Згодом</p><div class="rs-row rs-soon"><span><b>Мої кабінети</b><small>Kobo, Yakaboo, Amazon</small></span></div>`;

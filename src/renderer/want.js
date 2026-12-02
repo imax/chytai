@@ -157,15 +157,20 @@
     window.Shelves?.ensure?.();
     const fr = window.Shelves?.follows?.() || [];
     const keys = blockList().map(([k]) => k);
-    const list = [...order.filter((k) => keys.includes(k)), ...keys.filter((k) => !order.includes(k))].filter((k) => !off.includes(k) && !(k[0] === "f" && off.includes("friends")));
+    const list = [...order.filter((k) => keys.includes(k)), ...keys.filter((k) => !order.includes(k))].filter((k) => !off.includes(k) && !(k.startsWith("f:") && off.includes("friends")));
     if (!books) return `<p class="r-want-p">${failed ? "Без мережі список не показати." : `${SPIN}Збираємо «Хочу прочитати»…`}</p>`;
     const L = lists();
     const none = !books.length ? `<p class="r-want-p">Знайдіть книжку і натисніть «Хочу прочитати».</p>` : "";
-    return none + list.map((k) => {
-      if (k[0] === "f") return ((s) => (s ? friendBlock(s, L) : ""))(fr.find((s) => fkey(s) === k));
+    const out = list.map((k) => {
+      if (k.startsWith("f:")) return ((s) => (s ? friendBlock(s, L) : ""))(fr.find((s) => fkey(s) === k));
+      // «Безкоштовно на Chytai» with none of one's wanted books still shows, with the way to the free shelf (Max
+      // 2026-12-02: with only it on, the page was blank).
+      if (k === "free" && !L.free.length) return sec(k, head("Безкоштовно на Chytai", null) + `<p class="r-want-p">Серед «Хочу прочитати» безкоштовних немає. <button type="button" class="r-link" data-act="free-shelf">Вільна полиця →</button></p>`);
       if (!books.length || (k !== "libs" && !L[k].length)) return "";
       return part(k);
     }).join("");
+    // Every place on is empty: say so, never a blank page.
+    return none + (out || (books.length ? `<p class="r-want-p">У вибраних місцях книжок з «Хочу прочитати» немає.</p>` : ""));
   }
 
   // «Мої книгарні»: a book counts when it or its other version (original, translation) is in stock in a picked shop;
