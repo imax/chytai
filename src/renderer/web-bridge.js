@@ -1602,6 +1602,7 @@
     libraryAbandoned: (name, on) => api("POST", "/api/library/abandoned", { path: name, on }),
     libraryFinished: (name, done, auto) => api("POST", "/api/library/finished", { path: name, done, ...(auto ? { auto: true } : {}) }),
     // The card «Прочитано» (renderer.js done): stars or a few words onto the site's shelf; { site } or { error }.
+    librarySite: async (name) => (await api("GET", `/api/library/site?path=${encodeURIComponent(name)}`)).json(),
     libraryReview: async (name, body) => (await api("POST", "/api/library/review", { path: name, ...body })).json(),
     explain: async (id, request) => {
       const controller = new AbortController();

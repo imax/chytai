@@ -1098,6 +1098,13 @@ function openDone() {
   window.ReadingTime?.count("done-open");
 }
 $("#done-open").addEventListener("click", openDone);
+// «Прочитано» and «Змінити» in «Про книжку» (home.js `markRow`): the same screen for that book.
+window.showDone = (path, site) => {
+  if (!site) return;
+  doneBook = path;
+  doneSite = site;
+  openDone();
+};
 $("#done-cx").addEventListener("click", () => $("#done-card").classList.add("hidden"));
 $("#done-x").addEventListener("click", () => $("#done").classList.add("hidden"));
 $("#done-stars").addEventListener("click", (e) => {

@@ -2827,3 +2827,12 @@ button.rs-row { cursor: pointer; }
 #rd-dialog .answer { font: 16px/1.55 var(--r-serif); -webkit-user-select: text; user-select: text; }
 .rd-wait { display: flex; justify-content: center; padding: 18px 0; color: var(--r-ink2); }
 .rd-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+/* «Прочитано» / «Покинути» under the title in «Про книжку» (home.js markRow, Max 2026-12-02, variant A). */
+#ab-mark { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 0 12px; border-bottom: 1px solid var(--r-rule); }
+#ab-mark[hidden] { display: none; }
+#ab-mark .r-pill-line { flex: 1; text-align: center; }
+#ab-mark .ab-st { font: 600 15px var(--r-sans); }
+#ab-mark .ab-stars i { font-style: normal; color: var(--r-sline); font-size: 18px; letter-spacing: 2px; }
+#ab-mark .ab-stars i.on { color: var(--r-ochre); }
+#ab-mark .ab-stars i.half { background: linear-gradient(90deg, var(--r-ochre) 50%, var(--r-sline) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#ab-mark .r-link { margin-left: auto; font-size: 14px; }

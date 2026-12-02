@@ -1375,6 +1375,7 @@
     $("#ab-cover").innerHTML = rcover(b);
     $("#ab-title").textContent = b.title;
     $("#ab-author").textContent = author(b);
+    markRow(b);
     const body = $("#ab-body");
     body.hidden = guided(b);
     const link = $("#ab-link");
@@ -1406,6 +1407,87 @@
     if (opened !== aboutSeq) return;
     if (fresh && d.open) fill(fresh);
     else if (!fresh && d.open && body.textContent === "Завантажую…") body.innerHTML = `<p class="muted">Не вдалося завантажити опис.</p>`;
+  }
+  // «Прочитано» / «Покинути» under the title in «Про книжку» (Max 2026-12-02, variant A; the book menu's rows went the
+  // same day). «Прочитано» marks the book and opens the screen of the book's end (stars, a few words, «Опублікувати»,
+  // renderer.js showDone) when the site's catalog has it; nothing reaches the site before «Опублікувати».
+  function markRow(b) {
+    const el = $("#ab-mark");
+    const lb = lib?.books.find((x) => x.path === b.path);
+    if (!lb || settings.guest || !window.reader.libraryFinished) return void (el.hidden = true);
+    b = lb;
+    const stars = (r) => (r ? `<span class="ab-stars" aria-label="${String(r).replace(".", ",")} з 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= r ? "on" : i - 0.5 === r ? "half" : ""}">★</i>`).join("")}</span>` : "");
+    el.hidden = false;
+    el.innerHTML = b.finished
+      ? `<span class="ab-st">✓ Прочитано</span>${stars(b.siteRating)}<button type="button" class="r-link" data-act="ab-change">Змінити</button>`
+      : b.abandoned
+        ? `<span class="ab-st">Покинуто</span><button type="button" class="r-link" data-act="ab-back">Повернути в «Читаю»</button>`
+        : `<button type="button" class="r-pill-line" data-act="ab-read">Прочитано</button><button type="button" class="r-pill-line" data-act="ab-abandon">Покинути</button>`;
+    // The stars the site has for a book read: asked once a dialog.
+    if (b.finished && b.siteRating === undefined && window.reader.librarySite)
+      window.reader.librarySite(b.path).then((r) => {
+        b.siteRating = r?.site?.rating ?? null;
+        if ($("#about-dialog").open && $("#ab-title").textContent === b.title && b.siteRating) markRow(b);
+      }).catch(() => {});
+    el.onclick = async (e) => {
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      if (!act) return;
+      const redraw = () => ((homeHtml = ""), render(), markRow(b));
+      if (act !== "ab-abandon") $("#notice").classList.add("hidden");
+      if (act === "ab-abandon" || act === "ab-back") return abandon(b, act === "ab-abandon").then(() => markRow(b));
+      if (act === "ab-read") {
+        b.finished = true;
+        b.abandoned = false;
+        redraw();
+        let res;
+        try {
+          res = await window.reader.libraryFinished(b.path, true);
+        } catch {
+          b.finished = false;
+          redraw();
+          return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
+        }
+        const r = await res.json().catch(() => null);
+        if (r?.site) $("#about-dialog").close(), window.showDone?.(b.path, r.site);
+        return;
+      }
+      if (act === "ab-change") {
+        try {
+          const r = await window.reader.librarySite(b.path);
+          if (r?.site) return $("#about-dialog").close(), window.showDone?.(b.path, r.site);
+        } catch {}
+        // No catalog page (or no network): the mark here only.
+        b.finished = false;
+        redraw();
+        await window.reader.libraryFinished(b.path, false).catch(() => {});
+      }
+    };
+  }
+  // «Покинути» (Max 2026-11-30, variant A; in «Про книжку» since 2026-12-02): one tap; the notice gives a way back.
+  // The site's shelf follows (server /api/library/abandoned).
+  async function abandon(b, on) {
+    b = lib.books.find((x) => x.path === b.path) || b;
+    const redraw = () => ((homeHtml = ""), render());
+    b.abandoned = on;
+    redraw();
+    try {
+      await window.reader.libraryAbandoned(b.path, on);
+    } catch {
+      b.abandoned = !on;
+      redraw();
+      return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
+    }
+    if (!on) return;
+    showNotice("Книжку покинуто", false);
+    const undo = document.createElement("button");
+    undo.className = "link notice-link";
+    undo.textContent = "Повернути";
+    undo.dataset.act = "abandon-undo";
+    undo.onclick = () => {
+      $("#notice").classList.add("hidden");
+      abandon(b, false).then(() => $("#about-dialog").open && markRow(b));
+    };
+    $("#notice .notice-text").append(" ", undo);
   }
   // EPUBs from their text, paper books from their title and author (Max 2026-11-20).
   const guided = (b) => !!window.reader.bookGuide && (b.paper || /\.epub$/i.test(b.path || ""));

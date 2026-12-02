@@ -3414,6 +3414,12 @@ api.post("/library/abandoned", async (req, res) => {
   }
   res.json({ ok: true });
 });
+// The site's shelf entry of a book, for «Змінити» in «Про книжку» (home.js `markRow`): stars and words as they are.
+api.get("/library/site", async (req, res) => {
+  const name = safeBookName(req.query.path);
+  if (!name || req.guest) return res.status(400).json({ error: "bad request" });
+  res.json({ ok: true, site: await siteRead(req, name, { peek: true }) });
+});
 // The card's stars and words, on «Опублікувати»: «Прочитано» on the site's shelf with them, public like any entry there.
 api.post("/library/review", async (req, res) => {
   const name = safeBookName(req.body?.path);
