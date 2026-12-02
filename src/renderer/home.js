@@ -364,15 +364,11 @@
   }
 
   // An empty shelf (Max 2026-11-18, «Level up your reading», variant 1A of the canvas; texts
-  // Max's variant B of 2026-11-19): what the reader is for, the button for one's own book, a paper one, and four
-  // classics whose «Словничок» is ready.
-  const START_PICKS = ["kulish-chorna-rada.epub", "kotliarevsky-eneida.epub", "kotsiubynskyi-tini-zabutykh-predkiv.epub", "kobylianska-zemlia.epub"];
+  // Max's variant B of 2026-11-19): what the reader is for, the button for one's own book, a paper one, and one classic
+  // to start with (Max 2026-12-02: «Чорна рада», offered, not put in «Мої книжки» by itself; opening it takes it).
+  const START_BOOK = "kulish-chorna-rada.epub";
   function startHtml() {
-    const free = lib.free || [];
-    const glossed = new Set(settings.glossaries || []);
-    const picks = [...START_PICKS.map((n) => free.find((b) => b.path === n)), ...free.filter((b) => glossed.has(b.path) && /класика/i.test(b.group || ""))]
-      .filter((b, i, a) => b && glossed.has(b.path) && a.indexOf(b) === i)
-      .slice(0, 4);
+    const b = (lib.free || []).find((x) => x.path === START_BOOK);
     return `<section class="r-start">
       <h1 class="r-start-t">Вітаємо в Chytai!</h1>
       <p class="r-start-p">Читайте книжки разом з нашим <span class="r-nowrap">AI-помічником</span>. Він пояснює складні або застарілі слова, дає зручний переклад та пояснення в контексті.</p>
@@ -380,8 +376,10 @@
       <p class="r-start-f">Формати EPUB, PDF, MOBI</p>
       <button class="r-pill-line r-start-paper" data-act="cover-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Додати паперову книжку</button>
       <button class="r-link r-start-how" data-page="how">Як це працює</button></section>
-      ${picks.length ? `<section class="r-start-free">${head("Або почніть з класики", "", false)}
-        <div class="r-grid r-start-grid">${picks.map((b) => card(b, "", false)).join("")}</div>
+      ${b ? `<section class="r-start-free">${head("Або почніть з класики", "", false)}
+        <div class="r-now-row r-start-book"><button class="r-now-cover" data-open="${esc(b.path)}" data-act="welcome-open">${rcover(b)}</button>
+          <div class="r-now-text"><h3 class="r-now-t">${esc(b.title)}</h3><p class="r-now-meta">${esc(author(b))}</p>
+            <button class="r-pill-line" data-open="${esc(b.path)}" data-act="welcome-open">Почати читати</button></div></div>
         <button class="r-link r-start-all" data-act="free-shelf">Уся вільна полиця →</button></section>` : ""}`;
   }
 
@@ -394,7 +392,8 @@
   // added there, no statuses), each folded to a few rows. «Хочу прочитати» is in «Пошук». A guest keeps the one list.
   function homePageHtml() {
     const books = myBooks();
-    const shelf = settings.guest ? null : window.Shelves?.lib?.();
+    // «Домашня бібліотека» only for Max for now (Max 2026-12-02: «поки виключемо для всіх, крім мене»).
+    const shelf = settings.guest || !settings.owner ? null : window.Shelves?.lib?.();
     if (!settings.guest && ((!books.length && !shelf?.books?.length) || PREVIEW_START)) {
       // A new reader (Max 2026-11-30, «Підсвітка»): the start screen's big button goes once the first book is in, so
       // the account is marked to be shown the «+» then (tour.js), on whichever device comes first.
@@ -406,7 +405,7 @@
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
     if (!newsAsked) (newsAsked = true), setTimeout(loadNews, 4000);
     const mine = books.length ? mineHtml(books, cur).replace('class="r-mine"', 'class="r-mine r-home-sec"') : "";
-    return newsCardHtml() + nowHtml(cur) + mine + libHtml(shelf);
+    return newsCardHtml() + nowHtml(cur) + mine + (settings.owner ? libHtml(shelf) : "");
   }
   // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo
   // of the shelves or a list), no statuses; it is not «Мої книжки» (a paper book one reads may be a library's or a
@@ -1207,7 +1206,14 @@
       return to === "home" && page !== "home" ? backHome() : setPage(to);
     }
     if (el.dataset.hit != null) return openHit(Number(el.dataset.hit));
-    if (el.dataset.open != null) return panel(false), openBook(el.dataset.open);
+    if (el.dataset.open != null) {
+      if (el.dataset.act === "welcome-open") {
+        try {
+          if (localStorage.getItem("chytai:welcome-hint") !== "shown") localStorage.setItem("chytai:welcome-hint", el.dataset.open); // renderer.js welcomeCheck
+        } catch {}
+      }
+      return panel(false), openBook(el.dataset.open);
+    }
     if (el.dataset.act === "add") return window.Library.add();
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();

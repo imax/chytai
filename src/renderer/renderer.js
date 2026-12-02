@@ -620,6 +620,7 @@ async function openEpub(payload, { posKey, source }) {
   rendition.on("selected", onSelected);
   rendition.on("relocated", onRelocated);
   introOpening = true;
+  welcomeHintDue = welcomeHintFor() === payload.path;
   const addMark = rendition.annotations.add.bind(rendition.annotations);
   rendition.annotations.add = (...args) => {
     const out = addMark(...args);
@@ -946,6 +947,7 @@ async function askIntro(location) {
   }
 }
 function showIntro(intro) {
+  if (!$("#hint-card").classList.contains("hidden")) return;
   // On the chapter's first page «Перед главою»; opened in the middle of one, «У цій главі».
   const first = rendition?.currentLocation?.()?.start?.displayed?.page === 1;
   $("#intro-label").textContent = first ? "Перед главою" : "У цій главі";
@@ -970,6 +972,47 @@ $("#intro-open").addEventListener("click", () => {
   $("#intro-notes").scrollTop = 0;
 });
 $("#intro-x").addEventListener("click", hideIntro);
+
+// ---------- The start screen's book (Max 2026-12-02: «Чорна рада», offered, never added by itself) ----------
+// «Почати читати» under it (home.js startHtml) leaves its name in localStorage; its first opening then shows a small
+// card like «Перед главою»: what to try. × puts it away, and so do a tap on an underlined word, a selection or three
+// page turns. Once.
+const WELCOME_HINT = "chytai:welcome-hint";
+let welcomeHintDue = false;
+let welcomeTurns = 0;
+let welcomePlace = "";
+function welcomeHintFor() {
+  try {
+    return localStorage.getItem(WELCOME_HINT) || "";
+  } catch {
+    return "";
+  }
+}
+function hideWelcomeHint() {
+  welcomeHintDue = false;
+  $("#hint-card").classList.add("hidden");
+}
+function welcomeCheck(location) {
+  const box = $("#hint-card");
+  const here = location?.start?.cfi || "";
+  if (!box.classList.contains("hidden")) {
+    if (here !== welcomePlace && ++welcomeTurns > 3) hideWelcomeHint(), window.ReadingTime?.count("welcome-hint-gone");
+    welcomePlace = here;
+    return;
+  }
+  if (!welcomeHintDue || !current || welcomeHintFor() !== current.path) return;
+  welcomeHintDue = false;
+  welcomeTurns = 0;
+  welcomePlace = here;
+  hideIntro();
+  box.classList.remove("hidden");
+  try {
+    localStorage.setItem(WELCOME_HINT, "shown");
+  } catch {}
+  window.ReadingTime?.count("welcome-hint");
+}
+$("#hint-x").addEventListener("click", hideWelcomeHint);
+document.addEventListener("chytai:gloss", hideWelcomeHint);
 
 // ---------- «Прочитано» at the book's end (Max 2026-11-19, bug report №7; reworked 2026-11-20) ----------
 // The last page marks the book read in the reader only (server: POST /api/library/finished `auto`; a book finished
@@ -1384,6 +1427,7 @@ function onRelocated(location) {
   if (current?.protected) reportChapter(location.start?.index);
   updateProgress(location);
   introCheck(location);
+  welcomeCheck(location);
   doneCheck(bookEnd(location));
   // While scrolling, a selection may move off screen and back; its toolbar is pinned at the bottom anyway.
   if (!scrolled()) hideSelToolbar();
@@ -1708,6 +1752,7 @@ function isUkrainian(text, ctx) {
 }
 
 function showSelToolbar(range, frame) {
+  hideWelcomeHint();
   const rect = range.getBoundingClientRect();
   const bar = $("#sel-toolbar");
   bar.classList.remove("hidden");

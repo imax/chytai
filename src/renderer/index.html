@@ -81,6 +81,11 @@
       <button type="button" id="done-open" data-act="done-open"><span id="done-label">Прочитано</span><span id="done-line">Як вам книжка?</span></button>
       <button type="button" id="done-cx" class="m-x" data-act="done-card-hide" aria-label="Сховати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </aside>
+    <!-- A new account's first book (renderer.js welcomeCheck): what to try, once a device. -->
+    <aside id="hint-card" class="hidden" aria-label="Спробуйте">
+      <p id="hint-open"><span id="hint-label">Спробуйте</span><span id="hint-line">Торкніться підкресленого слова або виділіть речення.</span></p>
+      <button type="button" id="hint-x" class="m-x" data-act="welcome-hint-hide" aria-label="Сховати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </aside>
     <section id="done" class="hidden" role="dialog" aria-modal="true" aria-label="Прочитано">
       <button type="button" id="done-x" class="m-x" data-act="done-hide" aria-label="Закрити"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <form id="done-form">

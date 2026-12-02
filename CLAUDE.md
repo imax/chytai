@@ -956,7 +956,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   An App.js change reaches iPhones over the air and Android by a new APK.
 - Reader's purpose (Max 2026-11-18): «Level up your reading», reading books that feel too hard. Not in the reader's UI
   any more: minutes («Цей тиждень»: «хвилини не про це»), printing a book, «Дати почитати» links, OPDS in settings
-  (the server keeps `/api/opds` and `/api/shares` for links already made). An empty shelf shows `startHtml()` (home.js); its «Як це працює» opens
+  (the server keeps `/api/opds` and `/api/shares` for links already made). An empty shelf shows `startHtml()` (home.js; under its buttons «Або почніть з класики» offers one book, «Чорна рада» `START_BOOK`, with «Почати читати»: never put in «Мої книжки» by itself, opening it takes it, Max 2026-12-02; its first opening shows the card «Спробуйте · Торкніться підкресленого слова або виділіть речення.», renderer.js `welcomeCheck`, localStorage `chytai:welcome-hint`, taps `act-welcome-open` / `welcome-hint`); its «Як це працює» opens
   page `how` (`howHtml`, one phone screen about paper books, photo `src/renderer/how-paper.jpg`).
   The old hidden screens (Пошук, Клуб, Бібліотека with folders and filters, all notes, «Хочу прочитати», the tab bar, the
   API key field) were taken out of the page on 2026-11-18; library-view.js keeps only the list, adding books
@@ -1122,7 +1122,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   Book.ua, Абук, publishers' own shops), and `shops` = {name: {kind, formats}}; the page picks the reader's itself
   (no extra call). Tile = the lowest price in a picked shop (+ its name when 2+ picked); the card puts those shops
   first in «Де взяти», bold. Yakaboo, «Є», Readeat give no stock. Feeds = online stock, not a shop's own shelf.
-- Reader «Домашня бібліотека» (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv; was «Полиці» of 2026-11-28,
+- Reader «Домашня бібліотека»: only Max for now (Max 2026-12-02, «поки виключемо для всіх, крім мене»: home.js draws it
+  for `settings.owner` only, shelves.js `follows()` gives others no friends' blocks in «Пошук»; data and routes stay).
+  (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv; was «Полиці» of 2026-11-28,
   canvas H7RtPE5ytNgCN2uEt22xD7; `server/shelves.js`, `src/renderer/shelves.js`): one unnamed library of paper books an
   account, the second section of «Мої книжки» (home.js `libHtml`). No named shelves: `load()` merges an account's
   shelves into the one most followed (its key stays, the others' keys go into `old` and still open it, their followers

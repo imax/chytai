@@ -402,7 +402,8 @@
   }
 
   // ——— in «Хочу прочитати» (want.js) ———
-  const follows = () => data?.follows || [];
+  // Max 2026-12-02: «Домашня бібліотека» only for him for now (home.js), friends' libraries in «Пошук» too.
+  const follows = () => (settings.owner ? data?.follows || [] : []);
   // Under a cover: whose library, «Макс» or «Макс +1».
   const cap = (b) => ((l) => (l.length ? (l.length > 1 ? `${first(l[0].who)} +${l.length - 1}` : label(l[0])) : ""))(b.shelves || []);
   // The card's first row in «Де взяти»: each shelf, a tap opens it.

@@ -172,6 +172,7 @@ window.Gloss = (() => {
 
   function show(hit, doc) {
     window.ReadingTime?.count("gloss");
+    document.dispatchEvent(new Event("chytai:gloss")); // the first book's hint card goes (renderer.js)
     const win = doc.defaultView;
     win.CSS.highlights.set("gl-on", new win.Highlight(hit.range));
     tip.replaceChildren();
