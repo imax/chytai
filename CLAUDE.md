@@ -1231,8 +1231,11 @@ A flag only when Max asks for one, or when the change could break what readers u
 - The home book menu has no «Позначити прочитаною», «Позначити покинутою» or «Зберегти на телефон» (Max 2026-12-02):
   a tap on the cover opens the book and keeps its file on the device (`openServerBook` → IDB `books`, bounded by
   `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.
-- Reader «Покинуті» (Max 2026-11-30, bot №97; its menu row went on 2026-12-02, so only books abandoned before stay
-  there): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
+  Marks live in «Про книжку» instead (Max 2026-12-02, variant A; home.js `markRow`, `#ab-mark` under the title):
+  «Прочитано» · «Покинути»; once read «✓ Прочитано» with the site's stars (`GET /api/library/site`, a peek) and
+  «Змінити»; once abandoned «Покинуто · Повернути в «Читаю»». «Прочитано» and «Змінити» open the end-of-book screen
+  (`window.showDone`), so only «Опублікувати» there reaches the site; `/library/review` marks the book read here too.
+- Reader «Покинуті» (Max 2026-11-30, bot №97; «Покинути» moved from the book menu to «Про книжку» on 2026-12-02): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
   the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
   sets «Покинуто» (not over «Прочитано») and drops «Читаю зараз», answering `was` / `now`; `off` with them puts the
   entry back as it was. Read again for 5 minutes (`noteReadingNow`) = `abandoned` goes, the site's reader-now makes it
