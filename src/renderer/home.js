@@ -1237,7 +1237,7 @@
     }
     if (menuBook !== b || !p || (p.none && !p.possible)) return;
     if (p.none || (p.error && !p.words && !p.building)) {
-      el.innerHTML = `<button type="button" class="bm-gloss-go" data-act="gloss-start">Підготувати словничок<small>Пояснимо складні слова, терміни й алюзії, поки читаєте</small></button>`;
+      el.innerHTML = `<button type="button" class="bm-gloss-go" data-act="gloss-start" title="Пояснимо складні слова, терміни й алюзії, поки читаєте">Словничок<small>Підготувати</small></button>`;
       el.classList.add("go");
       el.hidden = false;
       el.firstChild.onclick = async () => {
@@ -1292,13 +1292,16 @@
     const img = $("#bm-cover img");
     const findRow = () => ($("#bm-cover-find").hidden = !findOk || !!(img?.isConnected && img.naturalWidth));
     $("#bm-cover-find").hidden = !findOk || !!img;
-    if (img && findOk) img.complete ? findRow() : (img.addEventListener("load", findRow), img.addEventListener("error", findRow));
+    if (img && findOk && !menuIn) img.complete ? findRow() : (img.addEventListener("load", findRow), img.addEventListener("error", findRow));
     // A PDF added before uploads became EPUB (2026-11-01): it opens slowly, so it can become one now.
     $("#bm-epub").hidden = !(own && /\.pdf$/i.test(b.path) && window.reader.libraryPdfToEpub);
     // Your own file is deleted; a book from the free shelf or a publisher just leaves the home screen.
     $("#bm-folder").hidden = !window.Folders?.on();
     $("#bm-aside").hidden = own;
     $("#bm-delete").hidden = !(own && window.reader.libraryDeleteBook);
+    // Inside a book the menu is for reading only (Max 2026-12-02, variant В of canvas XEz5admGp3bUz4uCj473qf): the
+    // book's name, cover, folder and «Видалити» stay in «Мої книжки»'s menu.
+    if (menuIn) for (const id of ["bm-edit", "bm-cover-find", "bm-epub", "bm-folder", "bm-aside", "bm-delete"]) $("#" + id).hidden = true;
     glossLine(b);
     const marks = !!menuIn && !!window.reader.libraryFinished;
     $("#bm-search").hidden = !menuIn?.search;

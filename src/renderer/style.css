@@ -764,8 +764,8 @@ body[data-theme="dark"] .r-pill { font-weight: 600; }
 #book-menu .bm-gloss-bar { height: 3px; margin-top: 5px; background: var(--r-track); border-radius: 2px; overflow: hidden; }
 #book-menu .bm-gloss-bar i { display: block; height: 100%; background: var(--r-bar); }
 #book-menu .bm-gloss.go { padding: 0; }
-#book-menu .bm-gloss-go { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-#book-menu .bm-gloss-go small { font-size: 13px; color: var(--r-ink2); font-weight: 400; }
+#book-menu .bm-gloss-go { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#book-menu .bm-gloss-go small { font-size: 14px; color: var(--r-ochre); font-weight: 400; }
 #book-menu menu { display: none; }
 #book-menu.pop { position: fixed; margin: 0; box-shadow: 0 16px 32px -16px rgba(27, 26, 23, .45); }
 #book-menu.pop::backdrop { background: transparent; }

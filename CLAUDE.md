@@ -619,7 +619,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   five for 3× the cost): don't bring them back. Improve «Словничок» instead. The reader's «Адмінка» «Одне слово» = selected
   words, how many were in the book's list (`word-list`), and the cost.
 - Every book (Max 2026-11-18, «Level up your reading»; not only old words): an EPUB with no list gets a «Словничок 2»
-  list by parts once the reader presses «Підготувати словничок» in the book's menu (`POST /api/glossary/start {book,
+  list by parts once the reader presses «Словничок · Підготувати» in the book's menu (`POST /api/glossary/start {book,
   pct}`; Max: not by itself). `ahead` / `lazyPart` in glossary.js, `glossLazy` in server/index.js. Then the page sends
   where the reader is (`POST /api/glossary/at`, gloss.js `at`, every 2%; a book with no list answers `none` and the page
   stops asking): the part there and the next 2 (15,000 characters each, ~$0.25 on Opus) are made if missing, then
@@ -1253,7 +1253,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   Marks live in the book's own «⋯» menu instead (Max 2026-12-02; the paper page's «⋯», the e-book's `#m-more` in
   place of the magnifier, desktop `.m-dmore`; home.js `bookMenu(path, at, {inBook, search})`, `menuIn`): «Пошук у
   книжці» (e-book), «Про книжку», «Імена й поняття», «Ще почитати», «Словничок», «Позначити прочитаною» (read: «Оцінити»,
-  `markRead`), «Позначити покинутою» (abandoned: «Повернути в «Читаю»»). «Позначити прочитаною» and «Оцінити» open
+  `markRead`), «Позначити покинутою» (abandoned: «Повернути в «Читаю»»). Reading only (Max 2026-12-02, variant В): no name, cover, folder or
+  «Видалити» there, those stay in «Мої книжки»'s menu; «Словничок» with «Підготувати» on its right, no subtitle. «Позначити прочитаною» and «Оцінити» open
   the end-of-book screen (`window.showDone`; a read book's site stars by `GET /api/library/site`, a peek), so only
   «Опублікувати» there reaches the site; `/library/review` marks the book read here too. «Про книжку» has no marks.
 - Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою» is in the book's own «⋯» since 2026-12-02, not on the home screen): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
