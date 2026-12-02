@@ -1083,7 +1083,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`GET /api/scratch/topics`: names, counts, hand-added books; the last five, a search, «+ Нова тема» = `POST /api/scratch`
   with `mention`), then «Тема: … × + ще». The book goes in as a hand-added book (`PATCH /api/scratch/:id {mention, on}`,
   scratch.js `mention`: an `ai.books` entry with `wanted` and `mention` = the book it was met in, shown «Згадано в «…»»;
-  out again = spliced); `run` merges the entry as it is when Opus answers, so a book added meanwhile stays. Its own page in the panel (Max 2026-12-02: «не частиною нотатків, а самостійно»), by source book;
+  out again = spliced); `run` merges the entry as it is when Opus answers, so a book added meanwhile stays. Its own page in the panel (Max 2026-12-02: «не частиною нотатків, а самостійно»): one row a source book (count, first titles, a fan of covers, as a topic's row; Max: «безкінечна сторінка»), a tap opens that book's titles by chapter (scratch.js `msrc`, back by ‹ / Android's back);
   «Нотатки» keeps only a book's tab «Книжки». The card from the list shows where the title was met (Max 2026-12-02:
   «як подивитися це пояснення»): `GET /api/mentions/where?book&id` → the explanations naming it (passage, question, the
   answer's paragraph with the title bold; 3 newest) and the text's chapters, each with «Перейти» (`Shell.go`: `chat` /

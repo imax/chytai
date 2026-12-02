@@ -61,6 +61,7 @@
   // «Згадані книжки» as a page of its own in the panel (Max 2026-12-02: «не частиною нотатків, а самостійно»):
   // home.js page `mentions`, drawn here with the same list.
   let alone = false;
+  let msrc = null; // the book whose mentioned titles are open there (Max 2026-12-02: one row a book, «безкінечна сторінка»)
   let mentFailed = false;
 
   const shown = () => ["scratch", "mentions"].includes(document.querySelector("#shell")?.dataset.page);
@@ -183,6 +184,7 @@
   // One book met in two books counts once (by its page here, else by title and author).
   const mentCount = (mb) => new Set(mb.flatMap(([, l]) => l.map((e) => e.cat?.href || e.id))).size;
   const knyh = (n) => `${n} ${plural(n, "книжка", "книжки", "книжок")}`;
+  const mfan = (l) => `<span class="r-scr-fan n${Math.min(3, l.length)}" aria-hidden="true">${l.slice(0, 3).map(mcover).join("")}</span>`;
   const mcover = (e) => window.Shell.rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || null);
   const mhow = (e) => [e.chats?.length ? "пояснення" : "", e.text?.length ? "у тексті" : ""].filter(Boolean).join(" · ");
   const mchap = (e) => e.text?.[0]?.c || e.chats?.[0]?.c || "";
@@ -193,8 +195,22 @@
     let html = `<section class="r-scr nx"><h1 class="r-jh">Згадані книжки</h1>`;
     if (!ment) return `${html}<p class="r-empty">${mentFailed ? "Без мережі згаданих книжок не показати." : `${SPIN}Завантажуємо…`}</p></section>`;
     if (!mb.length) return `${html}<p class="r-empty">Тут будуть книжки, які згадуються в поясненнях і в тексті ваших книжок.</p></section>`;
+    const one = msrc && mb.find(([p]) => p === msrc);
+    if (one) {
+      // One book's titles, by chapter, the latest first (as the «Книжки» tab of a book in «Нотатки»).
+      const [p, l] = one;
+      html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-mback">‹ Згадані книжки</button><h1 class="r-scr-t">«${esc(libBook(p).title)}» · ${l.length}</h1>`;
+      let ch = null;
+      for (const e of l) {
+        if (mchap(e) !== ch) (ch = mchap(e)), (html += `<h3 class="nx-ch">${esc(ch || "Без розділу")}</h3>`);
+        html += mrow(e, p, false);
+      }
+      return `${html}</section>`;
+    }
+    msrc = null;
     html += `<p class="mn-lead">${knyh(mentCount(mb))} з пояснень і з тексту ваших книжок</p>`;
-    for (const [p, l] of mb) html += head(`«${esc(libBook(p).title)}» · ${l.length}`) + l.map((e) => mrow(e, p)).join("");
+    // One row a book they were met in: its count, the first titles and their covers; a tap opens its list.
+    html += mb.map(([p, l]) => `<button type="button" class="r-scr-item" data-scr-msrc="${esc(p)}"><span class="r-scr-x"><b>${esc(libBook(p).title)}</b><span class="r-scr-m">${knyh(l.length)}: ${l.slice(0, 2).map((e) => `«${esc(e.title)}»`).join(", ")}${l.length > 2 ? "…" : ""}</span></span>${mfan(l)}</button>`).join("");
     return `${html}</section>`;
   }
   function openMention(p, id) {
@@ -490,6 +506,7 @@
   // The page opens: the list again from the server.
   function enter(what = "") {
     alone = what === "mentions";
+    msrc = null;
     open = null;
     book = null;
     picking = "";
@@ -501,7 +518,7 @@
   }
   // Android's back and the header's: a book goes back to its topic or the list, a topic to the list.
   function back() {
-    if (alone) return false;
+    if (alone) return msrc ? ((msrc = null), redraw(), top(), true) : false;
     if (picking) return (picking = ""), redraw(), true;
     if (book) {
       book = null;
@@ -659,6 +676,7 @@
     if (name === "scr-unphoto") return photo && URL.revokeObjectURL(photo.url), (photo = null), (draft = $("#scr-text")?.value ?? draft), redraw();
     if (name === "scr-allbooks") return (allBooks = !allBooks), redraw();
     if (name === "scr-back") return back();
+    if (name === "scr-mback") return back();
     if (name === "scr-more") return (more = !more), redraw();
     if (name === "scr-older") return (showOlder = !showOlder), redraw();
     if (name === "scr-tab") return (tab = el.dataset.scrTab), redraw();
@@ -744,11 +762,14 @@
   });
   shell.addEventListener("click", (e) => {
     if (shown() && !alone && (open || book) && e.target.closest(".r-head-s .r-back")) e.stopPropagation(), back();
+    if (shown() && alone && msrc && e.target.closest(".r-head-m .r-back")) e.stopPropagation(), back();
   }, true);
   shell.addEventListener("click", (e) => {
     if (!shown()) return;
     const o = e.target.closest("[data-scr-open]");
     if (o) return showTopic(o.dataset.scrOpen);
+    const ms = e.target.closest("[data-scr-msrc]");
+    if (ms) return (msrc = ms.dataset.scrMsrc), redraw(), top();
     const mt = e.target.closest("[data-scr-ment]");
     if (mt) return openMention(mt.dataset.scrMent, mt.dataset.scrMid);
     const bk = e.target.closest("[data-scr-book]");

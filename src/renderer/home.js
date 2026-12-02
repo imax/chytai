@@ -1790,7 +1790,7 @@
     if (!$("#done").classList.contains("hidden")) return $("#done").classList.add("hidden"), true;
     if (window.PhoneRead?.sheetOpen()) return window.PhoneRead.closeSheet(), true;
     if (isOpen() && $("#shell").classList.contains("panel-open")) return panel(false), true;
-    if (isOpen() && page === "scratch" && window.Scratch.back()) return true;
+    if (isOpen() && (page === "scratch" || page === "mentions") && window.Scratch.back()) return true;
     if (isOpen() && page === "shelves" && window.Shelves.back()) return true;
     if (isOpen() && page !== "home") return backHome(), true;
     if (!isOpen() && current && !settings.guest) return panelFromBook(), true;
