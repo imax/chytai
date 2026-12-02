@@ -1100,8 +1100,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   зайвий»); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
   reader's place (all once finished), and the text's marks (EPUB, others' only; Max sees his own too); `GET
-  /api/readers/marks?book&ids` the kept answers for the card. The page: «Покажчик» and «Ще почитати» in «Про книжку»
-  (dialog and panel), marks as CSS Highlight `rd` (a faint tint, no line), a tap = `#rd-dialog` «Читачі вже питали тут»
+  /api/readers/marks?book&ids` the kept answers for the card. The page: «Покажчик» and «Ще почитати» are rows of the book's own «⋯»
+  menu, shown only when the book has them (`Readers.kinds`), each a sheet in `#rd-dialog` (`Readers.part`; Max
+  2026-12-02, not in «Про книжку»), marks as CSS Highlight `rd` (a faint tint, no line), a tap = `#rd-dialog` «Читачі вже питали тут»
   with «Пояснити по-своєму»; «Аа» → «Пояснення читачів» (`readers`, per device). The site: after a build the reader
   posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page's
   «Ще почитати» (`moreBlock` in pages.js) is hidden for now (`SHOW_MORE_READ` in web/server.js, Max 2026-12-02: «Будемо Читалку спочатку»). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
@@ -1243,11 +1244,13 @@ A flag only when Max asks for one, or when the change could break what readers u
 - The home book menu has no «Позначити прочитаною», «Позначити покинутою» or «Зберегти на телефон» (Max 2026-12-02):
   a tap on the cover opens the book and keeps its file on the device (`openServerBook` → IDB `books`, bounded by
   `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.
-  Marks live in «Про книжку» instead (Max 2026-12-02, variant A; home.js `markRow`, `#ab-mark` under the title):
-  «Прочитано» · «Покинути»; once read «✓ Прочитано» with the site's stars (`GET /api/library/site`, a peek) and
-  «Змінити»; once abandoned «Покинуто · Повернути в «Читаю»». «Прочитано» and «Змінити» open the end-of-book screen
-  (`window.showDone`), so only «Опублікувати» there reaches the site; `/library/review` marks the book read here too.
-- Reader «Покинуті» (Max 2026-11-30, bot №97; «Покинути» moved from the book menu to «Про книжку» on 2026-12-02): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
+  Marks live in the book's own «⋯» menu instead (Max 2026-12-02; the paper page's «⋯», the e-book's `#m-more` in
+  place of the magnifier, desktop `.m-dmore`; home.js `bookMenu(path, at, {inBook, search})`, `menuIn`): «Пошук у
+  книжці» (e-book), «Про книжку», «Покажчик», «Ще почитати», «Словничок», «Позначити прочитаною» (read: «Оцінити»,
+  `markRead`), «Позначити покинутою» (abandoned: «Повернути в «Читаю»»). «Позначити прочитаною» and «Оцінити» open
+  the end-of-book screen (`window.showDone`; a read book's site stars by `GET /api/library/site`, a peek), so only
+  «Опублікувати» there reaches the site; `/library/review` marks the book read here too. «Про книжку» has no marks.
+- Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою» is in the book's own «⋯» since 2026-12-02, not on the home screen): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
   the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
   sets «Покинуто» (not over «Прочитано») and drops «Читаю зараз», answering `was` / `now`; `off` with them puts the
   entry back as it was. Read again for 5 minutes (`noteReadingNow`) = `abandoned` goes, the site's reader-now makes it

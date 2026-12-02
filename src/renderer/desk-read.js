@@ -207,6 +207,8 @@
       const d = b.dataset.d;
       if (d === "look") return look();
       if (d === "full") return fullscreen();
+      // The book's «⋯» (Max 2026-12-02): its menu with the marks; search keeps its own button here.
+      if (d === "more") return window.readerNow?.() && window.Shell?.bookMenu?.(window.readerNow().path, b, { inBook: true });
       if (d === "search") return searchOpen ? window.BookSearch?.close() : window.BookSearch?.open();
       if (d === "toc") return tocOpen ? window.PhoneRead?.closeSheet() : window.PhoneRead?.openSheet("toc");
       if (d === "notes") return panelOpen() ? showPanel(false) : showPanel(true, panelTab());

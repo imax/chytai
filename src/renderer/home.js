@@ -1256,10 +1256,15 @@
     el.innerHTML = `<span class="bm-gloss-t"><b>Словничок</b> · ${esc(state)}</span>${count ? `<small>Пояснено ${esc(count)}</small>` : ""}${done ? "" : `<span class="bm-gloss-bar"><i style="width:${Math.max(pct, p.building ? 3 : 0)}%"></i></span>`}`;
     el.hidden = false;
   }
-  function bookMenu(path, at = null) {
+  // In a book (its «⋯» at the top: a paper book's page, an e-book's bar; Max 2026-12-02) the menu also has «Пошук у
+  // книжці» (an e-book on a phone) and the marks: «Позначити прочитаною» / «Оцінити» and «Позначити покинутою» /
+  // «Повернути в «Читаю»». The home screen's menu has neither (Max 2026-12-02).
+  let menuIn = null; // { search } while the menu is a book's own
+  function bookMenu(path, at = null, opts = null) {
     const b = lib?.books.find((x) => x.path === path);
     if (!b || settings.guest) return;
     menuBook = b;
+    menuIn = opts?.inBook || (page === "paper" && at instanceof Element && !!at.closest(".pp")) ? opts || {} : null;
     for (const x of document.querySelectorAll("#book-menu .bm-list button")) x.hidden = false;
     const own = !b.free && !b.protected && !b.paper;
     const d = $("#book-menu");
@@ -1290,6 +1295,21 @@
     $("#bm-aside").hidden = own;
     $("#bm-delete").hidden = !(own && window.reader.libraryDeleteBook);
     glossLine(b);
+    const marks = !!menuIn && !!window.reader.libraryFinished;
+    $("#bm-search").hidden = !menuIn?.search;
+    $("#bm-finished").hidden = !marks;
+    $("#bm-finished").textContent = b.finished ? "Оцінити" : "Позначити прочитаною";
+    $("#bm-abandon").hidden = !marks || b.finished || !window.reader.libraryAbandoned;
+    $("#bm-abandon").textContent = b.abandoned ? "Повернути в «Читаю»" : "Позначити покинутою";
+    // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js), only in the book's own menu and
+    // only when the book has them (Max 2026-12-02: in «⋯», not in «Про книжку»).
+    const parts = () => {
+      const k = (menuIn && window.Readers?.kinds(b)) || {};
+      $("#bm-index").hidden = !k.index;
+      $("#bm-moreread").hidden = !k.more;
+    };
+    parts();
+    if (menuIn && window.Readers) window.Readers.loadAbout(b, () => menuBook === b && d.open && parts());
     d.returnValue = "";
     d.showModal();
   }
@@ -1382,7 +1402,6 @@
     $("#ab-cover").innerHTML = rcover(b);
     $("#ab-title").textContent = b.title;
     $("#ab-author").textContent = author(b);
-    markRow(b);
     const body = $("#ab-body");
     body.hidden = guided(b);
     const link = $("#ab-link");
@@ -1407,70 +1426,41 @@
     if (!d.open) d.showModal();
     d.scrollTop = 0;
     showGuide(b, d, opened);
-    // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js).
-    $("#ab-readers").innerHTML = window.Readers?.about(b) || "";
-    window.Readers?.loadAbout(b, () => opened === aboutSeq && d.open && ($("#ab-readers").innerHTML = window.Readers.about(b)));
     const fresh = await window.reader.bookAbout?.(b);
     if (opened !== aboutSeq) return;
     if (fresh && d.open) fill(fresh);
     else if (!fresh && d.open && body.textContent === "Завантажую…") body.innerHTML = `<p class="muted">Не вдалося завантажити опис.</p>`;
   }
-  // «Прочитано» / «Покинути» under the title in «Про книжку» (Max 2026-12-02, variant A; the book menu's rows went the
-  // same day). «Прочитано» marks the book and opens the screen of the book's end (stars, a few words, «Опублікувати»,
-  // renderer.js showDone) when the site's catalog has it; nothing reaches the site before «Опублікувати».
-  function markRow(b) {
-    const el = $("#ab-mark");
-    const lb = lib?.books.find((x) => x.path === b.path);
-    if (!lb || settings.guest || !window.reader.libraryFinished) return void (el.hidden = true);
-    b = lb;
-    const stars = (r) => (r ? `<span class="ab-stars" aria-label="${String(r).replace(".", ",")} з 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= r ? "on" : i - 0.5 === r ? "half" : ""}">★</i>`).join("")}</span>` : "");
-    el.hidden = false;
-    el.innerHTML = b.finished
-      ? `<span class="ab-st">✓ Прочитано</span>${stars(b.siteRating)}<button type="button" class="r-link" data-act="ab-change">Змінити</button>`
-      : b.abandoned
-        ? `<span class="ab-st">Покинуто</span><button type="button" class="r-link" data-act="ab-back">Повернути в «Читаю»</button>`
-        : `<button type="button" class="r-pill-line" data-act="ab-read">Прочитано</button><button type="button" class="r-pill-line" data-act="ab-abandon">Покинути</button>`;
-    // The stars the site has for a book read: asked once a dialog.
-    if (b.finished && b.siteRating === undefined && window.reader.librarySite)
-      window.reader.librarySite(b.path).then((r) => {
-        b.siteRating = r?.site?.rating ?? null;
-        if ($("#about-dialog").open && $("#ab-title").textContent === b.title && b.siteRating) markRow(b);
-      }).catch(() => {});
-    el.onclick = async (e) => {
-      const act = e.target.closest("[data-act]")?.dataset.act;
-      if (!act) return;
-      const redraw = () => ((homeHtml = ""), render(), markRow(b));
-      if (act !== "ab-abandon") $("#notice").classList.add("hidden");
-      if (act === "ab-abandon" || act === "ab-back") return abandon(b, act === "ab-abandon").then(() => markRow(b));
-      if (act === "ab-read") {
-        b.finished = true;
-        b.abandoned = false;
-        redraw();
-        let res;
-        try {
-          res = await window.reader.libraryFinished(b.path, true);
-        } catch {
-          b.finished = false;
-          redraw();
-          return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
-        }
-        const r = await res.json().catch(() => null);
-        if (r?.site) $("#about-dialog").close(), window.showDone?.(b.path, r.site);
-        return;
-      }
-      if (act === "ab-change") {
-        try {
-          const r = await window.reader.librarySite(b.path);
-          if (r?.site) return $("#about-dialog").close(), window.showDone?.(b.path, r.site);
-        } catch {}
-        // No catalog page (or no network): the mark here only.
-        b.finished = false;
-        redraw();
-        await window.reader.libraryFinished(b.path, false).catch(() => {});
-      }
-    };
+  // «Позначити прочитаною» marks the book and opens the screen of the book's end (stars, a few words, «Опублікувати»,
+  // renderer.js showDone) when the site's catalog has it; «Оцінити» (a book read) opens it again. Nothing reaches the
+  // site before «Опублікувати».
+  async function markRead(b) {
+    b = lib.books.find((x) => x.path === b.path) || b;
+    $("#notice").classList.add("hidden");
+    if (b.finished) {
+      try {
+        const r = await window.reader.librarySite(b.path);
+        if (r?.site) return window.showDone?.(b.path, r.site);
+      } catch {}
+      return showNotice(navigator.onLine ? "Цієї книжки ще немає в каталозі Chytai." : "Немає з'єднання.", false);
+    }
+    const redraw = () => ((homeHtml = ""), render());
+    b.finished = true;
+    b.abandoned = false;
+    redraw();
+    let res;
+    try {
+      res = await window.reader.libraryFinished(b.path, true);
+    } catch {
+      b.finished = false;
+      redraw();
+      return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
+    }
+    const r = await res.json().catch(() => null);
+    if (r?.site) window.showDone?.(b.path, r.site);
+    else showNotice("Позначено прочитаною", false);
   }
-  // «Покинути» (Max 2026-11-30, variant A; in «Про книжку» since 2026-12-02): one tap; the notice gives a way back.
+  // «Позначити покинутою» (Max 2026-11-30, variant A; in the book's own «⋯» since 2026-12-02): one tap; the notice gives a way back.
   // The site's shelf follows (server /api/library/abandoned).
   async function abandon(b, on) {
     b = lib.books.find((x) => x.path === b.path) || b;
@@ -1492,7 +1482,7 @@
     undo.dataset.act = "abandon-undo";
     undo.onclick = () => {
       $("#notice").classList.add("hidden");
-      abandon(b, false).then(() => $("#about-dialog").open && markRow(b));
+      abandon(b, false);
     };
     $("#notice .notice-text").append(" ", undo);
   }
@@ -1553,7 +1543,6 @@
       else body = (([author(b), a.year].filter(Boolean).join(" · ")) ? `<p class="ab-meta">${esc([author(b), a.year].filter(Boolean).join(" · "))}</p>` : "") + (a.found
         ? a.blurb ? a.blurb.split(/\n\n+/).map((p) => `<p>${esc(p)}</p>`).join("") : `<p class="muted">Опису поки немає.</p>`
         : `<p class="muted">Цієї книжки ще немає в каталозі Chytai.</p>`);
-      body += window.Readers?.about(b, { inBook: true }) || "";
       body += siteLink(a);
     }
     return `<section class="ab-block${open ? " open" : ""}"><button type="button" class="pp-row" data-about-toggle><span>Про книжку</span><span class="ab-chev">›</span></button>${open ? `<div class="ab-inline">${body}</div>` : ""}</section>`;
@@ -1563,7 +1552,6 @@
   async function loadAbout(b, done) {
     if (!b || !window.reader.bookAbout) return;
     if (guided(b)) loadGuide(b, done);
-    window.Readers?.loadAbout(b, done);
     const kept = aboutKept.get(b.path) || (await window.reader.bookAbout(b, true));
     if (kept) aboutKept.set(b.path, kept), done();
     const fresh = await window.reader.bookAbout(b);
@@ -1596,7 +1584,13 @@
     menuBook = null;
     const act = $("#book-menu").returnValue;
     if (!b) return;
+    const inBook = menuIn;
+    menuIn = null;
     if (act === "about") return showAbout(b);
+    if (act === "search") return inBook?.search?.();
+    if (act === "index" || act === "moreread") return window.Readers?.part(b, act === "index" ? "index" : "more");
+    if (act === "abandon") return abandon(b, !b.abandoned);
+    if (act === "finished") return markRead(b);
     if (act === "edit") return window.Library.editBook(b.path);
     if (act === "cover") return showCovers(b);
     if (act === "aside") return setAside(b.path);
@@ -1806,7 +1800,7 @@
   };
 
   window.Shell = {
-    show, hide, panelFromBook, refresh, key, when, setAside, rcover, card, mark, head, sheet, showAbout, openPaper, aboutBlock, loadAbout,
+    show, hide, panelFromBook, refresh, key, when, setAside, rcover, card, mark, head, sheet, showAbout, bookMenu, openPaper, aboutBlock, loadAbout,
     open: (path) => (panel(false), openBook(path)),
     book: (path) => lib?.books.find((b) => b.path === path) || null,
     books: () => lib?.books || [],

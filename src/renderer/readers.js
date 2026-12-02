@@ -1,5 +1,5 @@
-// What earlier readers of a book had explained (Max 2026-12-02, server/readers.js): «Покажчик» and «Ще почитати» in
-// «Про книжку», and the passages others asked about, tinted in the text like Kindle's popular highlights; a tap shows
+// What earlier readers of a book had explained (Max 2026-12-02, server/readers.js): «Покажчик» and «Ще почитати» as rows
+// of the book's «⋯» menu (each a sheet, `part`), and the passages others asked about, tinted in the text like Kindle's popular highlights; a tap shows
 // the kept answer and «Пояснити по-своєму». «Аа» → «Пояснення читачів» Показувати / Ні (`readers`, per device).
 // Only what comes before the reader's place: the server cuts the index and the books there.
 window.Readers = (() => {
@@ -49,13 +49,13 @@ window.Readers = (() => {
     if (!q && !u.all && index.length > SHOWN) html += `<button type="button" class="rd-all" data-rd-all data-act="rd-all">Усі ${index.length} ›</button>`;
     return html;
   }
-  // The sections for a book (b: { path, paper }); "" when it has none or isn't loaded yet.
-  function about(b, { inBook = false } = {}) {
+  // The sections for a book (b: { path, paper }); "" when it has none or isn't loaded yet. kind: "index" / "more" = one.
+  function about(b, { inBook = false, kind = "" } = {}) {
     const d = b && kept.get(b.path);
     if (!d || d.none) return "";
     inBook = inBook && b.path === book;
     let html = "";
-    if (d.index?.length) {
+    if (d.index?.length && kind !== "more") {
       const unit = d.kind === "paper" ? "сторінки" : "глави";
       const upTo = d.total > d.index.length ? " · до місця, де ви" : "";
       const u = ui.get(b.path) || {};
@@ -64,7 +64,7 @@ window.Readers = (() => {
         ${d.index.length > 8 ? `<label class="rd-search"><span aria-hidden="true">⌕</span><input type="search" class="rd-q" placeholder="Знайти ім’я, місце, слово" value="${esc(u.q || "")}"></label>` : ""}
         <div class="rd-list">${rowsHtml(b.path, d.index, inBook)}</div></section>`;
     }
-    if (d.books?.length) {
+    if (d.books?.length && kind !== "index") {
       const withCover = d.books.filter((x) => x.cat?.cover);
       const rest = d.books.filter((x) => !x.cat?.cover);
       // The model's title (the catalog keeps some lowercased: «Планета полин»), its head before «:».
@@ -103,7 +103,7 @@ window.Readers = (() => {
     const d = path && kept.get(path);
     if (!d) return;
     ui.set(path, { ...(ui.get(path) || {}), q: input.value });
-    sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#about-book, .pp"));
+    sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#about-book, .pp, #rd-dialog"));
   });
   document.addEventListener("click", (e) => {
     const sec = e.target.closest?.("[data-rd-book]");
@@ -113,7 +113,7 @@ window.Readers = (() => {
     if (!d) return;
     if (e.target.closest("[data-rd-all]")) {
       ui.set(path, { ...(ui.get(path) || {}), all: true });
-      sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#about-book, .pp"));
+      sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#about-book, .pp, #rd-dialog"));
       return;
     }
     const go = e.target.closest("[data-rd-go]");
@@ -122,6 +122,7 @@ window.Readers = (() => {
       const p = d.index[i]?.at[j];
       if (!p) return;
       rendition?.display(p.cfi || p.h);
+      if (sec.closest("#rd-dialog")) dlg().close();
       if (PHONE.matches) showPanel(false);
       return;
     }
@@ -242,6 +243,21 @@ window.Readers = (() => {
     document.querySelector("#rd-body").innerHTML = `${head}${answers}${foot}`;
     d.scrollTop = 0;
   }
+  // Which of «Покажчик» / «Ще почитати» the book has (from what was loaded).
+  function kinds(b) {
+    const d = b && kept.get(b.path);
+    return { index: !!d?.index?.length, more: !!d?.books?.length };
+  }
+  // One of them as a sheet (the «⋯» menu's rows).
+  function part(b, kind) {
+    const d = dlg();
+    const html = about(b, { inBook: true, kind });
+    if (!d || !html) return;
+    d.hit = null;
+    document.querySelector("#rd-body").innerHTML = `<div class="rd-part">${html}</div><div class="rd-foot"><button type="button" class="r-link" data-rd-close>Закрити</button></div>`;
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+  }
   document.querySelector("#rd-dialog")?.addEventListener("click", async (e) => {
     const d = dlg();
     // The backdrop is motion.js's: the click after the tap that opened the card lands there (paper.js, Android).
@@ -259,5 +275,5 @@ window.Readers = (() => {
     unlit();
   });
 
-  return { about, loadAbout, load, mark, remark, tap, style: (c) => enabled() && marked.has(c.document) && style(c), has: () => marks.length > 0 };
+  return { about, kinds, part, loadAbout, load, mark, remark, tap, style: (c) => enabled() && marked.has(c.document) && style(c), has: () => marks.length > 0 };
 })();

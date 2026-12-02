@@ -126,9 +126,12 @@
     else if (findActive) $("#m-findbar").classList.remove("hidden");
   }
   $("#m-back").onclick = () => $("#btn-library").click();
-  $("#m-search").onclick = () => {
+  // «⋯» in place of the magnifier (Max 2026-12-02): the book's menu, with «Пошук у книжці» as one of its rows.
+  $("#m-more").onclick = () => {
+    const path = window.readerNow?.()?.path;
+    if (!path || !window.Shell?.bookMenu) return;
     toggleChrome(false);
-    window.BookSearch?.open();
+    window.Shell.bookMenu(path, null, { inBook: true, search: () => window.BookSearch?.open() });
   };
   // A tap on the caption at the bottom shows the bars too (open question 5).
   $("#status").addEventListener("click", () => on() && toggleChrome(true));
