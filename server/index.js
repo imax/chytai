@@ -3944,6 +3944,48 @@ api.get("/mentions", (req, res) => {
   }
   res.json({ books, wait: asked > 0 });
 });
+// Where a title was met (Max 2026-12-02: «як подивитися це пояснення»): GET /api/mentions/where?book&id → the
+// explanations that name it, newest first (the selected passage, the question, the answer's paragraph with the title
+// and `hit` = its words there, for the card to show; `kind` chat / paperChat for «Перейти») and the chapters of the
+// text (`h` spine href, `c` heading).
+const WHERE_SHOW = 3;
+api.get("/mentions/where", (req, res) => {
+  if (req.guest) return res.json({ chats: [], text: [] });
+  const book = String(req.query.book || "");
+  const id = String(req.query.id || "");
+  const e = store.items.list(req.acct, "mentions", book).find((x) => x.id === id);
+  if (!e) return res.json({ chats: [], text: [] });
+  const kept = [...bookItems(req, "chats", book).map((c) => [c, "chat"]), ...bookItems(req, "paperChats", book).map((c) => [c, "paperChat"])];
+  const chats = [];
+  for (const w of e.chats || []) {
+    const hit = kept.find(([c]) => String(c?.id) === w.id);
+    if (!hit) continue;
+    const [c, kind] = hit;
+    const turns = Array.isArray(c.turns) && c.turns.length ? c.turns : [{ q: c.q || "", a: c.answer || c.a || "" }];
+    // The paragraph with this title's link, else with the words Haiku found (`q`), else the first answer's first.
+    let found = null;
+    for (const t of turns) {
+      for (const para of String(t.a || "").split(/\n\s*\n|\n(?=[-*•]|\d+\.)/)) {
+        const link = mentionsLib.parseLinks(para).find((l) => mentionsLib.keyOf(l.title, l.author) === id);
+        if (link) found = { t, para, words: link.label };
+        else if (w.q && para.includes(w.q)) found = { t, para, words: w.q };
+        if (found) break;
+      }
+      if (found) break;
+    }
+    found ??= { t: turns[0], para: String(turns[0].a || "").split(/\n\s*\n/)[0] || "", words: "" };
+    let part = mentionsLib.strip(found.para).replace(/[*_#>`]+/g, "").replace(/^\s*(?:[-•]|\d+\.)\s+/, "").replace(/\s+/g, " ").trim();
+    // A long paragraph: about 500 characters round the title.
+    if (part.length > 520) {
+      const at = Math.max(0, part.indexOf(found.words));
+      const from = Math.max(0, at - 220);
+      part = `${from ? "…" : ""}${part.slice(from, from + 500).trim()}${from + 500 < part.length ? "…" : ""}`;
+    }
+    chats.push({ id: String(c.id), kind, at: c.at || c.createdAt || 0, c: w.c || c.chapter || (c.page ? `стор. ${c.page}` : ""), sel: String(c.sel || c.text || c.selection || "").slice(0, 300), q: String(found.t.q || "").slice(0, 200), part, hit: mentionsLib.strip(found.words).replace(/[«»"*_]/g, "").trim() });
+  }
+  chats.sort((a, b) => b.at - a.at);
+  res.json({ chats: chats.slice(0, WHERE_SHOW), more: Math.max(0, chats.length - WHERE_SHOW), text: (e.text || []).slice(0, WHERE_SHOW).map((t) => ({ h: t.h, c: t.c || "" })) });
+});
 // A chapter's titles (spine file `href`, its heading `c`): Haiku once for the file; a signed-in reader's list gets them.
 api.get("/mentions/text", async (req, res) => {
   const name = safeBookName(req.query.book);

@@ -1330,6 +1330,7 @@
     // card (the catalog's book, where to get it), «Хочу прочитати» on the site, «Прибрати зі згаданих».
     mentions: (book) => viewed(`/api/mentions${book ? `?book=${encodeURIComponent(book)}` : ""}`),
     mentionsText: (book, href, c) => viewed(`/api/mentions/text?${new URLSearchParams({ book, href, c: c || "" })}`),
+    mentionWhere: (book, id) => viewed(`/api/mentions/where?${new URLSearchParams({ book, id })}`),
     mentionCard: (m) => viewed(`/api/mentions/card?${new URLSearchParams({ title: m.title, author: m.author || "", orig: m.orig || "", ...(m.href ? { href: m.href } : {}) })}`),
     // «Хочу прочитати» on the site, or off it (`off`); offline it waits in the queue ({ queued }).
     mentionWant: (href, off = false) =>

@@ -256,16 +256,42 @@ window.Mentions = (() => {
     if (!data || !d.open || d.mention !== m || !slot) return;
     slot.innerHTML = wantHtml(data.cat, data.book, data.pending);
   }
+  // Where the title was met (Max 2026-12-02: «як подивитися це пояснення»): the explanations that name it (the passage,
+  // the question, the answer's paragraph with the title in bold) and the chapters of the text, each with «Перейти»
+  // (home.js `go`: the book opens there, an explanation with its card). GET /api/mentions/where.
+  let where = null; // { chats, text } of the card's entry
+  function whereHtml(src) {
+    if (!where) return "";
+    const bold = (part, hit) => {
+      const i = hit ? part.indexOf(hit) : -1;
+      return i < 0 ? esc(part) : `${esc(part.slice(0, i))}<b>${esc(hit)}</b>${esc(part.slice(i + hit.length))}`;
+    };
+    const go = (attrs, label) => `<div class="nx-acts2"><span>${esc(label)}</span><button type="button" class="r-link" data-act="mention-go" ${attrs}>Перейти</button></div>`;
+    const chats = where.chats.map((x) => `<div class="nx-note"><div class="nx-q">${x.sel ? `<span>${esc(x.sel.length > 240 ? `${x.sel.slice(0, 238)}…` : x.sel)}</span>` : ""}${x.q && x.q !== x.sel ? `<em><b>${esc(x.q)}</b></em>` : ""}${x.part ? `<em>${bold(x.part, x.hit)}</em>` : ""}</div>${go(`data-mn-go="${esc(x.id)}" data-mn-kind="${esc(x.kind)}" data-mn-src="${esc(src)}"`, x.c)}</div>`).join("");
+    const text = where.text.map((x) => `<div class="nx-note">${go(`data-mn-href="${esc(x.h)}" data-mn-src="${esc(src)}"`, x.c || "Без розділу")}</div>`).join("");
+    return chats + text ? `<div class="mn-where">${chats}${text}</div>` : "";
+  }
+  async function loadWhere(m) {
+    try {
+      const r = await window.reader.mentionWhere(m.src, m.id);
+      if (card()?.mention !== m) return;
+      where = { chats: r.chats || [], text: r.text || [] };
+      const slot = card().querySelector("#mn-where");
+      if (slot) slot.innerHTML = whereHtml(m.src);
+    } catch {}
+  }
   // m: { title, author, orig, cat? (the catalog's book, when known), id + src (the list's entry and its book) }.
   async function open(m, from) {
     const d = document.querySelector("#paper-found");
     tp = { list: null, pick: false, q: "", busy: false };
+    where = null;
     d.mentionFrom = from;
     d.mentionCat = m.cat || null;
+    const placed = !guest() && m.id && m.src;
     const draw = (data) => {
       const cat = data ? data.cat : m.cat;
       const b = data?.book || null;
-      let top = `<p class="mn-from">${esc(from)}</p>`;
+      let top = `<p class="mn-from">${esc(from)}</p>${placed ? `<div id="mn-where">${whereHtml(m.src)}</div>` : ""}`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">Цієї книжки немає на Chytai.</p>` : "";
       // No «Де взяти» here (Max 2026-11-27, bot №89: a mentioned book's card is not a shop; «Хочу прочитати» has it).
@@ -279,6 +305,7 @@ window.Mentions = (() => {
     };
     draw(null);
     if (!guest()) loadTopics(m);
+    if (placed) loadWhere(m);
     window.ReadingTime?.count("mention-card");
     let data = { cat: m.cat ?? null, book: null };
     try {
@@ -294,6 +321,12 @@ window.Mentions = (() => {
     const tout = e.target.closest("[data-mn-tout]");
     if (tout) return outOfTopic(tout.dataset.mnTout);
     if (e.target.closest("[data-mn-tnew]")) return newTopic();
+    const go = e.target.closest("[data-mn-src]");
+    if (go) {
+      const { mnGo: id, mnKind: kind, mnHref: href, mnSrc: book } = go.dataset;
+      d.close();
+      return window.Shell.go(id ? { kind, book, id } : { kind: "text", book, cfi: href });
+    }
     // A failure is said in the card itself: a notice would sit under the open card (bot report id 116).
     const failed = (btn, err) => {
       btn.disabled = false;

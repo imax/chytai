@@ -55,12 +55,15 @@
   let poll = null;
   let failed = false;
   let sure = null; // «Видалити тему» pressed once
-  // «Згадані книжки» (mentions.js, server/mentions.js): book → the titles met in it; `mview` = the whole list shown.
+  // «Згадані книжки» (mentions.js, server/mentions.js): book → the titles met in it.
   let ment = null;
-  let mview = false;
   let mentAgain = 0;
+  // «Згадані книжки» as a page of its own in the panel (Max 2026-12-02: «не частиною нотатків, а самостійно»):
+  // home.js page `mentions`, drawn here with the same list.
+  let alone = false;
+  let mentFailed = false;
 
-  const shown = () => document.querySelector("#shell")?.dataset.page === "scratch";
+  const shown = () => ["scratch", "mentions"].includes(document.querySelector("#shell")?.dataset.page);
   const typing = () => FIELDS.includes(document.activeElement?.id);
   // Not while a field has the finger: the page drawn anew would take the field away (the next poll draws it).
   const rerender = () => shown() && !typing() && window.Shell.rerender();
@@ -78,18 +81,33 @@
   const topics = () => (items || []).filter((x) => !(x.status === "ok" && x.ai?.kind === "unclear") && x.status !== "fail").sort((a, b) => updated(b) - updated(a));
   const loose = () => (items || []).filter((x) => (x.status === "ok" && x.ai?.kind === "unclear") || x.status === "fail");
 
+  // Covers of new titles come once the catalog was asked: the list again in a few seconds.
+  function mentLater(m) {
+    clearTimeout(mentAgain);
+    if (m?.wait) mentAgain = setTimeout(async () => {
+      const m2 = await window.reader.mentions().catch(() => null);
+      if (m2) (ment = m2.books || {}), rerender();
+    }, 5000);
+  }
   async function load() {
+    // The page «Згадані книжки» needs only them.
+    if (alone) {
+      try {
+        const m = await window.reader.mentions();
+        ment = m.books || {};
+        mentFailed = false;
+        mentLater(m);
+      } catch {
+        mentFailed = !ment;
+      }
+      return rerender();
+    }
     try {
       const [r, m] = await Promise.all([window.reader.scratchList(), window.reader.mentions().catch(() => null)]);
       items = r.items || [];
       byBook = r.books || {};
       if (m) ment = m.books || {};
-      // Covers of new titles come once the catalog was asked: the list again in a few seconds, twice at most.
-      clearTimeout(mentAgain);
-      if (m?.wait) mentAgain = setTimeout(async () => {
-        const m2 = await window.reader.mentions().catch(() => null);
-        if (m2) (ment = m2.books || {}), rerender();
-      }, 5000);
+      mentLater(m);
       failed = false;
     } catch {
       failed = !items;
@@ -105,7 +123,7 @@
   }
   // Offline (web-bridge.js `viewed`): the server's answer came late, or what was made here was sent; and a topic made
   // offline has the server's id now.
-  for (const e of ["chytai:view", "chytai:synced"]) document.addEventListener(e, (ev) => shown() && (e !== "chytai:view" || ev.detail === "/api/scratch") && load());
+  for (const e of ["chytai:view", "chytai:synced"]) document.addEventListener(e, (ev) => shown() && (e !== "chytai:view" || ev.detail === (alone ? "/api/mentions" : "/api/scratch")) && load());
   document.addEventListener("chytai:renamed", ({ detail: { from: a, to } }) => {
     for (const x of items || []) if (x.id === a) x.id = to;
     if (open === a) open = to;
@@ -166,20 +184,14 @@
   const mentCount = (mb) => new Set(mb.flatMap(([, l]) => l.map((e) => e.cat?.href || e.id))).size;
   const knyh = (n) => `${n} ${plural(n, "книжка", "книжки", "книжок")}`;
   const mcover = (e) => window.Shell.rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || null);
-  const mfan = (l) => `<span class="r-scr-fan n${Math.min(3, l.length)}" aria-hidden="true">${l.slice(0, 3).map(mcover).join("")}</span>`;
   const mhow = (e) => [e.chats?.length ? "пояснення" : "", e.text?.length ? "у тексті" : ""].filter(Boolean).join(" · ");
   const mchap = (e) => e.text?.[0]?.c || e.chats?.[0]?.c || "";
   const mrow = (e, p, chap = true) => `<button type="button" class="nx-brow" data-scr-ment="${esc(p)}" data-scr-mid="${esc(e.id)}">${mcover(e)}<span class="nx-bx"><b>${esc(e.title)}</b><span class="nx-bm">${esc(e.author || e.cat?.author || "")}${e.cat === null ? `<span class="mn-none">${e.author || e.cat?.author ? " · " : ""}немає на Chytai</span>` : ""}</span><span class="nx-bs">${esc([mhow(e), chap ? mchap(e) : ""].filter(Boolean).join(" · "))}</span></span></button>`;
-  function mentSection() {
-    const mb = mentBooks();
-    if (!mb.length) return "";
-    return head(`Згадані книжки · ${mentCount(mb)}`, `<button type="button" class="r-link" data-act="scr-mentions">Усі</button>`) +
-      mb.slice(0, 3).map(([p, l]) => `<button type="button" class="r-scr-item" data-scr-book="${esc(p)}" data-scr-btab="books"><span class="r-scr-x"><b>${esc(libBook(p).title)}</b><span class="r-scr-m">${knyh(l.length)}: ${l.slice(0, 2).map((e) => `«${esc(e.title)}»`).join(", ")}${l.length > 2 ? "…" : ""}</span></span>${mfan(l)}</button>`).join("");
-  }
-  // The whole list, by the book they were met in.
+  // The whole list, by the book they were met in (the panel's page).
   function mentionsHtml() {
     const mb = mentBooks();
-    let html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-back">‹ Нотатки</button><h1 class="r-scr-t">Згадані книжки</h1>`;
+    let html = `<section class="r-scr nx"><h1 class="r-jh">Згадані книжки</h1>`;
+    if (!ment) return `${html}<p class="r-empty">${mentFailed ? "Без мережі згаданих книжок не показати." : `${SPIN}Завантажуємо…`}</p></section>`;
     if (!mb.length) return `${html}<p class="r-empty">Тут будуть книжки, які згадуються в поясненнях і в тексті ваших книжок.</p></section>`;
     html += `<p class="mn-lead">${knyh(mentCount(mb))} з пояснень і з тексту ваших книжок</p>`;
     for (const [p, l] of mb) html += head(`«${esc(libBook(p).title)}» · ${l.length}`) + l.map((e) => mrow(e, p)).join("");
@@ -263,7 +275,6 @@
       html += head(`Думки без теми · ${ls.length}`) + ls.map((it) => `<button type="button" class="nx-th" data-scr-open="${it.id}"><p>${esc(it.text || "Фото")}</p><span class="nx-when">${when(it.at)}</span>
         ${it.status === "fail" ? `<span class="nx-ai">Не вдалося розібрати.</span>` : it.ai?.guesses?.length ? `<span class="nx-ai">Може, це: ${it.ai.guesses.map(esc).join("; ")}</span>` : ""}</button>`).join("");
     }
-    html += mentSection();
     if (books.length) {
       const shownBooks = allBooks ? books : books.slice(0, 4);
       html += head(`З книжок · ${books.length}`, books.length > 4 ? `<button type="button" class="r-link" data-act="scr-allbooks">${allBooks ? "Згорнути" : "Усі"}</button>` : "");
@@ -468,19 +479,19 @@
   function html() {
     watch();
     // A topic or a book: the phone's header has «‹» and no search, «+» or avatar (variant А, style.css).
-    $("#shell").classList.toggle("scr-deep", !!(book || mview || open));
+    $("#shell").classList.toggle("scr-deep", !alone && !!(book || open));
+    if (alone) return mentionsHtml();
     if (book) return bookHtml();
-    if (mview) return mentionsHtml();
     const it = open && byId(open);
     if (open && !it && items) open = null;
     return it ? oneHtml(it) : listHtml();
   }
 
   // The page opens: the list again from the server.
-  function enter() {
+  function enter(what = "") {
+    alone = what === "mentions";
     open = null;
     book = null;
-    mview = false;
     picking = "";
     load();
   }
@@ -490,6 +501,7 @@
   }
   // Android's back and the header's: a book goes back to its topic or the list, a topic to the list.
   function back() {
+    if (alone) return false;
     if (picking) return (picking = ""), redraw(), true;
     if (book) {
       book = null;
@@ -499,7 +511,6 @@
       top();
       return true;
     }
-    if (mview) return (mview = false), redraw(), top(), true;
     if (!open) return false;
     open = null;
     thought = "";
@@ -647,7 +658,6 @@
     if (name === "scr-photo") return addPhoto();
     if (name === "scr-unphoto") return photo && URL.revokeObjectURL(photo.url), (photo = null), (draft = $("#scr-text")?.value ?? draft), redraw();
     if (name === "scr-allbooks") return (allBooks = !allBooks), redraw();
-    if (name === "scr-mentions") return (mview = true), redraw(), top();
     if (name === "scr-back") return back();
     if (name === "scr-more") return (more = !more), redraw();
     if (name === "scr-older") return (showOlder = !showOlder), redraw();
@@ -733,7 +743,7 @@
     act(el.dataset.nxAct, el);
   });
   shell.addEventListener("click", (e) => {
-    if (shown() && (open || book || mview) && e.target.closest(".r-head-s .r-back")) e.stopPropagation(), back();
+    if (shown() && !alone && (open || book) && e.target.closest(".r-head-s .r-back")) e.stopPropagation(), back();
   }, true);
   shell.addEventListener("click", (e) => {
     if (!shown()) return;

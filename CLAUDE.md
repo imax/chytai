@@ -985,7 +985,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, notes, explanations; «/» focuses it), rows Мої книжки ·
   Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Нотатки ·
-  Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
+  Згадані книжки (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`) · Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
   «Налаштування» at its foot (`.r-pme`). A phone: the home header is ☰ (`.r-panel-btn`) · logo · the circled «+»
   (`.r-add-btn`, page `add`); the panel slides in from the left (☰ or an in-app edge swipe), «+» slides «Додати книжку»
   in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
@@ -1074,8 +1074,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`GET /api/scratch/topics`: names, counts, hand-added books; the last five, a search, «+ Нова тема» = `POST /api/scratch`
   with `mention`), then «Тема: … × + ще». The book goes in as a hand-added book (`PATCH /api/scratch/:id {mention, on}`,
   scratch.js `mention`: an `ai.books` entry with `wanted` and `mention` = the book it was met in, shown «Згадано в «…»»;
-  out again = spliced); `run` merges the entry as it is when Opus answers, so a book added meanwhile stays. «Нотатки»: the section «Згадані книжки» before «З книжок»,
-  «Усі» by source book, a book's tab «Книжки». Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
+  out again = spliced); `run` merges the entry as it is when Opus answers, so a book added meanwhile stays. Its own page in the panel (Max 2026-12-02: «не частиною нотатків, а самостійно»), by source book;
+  «Нотатки» keeps only a book's tab «Книжки». The card from the list shows where the title was met (Max 2026-12-02:
+  «як подивитися це пояснення»): `GET /api/mentions/where?book&id` → the explanations naming it (passage, question, the
+  answer's paragraph with the title bold; 3 newest) and the text's chapters, each with «Перейти» (`Shell.go`: `chat` /
+  `paperChat` opens the explanation's card, `text` = the chapter's spine href). Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
 - Reader «Покажчик», «Ще почитати» and others' explanations in the text (Max 2026-12-02, «Усе три» on canvas
   J5QupeJmS1Kn2JE9xj3KmP; `server/readers.js`, `src/renderer/readers.js`): what earlier readers asked about a book helps

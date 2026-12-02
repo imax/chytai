@@ -1019,6 +1019,9 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-head-j h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-j, #shell[data-page="journey"] .r-head:not(.r-head-j) { display: none; }
 #shell[data-page="journey"] .r-head-j { display: flex; }
+.r-head-m h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
+#shell .r-head-m, #shell[data-page="mentions"] .r-head:not(.r-head-m) { display: none; }
+#shell[data-page="mentions"] .r-head-m { display: flex; }
 .r-head-n h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-n, #shell[data-page="news"] .r-head:not(.r-head-n) { display: none; }
 #shell[data-page="news"] .r-head-n { display: flex; }
@@ -1402,9 +1405,11 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pf-page { margin: 14px 0 0; font-size: 15px; }
 #paper-found .pf-add + .pf-page { margin-top: 16px; }
 #paper-found .pf-want, #paper-found .pf-add + .mn-on { margin-top: 10px; text-align: center; }
+/* Where a mentioned book was met (mentions.js `whereHtml`): the explanations as in «Нотатки», the card's rule after them. */
+#paper-found .mn-where .nx-note:last-child .nx-acts2 { border-bottom: 0; padding-bottom: 4px; }
 .r-jh { display: none; margin: 0 0 6px; font: 600 32px/1.1 var(--r-serif); letter-spacing: -0.01em; }
 @media (min-width: 761px) {
-  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p, #shell[data-page="lib"] .r-head-l { display: none; }
+  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="mentions"] .r-head-m, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p, #shell[data-page="lib"] .r-head-l { display: none; }
   #shell[data-page="how"] .r-head-how { display: none; }
   .r-how-add { align-self: flex-start; }
   .r-jh { display: block; }
