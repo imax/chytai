@@ -189,6 +189,12 @@
   const mhow = (e) => [e.chats?.length ? "пояснення" : "", e.text?.length ? "у тексті" : ""].filter(Boolean).join(" · ");
   const mchap = (e) => e.text?.[0]?.c || e.chats?.[0]?.c || "";
   const mrow = (e, p, chap = true) => `<button type="button" class="nx-brow" data-scr-ment="${esc(p)}" data-scr-mid="${esc(e.id)}">${mcover(e)}<span class="nx-bx"><b>${esc(e.title)}</b><span class="nx-bm">${esc(e.author || e.cat?.author || "")}${e.cat === null ? `<span class="mn-none">${e.author || e.cat?.author ? " · " : ""}немає на Chytai</span>` : ""}</span><span class="nx-bs">${esc([mhow(e), chap ? mchap(e) : ""].filter(Boolean).join(" · "))}</span></span></button>`;
+  // A book's titles under their chapter, each chapter once (Max 2026-12-02: «Розділ 5» came twice), the latest first.
+  function mbyChap(l, p) {
+    const by = new Map();
+    for (const e of l) by.set(mchap(e), [...(by.get(mchap(e)) || []), e]);
+    return [...by].map(([ch, es]) => `<h3 class="nx-ch">${esc(ch || "Без розділу")}</h3>${es.map((e) => mrow(e, p, false)).join("")}`).join("");
+  }
   // The whole list, by the book they were met in (the panel's page).
   function mentionsHtml() {
     const mb = mentBooks();
@@ -199,13 +205,8 @@
     if (one) {
       // One book's titles, by chapter, the latest first (as the «Книжки» tab of a book in «Нотатки»).
       const [p, l] = one;
-      html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-mback">‹ Згадані книжки</button><h1 class="r-scr-t">«${esc(libBook(p).title)}» · ${l.length}</h1>`;
-      let ch = null;
-      for (const e of l) {
-        if (mchap(e) !== ch) (ch = mchap(e)), (html += `<h3 class="nx-ch">${esc(ch || "Без розділу")}</h3>`);
-        html += mrow(e, p, false);
-      }
-      return `${html}</section>`;
+      html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-mback">‹ Згадані книжки</button><h1 class="r-scr-t">«${esc(libBook(p).title)}»</h1>`;
+      return `${html}${mbyChap(l, p)}</section>`;
     }
     msrc = null;
     html += `<p class="mn-lead">${knyh(mentCount(mb))} з пояснень і з тексту ваших книжок</p>`;
@@ -471,12 +472,7 @@
     html += `<div class="mn-tabs nx-tabs">${t("notes", "Нотатки", notes.length)}${chats.length ? t("chats", "Пояснення", chats.length) : ""}${ml.length ? t("books", "Книжки", ml.length) : ""}</div>`;
     // «Книжки»: the titles met in this book, by chapter, the latest first.
     if (tab === "books") {
-      let ch = null;
-      for (const e of ml) {
-        if (mchap(e) !== ch) (ch = mchap(e)), (html += `<h3 class="nx-ch">${esc(ch || "Без розділу")}</h3>`);
-        html += mrow(e, book, false);
-      }
-      return `${html}</section>`;
+      return `${html}${mbyChap(ml, book)}</section>`;
     }
     const list = tab === "chats" ? chats : notes;
     if (!list.length) return `${html}<p class="r-empty">Нотаток ще немає. Виділіть текст у книжці й натисніть «Зберегти».</p></section>`;
