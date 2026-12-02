@@ -12,8 +12,8 @@ const BOOKS_MAX = 600; // books sent at once
 const FOLDERS_MAX = 12;
 
 const SORT = `You sort a reader's own books into folders, so that on a given evening they can find what they feel like reading.
-Make {COUNT} folders (fewer for a small shelf), each with at least 3 books where possible. Group by what reading the book is like: its era and place (Ancient Greece and Rome, Ukrainian classics, contemporary Ukrainian writing), its kind (science fiction, adventure and light reading, world classics, war and history, non-fiction about ideas and people). Prefer groups a reader would name themselves; never one folder for «other».
-Name each folder in Ukrainian, 1 to 3 plain words, sentence case, no quotes or emoji: «Давні греки й римляни», «Фантастика», «Нонфікшн», «Сучасне українське», «Пригоди й легке».
+Make exactly as many folders as the reader asks (fewer only when the shelf has too few books), each with at least 3 books where possible. Group by what reading the book is like: its era and place, its kind. With 3–4 folders make them broad (all world fiction together, everything Ukrainian together, all non-fiction together); with 7–8 finer (Ancient Greece and Rome, Ukrainian classics, contemporary Ukrainian writing, science fiction, adventure and light reading, world classics, war and history, non-fiction about ideas and people). Prefer groups a reader would name themselves; never one folder for «other».
+Name each folder in Ukrainian, 1 to 3 plain words, sentence case, no quotes or emoji: «Давні греки й римляни», «Фантастика», «Нонфікшн», «Українське», «Світова проза».
 Every book goes into exactly one folder. Refer to books by their numbers.
 Answer with JSON only: {"folders": [{"name": "...", "books": [1, 5, 9]}]}, the folder you would read from first on top.`;
 
@@ -26,15 +26,17 @@ Answer with JSON only: {"books": [numbers]}, best fits first. None fits: {"books
 const clean = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const line = (b, i) => `${i + 1}. ${clean(b.t, 200)}${b.a ? ` — ${clean(b.a, 120)}` : ""}`;
 
+// `text`: the user's words, or the whole conversation as messages.
 async function ask(apiKey, model, system, text, maxTokens) {
   const client = new Anthropic({ apiKey });
-  const msg = await client.messages.create({ model, max_tokens: maxTokens, system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: text }] });
+  const messages = Array.isArray(text) ? text : [{ role: "user", content: text }];
+  const msg = await client.messages.create({ model, max_tokens: maxTokens, system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }], messages });
   const raw = msg.content.map((c) => c.text || "").join("");
   let j = {};
   try {
     j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
   } catch {}
-  return { j, cost: measure(msg.model || model, msg.usage || {}).cost };
+  return { j, raw, cost: measure(msg.model || model, msg.usage || {}).cost };
 }
 
 // The whole shelf into folders: [{ name, books: [keys] }]. A book Claude left out goes into the folder of its author's
@@ -44,8 +46,16 @@ const count = (n) => Math.min(8, Math.max(3, Math.round(Number(n)) || 5));
 async function sort(apiKey, books, n) {
   const list = books.slice(0, BOOKS_MAX);
   const k = count(n);
-  const system = SORT.replace("{COUNT}", k <= 4 ? `${k} broad` : `about ${k}`);
-  const { j, cost } = await ask(apiKey, SORT_MODEL, system, `The reader's books:\n${list.map(line).join("\n")}`, 4000);
+  // The count goes with the books, after the cached prompt. Sonnet kept 8 folders when asked «about 5» (Max 2026-12-02):
+  // more than asked = once more, «merge them».
+  const first = `The reader's books:\n${list.map(line).join("\n")}\n\nMake exactly ${k} folders.`;
+  let { j, raw, cost } = await ask(apiKey, SORT_MODEL, SORT, first, 4000);
+  const many = (x) => (Array.isArray(x.folders) ? x.folders.filter((f) => f?.books?.length).length : 0);
+  if (many(j) > k && list.length >= k * 3) {
+    const again = await ask(apiKey, SORT_MODEL, SORT, [{ role: "user", content: first }, { role: "assistant", content: raw }, { role: "user", content: `That is ${many(j)} folders. Merge them into exactly ${k}, every book kept.` }], 4000);
+    cost += again.cost;
+    if (many(again.j)) j = again.j;
+  }
   const seen = new Set();
   const folders = [];
   for (const f of Array.isArray(j.folders) ? j.folders : []) {
