@@ -217,6 +217,7 @@ window.Readers = (() => {
       href = rendition?.book?.spine?.get?.(c.sectionIndex)?.href || "";
     } catch {}
     d.hit = { cfi: c ? c.cfiFromRange(hit.range) : "", href, sel };
+    d.classList.remove("rd-full");
     const n = hit.ids.length;
     const head = `<p class="rd-head">Читачі вже питали тут${n > 1 ? ` · ${n}` : ""}</p><blockquote class="rd-quote">${esc(sel.length > 280 ? `${sel.slice(0, 280)}…` : sel)}</blockquote>`;
     const foot = `<div class="rd-foot"><button type="button" class="r-pill" data-rd-own data-act="rd-own">Пояснити по-своєму</button><button type="button" class="r-link" data-rd-close>Закрити</button></div>`;
@@ -244,6 +245,9 @@ window.Readers = (() => {
     const html = about(b, { inBook: true, kind });
     if (!d || !html) return;
     d.hit = null;
+    // The index keeps its height while its search narrows the list (Max 2026-12-02, bug video: on an iPhone the
+    // sheet shrank to one row and dropped under the keyboard, its field out of sight).
+    d.classList.toggle("rd-full", kind === "index");
     document.querySelector("#rd-body").innerHTML = `<div class="rd-part">${html}</div><div class="rd-foot"><button type="button" class="r-link" data-rd-close>Закрити</button></div>`;
     if (!d.open) d.showModal();
     d.scrollTop = 0;
