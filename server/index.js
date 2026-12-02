@@ -3760,6 +3760,9 @@ setTimeout(() => readers.cleanup(), 100000).unref();
 setInterval(() => readers.cleanup(), 86400000).unref();
 const READERS_DAY_USD = 5;
 const READERS_RUN_MIN = 3;
+// Max 2026-12-02: «Давай нові книжки поки не додавати. Будемо на цих тестувати»: only the books built already are
+// rebuilt (as their explanations grow); a book with no file waits until this is true.
+const READERS_NEW = false;
 const textKeys = new Map(); // file -> { mtime, key }
 async function textKey(file) {
   const mtime = fs.statSync(file).mtimeMs;
@@ -3823,6 +3826,7 @@ async function readersRun() {
       groups.set(b.key, g);
     }
     for (const g of [...groups.values()].filter((x) => x.n >= readersLib.MIN).sort((a, b) => b.n - a.n)) {
+      if (!READERS_NEW && !readers.read(g.key, false)) continue;
       g.items = g.from.flatMap((r) => store.items.list(r.acct, r.kind, r.book).map((c) => readerItem(r.acct, r.kind, c)).filter(Boolean));
       if (!readers.due(g)) {
         // Built before: its «Ще почитати» goes to the site once a start (a catalog match found since, a lost POST).

@@ -1093,7 +1093,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   with «Пояснити по-своєму»; «Аа» → «Пояснення читачів» (`readers`, per device). The site: after a build the reader
   posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page shows
   «Ще почитати» (`moreBlock` in pages.js). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
-  now: `POST {"run":true}`. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
+  now: `POST {"run":true}`. New books paused (Max 2026-12-02, «будемо на цих тестувати»): `READERS_NEW = false`
+  in server/index.js, only the 15 built ones are rebuilt as their explanations grow. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
 - Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.
   `GET /api/want` (signed in; 60 s cache, `?again`) → the site's `POST /api/reader-want {id, key}` (`readerKeyOk`):
