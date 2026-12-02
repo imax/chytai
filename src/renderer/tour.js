@@ -1,5 +1,5 @@
 // «Підсвітка» for new readers (Max 2026-11-30, variant Б of canvas 3aJGKt32e9saut7cLoWUSe): once an account's first
-// book is in, «Мої книжки» dims and the real «Пошук» gets an ochre ring with a card by it, then «Нотатки» and the avatar.
+// book is in, «Мої книжки» dims and the real «+» (a computer: the panel's «Додати книжку») gets an ochre ring with a card by it.
 // Only new readers: an account that saw the empty shelf's start screen gets `settings.tour = "due"` (home.js), and
 // the walk through sets "done", so the phone and the computer don't repeat it. A tap on the ringed control ends the
 // walk and does what the control does. `?tour` shows it anyway (to look at it).
@@ -18,36 +18,22 @@
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" ? el : null;
   };
-  // Max 2026-12-01: adding books is the tab «Додати» (a computer: «+ Додати» before the avatar), «Нотатки» a tab again,
-  // the avatar back in the header: settings and statistics.
+  // Max 2026-12-02 (the panel and «+» back, no tabs): one step, «+» on a phone, the panel's «Додати книжку» on a computer.
   const STEPS = [
     {
-      el: () => (desk() ? shown($("#r-dnav-add")) : shown($("#r-tab-add"))),
+      el: () => (desk() ? shown($("#r-panel .r-pnav-add")) : shown($("#shell .r-head-home .r-add-btn"))),
       t: "Додати",
       p: "Тут додаєте свої книжки.",
       top: `<div class="tour-ic">${icon("file", "Файл")}${icon("cam", "Паперова")}${icon("book", "Вільна полиця")}${icon("bag", "Куплені")}</div>`,
     },
-    { el: () => (desk() ? shown($("#r-dnav-scratch")) : shown($("#r-tab-scratch"))), t: "Нотатки", p: "Ваші нотатки й теми." },
-    { el: () => shown($("#shell .r-head-home .r-hava")), t: "Налаштування", p: "Статистика й налаштування тут." },
   ];
 
   let root = null;
   let step = 0;
   let onEnd = null;
 
-  // The ring: round on a header button, a rounded box on a bottom tab (its icon and word, not the whole third).
+  // The ring: round on the header's «+», a pill round the panel's row.
   function ringBox(el) {
-    const r = el.getBoundingClientRect();
-    if (el.closest("#r-tabs")) {
-      const ic = el.querySelector("svg").getBoundingClientRect();
-      const cx = ic.left + ic.width / 2;
-      return { left: cx - 42, top: ic.top - 8, width: 84, height: Math.min(r.bottom, ic.bottom + 30) - ic.top + 8, round: 24 };
-    }
-    if (el.closest(".r-dnav")) {
-      // the computer's menu item is as tall as the header: a pill round its word
-      const cy = r.top + r.height / 2;
-      return { left: r.left - 6, top: cy - 21, width: r.width + 12, height: 42, round: 21 };
-    }
     const b = el.getBoundingClientRect();
     const pad = 4;
     return { left: b.left - pad, top: b.top - pad, width: b.width + pad * 2, height: b.height + pad * 2, round: Math.max(b.width, b.height) };

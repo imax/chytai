@@ -4,9 +4,9 @@
 // (was «Поки ніде», folded; Max 2026-11-25: shown open, after «Бібліотеки»). Under a cover «Читати» or the lowest price («90 ₴»); a tap on the cover = the book's card
 // (paper.js `Paper.card`): «Читати», «Де взяти» (one line a format, as the book page's «Де взяти»; then the same
 // work in its other language, the original or the Ukrainian translation, with Amazon and the like), «Про книжку»
-// and the book's page. GET /api/want (server/index.js → the site's /api/reader-want). Since 2026-11-29 the parts are
-// blocks of «Пошук» (`blocks`, Max 2026-12-01: «як були на головній»), with each friend's library the reader follows;
-// order and switches in home.js «Налаштувати пошук». Taps count by data-act (reading-time.js): act-want-*, act-src-*.
+// and the book's page. GET /api/want (server/index.js → the site's /api/reader-want). The parts are blocks (`blocks`,
+// Max 2026-12-01: «як були на головній»), with each friend's library the reader follows, on the panel's page «Хочу
+// прочитати» (Max 2026-12-02); order and switches in home.js «Налаштувати пошук». Taps count by data-act (reading-time.js): act-want-*, act-src-*.
 // «Бібліотеки» (Max 2026-11-25), the last part: empty until the reader picks one or more library branches
 // (#libs-dialog, settings `libraries`, 5 at most); then the books those branches hold, from the site's cache of the
 // libraries' catalogs (`lib` per book). Books the site hasn't asked them about yet are asked in the background
@@ -40,9 +40,8 @@
   let again = null; // the timer that asks again while the libraries are being checked
   let tries = 0;
 
-  // No page of its own: since 2026-11-30 it is in «Пошук» (Max, variant В of canvas 6igJ5NmKdh89Y8PtWmpLz2), a row a
-  // place to get the books (`sources`), a tap = that place's books (`part`); home.js `searchStartHtml`.
-  const shown = () => document.querySelector("#shell")?.dataset.page === "add";
+  // A page of the panel again since 2026-12-02 (Max), its blocks drawn by home.js `wantHtml`.
+  const shown = () => document.querySelector("#shell")?.dataset.page === "want";
 
   async function load(fresh) {
     if (asking) return;

@@ -195,28 +195,20 @@
     <div id="shell-main">
       <div id="shell-views">
         <section id="home" class="view">
-          <!-- Design v2 from Claude Design (Max, 2026-11-02, turns 7 and 8), on a phone «Головна 5» of canvas
-               Vz6a7Y7DGUEzeinmcz4tic (Max 2026-11-29): three tabs at the bottom (#r-tabs), the header only the avatar (the «Я»
-               sheet). A computer (variant Б of board D, Max 2026-11-29) has this header on every page, like chytai.org.ua's:
-               the logo, the menu Мої книжки · Пошук · Нотатки (.r-dnav) and the avatar; no panel. Max 2026-12-01: the avatar is
-               back at the top, «Нотатки» its own tab again; adding books is the fourth tab «Додати» (the button «+ Додати» here). -->
+          <!-- Design v2 from Claude Design (Max, 2026-11-02, turns 7 and 8), back on 2026-12-02 (Max: «фокус читалки на
+               читанні»; the bottom tabs of 2026-11-28 – 12-02 are gone): «Мої книжки» is the page, a panel on the left (always
+               open on a computer, by the button or a swipe from the left edge on a phone) with the other parts, and «Додати
+               книжку» on the right (the circled «+», or a swipe from the right edge on a phone). A computer has no header. -->
           <header class="r-head r-head-home">
-            <div class="r-logo" data-page="home">Chytai<span>читай більше</span></div>
+            <button class="r-panel-btn" type="button" data-act="panel" aria-label="Панель"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+            <div class="r-logo">Chytai<span>читай більше</span></div>
             <!-- A new version of the reader waits on the device (web-bridge.js chytaiUpdate): it takes the place of «+», seen at once (Max 2026-11-20, like Chrome). -->
             <button type="button" id="update-go" class="r-upd" title="Оновити Читалку"><i></i>Є нова версія</button>
-            <nav class="r-dnav" aria-label="Розділи">
-              <button type="button" data-page="home" id="r-dnav-home">Мої книжки</button>
-              <button type="button" data-page="add" id="r-dnav-search" class="family-only">Хочу прочитати</button>
-              <button type="button" data-page="scratch" id="r-dnav-scratch" class="family-only">Нотатки</button>
-            </nav>
-            <button type="button" class="r-add-btn r-dadd" id="r-dnav-add" data-act="add-sheet"><b>+</b>Додати</button>
-            <span class="r-hact">
-              <button class="r-hava" type="button" data-act="me" aria-label="Статистика, налаштування" title="Статистика, налаштування"></button>
-            </span>
+            <button class="r-add-btn" type="button" data-page="add" title="Додати книжку" aria-label="Додати книжку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
           </header>
           <header class="r-head r-head-add">
             <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-            <h1>Хочу прочитати</h1>
+            <h1>Додати книжку</h1>
           </header>
           <header class="r-head r-head-how">
             <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
@@ -238,6 +230,10 @@
             <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <h1>Домашня бібліотека</h1>
           </header>
+          <header class="r-head r-head-l">
+            <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <h1>Домашня бібліотека</h1>
+          </header>
           <header class="r-head r-head-j">
             <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <h1>Статистика</h1>
@@ -247,7 +243,7 @@
             <h1>Що нового</h1>
           </header>
           <div class="r-add-top">
-            <h1>Хочу прочитати</h1>
+            <h1>Додати книжку</h1>
             <label class="r-search r-add-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
               <input id="r-aq" type="search" placeholder="Назва, автор або ISBN" autocomplete="off" enterkeyhint="search" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>
           </div>
@@ -263,32 +259,26 @@
           </div>
         </section>
       </div>
-      <!-- Phone («Головна 5», Max 2026-11-29): one tap to each part; «Хочу прочитати» and «Полиці» are blocks of «Мої книжки». -->
-      <nav id="r-tabs" aria-label="Розділи">
-        <button type="button" data-page="home" id="r-tab-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>Мої книжки</button>
-        <button type="button" data-page="add" id="r-tab-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16l-5.5-4-5.5 4z"/></svg><span class="tab-l">Хочу прочитати</span><span class="tab-s">Хочу</span></button>
-        <button type="button" data-page="scratch" id="r-tab-scratch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5l3.5 3.5v13.5H6z"/><path d="M9.5 11.5h5M9.5 15h3.5"/></svg>Нотатки</button>
-        <!-- Max 2026-12-01, variant Б of canvas 6tHty98EbKYeikPnB1JuyT: adding books is a tab of its own that opens the sheet. -->
-        <button type="button" data-act="add-sheet" id="r-tab-add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Додати</button>
-      </nav>
     </div>
     <aside id="r-panel" aria-label="Панель">
       <div class="r-logo r-panel-logo">Chytai<span>читай більше</span></div>
       <button type="button" id="update-go-panel" class="r-upd" title="Оновити Читалку"><i></i>Є нова версія</button>
       <label class="r-psearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
         <input id="r-pq" type="search" placeholder="Пошук" autocomplete="off" /><button id="r-pq-clear" type="button" aria-label="Стерти">×</button><kbd>/</kbd></label>
-      <button type="button" class="r-pclose" data-act="panel">Скасувати</button>
       <div id="r-pfound" class="hidden"></div>
-      <button type="button" class="r-pill-line r-padd" data-page="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Додати книжку</button>
       <nav class="r-pnav">
         <button type="button" data-page="home">Мої книжки<i id="r-n-books"></i></button>
         <button type="button" data-page="want" id="r-pnav-want" class="family-only">Хочу прочитати<i id="r-n-want"></i></button>
+        <!-- Only Max for now (Max 2026-12-02); body.not-owner hides it. -->
+        <button type="button" data-page="lib" id="r-pnav-lib" class="family-only">Домашня бібліотека<i id="r-n-lib"></i></button>
         <button type="button" data-page="scratch" id="r-pnav-scratch" class="family-only">Нотатки</button>
         <button type="button" data-page="journey" id="r-pnav-journey" class="family-only">Статистика</button>
+        <button type="button" data-page="news" id="r-pnav-news" class="family-only">Що нового</button>
+        <button type="button" data-page="admin" id="r-pnav-admin" class="family-only">Адмінка</button>
+        <button type="button" data-page="add" class="r-pnav-add">Додати книжку<i>+</i></button>
         <button type="button" data-act="trash" id="r-pnav-trash" hidden><span class="r-pnav-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Кошик</span><i id="r-n-trash"></i></button>
       </nav>
       <div class="r-pspace"></div>
-      <button type="button" data-page="admin" id="r-pnav-admin" class="r-padmin family-only">Адмінка</button>
       <button type="button" class="r-pme" data-act="settings"><span class="r-pava" id="r-avatar"></span><span class="r-pme-t"><b id="r-me-name"></b><small>Налаштування</small></span><i>›</i></button>
     </aside>
   </div>
@@ -431,21 +421,7 @@
     </form>
   </dialog>
 
-  <!-- Phone: the avatar = «Я», the rare things. -->
-  <dialog id="me-sheet">
-    <form method="dialog">
-      <div class="ms-who"><span class="r-hava"></span><b id="ms-name"></b></div>
-      <div class="as-rows">
-        <button type="button" data-page="journey" id="me-journey" class="family-only"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><b>Статистика</b><i>›</i></button>
-        <button type="button" data-page="news" id="me-news" class="family-only"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/></svg></span><b>Що нового</b><i>›</i></button>
-        <button type="button" data-act="settings" id="me-settings"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><b>Налаштування</b><i>›</i></button>
-        <button type="button" data-act="trash" id="me-trash" hidden><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></span><b>Кошик<small id="ms-trash"></small></b><i>›</i></button>
-        <button type="button" data-page="admin" id="me-admin" class="family-only"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg></span><b>Адмінка</b><i>›</i></button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- A sheet for short lists (home.js `sheet`): «Додати книжку» from «Мої книжки», «Де шукати» from «Пошук». -->
+  <!-- A sheet for short lists (home.js `sheet`): «Налаштувати пошук» on «Хочу прочитати». -->
   <dialog id="r-sheet">
     <form method="dialog">
       <div class="hs-head"><h2 id="rs-title"></h2><button value="close" class="r-link">Готово</button></div>

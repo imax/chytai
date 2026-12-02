@@ -79,11 +79,7 @@
   // One page: «Читаю зараз» (that book is in the list too), your books with filters and a «+» tile, what others read now, the free shelf.
   // A query in the search field replaces it with results from your books and the free shelf.
   let homeFilter = "all"; // all («Читаю») | new | done | left («Покинуті») | paper
-  // Long grids fold (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv): 3 rows on a phone, 2 on a computer, the
-  // last cell «+N · Показати всі», which unfolds the section in place («Згорнути» at its end). e = «Мої книжки», l =
-  // «Домашня бібліотека»; kept while the page lives.
-  const unfolded = { e: false, l: false };
-  let libQ = ""; // the search in the unfolded library
+  let libQ = ""; // the search in «Домашня бібліотека»
   // Мої книжки as covers or as a list (Max 2026-11-04: a label on the cover hides part of the title).
   let homeView = (() => { try { return localStorage.getItem("chytai-home-view") === "list" ? "list" : "grid"; } catch { return "grid"; } })();
   const viewIcon = { grid: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="5.5" height="6" rx="1"/><rect x="10.5" y="2" width="5.5" height="6" rx="1"/><rect x="2" y="10" width="5.5" height="6" rx="1"/><rect x="10.5" y="10" width="5.5" height="6" rx="1"/></svg>`, list: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2.5" width="3.5" height="4.5" rx=".8"/><rect x="2" y="11" width="3.5" height="4.5" rx=".8"/><path d="M8 4.75h8M8 13.25h8"/></svg>` };
@@ -141,33 +137,29 @@
   // The panel: search in your books, Мої книжки / Додати книжку / Нещодавно видалені, the books opened lately,
   // feedback and your settings. Always open on a computer; on a phone the header's button (or, in the app, a
   // swipe from the left edge) slides the page aside to show it. Safari keeps that edge for «back».
-  let page = "home"; // home | mine | add | journey | news | want | shelves | scratch | admin | how | paper
+  let page = "home"; // home | add | journey | news | want | lib | shelves | scratch | admin | how | paper
   let backTo = "home"; // where «назад» goes: «Як це працює» opened from «Додати книжку» goes back there (Max 2026-11-22, №36)
   let paperPath = null; // the paper book on «paper» (paper.js)
   let addQuery = "";
-  // «Вільна полиця» and «Куплені на Yakaboo чи Book.ua» from the «Додати книжку» sheet: a view of their own on the
-  // page, without «Хочу прочитати»'s field and blocks (Max 2026-12-01: the page mixed adding and wanting), «‹ Назад»
-  // to where the sheet was opened.
-  let addView = ""; // "" | free | shops
-  let addFrom = "home";
+  let freeAll = false; // «Вільна полиця» opened under «Де ще шукаємо»
   let shopOpen = null; // "yakaboo" | "bookua": the store whose «як додати» is open
   const found = new Map(); // query -> { books } | { error } | "…" while asked
   let panelHtml = "";
   const phone = () => matchMedia("(max-width: 760px)").matches;
 
   function setPage(next, { push = true } = {}) {
-    if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "scratch" || next === "shelves") && settings.guest) return;
-    if (next === "admin" && !settings.owner) return;
+    if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "shelves") && settings.guest) return;
+    // «Домашня бібліотека» only for Max for now (Max 2026-12-02).
+    if ((next === "admin" || next === "lib") && !settings.owner) return;
     if (next === "journey") loadJourney();
     if (next === "news") loadNews(), newsDone();
     if (page === "home" && next !== "home") newsLeft();
     if (next === "scratch") window.Scratch.enter();
-    if (next === "mine") next = "home"; // a block of «Мої книжки» (Max 2026-11-29)
-    if (next === "want") next = "add"; // «Хочу прочитати» is in «Пошук» (Max 2026-11-30)
-    if (next === "add" && page !== "add") window.Want?.enter?.();
+    if (next === "mine") next = "home";
+    if (next === "want" && page !== "want") window.Want?.enter?.();
+    if (next === "lib") window.Shelves?.ensure?.();
     if (next === "shelves") window.Shelves.enter();
     if (next === "admin") loadAdmin();
-    if (next !== "add" && addView) setView("");
     const was = page;
     page = next;
     $("#shell").dataset.page = page;
@@ -193,12 +185,11 @@
   // In an e-book (phone app) a swipe from the left edge opens the panel too, as on a paper book (Max 2026-11-05):
   // your books show behind it, as on a paper book. Putting the panel away leaves you on your books: going back to
   // the book there made a tap on another cover behind the panel reopen the same book (Max 2026-11-05).
-  // With the tabs (variant А, Max 2026-11-28) that swipe and Android's back bring «Мої книжки» with the tabs; the panel is
-  // only search on a phone.
   function panelFromBook() {
     if (!phone() || isOpen() || settings.guest) return;
     if (page !== "home") setPage("home", { push: false });
     show("home");
+    panel(true);
   }
   function panel(open = !$("#shell").classList.contains("panel-open")) {
     if (open && !phone()) open = false;
@@ -219,7 +210,7 @@
         : deep.q === q || deep.offline || q.length < 2 || !window.reader.searchMine ? `<p class="r-pnone">Нічого не знайшлося.</p>` : "";
     }
     // «Нещодавно відкриті» is gone (variant А, Max 2026-11-28): the same books as «Читаю зараз».
-    const all = `${html}\u0000${books.length}|${trashCount}|${page}|${settings.user}`;
+    const all = `${html}\u0000${books.length}|${trashCount}|${page}|${settings.user}|${window.Shelves?.lib?.()?.books?.length}`;
     if (all === panelHtml) return;
     panelHtml = all;
     $("#r-pfound").innerHTML = html;
@@ -227,17 +218,13 @@
     $("#r-n-books").textContent = books.length || "";
     $("#r-pnav-trash").hidden = !trashCount;
     $("#r-n-trash").textContent = trashCount || "";
-    for (const b of document.querySelectorAll(".r-pnav [data-page], #r-tabs [data-page]")) b.classList.toggle("on", b.dataset.page === page);
-    // The computer's top menu (variant Б, Max 2026-11-29): «Мої книжки» stays lit on the pages its blocks open.
-    const part = page === "shelves" ? window.Shelves?.from?.() || "home" : page === "mine" || page === "want" ? "home" : page;
-    for (const b of document.querySelectorAll(".r-dnav [data-page]")) b.classList.toggle("on", b.dataset.page === part);
-    const letter = (settings.user || "Ч").trim()[0].toUpperCase();
-    $("#r-avatar").textContent = letter;
-    for (const a of document.querySelectorAll(".r-hava")) a.textContent = letter;
+    // A friend's library is lit as the part it was opened from.
+    const part = page === "shelves" ? window.Shelves?.from?.() || "want" : page;
+    for (const b of document.querySelectorAll(".r-pnav [data-page]")) b.classList.toggle("on", b.dataset.page === part);
+    const shelf = settings.owner ? window.Shelves?.lib?.() : null;
+    $("#r-n-lib").textContent = shelf?.books?.length || "";
+    $("#r-avatar").textContent = (settings.user || "Ч").trim()[0].toUpperCase();
     $("#r-me-name").textContent = settings.user || "";
-    $("#ms-name").textContent = settings.user || "";
-    $("#me-trash").hidden = !trashCount;
-    $("#ms-trash").textContent = trashCount ? `${trashCount} ${trashCount === 1 ? "книжка" : trashCount < 5 ? "книжки" : "книжок"}` : "";
   }
   // Past the titles (Max, 2026-11-03): the query is also looked for in your notes, their thoughts and your talks
   // with Claude (GET /api/search, server/search.js). A hit shows its book, a piece of text and opens at its place.
@@ -311,7 +298,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "journey" ? journeyHtml() : page === "news" ? newsHtml() : page === "scratch" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? journeyHtml() : page === "news" ? newsHtml() : page === "scratch" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
@@ -324,7 +311,7 @@
     const html = pb ? window.Paper.pageHtml(pb) : pageHtml();
     // The library comes twice (the saved copy, then the server's) and again when the app comes back to the
     // front: drawing the same covers anew made them flicker, so an unchanged screen is left alone.
-    if (html === homeHtml) return foldGrids(), tourLater();
+    if (html === homeHtml) return tourLater();
     homeHtml = html;
     // Going to «Додати книжку» and back drew every cover anew: each one showed its typographic stand-in for a
     // moment before the picture came (Max 2026-11-05, «подьоргування»). The page left is kept as it was and put
@@ -341,7 +328,6 @@
     else body.innerHTML = html;
     kept.delete(page);
     drawn = { page, html };
-    foldGrids();
     tourLater();
   }
 
@@ -386,10 +372,9 @@
   // app.chytai.org.ua/?new shows the empty shelf's start over one's own books (Max 2026-11-18: to look at it without a
   // new account); nothing else changes, and the next load without it is the usual home.
   const PREVIEW_START = new URLSearchParams(location.search).has("new");
-  // «Мої книжки» on a phone and a computer (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv, after Г2 of
-  // 6igJ5NmKdh89Y8PtWmpLz2): «Читаю зараз», then two separate sections (Max 2026-11-30, «два різних розділи»): «Мої
-  // книжки» (files and the paper books one reads, with the tabs and statuses) and «Домашня бібліотека» (only the books
-  // added there, no statuses), each folded to a few rows. «Хочу прочитати» is in «Пошук». A guest keeps the one list.
+  // «Мої книжки», the page the reader opens on (Max 2026-12-02, back to the panel: «сторінка моєї книжки, вона дефолтна
+  // і вона головна»): «Читаю зараз», then every book with the tabs and statuses. «Хочу прочитати», «Домашня бібліотека»
+  // and «Нотатки» are the panel's; «Ще читаю» is gone (Max 2026-12-02: «він мені не зайшов»).
   function homePageHtml() {
     const books = myBooks();
     // «Домашня бібліотека» only for Max for now (Max 2026-12-02: «поки виключемо для всіх, крім мене»).
@@ -404,14 +389,16 @@
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
     if (!newsAsked) (newsAsked = true), setTimeout(loadNews, 4000);
-    const mine = books.length ? mineHtml(books, cur).replace('class="r-mine"', 'class="r-mine r-home-sec"') : "";
-    return newsCardHtml() + nowHtml(cur) + mine + (settings.owner ? libHtml(shelf) : "");
+    return newsCardHtml() + nowHtml(cur) + (books.length ? mineHtml(books, cur) : "");
   }
   // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo
   // of the shelves or a list), no statuses; it is not «Мої книжки» (a paper book one reads may be a library's or a
   // friend's) and taking a book out of it changes nothing there. Under the books (Max 2026-11-30): «+ Додати книжки»,
   // the link for friends with «Копіювати», and «Налаштування» (words for friends, who follows, a new link).
-  // Unfolded, a search over it.
+  // A page of the panel since 2026-12-02 (Max), every book on it, a search over them from 13.
+  function libPageHtml() {
+    return `<section class="r-libp"><h1 class="r-jh">Домашня бібліотека</h1>${libHtml(window.Shelves?.lib?.()) || `<p class="r-want-p"><span class="spinner"></span></p>`}</section>`;
+  }
   function libHtml(shelf) {
     const ready = window.Shelves?.ready?.();
     const add = `<p class="sh-tools"><button type="button" class="r-pill-line sh-add" data-sh="more" data-act="shelf-more">+ Додати книжки</button></p>`;
@@ -419,57 +406,19 @@
     const n = lbooks.length;
     if (!n) {
       if (!ready) return ""; // asked; drawn when it comes
-      return `<section class="r-home-sec r-lib">${head("Домашня бібліотека")}<p class="r-want-p">Сфотографуйте полицю чи вставте список, і ваші паперові книжки будуть тут.</p>${add}</section>`;
+      return `<section class="r-lib"><p class="r-want-p">Сфотографуйте полицю чи вставте список, і ваші паперові книжки будуть тут.</p>${add}</section>`;
     }
-    const open = unfolded.l;
-    const words = open ? norm(libQ).split(" ").filter(Boolean) : [];
+    const words = norm(libQ).split(" ").filter(Boolean);
     const out = (text) => (words.length && !words.every((w) => norm(text).includes(w)) ? " r-qout" : "");
     const cards = lbooks.map((b, i) => `<button type="button" class="r-card${out(`${b.t} ${b.a}`)}" data-sh-lib="${i}" data-act="shelf-book">${rcover({ title: b.t, authors: [b.a] }, b.c || null)}<span class="r-t">${esc(b.t)}</span><span class="r-a">${esc(b.a || "")}</span></button>`);
-    const search = open && n > 12 ? `<label class="r-search sh-search">${LOUPE}<input class="r-lib-q" type="search" placeholder="Шукати в бібліотеці" autocomplete="off" enterkeyhint="search" value="${esc(libQ)}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "";
+    const search = n > 12 ? `<label class="r-search sh-search">${LOUPE}<input class="r-lib-q" type="search" placeholder="Шукати в бібліотеці" autocomplete="off" enterkeyhint="search" value="${esc(libQ)}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "";
     const link = window.Shelves?.link?.() || "";
     const share = `<div class="sh-link"><input class="lb-q" readonly value="${esc(link)}" aria-label="Посилання на бібліотеку" /><button type="button" class="sh-copy" data-sh="copy" data-act="shelf-copy" title="Копіювати" aria-label="Копіювати"${link ? "" : " disabled"}>${window.Shelves?.COPY || ""}</button></div>
       <p class="r-want-p sh-who-p">Хто має посилання, бачить ваші паперові книжки й може стежити. <button type="button" class="r-link" data-sh="share" data-act="shelf-settings">Налаштування</button></p>`;
-    return `<section class="r-home-sec r-lib" data-fold="l">${head(`Домашня бібліотека · ${n}`)}${search}
-      <div class="r-grid">${cards.join("")}</div>${open ? foldBack("l") : ""}<div class="sh-foot">${add}${share}</div></section>`;
+    return `<section class="r-lib"><p class="r-want-p sh-sub">${n} ${plural(n, "книжка", "книжки", "книжок")}</p>${search}
+      <div class="r-grid">${cards.join("")}</div><div class="sh-foot">${add}${share}</div></section>`;
   }
   const LOUPE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>`;
-  const foldBack = (k) => `<p class="r-fold-back"><button type="button" class="r-link" data-fold-close="${k}">Згорнути</button></p>`;
-  // The folding itself, after a draw, a filter's tap or a new width: the grid's own column count gives the rows. A
-  // section shows its first cells and a tile «+N» in the last one; the hidden cards stay in the page (.r-over), so a
-  // tap on the tile only takes the class off.
-  function foldGrids() {
-    if (page !== "home") return;
-    for (const sec of document.querySelectorAll("#home-body [data-fold]")) {
-      const grid = sec.querySelector(".r-grid");
-      if (!grid) continue;
-      grid.querySelector(".r-fold")?.remove();
-      for (const c of grid.querySelectorAll(".r-over")) c.classList.remove("r-over");
-      if (unfolded[sec.dataset.fold] || grid.classList.contains("r-list")) continue;
-      const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 4;
-      const limit = cols * (cols >= 6 ? 2 : 3);
-      const shown = [...grid.querySelectorAll(".r-card")].filter((c) => c.offsetParent);
-      if (shown.length <= limit) continue;
-      for (const c of shown.slice(limit - 1)) c.classList.add("r-over");
-      shown[limit - 2].insertAdjacentHTML("afterend", `<button type="button" class="r-card r-fold" data-fold-open="${sec.dataset.fold}" data-act="fold-open"><span class="r-fold-box"><b>+${shown.length - limit + 1}</b><small>Показати всі</small></span></button>`);
-    }
-  }
-  let foldW = innerWidth;
-  addEventListener("resize", () => {
-    if (innerWidth === foldW) return;
-    foldW = innerWidth;
-    clearTimeout(foldGrids.t);
-    foldGrids.t = setTimeout(foldGrids, 150);
-  });
-  $("#home-body").addEventListener("click", (e) => {
-    const o = e.target.closest("[data-fold-open]");
-    const c = e.target.closest("[data-fold-close]");
-    if (!o && !c) return;
-    const k = (o || c).dataset[o ? "foldOpen" : "foldClose"];
-    unfolded[k] = !!o;
-    if (c) libQ = k === "l" ? "" : libQ;
-    renderHome();
-    if (c) document.querySelector(`#home-body [data-fold="${k}"]`)?.scrollIntoView({ block: "start" });
-  });
   // The library's search: only the cards' visibility changes, the page's HTML is remembered as drawn (like a filter).
   $("#home-body").addEventListener("input", (e) => {
     if (!e.target.matches(".r-lib-q")) return;
@@ -482,12 +431,10 @@
     homeHtml = pageHtml();
     drawn.html = homeHtml;
   });
-  // «Домашня бібліотека» from elsewhere (one's own link, a review saved): «Мої книжки» with the library unfolded.
+  // «Домашня бібліотека» from elsewhere (one's own link, a review saved): its page.
   function showLib() {
-    unfolded.l = true;
-    if (page !== "home") setPage("home");
+    if (page !== "lib") setPage("lib");
     else renderHome();
-    setTimeout(() => document.querySelector('#home-body [data-fold="l"]')?.scrollIntoView({ block: "start" }), 50);
   }
 
   // A sheet for a short list (#r-sheet): «Додати книжку», «Де шукати».
@@ -578,7 +525,7 @@
           <div class="r-now-text"><span class="pp-tag">Паперова</span><h3 class="r-now-t">${esc(cur.title)}</h3>
             <p class="r-now-meta">${meta}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
-        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>${alsoHtml(cur)}</section>`;
+        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
     }
     if (!cur) return "";
     const where = [cur.chapter || (cur.parts ? `розділ ${cur.part} з ${cur.parts}` : "")].filter(Boolean).map(esc).join("");
@@ -588,17 +535,7 @@
             <div class="r-progress"><span style="width:${cur.pct}%"></span></div>
             <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
-        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>${alsoHtml(cur)}</section>`;
-  }
-  // «Ще читаю» (Max 2026-12-01, variant Г of canvas 6tHty98EbKYeikPnB1JuyT): up to three other started books, e-books
-  // and paper, as rows under «Читаю зараз» (a computer: on its right). They stay in «Мої книжки» too.
-  function alsoHtml(cur) {
-    if (settings.guest) return "";
-    const also = myBooks().filter((b) => b !== cur && isReading(b)).slice(0, 3);
-    if (!also.length) return "";
-    const sub = (b) => (b.paper ? ["Паперова", b.page ? `стор. ${b.page}` : ""].filter(Boolean).join(" · ") : `${b.pct}%`);
-    return `<div class="r-also"><h3 class="r-also-h">Ще читаю</h3>${also.map((b) => `<button type="button" class="r-also-row" data-open="${esc(b.path)}" data-act="also-open">
-      <span class="r-also-c">${rcover(b)}</span><span class="r-also-x"><b>${esc(b.title)}</b><small>${esc(sub(b))}</small></span><em>Читати</em></button>`).join("")}</div>`;
+        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
   }
   function mineHtml(books, cur, title = `Мої книжки · ${books.length}`) {
     // The book on top is also the first in «Мої книжки» (Max 2026-11-22, bot report №23): its «⋯» is there, as on every
@@ -612,11 +549,9 @@
     // all the covers, which flickered on a slow connection (Max).
     const gcls = (b) => ["reading", "new", "done", "left", "paper"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
     const empty = (k) => (groups[k].length ? "" : `<p class="r-empty g-${k}">Тут поки порожньо.</p>`);
-    // Folded on «Мої книжки» only (`fold`), not a guest's one list.
-    const fold = !settings.guest;
-    return `<section class="r-mine"${fold ? ` data-fold="e"` : ""}>${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.left.length ? [["left", "Покинуті", groups.left.length]] : []), ...(groups.paper.length ? [["paper", "Паперові", groups.paper.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
+    return `<section class="r-mine">${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.left.length ? [["left", "Покинуті", groups.left.length]] : []), ...(groups.paper.length ? [["paper", "Паперові", groups.paper.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
       <div class="r-filtered" data-show="${homeFilter}"><div class="r-grid${homeView === "list" ? " r-list" : ""}">${homeView === "list" && rest.length ? listHead() : ""}${(homeView === "list" ? [...rest].sort(sorters[homeSort] || sorters.opened) : rest).map((b) => card(b, homeView === "list" ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div>
-      ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div>${fold && unfolded.e ? foldBack("e") : ""}</section>`;
+      ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div></section>`;
   }
 
   // «Статистика» (Max 2026-11-19: «всі книжки що я читав, скільки робив пояснення… почнемо з простого»): a few numbers,
@@ -783,55 +718,38 @@
     return html;
   }
 
-  // «Додати книжку»: a file of your own, the free shelf, and what the search finds there and in the catalog.
-  // It is «Пошук» (Max 2026-11-29, «Головна 5»; a phone's tab, the computer's top menu): one field for one's books, their notes and
-  // explanations, the free shelf and the catalog; while it is empty, the ways to add a book under it.
+  // «Додати книжку» (the right side on a phone, the «+»; Max 2026-12-02, back as it was before 2026-11-28): a file of
+  // your own, a paper book, the stores and the free shelf; the field finds books on the free shelf and in the catalog
+  // (title, author or ISBN).
   function addPageHtml() {
     const q = norm(addQuery);
-    return q && !addView ? addFoundHtml(q) : searchStartHtml();
+    return q ? addFoundHtml(q) : addStartHtml();
   }
-  function setView(v) {
-    addView = v;
-    if (v) $("#shell").dataset.view = v;
-    else delete $("#shell").dataset.view;
-    // The page's title says where one is: these views come from the sheet «Додати книжку».
-    for (const h of document.querySelectorAll(".r-head-add h1, .r-add-top h1")) h.textContent = v ? "Додати книжку" : "Хочу прочитати";
-  }
-  function openAddView(v) {
-    if (!addView) addFrom = page;
-    setView(v);
-    page === "add" ? renderHome() : setPage("add");
-    $("#home").scrollTo({ top: 0 });
-  }
-  function closeAddView() {
-    const to = addFrom;
-    setView("");
-    if (to === "add") return renderHome();
-    to === "home" ? backHome() : setPage(to);
-  }
-  // The ways to add a book: under the empty field and in the sheet «Додати книжку» on «Мої книжки».
-  function addRows() {
+  // The empty shelf's two buttons (Max 2026-11-22, variant C of the canvas, bot idea №25): what the helper does in one
+  // line, a file, a paper book and «Як це працює»; then the stores. A file dropped anywhere on the page is added.
+  function addStartHtml() {
     const free = lib.free || [];
-    const row = (act, icon, t, sub, open) => `<button type="button" data-act="${act}"${open != null ? ` aria-expanded="${open}"` : ""}><span><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><b>${t}<small>${sub}</small></b><i>›</i></button>`;
-    return `<div class="as-rows">
-        ${row("add", '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>', "Файл", "EPUB, PDF, MOBI")}
-        ${row("cover-photo", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', "Паперова книжка", "Фото обкладинки")}
-        ${free.length ? row("free-shelf", '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>', "Вільна полиця", "Класика безкоштовно") : ""}
-        ${row("shops-go", '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>', "Куплені на Yakaboo чи Book.ua", "Як перенести")}
-      </div>`;
+    const freeRow = free.length ? `<button class="r-where-row" data-act="free-all" aria-expanded="${freeAll}"><span>Вільна полиця · ${free.length}</span><small>${freeAll ? "згорнути" : "читати безкоштовно"}</small></button>` : "";
+    return `<div class="r-add-c">
+      <section class="r-start r-add-two">
+        <p class="r-start-p">Додайте книжку з файлу й читайте її тут.</p>
+        <button class="r-pill r-start-add" data-act="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>Вибрати файл</button>
+        <p class="r-start-f">EPUB, PDF, MOBI<span class="r-dt"> · або перетягніть файл сюди</span></p>
+        <button class="r-pill-line r-start-paper" data-act="cover-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Додати паперову книжку</button>
+        <button class="r-link r-start-how" data-page="how">Як це працює</button></section>
+      <section class="r-where">${head("Де ще шукаємо", "", true)}
+        ${shopRow("yakaboo", "Yakaboo", yakabooHtml)}
+        ${shopRow("bookua", "Book.ua", bookuaHtml)}
+        ${freeRow}</section>
+      ${freeAll ? freeSection() : ""}
+    </div>`;
   }
-  // «Пошук» with an empty field (Max 2026-12-01): «Хочу прочитати» as blocks by place and the friends' libraries
-  // (want.js `blocks`), «Налаштувати пошук» at the foot. Adding books is the tab «Додати» (its sheet); the sheet's
-  // «Вільна полиця» and «Куплені на Yakaboo чи Book.ua» open here, on top.
-  function searchStartHtml() {
-    if (addView) {
-      const back = `<p class="r-view-back"><button type="button" class="r-link" data-act="add-view-x">‹ Назад</button></p>`;
-      const shops = `<section class="r-where r-srch-shops">${head("Куплені на Yakaboo чи Book.ua")}${shopRow("yakaboo", "Yakaboo", yakabooHtml)}${shopRow("bookua", "Book.ua", bookuaHtml)}</section>`;
-      return `<div class="r-add-c r-srch">${back}${addView === "shops" ? shops : freeSection()}</div>`;
-    }
-    return `<div class="r-add-c r-srch">
+  // «Хочу прочитати» (a page of the panel again, Max 2026-12-02; no search on it): the books by place and the friends'
+  // libraries (want.js `blocks`), «Налаштувати пошук» at the foot (which places, in what order; one's shops and libraries).
+  function wantHtml() {
+    return `<section class="r-want r-srch"><h1 class="r-jh">Хочу прочитати</h1>
       <div class="r-src">${window.Want?.blocks?.(srcOrder(), srcOff()) || ""}</div>
-      ${settings.guest ? "" : `<p class="r-src-set"><button type="button" class="r-link" data-act="src-set">Налаштувати пошук</button></p>`}</div>`;
+      <p class="r-src-set"><button type="button" class="r-link" data-act="src-set">Налаштувати пошук</button></p></section>`;
   }
 
   // «Вільна полиця» is one row in «Де ще шукаємо»; it opens the whole shelf under the list (Max 2026-11-17:
@@ -871,12 +789,18 @@
       <li><button class="r-link" data-act="add">Додайте файл сюди</button>. Можна кілька одразу.</li></ol>`;
   }
 
-  // «Пошук» is the catalog only (Max 2026-11-29: «в Пошук хай буде тільки каталог»; one's notes and explanations are
-  // searched in «Мої нотатки»), every book it found, no «Ще».
+  // What «Додати книжку»'s field finds: the free shelf's books (each with «Додати»), then the catalog, every book it
+  // found (one's own books, notes and explanations are the panel's search).
+  const freeOf = () => (lib.free || []).concat(lib.books.filter((b) => b.free));
   function addFoundHtml(q) {
     const cat = found.get(q);
     const group = (title, rows, extra = "") => `<section class="r-fgroup">${head(title, "", false)}<div class="r-frows">${rows.join("")}</div>${extra}</section>`;
+    const mine = new Set(lib.books.map((b) => b.path));
+    const free = freeOf().filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && matches(b, q));
     let html = "";
+    if (free.length) html += group(`Вільна полиця · ${free.length}`, free.map((b) => `<div class="r-frow"><button class="r-frow-c" data-open="${esc(b.path)}">${rcover(b)}</button>
+      <span class="r-frow-x"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc(author(b))}</span></span>
+      ${mine.has(b.path) ? `<button class="r-frow-go done" data-open="${esc(b.path)}">У моїх</button>` : `<button class="r-frow-go" data-take="${esc(b.path)}">Додати</button>`}</div>`));
     if (cat === "…" || cat == null) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">Шукаю…</p></section>`;
     else if (cat.error) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p></section>`;
     else if (cat.books.length) {
@@ -889,9 +813,9 @@
         <span class="r-frow-x"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span></span>
         ${st ? `<span class="r-frow-go done">${esc(st)}</span>` : "<span></span>"}</button>`;
       });
-      html += group(`Каталог Chytai · ${cat.books.length}`, rows); // adding a file is the tab «Додати» (Max 2026-12-01)
+      html += group(`Каталог Chytai · ${cat.books.length}`, rows);
     }
-    if (cat && cat !== "…" && !cat.error && !cat.books.length)
+    if (!free.length && cat && cat !== "…" && !cat.error && !cat.books.length)
       html += `<p class="r-empty">Нічого не знайшлося. <a class="r-link" href="https://chytai.org.ua/search?q=${encodeURIComponent(addQuery.trim())}" target="_blank" rel="noopener">Шукати на chytai.org.ua ↗</a></p>`;
     // The cover photo only when the catalog found nothing (Max 2026-12-01: the two lines under every result were noise).
     if (cat && cat !== "…" && !cat.error && !cat.books.length) html += `<p class="r-fnote r-fpaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
@@ -927,11 +851,11 @@
     // The second action under the main one is text (docs/reader-design.md §3).
     draw(want + paperRow + (data?.book && window.Want?.where ? window.Want.where({ ...data.book, href: b.href, title: b.title, author: b.author }) : ""));
   }
-  // «Хочу прочитати» pressed on a card (mentions.js): the row and «Пошук»'s blocks follow.
+  // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
   document.addEventListener("want-added", (e) => {
     wantSaid.set(e.detail, "✓ У «Хочу прочитати»");
     window.Want?.refresh();
-    if (page === "add") renderHome();
+    if (page === "add" || page === "want") renderHome();
   });
 
   // A search field's × (Max 2026-11-29: every search field has one): empties it as typing would, focus stays.
@@ -1016,7 +940,6 @@
     tab.closest("section").querySelector(".r-filtered").dataset.show = f ? homeFilter : freeTab;
     homeHtml = pageHtml();
     drawn.html = homeHtml;
-    if (f) foldGrids();
   });
 
   // The phone's panel: a tap on the page beside it closes it; in the app a swipe from the left edge opens it
@@ -1027,7 +950,10 @@
     e.stopImmediatePropagation();
     panel(false);
   }, true);
-  // The page follows the finger (Max 2026-11-02): a sideways drag moves it, and on release it settles.
+  // The page follows the finger (Max 2026-11-02: a swipe only bounced the page down and then the panel jumped
+  // open): a sideways drag moves it, and on release it settles open or closed.
+  // 318 px, narrower on a narrow screen (Android's bigger system font zooms the page, bug №24): a strip of the page stays.
+  const panelW = () => Math.min(318, innerWidth - 56);
   let drag = null;
   // Going between «Мої книжки» and «Додати книжку» on a phone (Max 2026-11-05: the page jerked): the other page
   // is laid beside this one and both move together, under the finger or on a tap of «+» / «‹», so the new page
@@ -1093,17 +1019,30 @@
     main.addEventListener("transitionend", (e) => e.target === main && finish(), { once: false });
     setTimeout(finish, ms + 80);
   }
-  // In the app a swipe from the left edge on «Додати книжку» comes back (Max 2026-11-03). The swipe from the right
-  // edge that opened «Додати книжку» is gone (Max 2026-11-29: the old page slid in by chance; «+» is a sheet now).
+  function slidePage(target) {
+    if (!phone() || matchMedia("(prefers-reduced-motion: reduce)").matches || $("#shell").classList.contains("panel-open")) return false;
+    const u = underPage(target);
+    const kind = target === "add" ? "add" : "back";
+    movePages(0, kind);
+    settlePages(kind, 0, true, u);
+    return true;
+  }
+
+  // In the app a swipe from the right edge opens «Додати книжку», and on it one from the left edge comes back
+  // (Max 2026-11-03).
   const EDGE = 24;
   $("#shell").addEventListener("touchstart", (e) => {
     const x = e.touches[0].clientX;
     const open = $("#shell").classList.contains("panel-open");
     const app = document.documentElement.classList.contains("in-app");
     const ok = phone() && isOpen() && !document.querySelector("dialog[open]");
-    // The panel is search on a phone now (variant А): no swipe opens or drags it.
-    const kind = ok && !open && app && page === "add" && x < EDGE ? "back" : null;
-    drag = kind ? { kind, x, y: e.touches[0].clientY, dir: null, pos: 0, t: Date.now() } : null;
+    const kind = !ok ? null
+      : open ? "panel"
+      : app && page === "add" && x < EDGE ? "back"
+      : app && x < EDGE ? "panel"
+      : app && page === "home" && !settings.guest && x > innerWidth - EDGE ? "add"
+      : null;
+    drag = kind ? { kind, x, y: e.touches[0].clientY, open, dir: null, pos: open ? panelW() : 0, t: Date.now() } : null;
   }, { passive: true });
   $("#shell").addEventListener("touchmove", (e) => {
     if (!drag) return;
@@ -1113,12 +1052,17 @@
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       drag.dir = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
       if (drag.dir === "v") return (drag = null);
-      $("#shell").classList.add("page-drag");
+      $("#shell").classList.add(drag.kind === "panel" ? "panel-drag" : "page-drag");
     }
     e.preventDefault();
-    drag.pos = Math.max(0, dx);
-    if (!drag.under) drag.under = underPage("home");
-    movePages(drag.pos, drag.kind);
+    if (drag.kind !== "panel") {
+      drag.pos = drag.kind === "add" ? Math.min(0, dx) : Math.max(0, dx);
+      if (!drag.under) drag.under = underPage(drag.kind === "add" ? "add" : "home");
+      movePages(drag.pos, drag.kind);
+      return;
+    }
+    drag.pos = Math.max(0, Math.min(panelW(), (drag.open ? panelW() : 0) + dx));
+    $("#shell-main").style.transform = `translateX(${drag.pos}px)`;
   }, { passive: false });
   // A cancelled touch goes back to where it was: on Android the system's back gesture from either edge starts as our
   // swipe and is then taken away (touchcancel), and going on with it opened «Додати книжку» before back closed it
@@ -1130,9 +1074,16 @@
     if (d.dir !== "h") return;
     const cancel = e?.type === "touchcancel";
     const fast = Date.now() - d.t < 250;
-    const go = !cancel && Math.abs(d.pos) > (fast ? 30 : innerWidth / 3);
-    if (d.under) settlePages(d.kind, d.pos, go, d.under);
-    else $("#shell").classList.remove("page-drag"), ($("#shell-main").style.transform = "");
+    if (d.kind !== "panel") {
+      const go = !cancel && Math.abs(d.pos) > (fast ? 30 : innerWidth / 3);
+      if (d.under) settlePages(d.kind, d.pos, go, d.under);
+      else $("#shell").classList.remove("page-drag"), ($("#shell-main").style.transform = "");
+      return;
+    }
+    const open = cancel ? d.open : fast ? (d.open ? d.pos > panelW() - 40 : d.pos > 40) : d.pos > panelW() / 2;
+    $("#shell").classList.remove("panel-drag");
+    $("#shell-main").style.transform = "";
+    panel(open);
   };
   $("#shell").addEventListener("touchend", endDrag, { passive: true });
   $("#shell").addEventListener("touchcancel", endDrag, { passive: true });
@@ -1181,27 +1132,14 @@
     if (!el || el.id === "shell") return;
     tap(el);
   });
-  // The avatar's sheet «Я» (variant А): a row closes the sheet and does what the same row does on the page.
-  for (const id of ["me-sheet"]) {
-    $(`#${id}`).addEventListener("click", (e) => {
-      const el = e.target.closest("[data-act], [data-page]");
-      if (!el) return;
-      $(`#${id}`).close();
-      tap(el);
-    });
-  }
   function tap(el) {
     if (el.dataset.menu) return bookMenu(el.dataset.menu, el);
     if (el.dataset.take) return takeBook(el.dataset.take, el);
     if (el.dataset.catCard != null) return catalogCard(Number(el.dataset.catCard));
     if (el.dataset.page) {
       const to = el.dataset.page;
-      // A tab: its page from the top; the page already on screen goes back to its first level and up.
-      if (el.closest("#r-tabs, .r-dnav")) {
-        if (to === "add" && addView) return setView(""), renderHome(), $("#home").scrollTo({ top: 0 });
-        if (to === page) $("#home").scrollTo({ top: 0, behavior: "smooth" });
-        return to === "home" ? (page === "home" ? renderHome() : backHome()) : setPage(to);
-      }
+      // «+» and «‹» between «Мої книжки» and «Додати книжку» slide the other page in from its side (phone).
+      if (el.closest(".r-head") && to !== page && (to === "add" || (to === "home" && page === "add")) && !(to === "add" && settings.guest) && slidePage(to)) return;
       if (to === "home" && page === "how" && el.closest(".r-pnav")) return setPage("home"); // the panel's «Мої книжки» = one's books
       return to === "home" && page !== "home" ? backHome() : setPage(to);
     }
@@ -1217,20 +1155,21 @@
     if (el.dataset.act === "add") return window.Library.add();
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();
-    if (el.dataset.act === "me") return settings.guest ? openSettings() : (renderPanel(), $("#me-sheet").showModal());
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
-    if (el.dataset.act === "add-sheet") return sheet("Додати книжку", addRows());
     if (el.dataset.act === "src-set") return sheet("Налаштувати пошук", sourcesHtml());
-    if (el.dataset.act === "shops-go") return openAddView("shops");
-    if (el.dataset.act === "add-view-x") return closeAddView();
     if (el.dataset.act === "settings") return panel(false), openSettings();
     if (el.dataset.act === "admin-off") return adminOff(el);
     if (el.dataset.act === "cover-photo") return window.Paper.coverPhoto();
-    if (el.dataset.act === "free-shelf") return openAddView("free");
+    if (el.dataset.act === "free-all") return (freeAll = !freeAll), renderHome();
+    // «Уся вільна полиця →» (the start screen, «Хочу прочитати»): «Додати книжку» with the shelf open.
+    if (el.dataset.act === "free-shelf") {
+      freeAll = true;
+      if (page !== "add") setPage("add");
+      else renderHome();
+      return setTimeout(() => $("#r-free")?.scrollIntoView({ block: "start" }), 50);
+    }
     if (el.dataset.act === "yakaboo" || el.dataset.act === "bookua") return (shopOpen = shopOpen === el.dataset.act ? null : el.dataset.act), renderHome();
   }
-  // The avatar on every tab's page (the home header has the original).
-  for (const h of document.querySelectorAll(".r-head-s, .r-head-add")) h.append($(".r-head-home .r-hact").cloneNode(true));
 
   // A paper book opens as a page of Мої книжки (paper.js).
   function openPaper(path) {
@@ -1772,11 +1711,9 @@
       act = reading
         ? () => window.BookSearch?.open()
         : () => {
-            const f = phone() ? $("#r-pq") : $("#r-aq"); // a computer: «Пошук» of the top menu
-            if (phone()) panel(true);
-            else if (page !== "add") setPage("add");
-            f.focus();
-            f.select();
+            panel(true);
+            $("#r-pq").focus();
+            $("#r-pq").select();
           };
     } else if (code === "Slash" && e.shiftKey) act = () => $("#keys").showModal();
     else if (reading && code === "KeyT" && !$("#btn-toc").disabled) act = () => $("#btn-toc").click();
@@ -1817,7 +1754,6 @@
     if (isOpen() && $("#shell").classList.contains("panel-open")) return panel(false), true;
     if (isOpen() && page === "scratch" && window.Scratch.back()) return true;
     if (isOpen() && page === "shelves" && window.Shelves.back()) return true;
-    if (isOpen() && page === "add" && addView) return closeAddView(), true;
     if (isOpen() && page !== "home") return backHome(), true;
     if (!isOpen() && current && !settings.guest) return panelFromBook(), true;
     return false;

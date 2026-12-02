@@ -1,8 +1,8 @@
 // «Домашня бібліотека» (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv; was «Полиці» of 2026-11-27, canvas
-// H7RtPE5ytNgCN2uEt22xD7): one's paper books at home, one unnamed library, the second section of «Мої книжки» (home.js
+// H7RtPE5ytNgCN2uEt22xD7): one's paper books at home, one unnamed library, a page of the panel (Max 2026-12-02; home.js
 // `libHtml` draws it from `lib()`). Books come from photos of the spines (Sonnet reads them) or a pasted list (Haiku),
 // each found in the catalog; the reader takes off what is wrong and saves. «Поділитися» gives a link (/p/<key> →
-// /?shelf=<key>); a friend who opens it presses «Стежити», and «Пошук» → «Є в друзів» shows which wanted books stand
+// /?shelf=<key>); a friend who opens it presses «Стежити», and «Хочу прочитати» → «Є в друзів» shows which wanted books stand
 // there (want.js; the card's «У друзів»). A friend's library is a page of its own (page «shelves»). They talk outside
 // the app: no messages, no contacts here.
 // Server: server/shelves.js and /api/shelves* in server/index.js. Taps count by data-act (reading-time.js): act-shelf-*.
@@ -25,8 +25,8 @@
 
   let data = null; // { lib: { id, about, books, link, seen } | null, mine: [{ id, n, … }], follows: [{ o, id, name, who, n, covers }] }
   let failed = false;
-  let at = "list"; // list (= back on «Мої книжки» or «Пошук») | of:<o>:<id> | link:<key> | review
-  let from = "home"; // the page a friend's library or a review was opened from: «Мої книжки» or «Пошук»
+  let at = "list"; // list (= back where it was opened) | of:<o>:<id> | link:<key> | review
+  let from = "home"; // the page a friend's library or a review was opened from: «Мої книжки», «Хочу прочитати» or «Домашня бібліотека»
   let cur = null; // the library on screen or in a sheet: { kind, id, o, who, books, link, seen, own, on, key } | { error }
   let q = ""; // the search on a shelf
   let rev = null; // books for the library: { target, books, wait, done, total, errors }
@@ -39,9 +39,8 @@
       failed = !data;
     }
     if (shown()) redraw();
-    else if (["home", "add"].includes($("#shell")?.dataset.page)) window.Shell.render();
+    else if (["home", "want", "lib"].includes($("#shell")?.dataset.page)) window.Shell.render();
     // «Хочу прочитати» names the friends' shelves; drawn again once they are here.
-    else if (fresh && $("#shell")?.dataset.page === "want" && document.activeElement?.id !== "r-wq") window.Shell.rerender();
   }
   // Offline (web-bridge.js `viewed`): the server's answer came late, or what was changed here was sent. The shelf on
   // screen takes its books again in place (go() would scroll to the top).
@@ -81,10 +80,11 @@
   const fan = (covers) => `<span class="sh-fan">${(covers || []).slice(0, 3).map((c) => cover({}, c)).join("") || cover({ t: "" })}</span>`;
   const row = (s, open, sub) => `<button type="button" class="sh-row" data-sh-open="${esc(open)}" data-act="shelf-open">${fan(s.covers)}<span class="sh-x"><span class="r-frow-t">${esc(s.title)}</span><span class="r-frow-a">${esc(sub)}</span></span><span class="sh-chev">›</span></button>`;
   const head = (t, n, aside = "") => `<div class="r-sec-head"><h2>${t}${n != null ? ` · ${n}` : ""}</h2>${aside}</div>`;
-  const upTo = () => `<p class="sh-up"><button type="button" class="r-link" data-sh="list">← ${from === "add" ? "Пошук" : "Мої книжки"}</button></p>`;
+  const FROM = { want: "Хочу прочитати", lib: "Домашня бібліотека", home: "Мої книжки" };
+  const upTo = () => `<p class="sh-up"><button type="button" class="r-link" data-sh="list">← ${FROM[from] || FROM.home}</button></p>`;
   const libTitle = (who) => `Домашня бібліотека · ${esc(first(who))}`;
 
-  // Friends' shelves for «Пошук» → «Є в друзів» (want.js).
+  // Friends' shelves for «Хочу прочитати» → «Є в друзів» (want.js).
   const friendRows = () => (data?.follows || []).map((s) => row({ ...s, title: label(s) }, `of:${s.o}:${s.id}`, nb(s.n))).join("");
   function grid(list) {
     return `<div class="r-want-g">${list.map(([b, i]) => `<div class="r-want-b"><button type="button" class="r-want-c" data-sh-book="${i}" data-act="shelf-book">${cover(b)}<span class="r-want-t">${esc(b.t)}</span></button></div>`).join("")}</div>`;
@@ -101,7 +101,7 @@
     const wanted = want.length ? all.filter(([b]) => b.h && want.some((w) => w.href === b.h || (w.other || []).some((v) => v.href === b.h))) : [];
     const acts =
       cur.kind === "link" && !cur.on
-        ? `<p class="sh-acts"><button type="button" class="r-pill" data-sh="follow" data-act="shelf-follow">Стежити</button></p><p class="r-want-p">Бібліотека і її книжки будуть у «Пошуку».</p>`
+        ? `<p class="sh-acts"><button type="button" class="r-pill" data-sh="follow" data-act="shelf-follow">Стежити</button></p><p class="r-want-p">Бібліотека і її книжки будуть у «Хочу прочитати».</p>`
         : `<p class="sh-acts"><button type="button" class="r-pill-line" data-sh="unfollow" data-act="shelf-unfollow" title="Більше не стежити">✓ Стежу</button></p>`;
     const search = cur.books.length > 12 ? `<label class="r-search sh-search">${LOUPE}<input class="sh-q" type="search" placeholder="Шукати в бібліотеці" autocomplete="off" enterkeyhint="search" value="${esc(q)}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "";
     const empty = !cur.books.length ? `<p class="r-want-p">Поки порожньо.</p>` : "";
@@ -144,10 +144,10 @@
 
   // ——— moving between them ———
   async function go(next) {
-    // Back to the page it was opened from, with the library asked again; one's own library is on «Мої книжки».
+    // Back to the page it was opened from, with the library asked again; one's own library has its page.
     if (next === "list") return (at = "list"), (cur = null), (q = ""), window.Shell.setPage(from), load();
     if (next.startsWith("mine:")) return (at = "list"), (cur = null), window.Shell.showLib?.(), load();
-    if (!shown()) from = $("#shell")?.dataset.page === "add" ? "add" : "home";
+    if (!shown()) from = ((p) => (FROM[p] ? p : "home"))($("#shell")?.dataset.page);
     at = next;
     q = "";
     cur = null;
@@ -402,7 +402,7 @@
   }
 
   // ——— in «Хочу прочитати» (want.js) ———
-  // Max 2026-12-02: «Домашня бібліотека» only for him for now (home.js), friends' libraries in «Пошук» too.
+  // Max 2026-12-02: «Домашня бібліотека» only for him for now (home.js), friends' libraries in «Хочу прочитати» too.
   const follows = () => (settings.owner ? data?.follows || [] : []);
   // Under a cover: whose library, «Макс» or «Макс +1».
   const cap = (b) => ((l) => (l.length ? (l.length > 1 ? `${first(l[0].who)} +${l.length - 1}` : label(l[0])) : ""))(b.shelves || []);
@@ -477,10 +477,10 @@
     // After home.js has shown the home screen (its own settingsReady step runs first).
     settingsReady.then(() => !settings.guest && go(`link:${key.replace(/[^A-Za-z0-9]/g, "")}`)).catch(() => {});
   }
-  // The library for «Мої книжки», a few seconds after the page loads (home.js asks at once when it draws).
+  // The library for its page and the panel's count, a few seconds after the page loads (home.js asks at once when it draws).
   setTimeout(() => !document.body.classList.contains("guest") && !data && window.reader?.shelves && load(), 5000);
 
-  // «Домашня бібліотека» on «Мої книжки» (home.js `libHtml`): the own library, or null; asked when first wanted.
+  // «Домашня бібліотека» (home.js `libHtml`): the own library, or null; asked when first wanted.
   let asked = false;
   function lib() {
     if (!data && !failed && !asked && window.reader?.shelves && !settings.guest) (asked = true), setTimeout(() => !data && load(), 0);

@@ -886,7 +886,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (Max 2026-10-22/23, again 2026-11-29: «словесне недержання»; e.g. «28.11 · Читалка на телефоні: вкладки внизу»).
   Read that day's entries (and that feature's last one) first: a change in the same section or feature goes into the
   existing line, not a new one (Max 2026-11-15, 2026-11-29). No small fixes, admin or Max-only experiments.
-  A reader feature's line names it («Читалка: …»): the reader's own «Що нового» (Max 2026-11-30, bot №102; «Я» sheet
+  A reader feature's line names it («Читалка: …»): the reader's own «Що нового» (Max 2026-11-30, bot №102; panel row
   → page `news`, home.js) shows only lines with «Читалк…/Читалц…» from 2026-11-01, «Читалка: » cut (pages.js
   `readerUpdates` → site `GET /api/reader-updates` → reader `GET /api/news`, 10 min in memory). A new line shows once
   as a card on top of «Мої книжки» (localStorage `chytai-news-seen`; ×, «Усе, що нового» or leaving the page).
@@ -976,43 +976,40 @@ A flag only when Max asks for one, or when the change could break what readers u
   The old hidden screens (Пошук, Клуб, Бібліотека with folders and filters, all notes, «Хочу прочитати», the tab bar, the
   API key field) were taken out of the page on 2026-11-18; library-view.js keeps only the list, adding books
   (`Library.add`) and «Назва, автор, обкладинка». Their server routes (`/api/wish`, `/api/club`, `/api/notes/all`) stay.
-- Reader layout (Max 2026-11-29, «Головна 5» of canvas Vz6a7Y7DGUEzeinmcz4tic, after variant А of 2026-11-28;
-  docs/reader-design.md §4): a phone has four tabs at the bottom (`#r-tabs`: `r-tab-home` · `r-tab-search` ·
-  `r-tab-scratch` = pages home / add / scratch, and `r-tab-add` = the `add-sheet` act, the sheet «Додати книжку» in
-  `#r-sheet`, no page; Max 2026-12-01: «Нотатки» a tab again, «Додати» variant Б of canvas 6tHty98EbKYeikPnB1JuyT),
-  only on those pages; a computer has «+ Додати» (`#r-dnav-add`, `.r-dadd`) before the avatar. The header's right end is the avatar (М) (`.r-hava`, back where the «+» was, Max
-  2026-12-01); it opens `#me-sheet`: Статистика, Що нового, Налаштування, Кошик, Адмінка. No «+» in the header. New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas
-  3aJGKt32e9saut7cLoWUSe; `src/renderer/tour.js`): the start screen marks the account `settings.tour = "due"`, the first
-  «Мої книжки» with a book dims the page and rings the real «Додати», then «Нотатки», then the avatar; any end = `"done"`
-  (never back), so the other device doesn't repeat it; a tap on the ring ends it and presses the control. `?tour` shows
-  it anyway. A new hint for newcomers is a step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»). home.js copies `.r-hact` into `.r-head-s/-add`; a guest keeps the avatar there
-  (settings), no tabs. «Мої книжки» (`homePageHtml`; Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv)
-  = Читаю зараз (under it «Ще читаю», `alsoHtml`: up to 3 other started books as rows, a computer's right column; Max
-  2026-12-01, variant Г) · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs with «Паперові», statuses,
-  grid/list) · «Домашня бібліотека · N» (`libHtml`: only `Shelves.lib()`'s books, no statuses or tags; two separate
-  sections, Max 2026-11-30: a paper book one reads may be a library's, and taking a book out of the home library changes
-  nothing in «Мої книжки»; under the books (Max 2026-11-30) «+ Додати книжки», the link with «Копіювати» (an icon,
-  `Shelves.link()` makes the key once) and a grey line with «Налаштування»; unfolded, «Шукати в бібліотеці», `libQ`, only hides cards). Both fold (`foldGrids` after every draw, a filter tap and a new width; `data-fold` e / l,
-  `unfolded`): the grid's own column count, 3 rows (2 when 6+ columns), the last cell the tile «+N · Показати всі»
-  (`.r-fold`, the rest `.r-over`), which unfolds in place, «Згорнути» at the end; list view doesn't fold. Friends'
-  libraries are blocks in «Хочу прочитати» (one opened there goes back to it, `Shelves.from()`). No «Налаштувати головну» (settings
-  `home` gone). A guest keeps the one page. «Хочу прочитати» (the tab `r-tab-search` with a bookmark, «Хочу» at ≤370 px; was «Пошук»
-  2026-11-29–12-01, Max 2026-12-02 brought the name back; page `add`, `searchStartHtml`, `addFoundHtml`): the catalog only (Max 2026-11-29, «в Пошук хай буде тільки
-  каталог»: one's notes and explanations are searched at the top of «Нотатки»), every book found as a row; a tap opens
-  the book's card (`catalogCard`: `Paper.card` with «Хочу прочитати» (mentions.js `data-mn-want`, event `want-added`),
-  «Читаю паперову» as text (paper.js `data-pf-add`), `Want.where` from `/api/mentions/card`, the book's page; Max
-  2026-12-01: «картка книги… а не відправляти зразу на сайт»), no price line (Max 2026-11-30: «занадто накручено»);
-  under the results only «Сфотографуйте обкладинку», when nothing was found. Empty field (Max 2026-12-01, «як були на
-  головній»): blocks (`Want.blocks(order, off)`): «Хочу прочитати» by place (free, buy, rent, libs; an empty one is
-  left out but libs) and each followed friend's library (key `f:<owner>:<library>`: its wanted books, «Усі» opens it),
-  then «Налаштувати пошук» (`sourcesHtml` in `#r-sheet`: the blocks with ≡ to drag and a switch, settings `sources`
-  {order, off}; the shops / libraries / formats pickers; «Згодом: Мої кабінети», Kobo / Yakaboo logins as more
-  catalogs later). A new place or catalog = a block in want.js `BLOCKS` and a row there. The «Додати книжку» sheet's
-  «Вільна полиця» / «Куплені на Yakaboo чи Book.ua» open as a view of their own on page `add` (`addView`, `#shell[data-view]`:
-  title «Додати книжку», no field or blocks, «‹ Назад» to where the sheet was; Max 2026-12-01: the page mixed adding and wanting). «Полиці» has «‹». A book's edge swipe and Android's back go to «Мої книжки» (`panelFromBook`).
-  A computer (Max 2026-11-29, variant Б): no panel; `.r-head-home` on every page like the site's header (logo, menu
-  `.r-dnav` Мої книжки · Хочу прочитати · Нотатки, «+ Додати», the avatar's menu dropping under it), pages centred at 1020 px, «/» opens
-  «Хочу прочитати». `#r-panel` is left only for a phone's search. A new page: a block or a `#me-sheet` row; a tab or menu item only by Max.
+- Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
+  main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
+  The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, notes, explanations; «/» focuses it), rows Мої книжки ·
+  Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Нотатки ·
+  Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
+  «Налаштування» at its foot (`.r-pme`). A phone: the home header is ☰ (`.r-panel-btn`) · logo · the circled «+»
+  (`.r-add-btn`, page `add`); the panel slides in from the left (☰ or an in-app edge swipe), «+» slides «Додати книжку»
+  in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
+  a title (`.r-head-*`). A computer: the panel always on, the page right of it, no headers (`.r-jh` titles). A book's edge
+  swipe and Android's back open the panel over «Мої книжки» (`panelFromBook`). A new page = a panel row, only by Max.
+  New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas 3aJGKt32e9saut7cLoWUSe; `src/renderer/tour.js`):
+  the start screen marks the account `settings.tour = "due"`, the first «Мої книжки» with a book dims the page and rings
+  the real «+» (a computer: the panel's «Додати книжку»); any end = `"done"` (never back), so the other device doesn't
+  repeat it; a tap on the ring ends it and presses the control. `?tour` shows it anyway. A new hint for newcomers is a
+  step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»).
+  «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
+  with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
+  folding. A guest keeps the one page.
+  «Домашня бібліотека» (page `lib`, `libPageHtml` → `libHtml`: only `Shelves.lib()`'s books, no statuses; separate from
+  «Мої книжки», Max 2026-11-30): «N книжок», «Шукати в бібліотеці» (`libQ`, 13+ books, only hides cards), the whole grid,
+  «+ Додати книжки», the link with «Копіювати» (an icon, `Shelves.link()` makes the key once) and a grey line with
+  «Налаштування». Friends' libraries are blocks in «Хочу прочитати» (one opened there goes back to it, `Shelves.from()`).
+  «Хочу прочитати» (page `want`, `wantHtml`; Max 2026-12-02: no field): blocks (`Want.blocks(order, off)`): «Хочу
+  прочитати» by place (free, buy, rent, libs; an empty one is left out but libs) and each followed friend's library (key
+  `f:<owner>:<library>`: its wanted books, «Усі» opens it), then «Налаштувати пошук» (`sourcesHtml` in `#r-sheet`: the
+  blocks with ≡ to drag and a switch, settings `sources` {order, off}; the shops / libraries / formats pickers; «Згодом:
+  Мої кабінети»). A new place or catalog = a block in want.js `BLOCKS` and a row there.
+  «Додати книжку» (page `add`, «+»): the field «Назва, автор або ISBN» (`#r-aq`); empty = `addStartHtml` (file, paper
+  book, «Як це працює», «Де ще шукаємо»: Yakaboo, Book.ua, «Вільна полиця · N» unfolding `freeSection`); with words
+  (`addFoundHtml`) the free shelf's matches first («Додати» / «У моїх»), then the catalog (Max 2026-11-29: catalog only,
+  one's notes are searched in the panel and «Нотатки»), every book a row; a tap opens the book's card (`catalogCard`:
+  `Paper.card` with «Хочу прочитати» (mentions.js `data-mn-want`, event `want-added`), «Читаю паперову» as text
+  (paper.js `data-pf-add`), `Want.where` from `/api/mentions/card`, the book's page; no price line); «Сфотографуйте
+  обкладинку» only when nothing was found.
 - Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
   home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,
   finished from `u.finished`, minutes from `days[d].readBooks[acct]` since 2026-11-04). No streaks or goals.
@@ -1075,7 +1072,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   out again = spliced); `run` merges the entry as it is when Opus answers, so a book added meanwhile stays. «Нотатки»: the section «Згадані книжки» before «З книжок»,
   «Усі» by source book, a book's tab «Книжки». Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
-- Reader «Хочу прочитати» (Max 2026-11-24; since 2026-11-30 rows in «Пошук», no page; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
+- Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.
   `GET /api/want` (signed in; 60 s cache, `?again`) → the site's `POST /api/reader-want {id, key}` (`readerKeyOk`):
   per book `mine` (own file, `readerFileFor`), `free` (free shelf, `freeFileFor`), `online` (openLinks, public-domain
@@ -1091,7 +1088,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   day, Max hears of each); not found = Haiku names the English edition (`mentions.english`, once a book) and the site
   is asked with `english` (Google Books / Open Library). Found = on the site's shelf, out of the list, the mention's
   catalog match for all (`mentions.remember`); not found = stays (asked again in 7 days, `wantNewRound` hourly).
-  `/api/want` adds the list's books as `local`; their card has «Прибрати» (`DELETE /api/mentions/wantnew`). «Пошук»'s
+  `/api/want` adds the list's books as `local`; their card has «Прибрати» (`DELETE /api/mentions/wantnew`). The
   place «Українською немає» (want.js `none`) = books with no Ukrainian version that no other place shows (English
   books of the shelf were shown nowhere before). A card's failure is said in the card (`mn-err`): `showNotice` sits
   under an open `<dialog>`. Every `Paper.card` from elsewhere (want, «Нотатки»,
@@ -1124,10 +1121,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   newest matching records (a popular title from Fly: over 40 s, so 90 s allowed). 40 lookups an hour, kept 3 days; the book page waits 8 s for it (`patience`), then the
   answer lands in the cache. Its branches are listed in `branches`, so they can be picked before any book was asked.
   Down when the library has no power.
-  Adding books: «Пошук» (its catalog rows' «Хочу прочитати»); the page's own field (bot №59) went with the page
+  Adding books: «Додати книжку»'s catalog rows («Хочу прочитати» on the card); the page's own field (bot №59) went with the page
   on 2026-11-29 (`GET /api/want/shelf` stays).
   Each part shows all its books (Max 2026-11-29: no «Усі», one hides or moves a block instead).
-  Places (rows in «Пошук» since 2026-11-30, home blocks on 2026-11-29): «Безкоштовно на Chytai» (the free shelf's), «В магазинах» (only books a Ukrainian shop sells, Max 2026-11-29; was «Купити або
+  Places (blocks of page `want`; rows in «Пошук» 2026-11-30–12-02): «Безкоштовно на Chytai» (the free shelf's), «В магазинах» (only books a Ukrainian shop sells, Max 2026-11-29; was «Купити або
   напрокат» + «Мої книгарні»: books in one's shops first with that price, «Мої книгарні» in its heading = the picker),
   «BookFlow» (rentals, «є вільна» / «усі в читачів»), «Бібліотеки», «Є в друзів»; «У ваших книжках» and «Поки немає» are gone.
   «Мої книгарні» (Max 2026-11-26, variant A of canvas Ubw9pea9pkEN36tsnPXwRi): above «Купити або напрокат», empty
@@ -1141,7 +1138,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (title before «:»/«(» + author's surname, Ukrainian books only, no price): `pages.shopSearch`, the site's `where`,
   `/api/reader-want` → `search`, want.js `lines`. Feed requests sent by Max (project files `chytai-yakaboo-ye/`).
 - Reader «Домашня бібліотека»: only Max for now (Max 2026-12-02, «поки виключемо для всіх, крім мене»: home.js draws it
-  for `settings.owner` only, shelves.js `follows()` gives others no friends' blocks in «Пошук»; data and routes stay).
+  for `settings.owner` only, shelves.js `follows()` gives others no friends' blocks in «Хочу прочитати»; data and routes stay).
   (Max 2026-11-30, variant А of canvas RdT5nANrUni7WkrJKKBoZv; was «Полиці» of 2026-11-28,
   canvas H7RtPE5ytNgCN2uEt22xD7; `server/shelves.js`, `src/renderer/shelves.js`): one unnamed library of paper books an
   account, the second section of «Мої книжки» (home.js `libHtml`). No named shelves: `load()` merges an account's
@@ -1157,7 +1154,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   it the owner's words for friends (`about`, 1,000 characters, Max 2026-11-28 «чи даю я книжки»; shown on top of the
   library to followers, Russian paragraphs left out, `shelfAbout`; a reader's new words mail + Telegram Max), who
   follows with «Прибрати», «Нове посилання» (drops the old key and `old`). A friend's «Стежити» puts it in their
-  «Пошук» → «Є в друзів» (page `shelves`, «Домашня бібліотека · Макс», their wanted books first); `/api/want` gives
+  «Хочу прочитати» → their block (page `shelves`, «Домашня бібліотека · Макс», their wanted books first); `/api/want` gives
   each book `shelves` (by catalog page, else title head + surname, `shelves.index`), the cover's caption «Макс» and
   «У друзів» first in the card's «Де взяти». No messages, no contacts: they write each other themselves. Max hears of
   a library's first books and of every follow (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in
