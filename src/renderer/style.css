@@ -2869,6 +2869,9 @@ button.rs-row { cursor: pointer; }
   .fd-n { font-size: 15px; }
 }
 .r-fold .sh-sub { margin-bottom: 0; }
+.fd-ics { display: flex; }
+.fd-gone { margin: 12px 0 0; font-size: 14px; }
+.fd-gone .r-link { font-size: 14px; color: var(--r-ochre); }
 .fd-now { letter-spacing: .06em; }
 .fd-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .fd-h { margin: 0 0 14px; font: 500 12px var(--r-sans); text-transform: uppercase; letter-spacing: .14em; color: var(--r-ochre); }

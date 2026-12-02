@@ -3,7 +3,7 @@
 // tabs and the grid: «Читаю зараз», then a tile a folder (three covers fanned, «N книжок · K читаю») and «Прочитані»
 // last. Claude puts the shelf into folders once (POST /api/folders `sort`, Sonnet); a book that comes later goes into
 // the folder that fits it (`place`, Haiku). «Змінити» = the sheet «Папки»: ≡ drags, the pencil renames (an empty name
-// takes the folder away, its books go into the others), «+ Нова папка» with a few words picks the books that fit
+// takes the folder away too), the bin deletes it (its books go into the others), «+ Нова папка» with a few words picks the books that fit
 // (`pick`), «Налаштування»: how it works, a slider for how many folders (3–8, `n`), «Розкласти заново». A folder's page marks «Читаю» on the covers and has the
 // covers / list switch of «Мої книжки». A book's menu has «Перенести в папку». Kept as the account's settings `folders`
 // { list: [{ id, name, books: [paths] }], at }; a finished book shows only in «Прочитані». Taps: act-fd-*.
@@ -18,6 +18,7 @@
   const MIN = 12; // a smaller shelf keeps the plain grid
   const DONE = "done"; // «Прочитані», not a folder of its own
   const GRIP = `<span class="hs-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
+  const BIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
   const PEN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
 
   let at = null; // the folder on page «folder»
@@ -124,14 +125,16 @@
     const rows = out.map((f) => {
       const n = f.books.filter((b) => !b.finished).length;
       return `<div class="hs-row fd-row" data-k="${esc(f.id)}">${GRIP}<b>${esc(f.name)}<small>${nb(n)}</small></b>
-        <button type="button" class="fd-pen" data-act="fd-rename" aria-label="Перейменувати" title="Перейменувати">${PEN}</button></div>`;
+        <span class="fd-ics"><button type="button" class="fd-pen" data-act="fd-rename" aria-label="Перейменувати" title="Перейменувати">${PEN}</button>${out.length > 1 ? `<button type="button" class="fd-pen" data-act="fd-drop" aria-label="Видалити" title="Видалити">${BIN}</button>` : ""}</span></div>`;
     }).join("");
-    return `<div class="fd-sheet"><div class="hs-list fd-list">${rows}</div>
+    const gone = dropped ? `<p class="r-want-p fd-gone">Папку «${esc(dropped.name)}» видалено. <button type="button" class="r-link" data-act="fd-undo">Скасувати</button></p>` : "";
+    return `<div class="fd-sheet"><div class="hs-list fd-list">${rows}</div>${gone}
       <p class="fd-tools"><button type="button" class="r-link fd-add" data-act="fd-new">+ Нова папка</button>
         <button type="button" class="r-link fd-again" data-act="fd-set">Налаштування</button></p></div>`;
   }
   function edit() {
     draft = null;
+    dropped = null;
     S().sheet("Папки", sheetHtml());
   }
   function reorder() {
@@ -166,6 +169,28 @@
       if (e.key === "Escape") e.preventDefault(), (input.value = f.name), finish();
     });
   }
+  // The bin beside the pencil (Max 2026-12-02: «стерти всю назву… максимально складно», a swipe was too much): the
+  // folder goes, its books go into the others (Claude places them). The notice sits under an open dialog, so the way
+  // back is a line under the list.
+  let dropped = null; // { name, was }
+  function drop(id) {
+    const f = list().find((x) => x.id === id);
+    if (!f || list().length < 2) return;
+    dropped = { name: f.name, was: settings.folders };
+    settings.folders = { ...settings.folders, list: list().filter((x) => x !== f) };
+    save();
+    S().sheet("Папки", sheetHtml());
+    S().rerender();
+  }
+  function undrop() {
+    if (!dropped) return;
+    settings.folders = dropped.was;
+    dropped = null;
+    window.reader.setSettings({ folders: settings.folders }).catch(() => {});
+    S().sheet("Папки", sheetHtml());
+    S().rerender();
+  }
+
   // «Налаштування» (Max 2026-12-02: in place of «Розкласти заново», «панель, яка пояснює, як це працює… слайдер для
   // кількості папок»; other ways to sort may come later): the words, the slider, «Розкласти заново».
   const np = (n) => `${n} ${plural(n, "папка", "папки", "папок")}`;
@@ -176,7 +201,7 @@
         <li>Нові книжки самі йдуть у папку, яка пасує.</li>
         <li>Дочитані лежать у «Прочитаних».</li>
         <li>Книжки, які ви читаєте, стоять у папці першими.</li>
-        <li>Видалите папку (олівець, стерти назву), і її книжки розійдуться по інших.</li>
+        <li>Видалите папку, і її книжки розійдуться по інших.</li>
         <li>«Розкласти заново» складає всі папки з нуля: ваші назви, порядок і перенесені книжки зникнуть. «Скасувати» внизу поверне старі.</li></ul>
       <h3 class="fd-h">Скільки папок</h3>
       <div class="fd-range"><span>Менше</span><input type="range" min="3" max="8" step="1" value="${n}" aria-label="Скільки папок" /><span>Більше</span></div>
@@ -283,6 +308,8 @@
   function sheetTap(el) {
     const act = el.dataset.act;
     if (act === "fd-rename") return rename(el.closest(".fd-row"));
+    if (act === "fd-drop") return drop(el.closest(".fd-row").dataset.k);
+    if (act === "fd-undo") return undrop();
     if (act === "fd-new") return (draft = { name: "", books: null, on: new Set() }), drawDraft();
     if (act === "fd-set") return S().sheet("Налаштування папок", setHtml());
     if (act === "fd-again-go") return again();

@@ -1010,7 +1010,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   Haiku puts books in no folder into the ones there are, `pick` = Haiku's books for «+ Нова папка»'s words (nothing
   kept); 30 calls a reader a day, 600 for all, Max none; stats day `folders`. Kept as settings `folders` {list: [{id,
   name, books: [paths]}], at, n} (`folders.tidy`: a book in one folder only, 12 folders). «Змінити» = `#r-sheet` «Папки»
-  (≡ drag as «Налаштування», pencil renames, an empty name drops the folder), «+ Нова папка», «Налаштування» (Max
+  (≡ drag as «Налаштування», pencil renames, the bin beside it deletes, «Скасувати» under the list: the notice sits under a dialog), «+ Нова папка», «Налаштування» (Max
   2026-12-02, in place of «Розкласти заново»: how folders work in five lines, the slider «Скільки папок» Менше–Більше,
   «Розкласти заново» with undo in the notice; other ways to sort go there later). A folder's page: «N%» on an
   e-book's cover (Max: no blocks «Читаю» / «Решта»), none of «Прочитана» inside «Прочитані», and the covers / list switch of «Мої книжки» (`Shell.bookGrid`, `viewSwitch`). The book menu's «Перенести в папку» (`#bm-folder`). Taps `act-fd-*`, `fd-move`, `bm-folder`.
