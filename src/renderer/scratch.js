@@ -281,6 +281,9 @@
     const ts = (items || []).filter((it) => ws.every((w) => hay(it).includes(w)));
     const hits = found.q === s ? found.hits.filter((h) => libBook(h.book)) : [];
     let html = ts.length ? head(`Теми · ${ts.length}`) + ts.map(row).join("") : "";
+    // Mentioned books by title or author (Max 2026-12-01, bot №9 of the week: they have their own section).
+    const ms = mentBooks().flatMap(([p, l]) => l.filter((e) => ws.every((w) => norm(`${e.title} ${e.author || e.cat?.author || ""} ${e.cat?.title || ""}`).includes(w))).map((e) => [e, p]));
+    if (ms.length) html += head(`Згадані книжки · ${ms.length}`) + ms.slice(0, 20).map(([e, p]) => mrow(e, p, false)).join("");
     const KINDS = { note: "Нотатки", chat: "Пояснення", paperChat: "Пояснення" };
     for (const label of ["Нотатки", "Пояснення"]) {
       const rows = hits.filter((h) => KINDS[h.kind] === label);

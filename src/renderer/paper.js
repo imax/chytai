@@ -33,10 +33,11 @@
   let ideasKey = "";
   let aboutOpen = false; // «Про книжку» at the end is unfolded (Max 2026-11-05: in place, no dialog)
 
-  // A paper book's notes go by page (Max 2026-12-01: a photo taken later or a corrected number moves the note to
-  // its place); the same page by when written, notes with no page last, newest first.
+  // A paper book's notes go by page, the highest first (Max 2026-12-01, bot №8 of the week: where one is now on top; a
+  // photo taken later or a corrected number moves the note to its place); the same page and notes with no page (last)
+  // newest first.
   const pageOfNote = (n) => Number(n.page) || Number((n.chapter || "").match(/стор\.\s*(\d+)/)?.[1]) || 0;
-  const byPage = (list) => [...list].sort((x, y) => (pageOfNote(x) || 1e9) - (pageOfNote(y) || 1e9) || (pageOfNote(x) ? (x.createdAt || 0) - (y.createdAt || 0) : (y.createdAt || 0) - (x.createdAt || 0)));
+  const byPage = (list) => [...list].sort((x, y) => (pageOfNote(y) || -1) - (pageOfNote(x) || -1) || (y.createdAt || 0) - (x.createdAt || 0));
   window.PaperSort = byPage;
   const where = (b, p = b.page) => [p ? `стор. ${p}` : "", b.chapter].filter(Boolean).join(" · ");
 
@@ -141,7 +142,7 @@
         <span class="pf-x"><span class="pf-t">${esc(c.title)}</span><span class="pf-a">${esc([c.author, c.year].filter(Boolean).join(" · "))}</span></span></div>
       ${more.top || ""}
       ${fold ? `<section class="ab-block pf-fold${unfolded ? " open" : ""}"><button type="button" class="pp-row" data-pf-about><span>Про книжку</span><span class="ab-chev">›</span></button><div class="ab-inline pf-about" id="pf-about"${unfolded ? ` data-asked="1"` : " hidden"}></div></section>` : `<div class="ab-inline pf-about" id="pf-about"></div>`}
-      ${more.noAdd ? "" : `<button type="button" class="r-pill pf-add" data-pf-add>Додати в мої книжки</button>`}${more.foot || ""}
+      ${more.noAdd ? "" : `<button type="button" class="r-pill pf-add" data-pf-add>Додати в мої книжки</button>`}${!d.found.fixed ? `<button type="button" class="r-pill-line pf-add pf-want" data-pf-want>Хочу прочитати</button>` : ""}${more.foot || ""}
       ${!d.found.fixed && (top.length || b) ? `<button type="button" class="r-link pf-asis" data-pf-list>Не та книжка</button>` : ""}`;
     window.ReadingTime?.count("cover-card");
     if (!fold || unfolded) cardGuide(c, fold);
@@ -198,6 +199,19 @@
       d.close();
       window.ReadingTime?.count("cover-card-add");
       return add(c.href ? { title: c.title, author: c.author, cover: c.cover, href: c.href } : { title: c.title, author: c.author });
+    }
+    // «Хочу прочитати» for a book seen in a shop, not one's own (Max 2026-12-01, bot №1 of the week): onto the site's
+    // shelf as on a mentioned book's card; a book the catalog lacks is looked for first (mentions/wantnew).
+    const want = e.target.closest("[data-pf-want]");
+    if (want && d.card) {
+      const c = d.card;
+      want.disabled = true;
+      window.ReadingTime?.count("cover-card-want");
+      (c.href ? window.reader.mentionWant(c.href) : window.reader.mentionWantNew(c.title, c.author || "")).then(
+        (r) => (want.outerHTML = `<p class="mn-on">${r?.status && r.status !== "want" ? "✓ На вашій полиці" : "✓ У «Хочу прочитати»"}</p>`, window.Want?.refresh?.()),
+        (err) => ((want.disabled = false), window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false)),
+      );
+      return;
     }
     if (e.target.closest("[data-pf-list]")) {
       d.card = null;

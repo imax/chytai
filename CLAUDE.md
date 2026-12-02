@@ -645,8 +645,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   cover's card (`showCard`): «Про книжку» / «Чому варто читати» by `GET /api/guide?paper=1&title&author` (the same kept
   answer the book gets once added), then «Додати»; «Не та книжка» = the catalog's other matches. Not now (Max): several
   photos in one question (№9), choosing in a bookshop (№15).
-  A paper book's notes go by page, lowest first, also after a number is changed (paper.js `byPage`, also «Нотатки»'s book
-  view; Max 2026-12-01); notes with no page last.
+  A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
+  (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
 - «Перед главою» (Max 2026-11-19, flag `chapter-intro`, `GET /api/guide/intro?book&href&snip&pct`, renderer.js
   `introCheck`): up to 3 notes for the chapter the reader is in, like an annotated edition's (history, customs,
   references, earlier threads; `INTRO`): never what happens, no hints that something matters, never «ви» (Max:

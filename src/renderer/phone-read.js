@@ -452,6 +452,7 @@
         <div class="mn-acts"><span class="mn-p">${p ? `стор. ${p.page}` : ""}<span class="mn-here"> · на екрані</span></span>
           <button type="button" class="explain${conv ? " has" : ""}">${conv ? "Пояснення" : "Пояснити"}</button>
           <button type="button" class="go">Перейти</button>
+          <button type="button" class="edit">Редагувати</button>
           <button type="button" class="delete">Видалити</button></div>`;
       el.querySelector(".mn-q span").textContent = note.text;
       el.querySelector(".explain").onclick = async () => {
@@ -476,6 +477,12 @@
       const comment = el.querySelector(".note-comment");
       comment.value = mine ? note.text : note.comment || "";
       comment.oninput = () => fitComment(comment);
+      // «Редагувати» as on a paper book's note (Max 2026-12-01, bot №2 of the week): the note's own words, or the
+      // thought under a quote, are the field; the caret goes to its end.
+      el.querySelector(".edit").onclick = () => {
+        comment.focus();
+        comment.setSelectionRange(comment.value.length, comment.value.length);
+      };
       // A note in the reader's own words: the field is the note itself.
       if (mine) comment.onchange = async () => {
         const text = comment.value.trim();

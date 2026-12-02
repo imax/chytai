@@ -1391,6 +1391,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 .r-want-none { margin: 14px 0 0; font-size: 14px; color: var(--r-ink2); }
 .pf-page { margin: 14px 0 0; font-size: 15px; }
 #paper-found .pf-add + .pf-page { margin-top: 16px; }
+#paper-found .pf-want, #paper-found .pf-add + .mn-on { margin-top: 10px; text-align: center; }
 .r-jh { display: none; margin: 0 0 6px; font: 600 32px/1.1 var(--r-serif); letter-spacing: -0.01em; }
 @media (min-width: 761px) {
   #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p { display: none; }
@@ -1761,7 +1762,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   .mn .note-comment { padding: 0; border: none; font: 400 14px/1.45 var(--m-sans); color: var(--m-ink); }
   .mn .note-comment::placeholder { color: var(--m-ink3); }
   .mn .note-comment:hover, .mn .note-comment:focus { background: none; border: none; }
-  .mn-acts { display: flex; align-items: center; gap: 16px; font: 400 13px var(--m-sans); }
+  .mn-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; font: 400 13px var(--m-sans); }
   .mn-p { flex: 1; color: var(--m-ink3); }
   .mn-acts button { background: none; border: none; padding: 4px 0; font: inherit; color: var(--m-ochre); cursor: pointer; }
   .mn-acts .explain.has { text-decoration: underline dotted var(--m-bar); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
