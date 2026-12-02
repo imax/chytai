@@ -3804,6 +3804,7 @@ function readersDay() {
   return (d.readers ??= { cost: 0, n: 0 });
 }
 let readersBusy = false;
+const readersSent = new Set(); // keys whose «Ще почитати» went to the site since this start
 async function readersRun() {
   if (readersBusy || !process.env.ANTHROPIC_API_KEY) return;
   readersBusy = true;
@@ -3823,7 +3824,11 @@ async function readersRun() {
     }
     for (const g of [...groups.values()].filter((x) => x.n >= readersLib.MIN).sort((a, b) => b.n - a.n)) {
       g.items = g.from.flatMap((r) => store.items.list(r.acct, r.kind, r.book).map((c) => readerItem(r.acct, r.kind, c)).filter(Boolean));
-      if (!readers.due(g)) continue;
+      if (!readers.due(g)) {
+        // Built before: its «Ще почитати» goes to the site once a start (a catalog match found since, a lost POST).
+        if (!readersSent.has(g.key)) readersSent.add(g.key), readersToSite(g.key).catch((err) => console.error(`reader-more ${g.key}:`, err.message));
+        continue;
+      }
       const z = readersDay();
       if (z.cost >= READERS_DAY_USD) {
         if (!z.told) (z.told = true), saveState(), telegram(`«Покажчик»: сьогодні вже $${READERS_DAY_USD} на книжки з поясненнями читачів, решта завтра.`);
@@ -3846,6 +3851,7 @@ async function readersRun() {
         z.n++;
         saveState();
         console.log(`readers: «${g.title}» ${g.items.length} explanations, ${((Date.now() - t) / 1000).toFixed(0)} s`);
+        readersSent.add(g.key);
         readersToSite(g.key).catch((err) => console.error(`reader-more ${g.key}:`, err.message));
       } catch (err) {
         console.error(`readers «${g.title}»:`, err.message);

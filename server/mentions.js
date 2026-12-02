@@ -38,7 +38,7 @@ function parseLinks(text) {
 // The text with the links as their plain words (excerpts, search, what goes to the site).
 const strip = (text) => String(text || "").replace(LINK, "$1");
 
-const norm = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/ё/g, "е").replace(/['’ʼ`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const norm = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/ё/g, "е").replace(/ґ/g, "г").replace(/['’ʼ`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const surname = (a) => norm(a).split(" ").filter((w) => w.length > 1).pop() || "";
 // One title by one author: «Улісс» by Джойс and «Улісс» of Joyce's are one; the same title by two authors two.
 const keyOf = (title, author) => crypto.createHash("sha1").update(`${norm(title)}|${surname(author)}`).digest("hex").slice(0, 16);
