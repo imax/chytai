@@ -989,8 +989,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, notes, explanations; «/» focuses it), rows Мої книжки ·
-  Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Нотатки ·
-  Згадані книжки (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`) · Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
+  Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Згадані книжки
+  (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Нотатки · Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
   «Налаштування» at its foot (`.r-pme`). A phone: the home header is ☰ (`.r-panel-btn`) · logo · the circled «+»
   (`.r-add-btn`, page `add`); the panel slides in from the left (☰ or an in-app edge swipe), «+» slides «Додати книжку»
   in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
@@ -1005,8 +1005,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
   folding. A guest keeps the one page.
   «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; flag `folders`, `src/renderer/folders.js`,
-  `server/folders.js`): from 12 books the tabs and grid give way to folder tiles (three covers fanned, «N книжок · K
-  читаю», «Прочитані» last = every finished book), a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
+  `server/folders.js`): from 12 books the tabs and grid give way to folder tiles (three covers fanned and the name, no counts
+  under it, Max 2026-12-03; «Прочитані» last = every finished book), a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
   `{mode, books: [{p,t,a}], name}`: `sort` = Sonnet puts the shelf into `n` folders (3–8, first 5, the count in the user message; more than asked =
   a second call «merge them»; no folders yet or «Розкласти заново»), `place` =
   Haiku puts books in no folder into the ones there are, `pick` = Haiku's books for «+ Нова папка»'s words (nothing
@@ -1041,7 +1041,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   the explanations in each month and book.
 - Reader «Нотатки» (was «Мої нотатки» 2026-11-28–30; Max 2026-11-30: «Нотатки», in the avatar's sheet; Max 2026-11-25, variant A «Теми» of canvas 66Ec9Ssa7vR6q7qjgKfMUm; was «Scratchpad» 2026-11-23–24):
   a research folder, on the server so phone and computer show the same (Max: «як obsidian/notion в плані кросс-девайсу»).
-  Panel after «Хочу прочитати» (`r-pnav-scratch`, page `scratch`, `src/renderer/scratch.js`). Topics are listed by the last change
+  Panel after «Згадані книжки» (`r-pnav-scratch`, page `scratch`, `src/renderer/scratch.js`). Topics are listed by the last change
   (`updated`: `touched`, thoughts, books added; newest on top, Max 2026-11-26). The in-book «Нотатки»
   (Зміст · Нотатки · Аа) stay as they are: that book's notes; the panel's = all of them. Three views: the list (a field
   for a topic / author / book / thought with mic and photo; a search: topics here, notes and explanations by

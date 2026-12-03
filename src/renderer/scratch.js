@@ -67,7 +67,19 @@
   const shown = () => ["scratch", "mentions"].includes(document.querySelector("#shell")?.dataset.page);
   const typing = () => FIELDS.includes(document.activeElement?.id);
   // Not while a field has the finger: the page drawn anew would take the field away (the next poll draws it).
-  const rerender = () => shown() && !typing() && window.Shell.rerender();
+  const rerender = () => (count(), shown() && !typing() && window.Shell.rerender());
+  // The count beside «Згадані книжки» in the panel, as «Хочу прочитати» (Max 2026-12-03).
+  function count() {
+    const n = document.querySelector("#r-n-mentions");
+    if (n && ment) n.textContent = mentCount(mentBooks()) || "";
+    if (n && ment && Object.keys(ment).length && !lib().length) setTimeout(count, 3000); // the books aren't in yet
+  }
+  const countLoad = () =>
+    !document.body.classList.contains("guest") &&
+    window.reader?.mentions?.()
+      .then((m) => ((ment = m.books || {}), count()))
+      .catch(() => {});
+  setTimeout(() => !ment && countLoad(), 5000);
   const redraw = () => shown() && window.Shell.rerender();
   const byId = (id) => (items || []).find((x) => x.id === id);
   const lib = () => window.Shell.books?.() || [];
@@ -116,7 +128,7 @@
     rerender();
     watch();
   }
-  document.addEventListener("mentions-changed", () => shown() && load());
+  document.addEventListener("mentions-changed", () => (shown() ? load() : countLoad()));
   // Asked again every 3 s while an answer is being made and the page is on screen.
   function watch() {
     clearTimeout(poll);

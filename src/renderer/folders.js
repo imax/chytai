@@ -82,14 +82,13 @@
     }
     const { out, loose } = groups(books);
     if (loose.some((b) => !b.finished)) placeLater(loose);
-    const tile = (id, name, bs, n, quiet) => {
-      const r = bs.filter(reading).length;
+    const tile = (id, name, bs, quiet) => {
       return `<button type="button" class="fd-tile${quiet ? " quiet" : ""}" data-act="fd-open" data-fd="${esc(id)}"><span class="fd-fan">${bs.slice(0, 3).map((b, i) => `<span class="fd-c c${i}">${S().rcover(b)}</span>`).join("")}</span>
-        <span class="fd-n">${esc(name)}</span><span class="fd-s">${nb(n)}${r && !quiet ? ` · ${r} читаю` : ""}</span></button>`;
+        <span class="fd-n">${esc(name)}</span></button>`;
     };
-    const tiles = out.map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs, bs.length) : ""))(order(f.books.filter((b) => !b.finished))));
+    const tiles = out.map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs) : ""))(order(f.books.filter((b) => !b.finished))));
     const done = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
-    if (done.length) tiles.push(tile(DONE, "Прочитані", done, done.length, true));
+    if (done.length) tiles.push(tile(DONE, "Прочитані", done, true));
     return `<section class="r-mine fd-mine">${S().head(`Мої книжки · ${books.length}`, `<button type="button" class="r-link fd-edit" data-act="fd-edit">Змінити</button>`, !cur)}
       ${busy === "again" ? `<p class="r-want-p fd-wait"><span class="spinner"></span>Claude розкладає книжки по папках…</p>` : ""}<div class="fd-tiles">${tiles.join("")}</div></section>`;
   }

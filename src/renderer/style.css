@@ -2855,7 +2855,6 @@ button.rs-row { cursor: pointer; }
 .fd-c .r-cover-t { font-size: 11px; left: 7px; right: 7px; top: 8px; }
 .fd-c .r-cover-a { display: none; }
 .fd-n { font: 500 19px/1.2 var(--r-serif); overflow-wrap: anywhere; }
-.fd-s { margin-top: -4px; font-size: 13px; color: var(--r-ink2); }
 .fd-tile.quiet .fd-n { color: var(--r-ink2); }
 .fd-tile.quiet .fd-fan { opacity: .75; }
 @media (hover: hover) { .fd-tile:hover .fd-n { color: var(--r-ochre); } }
