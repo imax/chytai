@@ -129,7 +129,7 @@ ${title}${cells}
   }
   // The file if it was made already (a crawler asking long after the page), else null.
   cardKept(name) {
-    if (!/^[ghkmp][0-9a-f]{19}\.jpg$/.test(name)) return null;
+    if (!/^[ghklmp][0-9a-f]{19}\.jpg$/.test(name)) return null;
     const out = path.join(this.dir, name);
     return fs.existsSync(out) ? (this.used(out), out) : null;
   }
@@ -227,7 +227,7 @@ ${title}${cells}
 }
 
 // ---- The cards' drawings (cardFile): SVG on 1200×630, the site's paper and fonts, as the stats card ----
-const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p" };
+const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p", libraries: "l" };
 const CARD_LOOK = "2"; // a change to a drawing below takes a new number: every card gets a new name and is drawn again
 const PAPER = "#f7f4ee";
 const INK = "#1b1a17";
@@ -343,6 +343,14 @@ const CARDS = {
       foot("chytai.org.ua/market")
     );
   },
+  // /libraries «Не обов'язково купувати»: { total, covers } (the page's first books).
+  libraries: ({ total, covers }) =>
+    rule() +
+    kicker("Бібліотеки Києва") +
+    texts(["Не обов'язково", "купувати"], 78, 226, 76, `font-family="${SERIF}" font-size="72" fill="${INK}"`) +
+    texts([`${total} ${plural(total, "сучасна книжка", "сучасні книжки", "сучасних книжок")}`, "зараз на полиці в бібліотеці"], 80, 374, 42, `font-family="${SANS}" font-size="30" fill="${MUTED}"`) +
+    fan(covers, { cx: 880, cw: 180, ch: 270, step: 92, top: 170, shadow: "p" }) +
+    foot("chytai.org.ua/libraries"),
   // A book: { cover, kicker, title, author, year, avg ("4,7"), rated, notes }: cover, title, author, readers' stars.
   book: ({ cover, kicker: k, title, author, year, avg, rated, notes }) => {
     // The biggest size the title fits in (letters a line at ~0.5 em over 680 px).

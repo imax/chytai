@@ -453,7 +453,7 @@ const listImage = new (require("./listimage").ListImage)({ dir: COVERS, thumbs, 
 // names its card's file (`ogUrl`, a hash of what it shows) and remembers the card; the picture is drawn when a
 // network first asks for it (`/og/c/<name>`), then kept. An unknown name or the day's cap: the page's old picture.
 const ogCards = new Map(); // name -> { kind, card, old }, the last 3,000 pages
-const WARM_OG = new Set(["calendar", "home", "market"]);
+const WARM_OG = new Set(["calendar", "home", "market", "libraries"]);
 function ogUrl(kind, card, old = "/icon.png") {
   const name = listImage.cardName(kind, card);
   ogCards.delete(name);
@@ -3912,9 +3912,15 @@ function libraryFree() {
   libFree = { at: Date.now(), list };
   return list;
 }
-app.get("/libraries/kyiv", (req, res) => {
-  res.send(pages.libraryFreePage({ user: req.user, list: libraryFree(), libs: LIB_FREE }));
+// A landing to share (Max 2026-12-03: «урл верхнього рівня», no links to it from other pages); /libraries/kyiv was
+// its first address. The link's picture: the count and the first covers.
+app.get("/libraries", (req, res) => {
+  const list = libraryFree();
+  const covers = list.map((x) => x.book.cover).filter(Boolean).slice(0, 5);
+  const og = covers.length >= 3 ? ogUrl("libraries", { total: list.length, covers }) : "";
+  res.send(pages.libraryFreePage({ og, user: req.user, list, libs: LIB_FREE }));
 });
+app.get("/libraries/kyiv", (req, res) => res.redirect(301, "/libraries"));
 // The page's books asked again every day: every such book these branches hold (lent or not), in the background,
 // within half of each library's hourly budget (libraries.fill), the oldest answers first.
 function libraryFreeRefresh() {
@@ -4399,7 +4405,7 @@ app.get("/sitemap.xml", (req, res) => {
   if (Date.now() - sitemap.at > 3600 * 1000) {
     const t0 = Date.now();
     const origin = `https://${DOMAIN || req.get("host")}`;
-    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/privacy"];
+    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/libraries", "/privacy"];
     for (const shelf of store.shelves) if (!shelf.draft && !shelf.joinOnly) urls.push(`/publishers/${encodeURIComponent(shelf.id)}`);
     const ru = new Set();
     // Only books a reader said something about (store.withReaders, Max 2026-12-01): the rest stay on the site, noindex.

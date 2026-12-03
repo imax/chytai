@@ -868,7 +868,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 - 1200×630 cards drawn by libvips like a list's (`listimage.js` `CARDS`): /calendar (variant В: «Книжкові події», the
   count of events and cities, the clubs' books fanned on the lists' green; `calendarOg`, 10 min), an event (its head,
   the first book's cover or the day as a tile; `pages.eventOg`), the homepage (ABOUT's words, the first screen's
-  covers; `pages.homeOg`), /market (titles a year), a book only with readers' ratings or notes and not noindex
+  covers; `pages.homeOg`), /market (titles a year), /libraries (the count and first covers), a book only with readers' ratings or notes and not noindex
   (`bookOg`; the rest keep their cover). Lists and stats keep their own routes; the reader's landing has a static
   `build/landing-og.jpg` (made once from the same look; a new text = draw it again).
 - A page calls `ogUrl(kind, card)` → `/og/c/<letter + hash of the card>.jpg` and passes it as `og` to `layout()`; the
@@ -1171,7 +1171,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   newest matching records (a popular title from Fly: over 40 s, so 90 s allowed). 40 lookups an hour, kept 3 days; the book page waits 8 s for it (`patience`), then the
   answer lands in the cache. Its branches are listed in `branches`, so they can be picked before any book was asked.
   Down when the library has no power.
-  «Не обов'язково купувати», /libraries/kyiv (Max 2026-12-03, «модні або нові книжки можна знайти в бібліотеках»):
+  «Не обов'язково купувати», /libraries (Max 2026-12-03, «модні або нові книжки можна знайти в бібліотеках»; a landing
+  to share: no links to it from other pages, Max; /libraries/kyiv redirects; og card `libraries`):
   covers of books with 2+ readers, first published from 1990 (or no year), on the shelf now at Кониського's lending desk
   or the central children's library (`LIB_FREE`, `libraryFree` in server.js, `libraries.shelfNow` over library_cache,
   answers of 4 days, 10 min cache), most readers first, the shops' lowest paper price under each (no price bar, Max).

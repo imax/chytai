@@ -2145,11 +2145,11 @@ ${small ? `${catalog}
   return layout({ title: shelf.name, body, user, path: "/publishers", canonical: `/publishers/${encodeURIComponent(shelf.id)}`, description: `${shelf.tagline}. ${books(items.length)} на Chytai: оцінки й нотатки читачів, де взяти.`, jsonld: { "@context": "https://schema.org", "@type": "Organization", name: shelf.name, url: shelf.url, ...(shelf.tagline ? { description: shelf.tagline } : {}) } });
 }
 
-// ---- «Не обов'язково купувати» (/libraries/kyiv, Max 2026-12-03) ----
+// ---- «Не обов'язково купувати» (/libraries, Max 2026-12-03) ----
 
 // Modern, popular books on the shelf now at Kyiv's central library or the central children's library (server.js
 // libraryFree), most readers first; a tab per library; the shops' price under a cover says what one saves.
-function libraryFreePage({ user, list, libs }) {
+function libraryFreePage({ og = "", user, list, libs }) {
   const name = (k) => libs.find((l) => l.key === k)?.name || k;
   const tile = (x) =>
     card(x.book, {
@@ -2161,7 +2161,7 @@ function libraryFreePage({ user, list, libs }) {
   const chips = `<div class="tabs wrap genres" data-filter="genre"><button type="button" class="tab on" data-v="">Усі <span>${list.length}</span></button>${libs.map((l) => `<button type="button" class="tab" data-v="${attr(l.key)}">${esc(l.name)} <span>${n(l.key)}</span></button>`).join("")}</div>`;
   const body = `${pageHead({ kicker: "Бібліотеки Києва", title: "Не обов'язково купувати", lead: "Сучасні й популярні книжки, які зараз стоять на полиці в бібліотеці.", sub: libs.map((l) => esc(l.full)).join(" · ") })}
 <section class="block">${list.length ? `${chips}<div class="grid six" id="rows">${list.map(tile).join("")}</div>` : `<p class="empty">Зараз нічого не знайшли.</p>`}<p class="small muted lf-foot">Наявність — з каталогів бібліотек за останні дні, ціна — найнижча в книгарнях на Chytai.</p></section>`;
-  return layout({ title: "Не обов'язково купувати · Бібліотеки Києва", body, user, path: "/libraries/kyiv", canonical: "/libraries/kyiv", description: "Сучасні й популярні книжки, які зараз є на полиці в бібліотеках Києва." });
+  return layout({ title: "Не обов'язково купувати · Бібліотеки Києва", body, user, path: "/libraries", canonical: "/libraries", og, description: "Сучасні й популярні книжки, які зараз є на полиці в бібліотеках Києва." });
 }
 
 // ---- search (/search) ----

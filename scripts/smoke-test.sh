@@ -64,7 +64,8 @@ check /calendar/no-such-event-00000000 404
 ev=$(curl -s -m 20 "$BASE/calendar?all=1" | grep -o 'href="/calendar/[^"?/]*-[0-9a-f]\{8\}"' | head -1 | sed 's/^href="//; s/"$//')
 if [ -n "$ev" ]; then check "$ev" 200; check "$ev.ics" 200; fi
 check /publishers 200
-check /libraries/kyiv 200 # «Не обов'язково купувати» (server.js libraryFree)
+check /libraries/kyiv 301
+check /libraries 200 # «Не обов'язково купувати» (server.js libraryFree)
 check /updates 200
 check /market 200 # «Книжковий ринок України» (web/market.js)
 check /lists 200
