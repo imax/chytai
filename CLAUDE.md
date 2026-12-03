@@ -897,7 +897,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 - A product decision goes into `docs/decisions.md`; a feature readers see gets a line in «Що нового», the site's and the
   reader's apart (Max 2026-12-02: «не змішувати», no «Читалка:» prefix): the site's in `web/updates.md` (/updates and
   the Friday letter's «Нове на сайті»), the reader's in `server/news.md` (its page `news` and, once, the card on top of
-  «Мої книжки», localStorage `chytai-news-seen`; `GET /api/news` reads the file itself). ONE line a day in each file
+  «Мої книжки», localStorage `chytai-news-seen`; the card shows only the parts of a line this device hasn't seen, home.js
+  `newsFresh`; `GET /api/news` reads the file itself). ONE line a day in each file
   (Max 2026-12-02): pull main first, and a change on a day that has a line goes into that line after a comma, never a
   new line. Feature names only, no «how it works», no second sentence (Max 2026-10-22/23, 2026-11-29: «словесне
   недержання»); a busy day drops the least of it. No small fixes, admin or Max-only experiments. November and before

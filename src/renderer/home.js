@@ -626,8 +626,8 @@
 
   // «Що нового» (Max 2026-11-30, bot №102, variant В of canvas 3dt5ftpNE4BTG5pe5vWFPg): a page from the «Я» sheet with
   // the reader's lines of the site's «Що нового» (GET /api/news), and a card on top of «Мої книжки» when a line came
-  // that this device hasn't seen: × , «Усе, що нового» or leaving the page puts it away (localStorage
-  // chytai-news-seen = the newest line seen). A first visit only notes the newest line.
+  // that this device hasn't seen, only its new parts (newsFresh): × , «Усе, що нового» or leaving the page puts it away
+  // (localStorage chytai-news-seen = the newest line seen). A first visit only notes the newest line.
   let news = null; // { rows: [{ day, t }] } newest first, "…" while asked
   let newsCard = null; // the line the card shows
   let newsDrawn = false; // the card was on screen
@@ -643,9 +643,40 @@
       let seen = null;
       try { seen = localStorage.getItem("chytai-news-seen"); } catch {}
       if (top && (!seen || page === "news")) newsDone(), (seen = newsKey(top));
-      newsCard = top && seen !== newsKey(top) ? top : null;
+      const t = top && seen !== newsKey(top) ? newsFresh(news.rows, seen) : "";
+      if (top && seen !== newsKey(top) && !t) newsDone(), (seen = newsKey(top));
+      newsCard = t ? { t } : null;
       if (page === "news" || (page === "home" && newsCard)) (homeHtml = ""), renderHome();
     });
+  }
+  // Only what this device hasn't seen (Max 2026-12-03: the day's line grows by commas, so the card kept showing the
+  // whole day after each deploy): the days after the one seen, and of that day's line the parts that weren't in it.
+  // A part = text between «, » outside «…». Newest first, at most 4 parts; the page has the rest.
+  const newsParts = (t) => {
+    const out = [];
+    let depth = 0, cur = "";
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (c === "«") depth++;
+      else if (c === "»") depth = Math.max(0, depth - 1);
+      if (c === "," && !depth && t[i + 1] === " ") (out.push(cur.trim()), (cur = ""), i++);
+      else cur += c;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  };
+  const partKey = (p) => p.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  function newsFresh(rows, seen) {
+    const seenDay = seen?.slice(0, 10) || "";
+    const old = new Set(newsParts(seen?.slice(11) || "").map(partKey));
+    const fresh = [];
+    for (const r of rows) {
+      if (r.day < seenDay) break;
+      for (const p of newsParts(r.t)) if (r.day > seenDay || !old.has(partKey(p))) fresh.push(p);
+    }
+    // A line's first part comes capitalised; in the middle it goes small (not «IT», «Chytai»).
+    const t = fresh.slice(0, 4).map((p, i) => (i && /^\p{Lu}\p{Ll}/u.test(p) ? p[0].toLowerCase() + p.slice(1) : p)).join(", ");
+    return t && t[0].toUpperCase() + t.slice(1);
   }
   function newsDone() {
     const top = news?.rows?.[0];
