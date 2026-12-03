@@ -1013,6 +1013,12 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 #shell .r-add-btn { width: 40px; height: 40px; padding: 0; margin: -8px -4px -8px auto; border: 1.5px solid var(--r-ochre); border-radius: 50%; justify-content: center; background: none; color: var(--r-ochre); }
 #shell .r-add-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 @media (hover: hover) { #shell .r-add-btn:hover { background: var(--r-ochre); color: var(--r-btn); } }
+/* The header's «+» drawn at 36 px, as it was in the tabs' header (bot №15, 2026-12-02: 40 px looked bigger); the
+   button stays 40 px for the touch. */
+#shell .r-head-home .r-add-btn { position: relative; border-color: transparent; }
+#shell .r-head-home .r-add-btn::before { content: ""; position: absolute; inset: 1px; border: 1px solid var(--r-ochre); border-radius: 50%; }
+#shell .r-head-home .r-add-btn svg { position: relative; }
+@media (hover: hover) { #shell .r-head-home .r-add-btn:hover { background: none; } #shell .r-head-home .r-add-btn:hover::before { background: var(--r-ochre); } }
 .r-head-add h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-add, #shell[data-page="add"] .r-head:not(.r-head-add) { display: none; }
 #shell[data-page="add"] .r-head-add { display: flex; }

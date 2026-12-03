@@ -94,11 +94,12 @@
   };
   const listHead = () => `<div class="r-lhead">${[["title", "Назва"], ["opened", "Відкривали"], ["format", "Формат"]].map(([k, label]) => `<button type="button" class="${k === homeSort ? "on" : ""}" data-sort="${k}">${label}</button>`).join("")}</div>`;
   const rowCols = (b) => `<span class="r-lc r-lc-o">${b.openedAt ? when(b.openedAt) : "—"}</span><span class="r-lc r-lc-f">${esc(fmt(b))}</span>`;
-  const rowStatus = (b) => `<span class="r-st${b.finished ? " done" : ""}">${b.finished ? "Прочитана" : b.abandoned ? "Покинута" : b.paper ? "Паперова" : b.pct > 0 ? `${b.pct}%` : ""}</span>`;
+  const rowStatus = (b, done = true) => `<span class="r-st${b.finished && done ? " done" : ""}">${b.finished ? (done ? "Прочитана" : "") : b.abandoned ? "Покинута" : b.paper ? "Паперова" : b.pct > 0 ? `${b.pct}%` : ""}</span>`;
   // A folder's books (folders.js): covers or the list, as «Мої книжки» draws them, the same switch.
-  const bookGrid = (bs, foot = mark) => {
+  // `done` false = «Прочитані»: no «Прочитана» on every row there either (bot №17, 2026-12-02).
+  const bookGrid = (bs, foot = mark, done = true) => {
     const lst = homeView === "list";
-    return `<div class="r-grid${lst ? " r-list" : ""}">${lst && bs.length ? listHead() : ""}${(lst ? [...bs].sort(sorters[homeSort] || sorters.opened) : bs).map((b) => card(b, lst ? rowCols(b) + rowStatus(b) : foot(b))).join("")}</div>`;
+    return `<div class="r-grid${lst ? " r-list" : ""}">${lst && bs.length ? listHead() : ""}${(lst ? [...bs].sort(sorters[homeSort] || sorters.opened) : bs).map((b) => card(b, lst ? rowCols(b) + rowStatus(b, done) : foot(b))).join("")}</div>`;
   };
   let freeTab = "new"; // new | kids | classics | all
   let homeHtml = "";

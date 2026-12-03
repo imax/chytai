@@ -762,7 +762,18 @@
         resolve("retake");
       };
       d.onclose = () => resolve(null);
+      let busy = false;
       $("#pm-go").onclick = async () => {
+        if (busy) return;
+        busy = true;
+        // The photo may not be decoded yet (a tap right after «Перезняти»): drawn now it was a 0×0 canvas and
+        // «drawImage … width or height of 0» (bot №12, 2026-12-02). Wait for it; a photo that never comes = say so.
+        if (!img.naturalWidth) await img.decode().catch(() => {});
+        if (!img.naturalWidth || !img.naturalHeight) {
+          busy = false;
+          $("#pm-hint").textContent = "Фото не відкрилося"; // a notice would sit under this dialog
+          return;
+        }
         // The photo with the marks on it, as the model sees it, and a small copy for the list.
         const c = document.createElement("canvas");
         c.width = img.naturalWidth;
@@ -976,7 +987,7 @@
       // The photo's page number is still being read: the question shows at once, and goes once it is in (a few s).
       Object.assign(conv, { q: question || "", text: "", error: null, busy: true });
       redraw();
-      Promise.race([pageP, new Promise((r) => setTimeout(() => r(0), 8000))]).then((n) => {
+      Promise.race([pageP, new Promise((r) => setTimeout(() => r(0), 12000))]).then((n) => {
         if (n) chat.page = conv.context.page = n;
         turn(conv, question || null);
       });

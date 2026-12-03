@@ -6,6 +6,7 @@ const Anthropic = require("@anthropic-ai/sdk");
 const NAME = /^paper-[a-f0-9]{10}\.paper$/;
 const COVER_MODEL = "claude-haiku-5-5";
 const PAGE_MODEL = "claude-sonnet-5-5";
+const PAGENUM_RETRY_MODEL = "claude-opus-5-5";
 
 const COVER_PROMPT = `This is a photo of a book cover (or a spine or title page). Read the book's title and author as printed.
 Answer with JSON only, no other text: {"title": "...", "author": "..."}. Keep the language and spelling of the cover. Leave out series names, slogans and publisher blurbs. If there is no book in the photo, answer {"title": "", "author": ""}.`;
@@ -25,7 +26,7 @@ Transcribe exactly as printed only the text the marks point to, in reading order
 Put the transcription, and nothing else, between <text> and </text>. No comments, no description of the marks. If nothing readable is marked, answer <text></text>.`;
 
 // Only the page number (2026-11-04: transcribing the whole page for it was slow and its number got lost).
-const PAGENUM_PROMPT = `This is a photo of a printed book, one page or two facing pages, maybe at an angle. Find the printed page number (in a corner, at the top or bottom of the page; for two pages, the right-hand page's; when only the left-hand page shows its number, as on a page that ends a chapter, that number plus one). Answer with the number only, digits, nothing else. If no page number is visible, answer "none".`;
+const PAGENUM_PROMPT = `This is a photo of a printed book, one page or two facing pages, maybe at an angle. Find the printed page number (in a corner, at the top or bottom of the page, in the outer margin or beside the running head; for two pages, the right-hand page's; when only the left-hand page shows its number, as on a page that ends a chapter, that number plus one). Answer with the number only, digits, nothing else. If no page number is visible, answer "none".`;
 
 async function ask(apiKey, model, prompt, image, mediaType, maxTokens = 4000) {
   const client = new Anthropic({ apiKey });
@@ -60,10 +61,17 @@ async function readPage(apiKey, image, mediaType, marked = false) {
   return { text: text.trim().slice(0, 20000), page, usage: r.usage, model: r.model };
 }
 
+// Sonnet first; when it sees no number, Opus looks again (bot №18, 2026-12-02: three photos of one book in a row
+// gave no page, «Не побачив номер сторінки 214»). `calls` = each call's { usage, model }, for the costs.
 async function readPageNumber(apiKey, image, mediaType) {
-  const r = await ask(apiKey, PAGE_MODEL, PAGENUM_PROMPT, image, mediaType, 20);
-  const n = Number(r.text.match(/\d{1,5}/)?.[0] || 0);
-  return { page: n > 0 ? n : null, usage: r.usage, model: r.model };
+  const calls = [];
+  for (const model of [PAGE_MODEL, PAGENUM_RETRY_MODEL]) {
+    const r = await ask(apiKey, model, PAGENUM_PROMPT, image, mediaType, 20);
+    calls.push({ usage: r.usage, model: r.model });
+    const n = Number(r.text.match(/\d{1,5}/)?.[0] || 0);
+    if (n > 0) return { page: n, calls };
+  }
+  return { page: null, calls };
 }
 
 // An uploaded book whose metadata says nothing useful (no author, or a title that is only the file's name, Max

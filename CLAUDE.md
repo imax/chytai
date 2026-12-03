@@ -652,6 +652,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   cover's card (`showCard`): «Про книжку» / «Чому варто читати» by `GET /api/guide?paper=1&title&author` (the same kept
   answer the book gets once added), then «Додати»; «Не та книжка» = the catalog's other matches. Not now (Max): several
   photos in one question (№9), choosing in a bookshop (№15).
+  A photo's page number: Sonnet, then Opus when it sees none (`readPageNumber`, bot №18); the reader's log says
+  «paper: page number N|none, calls, ms»; a question waits 12 s for it.
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
 - «Перед главою» (Max 2026-11-19, flag `chapter-intro`, `GET /api/guide/intro?book&href&snip&pct`, renderer.js
@@ -1278,7 +1280,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   and in WebKit (recipe above).
 - Reader: covers the site sends the reader (`/api/reader-find`, `reader-want`, `reader-shelf`) are its /t/480 copies
   (`readerCover` in web/server.js), never a shop's original: dozens of full-size pictures left Android's WebView
-  unpainted (bot №62). A new route that sends covers to the reader uses it.
+  unpainted (bot №62). A new route that sends covers to the reader uses it. «Згадані книжки»' matches kept before 2026-11-27 with an original
+  go out without it and are found again (`mentions.known`, bot №16: the page went black on Android).
 - Reader: on a phone every `<dialog>` is a sheet from the bottom edge, and a swipe down closes it (Max 2026-11-26;
   `swipe` in src/renderer/motion.js: only from the sheet's scrolled top, not in a field or a sideways row). A dialog
   must be in index.html when motion.js runs.

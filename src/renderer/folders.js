@@ -109,7 +109,7 @@
     // в статусі «Я читаю»?»; two blocks «Читаю» / «Решта» he didn't want). The list says it in its own column.
     // «Прочитані» says it in its name: no «Прочитана» on every cover there (Max 2026-12-02).
     const foot = (b) => (at === DONE ? "" : (reading(b) && !b.paper ? `<span class="r-done-tag fd-now">${b.pct}%</span>` : "") + S().mark(b));
-    const body = bs.length ? S().bookGrid(bs, foot) : `<p class="r-empty">Тут поки порожньо.</p>`;
+    const body = bs.length ? S().bookGrid(bs, foot, at !== DONE) : `<p class="r-empty">Тут поки порожньо.</p>`;
     return `<section class="r-fold"><h1 class="r-jh">${esc(name())}</h1>${sub}${body}</section>`;
   }
   function open(id) {

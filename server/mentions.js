@@ -20,6 +20,7 @@ const MODEL = "claude-haiku-5-5";
 const TEXT_V = 1; // a chapter read with an older prompt is read again
 const CAT_MAX = 20000;
 const CAT_DAYS = 30; // a title not in the catalog is asked again after this
+const THUMB = /\/t\/\d+\//; // the site's cover copies (readerCover in web/server.js)
 const UNUSED_DAYS = 180;
 
 // [label](book:Author|Title) or [label](book:Author): the label, the author, the title (the label without quotes when
@@ -133,7 +134,24 @@ class Mentions {
     const c = this.cat[keyOf(title, author)];
     if (!c) return undefined;
     if (!c.book && Date.now() - c.at > CAT_DAYS * 86400000) return undefined;
+    // Found before 2026-11-27 with the shop's full-size cover (the site sends its /t/ copy since): dozens of those
+    // left Android's WebView black on «Згадані книжки» (bot №16, as №62). Shown without it, found again for a copy.
+    if (c.book?.cover && !THUMB.test(c.book.cover)) {
+      this.recover(title, author);
+      return { ...c.book, cover: "" };
+    }
     return c.book || null;
+  }
+  // The same search again for a book kept with an original cover: its /t/ copy when found, else no cover.
+  recover(title, author) {
+    const k = keyOf(title, author);
+    if (this.asking.has(k) || this.asking.size > 4) return;
+    const old = this.cat[k].book;
+    delete this.cat[k];
+    this.match(title, author).then(
+      (b) => { if (!b) (this.cat[k] = { at: Date.now(), book: { ...old, cover: "" } }), this.saveCat(); },
+      () => { this.cat[k] = { at: Date.now(), book: { ...old, cover: "" } }; this.saveCat(); },
+    );
   }
   // The catalog's book for a title and author: the site's search by title and surname, a book whose title starts
   // with ours (or ours with its head before «.»/«:») and whose author has the surname; then by the original title.

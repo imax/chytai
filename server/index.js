@@ -552,7 +552,7 @@ function reportError(err, url = "") {
 // Script errors from readers' browsers (web-bridge.js; Max, 2026-11-09). Extension noise and the network's own
 // failures are dropped; the rest goes the way of server errors (reportError: the site's list),
 // marked «[браузер]». At most 20 from one address and 200 in all an hour, so a broken page can't flood anything.
-const CLIENT_NOISE = /^Script error\.?|chrome-extension:|moz-extension:|safari-(web-)?extension:|chrome\.storage|__gCrWeb|webkit\.messageHandlers|ResizeObserver loop|AbortError|The operation was aborted|Failed to fetch|Load failed|NetworkError|network error|Network request failed|cancelled|Non-Error promise rejection captured/i;
+const CLIENT_NOISE = /^Script error\.?|chrome-extension:|moz-extension:|safari-(web-)?extension:|chrome\.storage|__gCrWeb|webkit\.messageHandlers|ResizeObserver loop|AbortError|The operation was aborted|Failed to fetch|Load failed|NetworkError|network error|Network request failed|cancelled|Non-Error promise rejection captured|^(?:Error: )?login$/i; // «login» = a 401 sent the page to sign in, on purpose
 let clientErrors = { hour: 0, all: 0, by: new Map() };
 function clientError(req, res) {
   res.status(204).end();
@@ -4840,9 +4840,11 @@ api.post("/paper/scan", guestsCannot("Без входу фото не розпі
   if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: "Немає фото." });
   if (!req.owner && (state.stats?.days?.[statsDay()]?.users?.[req.acct] || 0) >= ACCOUNT_DAILY_CAP) return res.status(429).json({ error: "На сьогодні запитів забагато. Завтра все запрацює знову." });
   try {
+    const t0 = Date.now();
     const r = kind === "pagenum" ? await paper.readPageNumber(apiKey, req.body, mediaType) : kind !== "cover" ? await paper.readPage(apiKey, req.body, mediaType, kind === "marked") : await paper.readCover(apiKey, req.body, mediaType);
-    const { usage, model, ...out } = r;
-    recordExplain(req, { model, usage });
+    const { usage, model, calls, ...out } = r;
+    for (const c of calls || [{ model, usage }]) recordExplain(req, c);
+    if (kind === "pagenum") console.log(`paper: page number ${out.page || "none"}, ${calls.length} call(s), ${Date.now() - t0} ms`);
     res.json(out);
     // «Сфотографувати сторінку» in «На якій ви сторінці?» (Max 2026-11-22, №14 C): the page goes into what the reader
     // has read, as a photo with a question does.
