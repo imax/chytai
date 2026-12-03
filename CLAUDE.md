@@ -1010,7 +1010,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   folding. A guest keeps the one page.
   «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; flag `folders`, `src/renderer/folders.js`,
   `server/folders.js`): from 12 books the tabs and grid give way to folder tiles (three covers fanned and the name, no counts
-  under it, Max 2026-12-03; «Прочитані» last = every finished book), a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
+  under it, Max 2026-12-03; first two that fill themselves, `AUTO`: «Недавно відкриті» = the 12 opened last in 30 days, «Нові» = every book
+  added in 30 days, Max 2026-12-03; «Прочитані» last = every finished book), a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
   `{mode, books: [{p,t,a}], name}`: `sort` = Sonnet puts the shelf into `n` folders (3–8, first 5, the count in the user message; more than asked =
   a second call «merge them»; no folders yet or «Розкласти заново»), `place` =
   Haiku puts books in no folder into the ones there are, `pick` = Haiku's books for «+ Нова папка»'s words (nothing

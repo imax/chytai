@@ -18,11 +18,11 @@
   const MIN = 12; // a smaller shelf keeps the plain grid
   const DONE = "done"; // «Прочитані», not a folder of its own
   // Folders that fill themselves (Max 2026-12-03, «авто фолдери»): first in the grid, a book here stays in its own
-  // folder too; an empty one isn't drawn. The last 30 days, newest first, 12 at most.
+  // folder too; an empty one isn't drawn. The last 30 days, newest first: the 12 last opened, every book added.
   const DAYS30 = 30 * 864e5;
   const AUTO = {
     "a-recent": { name: "Недавно відкриті", pick: (bs) => bs.filter((b) => b.openedAt > Date.now() - DAYS30).sort((x, y) => y.openedAt - x.openedAt).slice(0, 12) },
-    "a-new": { name: "Нові", pick: (bs) => bs.filter((b) => !b.finished && b.addedAt > Date.now() - DAYS30).sort((x, y) => y.addedAt - x.addedAt).slice(0, 12) },
+    "a-new": { name: "Нові", pick: (bs) => bs.filter((b) => b.addedAt > Date.now() - DAYS30).sort((x, y) => y.addedAt - x.addedAt) }, // all of them (Max 2026-12-03)
   };
   const GRIP = `<span class="hs-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
   const BIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
