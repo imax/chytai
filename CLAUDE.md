@@ -1171,6 +1171,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   newest matching records (a popular title from Fly: over 40 s, so 90 s allowed). 40 lookups an hour, kept 3 days; the book page waits 8 s for it (`patience`), then the
   answer lands in the cache. Its branches are listed in `branches`, so they can be picked before any book was asked.
   Down when the library has no power.
+  «Не обов'язково купувати», /libraries/kyiv (Max 2026-12-03, «модні або нові книжки можна знайти в бібліотеках»):
+  covers of books with 2+ readers, first published from 1990 (or no year), on the shelf now at Кониського's lending desk
+  or the central children's library (`LIB_FREE`, `libraryFree` in server.js, `libraries.shelfNow` over library_cache,
+  answers of 4 days, 10 min cache), most readers first, the shops' lowest paper price under each (no price bar, Max).
+  The jobs process asks the libraries again about every such book they hold (`library-free`, hourly, `libraries.fill`:
+  half of each library's budget). Max's own list of 500 ₴+ books: project files `chytai-library-pricey/`.
   Adding books: «Додати книжку»'s catalog rows («Хочу прочитати» on the card); the page's own field (bot №59) went with the page
   on 2026-11-29 (`GET /api/want/shelf` stays).
   Each part shows all its books (Max 2026-11-29: no «Усі», one hides or moves a block instead).

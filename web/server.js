@@ -3871,41 +3871,59 @@ app.get("/", (req, res) => {
   res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
 });
 
-// «Не обов'язково купувати» (/libraries/kyiv, Max 2026-12-03): books from 500 ₴ in the shops that are on the shelf now at
-// Kyiv's central library (Кониського, the lending desk) or the central children's library, from library_cache.
+// «Не обов'язково купувати» (/libraries/kyiv, Max 2026-12-03: «показати людям, що модні або нові книжки можна знайти в
+// бібліотеках»): modern, popular books on the shelf now at Kyiv's central library (Кониського, the lending desk) or the
+// central children's library, from library_cache. «Просто сучасні й популярні» (Max): no price bar, the price only shown.
 const LIB_FREE = [
   { lib: "kyiv", key: "kon", name: "Кониського", full: "Бібліотека ім. Лесі Українки, вул. Кониського, 83/85", test: (b) => b.startsWith("центральна") },
   { lib: "kyiv-kids", key: "kids", name: "Шевченка для дітей", full: "Центральна бібліотека ім. Т. Г. Шевченка для дітей", test: (b) => /^Центральна бібліотека ім\. Т/.test(b) },
 ];
-const LIB_FREE_MIN = 500;
+// Popular = 2+ readers on Chytai; modern = first published from 1990 (no year known: a new book far more often than not).
+const LIB_FREE_READERS = 2;
+const LIB_FREE_YEAR = 1990;
+function libFreeFits(book, id) {
+  if (!book || isRussian(book)) return false;
+  const y = Number(book.published) || 0;
+  return (!y || y >= LIB_FREE_YEAR) && store.readersOf(id).length >= LIB_FREE_READERS;
+}
+// A paper copy's lowest price in the shops of «Де взяти»: in stock, else the last one known; 0 = none.
+function paperPrice(book) {
+  const cost = (e) => Number(String(e.price || "").replace(/[^\d]/g, "")) || 0;
+  const full = withShops(book);
+  const paper = (full.shops || full.editions || []).filter((e) => (e.format || "папір") === "папір" && !e.adapted && cost(e));
+  const now = paper.filter((e) => e.status === "є");
+  const rows = now.length ? now : paper;
+  return rows.length ? Math.min(...rows.map(cost)) : 0;
+}
 let libFree = null;
 function libraryFree() {
   if (libFree && Date.now() - libFree.at < 10 * 60000) return libFree.list;
-  const cost = (e) => Number(String(e.price || "").replace(/[^\d]/g, "")) || 0;
   const list = [];
   const seen = new Set();
-  for (const x of libraries.shelfNow(store.db, LIB_FREE, 14 * 86400000)) {
+  // Answers of the last 4 days: the refresh below asks again every day (the children's catalog keeps 3 days).
+  for (const x of libraries.shelfNow(store.db, LIB_FREE, 4 * 86400000)) {
     const id = store.canonical(x.id);
     const book = store.book(id);
-    if (!book || seen.has(id) || isRussian(book)) continue;
-    const full = withShops(book);
-    const paper = (full.shops || full.editions || []).filter((e) => (e.format || "папір") === "папір" && !e.adapted && cost(e));
-    const now = paper.filter((e) => e.status === "є");
-    const rows = now.length ? now : paper;
-    if (!rows.length) continue;
-    const price = Math.min(...rows.map(cost));
-    if (price < LIB_FREE_MIN) continue;
+    if (seen.has(id) || !libFreeFits(book, id)) continue;
     seen.add(id);
-    list.push({ book, price, libs: x.libs, readers: store.readersOf(id).length, year: Number(book.published) || 0, at: x.at });
+    list.push({ book, price: paperPrice(book), libs: x.libs, readers: store.readersOf(id).length, year: Number(book.published) || 0 });
   }
-  list.sort((a, b) => b.price - a.price);
+  list.sort((a, b) => b.readers - a.readers || b.year - a.year);
   libFree = { at: Date.now(), list };
   return list;
 }
 app.get("/libraries/kyiv", (req, res) => {
-  const v = ["a", "b", "c"].includes(req.query.v) ? req.query.v : "a";
-  res.send(pages.libraryFreePage({ user: req.user, list: libraryFree(), libs: LIB_FREE, v }));
+  res.send(pages.libraryFreePage({ user: req.user, list: libraryFree(), libs: LIB_FREE }));
 });
+// The page's books asked again every day: every such book these branches hold (lent or not), in the background,
+// within half of each library's hourly budget (libraries.fill), the oldest answers first.
+function libraryFreeRefresh() {
+  const ids = new Set(libraries.shelfNow(store.db, LIB_FREE, 60 * 86400000, { any: true }).map((x) => store.canonical(x.id)));
+  const list = [...ids].map((id) => [id, store.book(id)]).filter(([id, b]) => libFreeFits(b, id)).map(([, b]) => b);
+  libraries.fill(store.db, list, LIB_FREE, { log: console.log });
+  return list.length;
+}
+bg.every("library-free", 3600 * 1000, libraryFreeRefresh, { db: store.db, first: 10 * 60 * 1000 });
 
 app.get("/publishers", (req, res) => {
   res.send(pages.publishersPage({ user: req.user, shelves: shelvesFor(req).map((s) => shelfSummary(req, s, 4)).sort((a, b) => b.fresh - a.fresh), libraries: librariesFor(req) }));

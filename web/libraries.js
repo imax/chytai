@@ -473,7 +473,8 @@ function fill(db, books, picks, { fetchImpl = fetch, log = () => {} } = {}) {
 // Every book a library holds on its shelf now, from the cache only (/libraries/kyiv, Max 2026-12-03: «показати людям,
 // що модні або нові книжки можна знайти в бібліотеках»). `picks` = [{ lib, key, test(branch) }]; answers older than
 // `maxAge` are left out. -> [{ id, at, libs: [{ key, on, total, url }] }]
-function shelfNow(db, picks, maxAge = 7 * DAY) {
+// `any`: every book the branch holds, lent or not (the daily refresh asks about them again).
+function shelfNow(db, picks, maxAge = 7 * DAY, { any = false } = {}) {
   tables(db);
   const by = new Map();
   for (const p of picks) {
@@ -489,7 +490,7 @@ function shelfNow(db, picks, maxAge = 7 * DAY) {
             total += b.total || 0;
             if (b.onShelf && !url) url = rec.url;
           }
-      if (!on) continue;
+      if (!on && !(any && total)) continue;
       const id = r.key.slice(prefix.length);
       const x = by.get(id) || { id, at: r.at, libs: [] };
       x.libs.push({ key: p.key, on, total, url });
