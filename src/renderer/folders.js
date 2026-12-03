@@ -17,6 +17,13 @@
   const S = () => window.Shell;
   const MIN = 12; // a smaller shelf keeps the plain grid
   const DONE = "done"; // «Прочитані», not a folder of its own
+  // Folders that fill themselves (Max 2026-12-03, «авто фолдери»): first in the grid, a book here stays in its own
+  // folder too; an empty one isn't drawn. The last 30 days, newest first, 12 at most.
+  const DAYS30 = 30 * 864e5;
+  const AUTO = {
+    "a-recent": { name: "Недавно відкриті", pick: (bs) => bs.filter((b) => b.openedAt > Date.now() - DAYS30).sort((x, y) => y.openedAt - x.openedAt).slice(0, 12) },
+    "a-new": { name: "Нові", pick: (bs) => bs.filter((b) => !b.finished && b.addedAt > Date.now() - DAYS30).sort((x, y) => y.addedAt - x.addedAt).slice(0, 12) },
+  };
   const GRIP = `<span class="hs-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
   const BIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
   const PEN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
@@ -86,7 +93,8 @@
       return `<button type="button" class="fd-tile${quiet ? " quiet" : ""}" data-act="fd-open" data-fd="${esc(id)}"><span class="fd-fan">${bs.slice(0, 3).map((b, i) => `<span class="fd-c c${i}">${S().rcover(b)}</span>`).join("")}</span>
         <span class="fd-n">${esc(name)}</span></button>`;
     };
-    const tiles = out.map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs) : ""))(order(f.books.filter((b) => !b.finished))));
+    const autos = Object.entries(AUTO).map(([id, a]) => ((bs) => (bs.length ? tile(id, a.name, bs) : ""))(a.pick(books)));
+    const tiles = [...autos, ...out.map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs) : ""))(order(f.books.filter((b) => !b.finished))))];
     const done = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
     if (done.length) tiles.push(tile(DONE, "Прочитані", done, true));
     return `<section class="r-mine fd-mine">${S().head(`Мої книжки · ${books.length}`, `<button type="button" class="r-link fd-edit" data-act="fd-edit">Змінити</button>`, !cur)}
@@ -95,12 +103,13 @@
 
   // Page «folder»: the folder's books as «Мої книжки» drew them, each with its «⋯».
   function name() {
-    return at === DONE ? "Прочитані" : list().find((f) => f.id === at)?.name || "";
+    return at === DONE ? "Прочитані" : AUTO[at]?.name || list().find((f) => f.id === at)?.name || "";
   }
   function pageHtml() {
     const books = shelf();
     let bs;
     if (at === DONE) bs = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
+    else if (AUTO[at]) bs = AUTO[at].pick(books);
     else bs = order((groups(books).out.find((f) => f.id === at)?.books || []).filter((b) => !b.finished));
     const now = at === DONE ? [] : bs.filter(reading);
     const sub = `<div class="fd-sub"><p class="r-want-p sh-sub">${nb(bs.length)}${now.length ? ` · ${now.length} читаю` : ""}</p>${bs.length ? S().viewSwitch() : ""}</div>`;
