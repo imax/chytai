@@ -27,6 +27,8 @@
   let notePage = 0; // the page the text from a photo came from
   let noteBusy = false; // the text of a photo for the note is being read
   let openChat = null; // the question unfolded in the list
+  let lit = ""; // a note or a question opened from the panel's search, lit for a moment (reveal)
+  let litTimer = 0;
   let allChats = false; // «Запитання» shows only the last few until «Показати всі» (Max 2026-11-03: long to scroll to notes)
   const CHATS_SHOWN = 3;
   let idea = ""; // the question the AI suggests asking next, shown as the field's placeholder (v3)
@@ -330,7 +332,7 @@
           const pending = live && (live.busy || live.error)
             ? `${live.q && (c.turns.length || c.sel) ? fq(live.q) : ""}<div class="pp-chat-a answer pp-live">${live.error ? `<div class="error">${esc(live.error)} <button type="button" class="r-link pp-retry" data-pp-retry="${esc(c.id)}">Спробувати ще раз</button></div>` : live.text ? md(live.text) : `<span class="dots"><i></i><i></i><i></i></span>`}</div>`
             : "";
-          return `<div class="pp-chat${on ? " open" : ""}" data-chat="${esc(c.id)}">
+          return `<div class="pp-chat${on ? " open" : ""}${lit === c.id ? " lit" : ""}" data-chat="${esc(c.id)}">
             <div class="pp-chat-q">${c.img ? `<img class="pp-chat-img" src="${c.img}" alt="" />` : ""}${esc(c.sel ? (c.img ? c.sel : `«${c.sel}»`) : c.turns[0]?.q || live?.q || "")}</div>
             ${on ? c.turns.map((t, i) => `${(i || c.sel) && t.q ? fq(t.q) : ""}<div class="pp-chat-a answer">${md(t.a, c.id)}</div>`).join("") + pending
               : `<div class="pp-chat-a short">${esc((window.Mentions?.plain(last.a) ?? String(last.a || "")).replace(/[*_#>`]/g, "").slice(0, 400))}</div>`}
@@ -345,7 +347,7 @@
         ${sortedNotes.length ? sortedNotes.map((n) => editing === n.id
           ? `<form class="pp-ask pp-noteform" data-pp-edit="${esc(n.id)}"><textarea id="pp-note-edit" rows="3">${esc(n.text)}</textarea>
             <div class="pp-ask-row"><span class="pp-ask-sp"></span><button type="button" class="r-link" data-pp="cancel-edit">Скасувати</button><button type="submit" class="r-pill">Зберегти</button></div></form>`
-          : `<div class="pp-note${n.quote ? " q" : ""}"><div class="pp-note-t">${esc(n.text)}</div>
+          : `<div class="pp-note${n.quote ? " q" : ""}${lit === n.id ? " lit" : ""}" data-note="${esc(n.id)}"><div class="pp-note-t">${esc(n.text)}</div>
           ${n.comment ? `<div class="pp-note-c">${md(n.comment)}</div>` : ""}
           <div class="pp-note-m">${pageEditing === n.id
             ? `<form class="pp-pagef" data-pp-page="${esc(n.id)}"><label class="pp-page-in">стор. <input id="pp-page-edit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="done" value="${esc((n.chapter || "").match(/\d+/)?.[0] || "")}" /></label></form>`
@@ -353,6 +355,22 @@
           : adding || loading ? "" : `<p class="r-empty">Тут будуть ваші думки й цитати.</p>`}</section>
       ${window.Shell.aboutBlock(b, aboutOpen)}
     </div>`;
+  }
+  // A note or a question found by the panel's search or picked in «Нотатки» (home.js go): the page opened at its
+  // top, on the question field, and the note was far below it (Max 2026-12-03: «тап нічого не робить»). Now it is
+  // unfolded, scrolled to and lit for a moment. False while the book's notes and questions are not here yet.
+  function reveal(id) {
+    if (!book || loading) return false;
+    const chat = chats.find((c) => c.id === id);
+    if (!chat && !notes.some((n) => n.id === id)) return false;
+    if (chat) openChat = id;
+    lit = id;
+    clearTimeout(litTimer);
+    litTimer = setTimeout(() => (lit = ""), 2500);
+    window.Shell.rerender();
+    const el = document.querySelector(chat ? `.pp-chat[data-chat="${CSS.escape(id)}"]` : `.pp-note[data-note="${CSS.escape(id)}"]`);
+    el?.scrollIntoView({ block: chat ? "start" : "center", behavior: "smooth" });
+    return true;
   }
   const when = (t) => (t ? new Date(t).toLocaleDateString("uk-UA", { day: "numeric", month: "long" }) : "");
 
@@ -1053,5 +1071,5 @@
     if (!d.open) d.showModal();
     showCard(b.href ? b : null);
   }
-  window.Paper = { pageHtml, add, coverPhoto, current: () => book, pickPhoto, shrink, card };
+  window.Paper = { pageHtml, reveal, add, coverPhoto, current: () => book, pickPhoto, shrink, card };
 })();

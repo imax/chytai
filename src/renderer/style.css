@@ -2106,6 +2106,9 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pp-noteform div { display: flex; gap: 16px; align-items: center; }
 .pp-note { border-left: 3px solid var(--r-sline); padding: 2px 0 2px 12px; margin: 14px 0; }
 .pp-note.q { border-left-color: #e2c48f; }
+/* Found by the panel's search: lit for a moment (paper.js reveal). */
+.pp-note.lit, .pp-chat.lit { animation: pp-lit 2.5s ease-out; }
+@keyframes pp-lit { from { background: rgba(225, 170, 60, .35); } to { background: transparent; } }
 .pp-note-t { font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
 .pp-note.q .pp-note-t { font: italic 16px/1.45 var(--r-serif); }
 .pp-note.q .pp-note-t::before { content: "«"; } .pp-note.q .pp-note-t::after { content: "»"; }

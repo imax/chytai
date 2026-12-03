@@ -277,6 +277,12 @@
     }
     return html;
   }
+  // «/» and ⌘F off a book: the panel's «Пошук».
+  function find() {
+    panel(true);
+    $("#r-pq").focus();
+    $("#r-pq").select();
+  }
   function openHit(i) {
     go(deep.hits[i]);
   }
@@ -284,20 +290,14 @@
   function go(h) {
     if (!h) return;
     panel(false);
-    if (h.kind === "paperChat") {
-      openBook(h.book);
-      // The question comes unfolded once the book's talks are there.
+    // A paper book's question or note: its page, unfolded and lit there once the book's notes are here.
+    if (h.kind === "paperChat" || (h.kind === "note" && lib.books.find((b) => b.path === h.book)?.paper)) {
+      openBook(h.book, { at: true });
       let tries = 0;
-      const unfold = () => {
-        const el = document.querySelector(`.pp-chat[data-chat="${CSS.escape(h.id)}"]`);
-        if (!el) return ++tries < 30 && setTimeout(unfold, 100);
-        if (!el.classList.contains("open")) el.querySelector(".pp-chat-q")?.click();
-        setTimeout(() => document.querySelector(`.pp-chat[data-chat="${CSS.escape(h.id)}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
-      };
-      return unfold();
+      const reveal = () => (window.Paper?.current()?.path === h.book && window.Paper.reveal(h.id)) || (++tries < 60 && setTimeout(reveal, 100));
+      return setTimeout(reveal, 0);
     }
     if (h.kind === "chat" && typeof window.openChatInBook === "function") return window.openChatInBook(h.book, h.id);
-    if (h.kind === "note" && lib.books.find((b) => b.path === h.book)?.paper) return openBook(h.book);
     if (h.cfi) return openNoteInBook(h.book, { id: h.id, cfi: h.cfi, posKey: h.posKey });
     openBook(h.book);
   }
@@ -1151,7 +1151,7 @@
 
   // ---------- Clicks ----------
 
-  function openBook(path) {
+  function openBook(path, { at = false } = {}) {
     if (page === "home") newsLeft();
     const b = lib?.books.find((x) => x.path === path) || lib?.free?.find((x) => x.path === path);
     if (b) b.seen = true;
@@ -1162,7 +1162,7 @@
       if (history.state?.rp === "add") history.replaceState(null, "");
       setTimeout(renderHome, 400);
     }
-    if (b?.paper) return openPaper(path);
+    if (b?.paper) return openPaper(path, at);
     // The book already on screen just comes back; any other one opens.
     if (current?.path === path) return hide();
     if (b?.unavailable) return window.ReadingTime?.offlineOpen("missing"), showNotice("Немає з'єднання, а ця книжка ще не збережена на пристрої.", false);
@@ -1218,7 +1218,8 @@
   }
 
   // A paper book opens as a page of Мої книжки (paper.js).
-  function openPaper(path) {
+  // `at`: opened at a note or a question (go), so the question field must not take the focus and scroll back up.
+  function openPaper(path, at = false) {
     const b = lib?.books.find((x) => x.path === path);
     if (!b) return;
     if (b.aside) Object.assign(b, { aside: false });
@@ -1228,7 +1229,7 @@
     if (page === "paper") page = "home"; // another paper book: draw anew
     setPage("paper");
     // Straight to the question on a computer; a phone's keyboard would cover the page at once.
-    if (!matchMedia("(pointer: coarse)").matches) setTimeout(() => $("#pp-q")?.focus(), 50);
+    if (!at && !matchMedia("(pointer: coarse)").matches) setTimeout(() => $("#pp-q")?.focus(), 50);
   }
   // «Читаю паперову» on a catalog book.
 
@@ -1777,11 +1778,7 @@
     else if (code === "Slash" && !e.shiftKey) {
       act = reading
         ? () => window.BookSearch?.open()
-        : () => {
-            panel(true);
-            $("#r-pq").focus();
-            $("#r-pq").select();
-          };
+        : find;
     } else if (code === "Slash" && e.shiftKey) act = () => $("#keys").showModal();
     else if (reading && code === "KeyT" && !$("#btn-toc").disabled) act = () => $("#btn-toc").click();
     else if (reading && (code === "Minus" || code === "NumpadSubtract")) act = () => $("#btn-font-down").click();
@@ -1849,6 +1846,7 @@
     setPage: (p) => setPage(p),
     showLib,
     go,
+    find,
     reload: async () => ((lib = await window.Library.data(true)), (homeHtml = "")),
   };
 

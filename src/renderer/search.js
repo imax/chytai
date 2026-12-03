@@ -276,6 +276,9 @@
     },
   };
   window.reader.onFind((action) => {
+    // Off a book (Мої книжки, a paper book's page, «Нотатки») ⌘F opened nothing and took the browser's own find
+    // away (Max 2026-12-03): it goes to the panel's «Пошук», which finds titles, notes and explanations.
+    if (!document.getElementById("shell")?.classList.contains("hidden")) return action === "open" && window.Shell?.find();
     if (action === "open") open();
     else if (box.classList.contains("hidden")) open();
     else go(state.index + (action === "prev" ? -1 : 1));
