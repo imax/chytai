@@ -1401,6 +1401,15 @@ app.use((req, res, next) => {
     res.json({ ...shelfFillState, busy: shelfFillBusy, accts });
   });
   app.post("/agent/mentions", ok, express.json(), (req, res) => {
+    // {"whys":true}: every list's titles with no why get one (mentionWhys), one list at a time; `acct` for one reader.
+    if (req.body?.whys) {
+      let n = 0;
+      for (const acct of [OWNER_ID, ...Object.keys(state.accounts || {})]) {
+        if (req.body.acct && acct !== String(req.body.acct)) continue;
+        for (const [book, list] of Object.entries(store.items.books(acct, "mentions"))) if (list.some(whyTodo)) n++, mentionWhysLater(acct, book, 0);
+      }
+      return res.json({ queued: n });
+    }
     if (!req.body?.run) return res.status(400).json({ error: "run" });
     if (!process.env.ANTHROPIC_API_KEY) return res.status(400).json({ error: "no key" });
     fillMentions({ only: String(req.body.acct || "") });
@@ -3819,7 +3828,7 @@ function mentionCaps(req) {
 function keepMentions(acct, book, found, where) {
   if (!acct || !book || !found.length) return;
   const list = store.items.list(acct, "mentions", book);
-  if (mentionsLib.addTo(list, found, where)) store.items.save(acct, "mentions", book, list);
+  if (mentionsLib.addTo(list, found, where)) store.items.save(acct, "mentions", book, list), list.some(whyTodo) && mentionWhysLater(acct, book);
   for (const f of found) if (mentions.known(f.title, f.author) === undefined) mentions.match(f.title, f.author, f.orig).catch(() => {});
 }
 // A kept explanation: its links (Opus writes them since 2026-11-26) go into the list.
@@ -3840,7 +3849,97 @@ function unchatMentions(req, book, chatId) {
   }
   if (changed) store.items.save(req.acct, "mentions", book, list);
 }
-const mentionOut = (e) => ({ id: e.id, title: e.title, author: e.author, orig: e.orig || "", at: e.at, last: e.last || e.at, chats: e.chats, text: e.text, cat: mentions.known(e.title, e.author) });
+const mentionOut = (e) => ({ id: e.id, title: e.title, author: e.author, orig: e.orig || "", why: e.why || "", at: e.at, last: e.last || e.at, chats: e.chats, text: e.text, cat: mentions.known(e.title, e.author) });
+// A why for each title of a book's list (Max 2026-12-03: «Згадані книжки» as the book's «Ще почитати», one a row with
+// why it is there). The book's «Ще почитати» (server/readers.js) gives it when it has the same title; else Opus, once
+// a title (mentions.whys), from the explanation's paragraph or the text round it. Queued after new titles come and
+// when a list is asked with titles lacking one; one list at a time, the mentions caps (`whyTried` = asked, no answer).
+const whyQueue = new Map(); // "acct\0book" → when it may run
+let whyBusy = false;
+const WHY_WAIT_MS = 20000;
+const WHY_RETRY_MS = 7 * 86400000;
+const whyTodo = (e) => !e.gone && !e.why && !(e.whyTried > Date.now() - WHY_RETRY_MS);
+function mentionWhysLater(acct, book, ms = WHY_WAIT_MS) {
+  if (!acct || !book || !process.env.ANTHROPIC_API_KEY) return;
+  const k = `${acct}\0${book}`;
+  if (!whyQueue.has(k)) whyQueue.set(k, Date.now() + ms);
+  setTimeout(whyNext, ms + 100).unref();
+}
+async function whyNext() {
+  if (whyBusy) return;
+  const k = [...whyQueue].find(([, at]) => at <= Date.now())?.[0];
+  if (!k) return;
+  whyQueue.delete(k);
+  whyBusy = true;
+  const [acct, book] = k.split("\0");
+  try {
+    await mentionWhys(acct, book);
+  } catch (err) {
+    console.error(`mentions why ${acct} ${book}:`, err.message);
+  } finally {
+    whyBusy = false;
+    if (whyQueue.size) setTimeout(whyNext, 1000).unref();
+  }
+}
+const whyNorm = (t) => mentionsLib.norm(t).replace(/^(книга|книги|книжка|дума про|пісня про|євангеліє від)\s+/, "");
+async function mentionWhys(acct, book, { caps = null } = {}) {
+  const todo = store.items.list(acct, "mentions", book).filter(whyTodo);
+  if (!todo.length) return 0;
+  const lib = libOf(acct);
+  const got = new Map();
+  // The book's «Ще почитати», when the same title is there (all of it: the reader met these titles already).
+  const rb = await readersBook(acct, lib, paper.NAME.test(book) ? "paperChats" : "chats", book).catch(() => null);
+  const more = (rb && readers.read(rb.key, false)?.books) || [];
+  for (const e of todo) {
+    const a = whyNorm(e.title);
+    const sur = mentionsLib.norm(e.author).split(" ").pop() || "";
+    const m = more.find((b) => {
+      const x = whyNorm(b.title);
+      const bs = mentionsLib.norm(b.author).split(" ").pop() || "";
+      return b.why && a && x && (a === x || (a.length > 4 && x.length > 4 && (a.includes(x) || x.includes(a)))) && (!sur || !bs || sur === bs);
+    });
+    if (m) got.set(e.id, m.why);
+  }
+  // The rest: the words where the reader met each.
+  const rest = todo.filter((e) => !got.has(e.id));
+  if (rest.length) {
+    caps ??= mentionCaps({ acct, owner: acct === OWNER_ID });
+    if (caps.allow()) {
+      const kept = [...store.items.list(acct, "chats", book), ...store.items.list(acct, "paperChats", book)];
+      const file = paper.NAME.test(book) ? null : guideFile(lib, book);
+      const units = rest.some((e) => e.text?.length) && file ? await guide.units(file).catch(() => []) : [];
+      const works = rest.map((e) => {
+        const where = [];
+        for (const w of (e.chats || []).slice(0, 3)) {
+          const c = kept.find((x) => String(x?.id) === w.id);
+          if (c) where.push(mentionPart(c, w, e.id).part);
+        }
+        for (const t of (e.text || []).slice(0, 2)) {
+          const txt = units.filter((u) => u.href === t.h).map((u) => u.text).join("\n");
+          const at = t.q ? txt.indexOf(t.q) : -1;
+          if (at >= 0) where.push(txt.slice(Math.max(0, at - 300), at + 200).replace(/\s+/g, " ").trim());
+        }
+        return { e, title: e.title, author: e.author || "", where };
+      }).filter((w) => w.where.length);
+      const title = rb?.title || bookInfo(acct, book).title || book.replace(/\.(epub|pdf|paper)$/i, "");
+      const whys = works.length ? await mentions.whys(`${title}${rb?.author ? ` — ${rb.author}` : ""}`, works, { spend: caps.spend }) : [];
+      works.forEach((w, i) => got.set(w.e.id, whys[i] || ""));
+      for (const e of rest) if (!got.has(e.id)) got.set(e.id, "");
+    }
+  }
+  if (!got.size) return 0;
+  // The list again: it may have changed while Opus answered.
+  const list = store.items.list(acct, "mentions", book);
+  let n = 0;
+  for (const e of list) {
+    if (!got.has(e.id) || e.why) continue;
+    const why = got.get(e.id);
+    if (why) (e.why = why), n++;
+    else e.whyTried = Date.now();
+  }
+  store.items.save(acct, "mentions", book, list);
+  return n;
+}
 // «Покажчик», «Ще почитати» and the passages others asked about (Max 2026-12-02, server/readers.js, page
 // src/renderer/readers.js): from every reader's kept explanations of the same text (the «Про книжку» key; a paper
 // book by title and author). A book with readersLib.MIN of them is built by Opus in the background (READERS_RUN_MIN
@@ -3992,22 +4091,49 @@ api.get("/readers", async (req, res) => {
 });
 // GET /api/mentions?book=: that book's (the page reading it: links for old explanations, the list); with no book,
 // every book's: { books: { path: [entry] } } for «Нотатки»; `cat` = the catalog's book, null = not there, none = not
-// asked yet. Hidden ones (`gone`) stay out. `wait`: the catalog is
-// still being asked for some (the page asks again in a few seconds).
+// asked yet; `why` = why it is in the book (mentionWhys). Hidden ones (`gone`) stay out. `wait`: the catalog is
+// still being asked for some (the page asks again in a few seconds), `whys`: whys are being made (in ~20 s).
 api.get("/mentions", (req, res) => {
   if (req.guest) return res.json({ books: {} });
   const one = req.query.book ? String(req.query.book) : "";
   const all = one ? { [one]: store.items.list(req.acct, "mentions", one) } : store.items.books(req.acct, "mentions");
   const books = {};
   let asked = 0;
+  let whys = false;
   for (const [b, list] of Object.entries(all)) {
     const shown = list.filter((e) => !e.gone);
     if (!shown.length) continue;
     books[b] = shown.map(mentionOut);
+    if (shown.some(whyTodo)) whys = true, mentionWhysLater(req.acct, b, 0);
     for (const e of shown) if (asked < 20 && mentions.known(e.title, e.author) === undefined) asked++, mentions.match(e.title, e.author, e.orig).catch(() => {});
   }
-  res.json({ books, wait: asked > 0 });
+  res.json({ books, wait: asked > 0 || (whys && !!process.env.ANTHROPIC_API_KEY), whys });
 });
+// The paragraph of a kept explanation `c` that names the title `id` (its place `w` in the list): with the title's link,
+// else with the words Haiku found (`q`), else the first answer's first; a long one cut to ~500 characters round it.
+function mentionPart(c, w, id) {
+  const turns = Array.isArray(c.turns) && c.turns.length ? c.turns : [{ q: c.q || "", a: c.answer || c.a || "" }];
+  // The paragraph with this title's link, else with the words Haiku found (`q`), else the first answer's first.
+  let found = null;
+  for (const t of turns) {
+    for (const para of String(t.a || "").split(/\n\s*\n|\n(?=[-*•]|\d+\.)/)) {
+      const link = mentionsLib.parseLinks(para).find((l) => mentionsLib.keyOf(l.title, l.author) === id);
+      if (link) found = { t, para, words: link.label };
+      else if (w.q && para.includes(w.q)) found = { t, para, words: w.q };
+      if (found) break;
+    }
+    if (found) break;
+  }
+  found ??= { t: turns[0], para: String(turns[0].a || "").split(/\n\s*\n/)[0] || "", words: "" };
+  let part = mentionsLib.strip(found.para).replace(/[*_#>`]+/g, "").replace(/^\s*(?:[-•]|\d+\.)\s+/, "").replace(/\s+/g, " ").trim();
+  // A long paragraph: about 500 characters round the title.
+  if (part.length > 520) {
+    const at = Math.max(0, part.indexOf(found.words));
+    const from = Math.max(0, at - 220);
+    part = `${from ? "…" : ""}${part.slice(from, from + 500).trim()}${from + 500 < part.length ? "…" : ""}`;
+  }
+  return { found, part };
+}
 // Where a title was met (Max 2026-12-02: «як подивитися це пояснення»): GET /api/mentions/where?book&id → the
 // explanations that name it, newest first (the selected passage, the question, the answer's paragraph with the title
 // and `hit` = its words there, for the card to show; `kind` chat / paperChat for «Перейти») and the chapters of the
@@ -4025,26 +4151,7 @@ api.get("/mentions/where", (req, res) => {
     const hit = kept.find(([c]) => String(c?.id) === w.id);
     if (!hit) continue;
     const [c, kind] = hit;
-    const turns = Array.isArray(c.turns) && c.turns.length ? c.turns : [{ q: c.q || "", a: c.answer || c.a || "" }];
-    // The paragraph with this title's link, else with the words Haiku found (`q`), else the first answer's first.
-    let found = null;
-    for (const t of turns) {
-      for (const para of String(t.a || "").split(/\n\s*\n|\n(?=[-*•]|\d+\.)/)) {
-        const link = mentionsLib.parseLinks(para).find((l) => mentionsLib.keyOf(l.title, l.author) === id);
-        if (link) found = { t, para, words: link.label };
-        else if (w.q && para.includes(w.q)) found = { t, para, words: w.q };
-        if (found) break;
-      }
-      if (found) break;
-    }
-    found ??= { t: turns[0], para: String(turns[0].a || "").split(/\n\s*\n/)[0] || "", words: "" };
-    let part = mentionsLib.strip(found.para).replace(/[*_#>`]+/g, "").replace(/^\s*(?:[-•]|\d+\.)\s+/, "").replace(/\s+/g, " ").trim();
-    // A long paragraph: about 500 characters round the title.
-    if (part.length > 520) {
-      const at = Math.max(0, part.indexOf(found.words));
-      const from = Math.max(0, at - 220);
-      part = `${from ? "…" : ""}${part.slice(from, from + 500).trim()}${from + 500 < part.length ? "…" : ""}`;
-    }
+    const { found, part } = mentionPart(c, w, id);
     chats.push({ id: String(c.id), kind, at: c.at || c.createdAt || 0, c: w.c || c.chapter || (c.page ? `стор. ${c.page}` : ""), sel: String(c.sel || c.text || c.selection || "").slice(0, 300), q: String(found.t.q || "").slice(0, 200), part, hit: mentionsLib.strip(found.words).replace(/[«»"*_]/g, "").trim() });
   }
   chats.sort((a, b) => b.at - a.at);

@@ -62,6 +62,16 @@ For each work once per explanation:
 - "orig": the original title when the work is not Ukrainian, else "".
 Answer with JSON only: {"items": [{"n": 1, "books": [{"q": "...", "title": "...", "author": "...", "orig": "..."}]}]}; leave out explanations that name no work.`;
 
+// Why a title is in a book's list (Max 2026-12-03: «Згадані книжки» rows as the book's «Ще почитати», one a row with
+// its why). Opus, once a title: from the words where the reader met it.
+const WHY_MODEL = "claude-opus-5-5";
+const WHY_PROMPT = `A reader is reading one book (given as <reading>). Below, numbered, are other written works that were named while they read it: in the AI's explanations of passages (the explanation's words round the title) or in the book's own text (the text round the title).
+For each work write "why": how it is linked to the book being read, ≤ 14 words, in Ukrainian, as the words below show.
+- A plain clause without the work's own title, in the manner of «з неї епіграф роману», «на неї відповідає герой у сцені суперечки», «звідти образ, який автор переносить у наш час», «звідти Шрамове прокляття ковалисі».
+- Name characters and places of the book as the words below do. Never what happens later in the book, never «варто прочитати», never praise, never «у поясненні», «ШІ», «читач».
+- Words that show no link: "".
+Answer with JSON only: {"items": [{"n": 1, "why": "..."}]}.`;
+
 // «Хочу прочитати» for a work with no Ukrainian edition (Max 2026-12-02, bot report id 116, variant Б): the English
 // edition's title and the author's name in Latin, so the site can find it in Google Books / Open Library.
 const ENGLISH_PROMPT = `You get a written work by its Ukrainian title and author (and maybe its original title). Name its published English edition: the English title it is sold under (the original title when the work was written in English) and the author's name as English editions print it.
@@ -284,6 +294,26 @@ class Mentions {
     const au = clip(a?.author, 150);
     // Latin letters only: a Cyrillic answer is no English edition.
     return t && au && !/[а-яіїєґёыэъ]/i.test(t + au) ? { title: t, author: au } : null;
+  }
+
+  // works: [{ title, author, where: [words round it] }] of the book `reading` → [why or ""], the same order.
+  async whys(reading, works, { spend = () => {} } = {}) {
+    const BATCH = 25;
+    const out = [];
+    for (let i = 0; i < works.length; i += BATCH) {
+      const part = works.slice(i, i + BATCH);
+      const body = `<reading>${reading}</reading>\n\n${part.map((w, j) => `<work n="${j + 1}">${w.title}${w.author ? ` — ${w.author}` : ""}\n${w.where.map((x) => `<words>${x}</words>`).join("\n")}\n</work>`).join("\n\n")}`;
+      const m = await this.client().messages.create({
+        model: WHY_MODEL,
+        max_tokens: 3000,
+        system: [{ type: "text", text: WHY_PROMPT, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: body }],
+      });
+      spend(measure(m.model, m.usage).cost);
+      const got = new Map((json(textOf(m)).items || []).map((it) => [Number(it?.n), clip(it?.why, 140).replace(/[.。]$/, "")]));
+      part.forEach((w, j) => out.push(got.get(j + 1) || ""));
+    }
+    return out;
   }
 
   // ---- explanations from before the links (the backfill) ----

@@ -94,13 +94,13 @@
   const topics = () => (items || []).filter((x) => !(x.status === "ok" && x.ai?.kind === "unclear") && x.status !== "fail").sort((a, b) => updated(b) - updated(a));
   const loose = () => (items || []).filter((x) => (x.status === "ok" && x.ai?.kind === "unclear") || x.status === "fail");
 
-  // Covers of new titles come once the catalog was asked: the list again in a few seconds.
+  // Covers of new titles come once the catalog was asked, whys once Opus wrote them: the list again in a few seconds.
   function mentLater(m) {
     clearTimeout(mentAgain);
     if (m?.wait) mentAgain = setTimeout(async () => {
       const m2 = await window.reader.mentions().catch(() => null);
       if (m2) (ment = m2.books || {}), rerender();
-    }, 5000);
+    }, m.whys ? 20000 : 5000);
   }
   async function load() {
     // The page «Згадані книжки» needs only them.
@@ -201,6 +201,12 @@
   const mhow = (e) => [e.chats?.length ? "пояснення" : "", e.text?.length ? "у тексті" : ""].filter(Boolean).join(" · ");
   const mchap = (e) => e.text?.[0]?.c || e.chats?.[0]?.c || "";
   const mrow = (e, p, chap = true) => `<button type="button" class="nx-brow" data-scr-ment="${esc(p)}" data-scr-mid="${esc(e.id)}">${mcover(e)}<span class="nx-bx"><b>${esc(e.title)}</b><span class="nx-bm">${esc(e.author || e.cat?.author || "")}${e.cat === null ? `<span class="mn-none">${e.author || e.cat?.author ? " · " : ""}немає на Chytai</span>` : ""}</span><span class="nx-bs">${esc([mhow(e), chap ? mchap(e) : ""].filter(Boolean).join(" · "))}</span></span></button>`;
+  // One title a row with why it is in the book (Max 2026-12-03: as the book's «Ще почитати», src/renderer/readers.js).
+  const mwhy = (e, p) => {
+    const au = e.author || e.cat?.author || "";
+    const at = `data-scr-ment="${esc(p)}" data-scr-mid="${esc(e.id)}"`;
+    return `<div class="r-scr-book rd-row"><button type="button" class="r-scr-bc" ${at} aria-label="${esc(e.title)}">${mcover(e)}</button><span class="r-scr-bw"><button type="button" class="r-scr-bx" ${at}><b>${esc(e.title)}</b>${au ? `<span class="r-scr-bm">${esc(au)}</span>` : ""}${e.why ? `<span class="r-scr-why">${esc(e.why)}</span>` : ""}</button></span></div>`;
+  };
   // A book's titles under their chapter, each chapter once (Max 2026-12-02: «Розділ 5» came twice), the latest first.
   function mbyChap(l, p) {
     const by = new Map();
@@ -218,7 +224,7 @@
       // One book's titles, by chapter, the latest first (as the «Книжки» tab of a book in «Нотатки»).
       const [p, l] = one;
       html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-mback">‹ Згадані книжки</button><h1 class="r-scr-t">«${esc(libBook(p).title)}»</h1>`;
-      return `${html}${mbyChap(l, p)}</section>`;
+      return `${html}<div class="rd-rows">${l.map((e) => mwhy(e, p)).join("")}</div></section>`;
     }
     msrc = null;
     html += `<p class="mn-lead">${knyh(mentCount(mb))} з пояснень і з тексту ваших книжок</p>`;
