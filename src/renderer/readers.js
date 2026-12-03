@@ -59,10 +59,14 @@ window.Readers = (() => {
         <div class="rd-list">${rowsHtml(b.path, d.index, inBook)}</div></section>`;
     }
     if (d.books?.length && kind !== "index") {
-      // Every book a tile, a drawn cover when the catalog has none (Max 2026-12-02: the sheet shows them all, no «Ще: …» line).
+      // One book a row with why it is here (Max 2026-12-03: «одну книжку на рядок і пояснення чому вона тут»), as a
+      // topic's «Можуть підійти» in «Нотатки» (scratch.js `aiBookHtml`); a drawn cover when the catalog has none.
       const title = (x) => x.title.replace(/:.*/, "");
+      const row = (x, i) => `<div class="r-scr-book rd-row">
+          <button type="button" class="r-scr-bc" data-rd-bk="${i}" data-act="rd-book" aria-label="${esc(title(x))}">${window.Shell.rcover({ title: title(x), authors: [x.cat?.author || x.author] }, x.cat?.cover || null)}</button>
+          <span class="r-scr-bw"><button type="button" class="r-scr-bx" data-rd-bk="${i}" data-act="rd-book"><b>${esc(title(x))}</b>${x.cat?.author || x.author ? `<span class="r-scr-bm">${esc(x.cat?.author || x.author)}</span>` : ""}${x.why ? `<span class="r-scr-why">${esc(x.why)}</span>` : ""}</button></span></div>`;
       html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Ще почитати</h3>
-        <div class="rd-grid">${d.books.map((x, i) => `<button type="button" class="rd-bk" data-rd-bk="${i}" data-act="rd-book">${window.Shell.rcover({ title: title(x), authors: [x.cat?.author || x.author] }, x.cat?.cover || null)}<b>${esc(title(x))}</b><span>${esc(x.cat?.author || x.author || "")}</span></button>`).join("")}</div>
+        <div class="rd-rows">${d.books.map(row).join("")}</div>
       </section>`;
     }
     return html;

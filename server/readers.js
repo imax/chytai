@@ -4,7 +4,7 @@
 //   few words and where in the book (a chapter or a page; a tap in the book goes there). A free-shelf book adds its
 //   «Словничок» names, found in the chapters by their forms.
 // - «Ще почитати»: the books the explanations talk about, one list (named, hinted or brought in alike), the catalog's
-//   with covers; on the site's book page too (web: reader_more).
+//   with covers, one a row with a why (Max 2026-12-03); on the site's book page too (web: reader_more).
 // - In the text: the passages others asked about, tinted like Kindle's popular highlights; a tap shows the kept
 //   answer (the first turn only, never who asked; a typed question only when Haiku finds it worth sharing, rewritten
 //   neutral). «Аа» → «Пояснення читачів» turns it off.
@@ -20,7 +20,7 @@ const { measure } = require("./aimeter");
 
 const MODEL = "claude-opus-5-5";
 const FILTER_MODEL = "claude-haiku-5-5";
-const V = 1; // a book built with an older prompt is built again
+const V = 2; // a book built with an older prompt is built again (2: a why for each book, Max 2026-12-03)
 const MIN = 15; // explanations a book needs
 const GROW = 1.2; // built again when there are a fifth more
 const AGAIN_DAYS = 3;
@@ -32,10 +32,11 @@ const SYSTEM = `You get the explanations readers of one book asked an AI for whi
 Build two things for the next reader, like the back matter of a good edition. Use only what the answers say; add no facts of your own. Ukrainian, plain words, no Russian.
 Answer JSON only:
 {"index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name), a place, an event, a term, or a memorable phrase of the book", "line": "≤ 8 words that help to recognise it: who or what it is", "n": [numbers of the explanations where it comes up, at most 6, the earliest first]}],
- "books": [{"title": "as usually titled in Ukrainian (the original title if it has no Ukrainian one)", "author": "first name and surname in Ukrainian, or \\"\\"", "orig": "the original title when not Ukrainian, else \\"\\"", "n": [numbers, at most 4]}]}
+ "books": [{"title": "as usually titled in Ukrainian (the original title if it has no Ukrainian one)", "author": "first name and surname in Ukrainian, or \\"\\"", "orig": "the original title when not Ukrainian, else \\"\\"", "why": "why it is here: ≤ 14 words, how this book is linked to the book being read, as the answers say", "n": [numbers, at most 4]}]}
 - index: every person, place, event, term and phrase a reader could later want to find again, up to 150; one entry per thing (no duplicates under two names). Never an ordinary word only explained for its meaning. A light read whose answers only explain words gets an empty index.
 - books: every book, essay, poem, scripture or written work the answers talk about, whether the passage names it, hints at it or the answer brought it in. Never the book being read. Never a work by a Russian author. Most closely linked first.
-- A line says who or what, never what happens later in the book being read or how anything ends.`;
+- why: a plain clause without the book's own title, in the manner of «з неї епіграф роману», «на неї відповідає герой у сцені суперечки», «звідти образ, який автор переносить у наш час». Never «варто прочитати», never praise.
+- A line or a why says who or what, never what happens later in the book being read or how anything ends.`;
 
 const FILTER = `Each line is a question a reader typed while reading a book, with the passage and the start of the AI's answer.
 Decide for each whether another reader of the same book would want to see this question with its answer, without the asker's name.
@@ -226,7 +227,7 @@ class Readers {
       } catch {}
       // With no author, only the very title («Апокаліпсис» is not «Апокаліпсиса не буде»).
       if (cat && !line(b.author, 100) && norm(cat.title) !== norm(title)) cat = null;
-      books.push({ title, author: line(b.author, 100), orig: line(b.orig, 160), at: placesOf(b.n), cat });
+      books.push({ title, author: line(b.author, 100), orig: line(b.orig, 160), why: line(b.why, 140), at: placesOf(b.n), cat });
     }
 
     // The passages, for the text: an EPUB's only (a paper book has no text to tint).
@@ -293,7 +294,7 @@ function forReader(r, { pos = null, page = null, all = false } = {}) {
     return p.s != null && p.s <= pos[1];
   };
   const index = r.index.map((e) => ({ name: e.name, line: e.line, at: e.at.filter(reached).map(({ cfi, h, c, p }) => ({ cfi, h, c, p })) })).filter((e) => e.at.length);
-  const books = r.books.filter((b) => !b.at.length || b.at.some(reached)).map(({ title, author, orig, cat }) => ({ title, author, orig, cat }));
+  const books = r.books.filter((b) => !b.at.length || b.at.some(reached)).map(({ title, author, orig, why, cat }) => ({ title, author, orig, why: why || "", cat }));
   return { kind: r.kind, total: r.index.length, index, books };
 }
 

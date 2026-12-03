@@ -1109,12 +1109,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   `Readers.due`: again at ×1.2 and +5 after 3 days; ~$0.2–0.7 a book, $5 a day, Telegram once; stats day `readers`;
   a HEAD to its own address every 30 s keeps Fly's autostop from cutting a build; it still keeps `marks`, which nothing shows):
   an index (names, places, terms, ≤8 words, places = chapter labels or pages; the free shelf's «Словничок» names merged
-  in by `withNames`) and books the explanations lead to (title, author, no «why»; Max: «детальний опис чому тут
-  зайвий»); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
+  in by `withNames`) and books the explanations lead to (title, author and a short why, ≤14 words, how it is linked to the book: Max
+  2026-12-03 «одну книжку на рядок і пояснення чому вона тут»; prompt `V` 2 rebuilt the 15); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
   reader's place (all once finished). The page: «Імена й поняття» and «Ще почитати» are rows of the book's own «⋯»
   menu, shown only when the book has them (`Readers.kinds`), each a sheet in `#rd-dialog` (`Readers.part`; Max
-  2026-12-02, not in «Про книжку»), whole: every index entry, every book a tile (a drawn cover when none); the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard. Others' passages tinted
+  2026-12-02, not in «Про книжку»), whole: every index entry, «Ще почитати» one book a row with its why, as a topic's «Можуть підійти» (`.r-scr-book`; a drawn cover when none); the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard. Others' passages tinted
   in the text («Читачі вже питали тут», «Аа» → «Пояснення читачів») were taken out the same day (Max: «Не зайшло мені»):
   don't bring them back. The site: after a build the reader
   posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page's
