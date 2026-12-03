@@ -3786,6 +3786,24 @@ const readGenres = () => {
   readGenresAt = { at: Date.now(), out };
   return out;
 };
+// «Читають зараз» on the homepage (Max 2026-12-03, bot №13, variant А): the books readers show as «Читаю зараз»,
+// newest first, one per book, the reader's name under each (no noindex readers, no given-up or Russian books, as
+// /api/club-feed). Kept two minutes: a pass over every reader.
+let homeNowCache = null;
+function homeNow() {
+  if (homeNowCache && Date.now() - homeNowCache.at < 2 * 60 * 1000) return homeNowCache.rows;
+  const seen = new Set();
+  const rows = auth
+    .readers()
+    .filter((r) => !r.noindex && r.now)
+    .flatMap((r) => nowFor(r.id).books.map((n) => ({ id: n.id, since: n.since || "", book: n.book, reader: { name: r.name, href: `/@${r.username}` } })))
+    .filter((n) => n.book.cover)
+    .sort((a, b) => (a.since < b.since ? 1 : -1))
+    .filter((n) => !seen.has(n.id) && seen.add(n.id))
+    .slice(0, 12);
+  homeNowCache = { at: Date.now(), rows };
+  return rows;
+}
 app.get("/new", (req, res) => res.redirect(301, req.query.f ? `/?${new URLSearchParams({ f: String(req.query.f) })}` : "/"));
 app.get("/popular", (req, res) => res.redirect(301, "/")); // «Популярне» became the homepage (Max, 2026-10-28)
 app.get("/", (req, res) => {
@@ -3848,7 +3866,9 @@ app.get("/", (req, res) => {
   // The link's picture (Max 2026-12-02): ABOUT's words and the first screen's covers (the same for everyone).
   const ogCovers = [...new Set([...picks.map((p) => p.uk.cover), ...finish.map((w) => w.book.cover)].filter(Boolean))].slice(0, 5);
   const og = !f && ogCovers.length >= 3 ? ogUrl("home", pages.homeOg(ogCovers)) : "";
-  res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
+  // Not the books already above it; three at least, or no block.
+  const nowRows = f ? [] : homeNow().filter((n) => !used.has(n.id)).slice(0, 6);
+  res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
 });
 
 app.get("/publishers", (req, res) => {
