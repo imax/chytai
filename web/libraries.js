@@ -470,4 +470,34 @@ function fill(db, books, picks, { fetchImpl = fetch, log = () => {} } = {}) {
   })();
 }
 
-module.exports = { LIBRARIES, holdings, branchName, alephBranch, branchList, picked, pickedAll, unchecked, fill, place };
+// Every book a library holds on its shelf now, from the cache only (/libraries/kyiv, Max 2026-12-03: «показати людям,
+// що модні або нові книжки можна знайти в бібліотеках»). `picks` = [{ lib, key, test(branch) }]; answers older than
+// `maxAge` are left out. -> [{ id, at, libs: [{ key, on, total, url }] }]
+function shelfNow(db, picks, maxAge = 7 * DAY) {
+  tables(db);
+  const by = new Map();
+  for (const p of picks) {
+    const lib = LIBRARIES.find((l) => l.id === p.lib);
+    if (!lib) continue;
+    const prefix = keyOf(lib, "");
+    for (const r of db.prepare("SELECT key, data, at FROM library_cache WHERE key >= ? AND key < ? AND data != 'null' AND at > ?").iterate(prefix, `${prefix}\uffff`, Date.now() - maxAge)) {
+      let on = 0, total = 0, url = "";
+      for (const rec of JSON.parse(r.data).records || [])
+        for (const b of rec.branches || [])
+          if (p.test(b.branch)) {
+            on += b.onShelf || 0;
+            total += b.total || 0;
+            if (b.onShelf && !url) url = rec.url;
+          }
+      if (!on) continue;
+      const id = r.key.slice(prefix.length);
+      const x = by.get(id) || { id, at: r.at, libs: [] };
+      x.libs.push({ key: p.key, on, total, url });
+      x.at = Math.min(x.at, r.at);
+      by.set(id, x);
+    }
+  }
+  return [...by.values()];
+}
+
+module.exports = { LIBRARIES, holdings, branchName, alephBranch, branchList, picked, pickedAll, unchecked, fill, place, shelfNow };

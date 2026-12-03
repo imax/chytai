@@ -2145,6 +2145,38 @@ ${small ? `${catalog}
   return layout({ title: shelf.name, body, user, path: "/publishers", canonical: `/publishers/${encodeURIComponent(shelf.id)}`, description: `${shelf.tagline}. ${books(items.length)} на Chytai: оцінки й нотатки читачів, де взяти.`, jsonld: { "@context": "https://schema.org", "@type": "Organization", name: shelf.name, url: shelf.url, ...(shelf.tagline ? { description: shelf.tagline } : {}) } });
 }
 
+// ---- «Не обов'язково купувати» (/libraries/kyiv, Max 2026-12-03) ----
+
+// Books from 500 ₴ in the shops that are on the shelf now at Kyiv's central library or the central children's library
+// (server.js libraryFree). Three looks for Max to choose from (?v=a|b|c): covers, rows by price, both.
+function libraryFreePage({ user, list, libs, v = "a" }) {
+  const name = (k) => libs.find((l) => l.key === k)?.name || k;
+  const where = (x) => x.libs.map((l) => name(l.key)).join(", ");
+  const data = (x) => ` data-genre="${attr(x.libs.map((l) => l.key).join("|"))}"`;
+  const tile = (x) => card(x.book, { avg: null, data: data(x), extra: `<p class="meta">${x.price} ₴ у книгарні</p><p class="meta lf-lib">є в ${esc(where(x))}</p>` });
+  const row = (x) => bookRow(x.book, { data: data(x), meta: `${x.price} ₴ у книгарні · <span class="lf-lib">на полиці: ${x.libs.map((l) => `${esc(name(l.key))}${l.total > 1 ? ` (${l.on} з ${l.total})` : ""}`).join(", ")}</span>` });
+  const n = (k) => list.filter((x) => x.libs.some((l) => l.key === k)).length;
+  const chips = `<div class="tabs wrap genres" data-filter="genre"><button type="button" class="tab on" data-v="">Усі <span>${list.length}</span></button>${libs.map((l) => `<button type="button" class="tab" data-v="${attr(l.key)}">${esc(l.name)} <span>${n(l.key)}</span></button>`).join("")}</div>`;
+  const hot = (x) => x.readers >= 3 || x.year >= 2022;
+  const byHot = [...list].sort((a, b) => b.readers - a.readers || b.year - a.year || b.price - a.price);
+  const head = pageHead({ kicker: "Бібліотеки Києва", title: "Не обов'язково купувати", lead: "Книжки від 500 ₴, які зараз стоять на полиці в бібліотеці.", sub: libs.map((l) => esc(l.full)).join(" · ") });
+  const foot = `<p class="small muted lf-foot">Наявність — з каталогів бібліотек за останні дні, ціна — найнижча в книгарнях на Chytai.</p>`;
+  let body;
+  if (v === "b") {
+    body = `${head}
+<section class="block">${chips}<div class="rows" id="rows">${list.map(row).join("")}</div>${foot}</section>`;
+  } else if (v === "c") {
+    const top = byHot.filter(hot).slice(0, 12);
+    body = `${head}
+${top.length ? `<section class="block">${label("Нові й популярні")}<div class="grid six">${top.map(tile).join("")}</div></section>` : ""}
+<section class="block">${label("Усі, від найдорожчої")}${chips}<div class="rows" id="rows">${list.map(row).join("")}</div>${foot}</section>`;
+  } else {
+    body = `${head}
+<section class="block">${chips}<div class="grid six" id="rows">${byHot.map(tile).join("")}</div>${foot}</section>`;
+  }
+  return layout({ title: "Не обов'язково купувати · Бібліотеки Києва", body, user, path: "/libraries/kyiv", canonical: "/libraries/kyiv", description: "Нові й популярні книжки від 500 ₴, які зараз є на полиці в бібліотеках Києва.", noindex: true });
+}
+
 // ---- search (/search) ----
 
 function searchPage({ q, user, results, smart = false }) {
@@ -4354,6 +4386,7 @@ ${wait ? `<script>(() => { const steps = ${JSON.stringify(ASK_STEPS)}; const lin
 
 module.exports = {
   avail,
+  libraryFreePage,
   shopSearch,
   statsPage,
   statsAll,

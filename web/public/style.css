@@ -1468,6 +1468,9 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .cal-card h3 { font: 600 18px/1.3 var(--serif); margin-top: 3px; }
 .cal-card .meta { margin-top: 4px; }
 .cal-when { font-size: 13px; font-weight: 500; color: var(--accent); }
+/* «Не обов'язково купувати» (/libraries/kyiv) */
+.lf-lib { color: var(--accent); }
+.lf-foot { margin-top: 18px; }
 .cal-tile { flex: none; width: 64px; aspect-ratio: 2 / 3; box-sizing: border-box; border: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .cal-tile b { font: 600 28px/1 var(--serif); color: var(--ink); letter-spacing: 0; margin-bottom: 4px; }
 .cal-fest { display: grid; grid-template-columns: 200px minmax(0, 1fr) 220px; column-gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }

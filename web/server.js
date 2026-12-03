@@ -3871,6 +3871,42 @@ app.get("/", (req, res) => {
   res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
 });
 
+// «Не обов'язково купувати» (/libraries/kyiv, Max 2026-12-03): books from 500 ₴ in the shops that are on the shelf now at
+// Kyiv's central library (Кониського, the lending desk) or the central children's library, from library_cache.
+const LIB_FREE = [
+  { lib: "kyiv", key: "kon", name: "Кониського", full: "Бібліотека ім. Лесі Українки, вул. Кониського, 83/85", test: (b) => b.startsWith("центральна") },
+  { lib: "kyiv-kids", key: "kids", name: "Шевченка для дітей", full: "Центральна бібліотека ім. Т. Г. Шевченка для дітей", test: (b) => /^Центральна бібліотека ім\. Т/.test(b) },
+];
+const LIB_FREE_MIN = 500;
+let libFree = null;
+function libraryFree() {
+  if (libFree && Date.now() - libFree.at < 10 * 60000) return libFree.list;
+  const cost = (e) => Number(String(e.price || "").replace(/[^\d]/g, "")) || 0;
+  const list = [];
+  const seen = new Set();
+  for (const x of libraries.shelfNow(store.db, LIB_FREE, 14 * 86400000)) {
+    const id = store.canonical(x.id);
+    const book = store.book(id);
+    if (!book || seen.has(id) || isRussian(book)) continue;
+    const full = withShops(book);
+    const paper = (full.shops || full.editions || []).filter((e) => (e.format || "папір") === "папір" && !e.adapted && cost(e));
+    const now = paper.filter((e) => e.status === "є");
+    const rows = now.length ? now : paper;
+    if (!rows.length) continue;
+    const price = Math.min(...rows.map(cost));
+    if (price < LIB_FREE_MIN) continue;
+    seen.add(id);
+    list.push({ book, price, libs: x.libs, readers: store.readersOf(id).length, year: Number(book.published) || 0, at: x.at });
+  }
+  list.sort((a, b) => b.price - a.price);
+  libFree = { at: Date.now(), list };
+  return list;
+}
+app.get("/libraries/kyiv", (req, res) => {
+  const v = ["a", "b", "c"].includes(req.query.v) ? req.query.v : "a";
+  res.send(pages.libraryFreePage({ user: req.user, list: libraryFree(), libs: LIB_FREE, v }));
+});
+
 app.get("/publishers", (req, res) => {
   res.send(pages.publishersPage({ user: req.user, shelves: shelvesFor(req).map((s) => shelfSummary(req, s, 4)).sort((a, b) => b.fresh - a.fresh), libraries: librariesFor(req) }));
 });
