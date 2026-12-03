@@ -107,7 +107,13 @@ function tidy(v) {
     name: clean(f?.name, 40),
     books: (Array.isArray(f?.books) ? f.books : []).map((p) => String(p || "").slice(0, 500)).filter((p) => p && !seen.has(p) && seen.add(p)).slice(0, 2000),
   })).filter((f) => f.name);
-  return { list, at: Number(v?.at) || Date.now(), ...(v?.n ? { n: count(v.n) } : {}) };
+  // Auto folders' places and the hidden ones (ids «a-…», the page's AUTO).
+  const auto = (k) => /^a-[a-z]{1,12}$/.test(k);
+  const autoAt = Object.fromEntries(Object.entries(v?.autoAt && typeof v.autoAt === "object" ? v.autoAt : {})
+    .filter(([k, n]) => auto(k) && Number.isInteger(n) && n >= 0 && n <= 40).slice(0, 8));
+  const autoOff = [...new Set((Array.isArray(v?.autoOff) ? v.autoOff : []).filter((k) => typeof k === "string" && auto(k)))].slice(0, 8);
+  return { list, at: Number(v?.at) || Date.now(), ...(v?.n ? { n: count(v.n) } : {}),
+    ...(Object.keys(autoAt).length ? { autoAt } : {}), ...(autoOff.length ? { autoOff } : {}) };
 }
 
 module.exports = { sort, place, pick, tidy, count, BOOKS_MAX, FOLDERS_MAX };

@@ -1,6 +1,6 @@
 // «Папки» in «Мої книжки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H: «Smart Folders, які групують
 // книжки по темах чи по жанрах… щоб мені легше було знайти, що я хочу прочитати»). Flag `folders`. In place of the
-// tabs and the grid: «Читаю зараз», then a tile a folder (three covers fanned, «N книжок · K читаю») and «Прочитані»
+// tabs and the grid: «Читаю зараз», then a tile a folder (three covers fanned and the name) and «Прочитані»
 // last. Claude puts the shelf into folders once (POST /api/folders `sort`, Sonnet); a book that comes later goes into
 // the folder that fits it (`place`, Haiku). «Змінити» = the sheet «Папки»: ≡ drags, the pencil renames (an empty name
 // takes the folder away too), the bin deletes it (its books go into the others), «+ Нова папка» with a few words picks the books that fit
@@ -24,6 +24,19 @@
     "a-recent": { name: "Недавно відкриті", pick: (bs) => bs.filter((b) => b.openedAt > Date.now() - DAYS30).sort((x, y) => y.openedAt - x.openedAt).slice(0, 12) },
     "a-new": { name: "Нові", pick: (bs) => bs.filter((b) => !b.finished && b.addedAt > Date.now() - DAYS30).sort((x, y) => y.addedAt - x.addedAt) }, // all but read ones (Max 2026-12-03)
   };
+  // Where they stand and which are hidden (Max 2026-12-03: «змінювати порядок для авто фолдерів теж… поставити їх внизу
+  // або видалити»): `autoAt` {id: place among the sheet's rows}, `autoOff` [ids]. None kept = first, in AUTO's order.
+  const autoAt = () => settings.folders?.autoAt || {};
+  const autoOff = () => settings.folders?.autoOff || [];
+  const extra = () => ((f) => ({ ...(f?.n ? { n: f.n } : {}), ...(f?.autoAt ? { autoAt: f.autoAt } : {}), ...(f?.autoOff?.length ? { autoOff: f.autoOff } : {}) }))(settings.folders);
+  // The folders and the shown auto folders in the order the reader set.
+  function arranged(out) {
+    const rows = [...out];
+    const pos = autoAt();
+    Object.keys(AUTO).map((id, i) => [id, pos[id] ?? i]).sort((x, y) => x[1] - y[1])
+      .forEach(([id, p]) => autoOff().includes(id) || rows.splice(Math.min(p, rows.length), 0, { id, name: AUTO[id].name, auto: true }));
+    return rows;
+  }
   const GRIP = `<span class="hs-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
   const BIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
   const PEN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
@@ -52,7 +65,7 @@
     return { out, loose };
   }
   function save() {
-    settings.folders = { list: list().map((f) => ({ id: f.id, name: f.name, books: f.books })), at: Date.now(), ...(settings.folders?.n ? { n: settings.folders.n } : {}) };
+    settings.folders = { list: list().map((f) => ({ id: f.id, name: f.name, books: f.books })), at: Date.now(), ...extra() };
     window.reader.setSettings({ folders: settings.folders }).catch(() => {});
   }
   async function ask(mode, body = {}) {
@@ -93,8 +106,7 @@
       return `<button type="button" class="fd-tile${quiet ? " quiet" : ""}" data-act="fd-open" data-fd="${esc(id)}"><span class="fd-fan">${bs.slice(0, 3).map((b, i) => `<span class="fd-c c${i}">${S().rcover(b)}</span>`).join("")}</span>
         <span class="fd-n">${esc(name)}</span></button>`;
     };
-    const autos = Object.entries(AUTO).map(([id, a]) => ((bs) => (bs.length ? tile(id, a.name, bs) : ""))(a.pick(books)));
-    const tiles = [...autos, ...out.map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs) : ""))(order(f.books.filter((b) => !b.finished))))];
+    const tiles = arranged(out).map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs) : ""))(f.auto ? AUTO[f.id].pick(books) : order(f.books.filter((b) => !b.finished))));
     const done = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
     if (done.length) tiles.push(tile(DONE, "Прочитані", done, true));
     return `<section class="r-mine fd-mine">${S().head(`Мої книжки · ${books.length}`, `<button type="button" class="r-link fd-edit" data-act="fd-edit">Змінити</button>`, !cur)}
@@ -129,14 +141,20 @@
 
   // ---------- «Змінити»: the sheet «Папки» ----------
   function sheetHtml() {
-    const { out } = groups(shelf());
-    const rows = out.map((f) => {
-      const n = f.books.filter((b) => !b.finished).length;
+    const books = shelf();
+    const { out } = groups(books);
+    const del = `<button type="button" class="fd-pen" data-act="fd-drop" aria-label="Видалити" title="Видалити">${BIN}</button>`;
+    // An auto folder has no pencil (its name says how it fills) and can always go; a folder of one's own only while there are two.
+    const rows = arranged(out).map((f) => {
+      const n = f.auto ? AUTO[f.id].pick(books).length : f.books.filter((b) => !b.finished).length;
       return `<div class="hs-row fd-row" data-k="${esc(f.id)}">${GRIP}<b>${esc(f.name)}<small>${nb(n)}</small></b>
-        <span class="fd-ics"><button type="button" class="fd-pen" data-act="fd-rename" aria-label="Перейменувати" title="Перейменувати">${PEN}</button>${out.length > 1 ? `<button type="button" class="fd-pen" data-act="fd-drop" aria-label="Видалити" title="Видалити">${BIN}</button>` : ""}</span></div>`;
+        <span class="fd-ics">${f.auto ? del : `<button type="button" class="fd-pen" data-act="fd-rename" aria-label="Перейменувати" title="Перейменувати">${PEN}</button>${out.length > 1 ? del : ""}`}</span></div>`;
     }).join("");
     const gone = dropped ? `<p class="r-want-p fd-gone">Папку «${esc(dropped.name)}» видалено. <button type="button" class="r-link" data-act="fd-undo">Скасувати</button></p>` : "";
-    return `<div class="fd-sheet"><div class="hs-list fd-list">${rows}</div>${gone}
+    // A hidden auto folder can come back here any time, not only right after it went.
+    const off = autoOff().filter((id) => AUTO[id] && dropped?.id !== id);
+    const back = off.map((id) => `<p class="r-want-p fd-gone">«${esc(AUTO[id].name)}» сховано. <button type="button" class="r-link" data-act="fd-show" data-fd="${esc(id)}">Повернути</button></p>`).join("");
+    return `<div class="fd-sheet"><div class="hs-list fd-list">${rows}</div>${gone}${back}
       <p class="fd-tools"><button type="button" class="r-link fd-add" data-act="fd-new">+ Нова папка</button>
         <button type="button" class="r-link fd-again" data-act="fd-set">Налаштування</button></p></div>`;
   }
@@ -148,6 +166,7 @@
   function reorder() {
     const ids = [...document.querySelectorAll("#rs-body .fd-row")].map((r) => r.dataset.k);
     settings.folders.list = ids.map((id) => list().find((f) => f.id === id)).filter(Boolean);
+    settings.folders.autoAt = { ...autoAt(), ...Object.fromEntries(ids.map((id, i) => [id, i]).filter(([id]) => AUTO[id])) };
     save();
     S().rerender();
   }
@@ -182,10 +201,23 @@
   // back is a line under the list.
   let dropped = null; // { name, was }
   function drop(id) {
+    if (AUTO[id]) {
+      dropped = { id, name: AUTO[id].name, was: settings.folders };
+      settings.folders = { ...settings.folders, autoOff: [...new Set([...autoOff(), id])] };
+      save();
+      S().sheet("Папки", sheetHtml());
+      return S().rerender();
+    }
     const f = list().find((x) => x.id === id);
     if (!f || list().length < 2) return;
     dropped = { name: f.name, was: settings.folders };
     settings.folders = { ...settings.folders, list: list().filter((x) => x !== f) };
+    save();
+    S().sheet("Папки", sheetHtml());
+    S().rerender();
+  }
+  function show(id) {
+    settings.folders = { ...settings.folders, autoOff: autoOff().filter((x) => x !== id) };
     save();
     S().sheet("Папки", sheetHtml());
     S().rerender();
@@ -318,6 +350,7 @@
     if (act === "fd-rename") return rename(el.closest(".fd-row"));
     if (act === "fd-drop") return drop(el.closest(".fd-row").dataset.k);
     if (act === "fd-undo") return undrop();
+    if (act === "fd-show") return show(el.dataset.fd);
     if (act === "fd-new") return (draft = { name: "", books: null, on: new Set() }), drawDraft();
     if (act === "fd-set") return S().sheet("Налаштування папок", setHtml());
     if (act === "fd-again-go") return again();
