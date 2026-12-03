@@ -78,12 +78,13 @@
   // ---------- Мої книжки: design «3a» from Claude Design (Max, 2026-11-01) ----------
   // One page: «Читаю зараз» (that book is in the list too), your books with filters and a «+» tile, what others read now, the free shelf.
   // A query in the search field replaces it with results from your books and the free shelf.
-  let homeFilter = "all"; // all («Читаю») | new | done | left («Покинуті») | paper
   let libQ = ""; // the search in «Домашня бібліотека»
   // Мої книжки as covers or as a list (Max 2026-11-04: a label on the cover hides part of the title).
   let homeView = (() => { try { return localStorage.getItem("chytai-home-view") === "list" ? "list" : "grid"; } catch { return "grid"; } })();
-  const viewIcon = { grid: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="5.5" height="6" rx="1"/><rect x="10.5" y="2" width="5.5" height="6" rx="1"/><rect x="2" y="10" width="5.5" height="6" rx="1"/><rect x="10.5" y="10" width="5.5" height="6" rx="1"/></svg>`, list: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2.5" width="3.5" height="4.5" rx=".8"/><rect x="2" y="11" width="3.5" height="4.5" rx=".8"/><path d="M8 4.75h8M8 13.25h8"/></svg>` };
-  const viewSwitch = () => `<span class="r-view">${["grid", "list"].map((v) => `<button type="button" class="${v === homeView ? "on" : ""}" data-view="${v}" title="${v === "grid" ? "Обкладинки" : "Список"}" aria-label="${v === "grid" ? "Обкладинки" : "Список"}">${viewIcon[v]}</button>`).join("")}</span>`;
+  const viewIcon = { grid: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="5.5" height="6" rx="1"/><rect x="10.5" y="2" width="5.5" height="6" rx="1"/><rect x="2" y="10" width="5.5" height="6" rx="1"/><rect x="10.5" y="10" width="5.5" height="6" rx="1"/></svg>`, list: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2.5" width="3.5" height="4.5" rx=".8"/><rect x="2" y="11" width="3.5" height="4.5" rx=".8"/><path d="M8 4.75h8M8 13.25h8"/></svg>`, fold: `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h5l1.6 2H16v7.5H2z" stroke-linejoin="round"/></svg>` };
+  const VIEW_NAMES = { grid: "Обкладинки", list: "Список", fold: "Папки" };
+  // `fold`: «Мої книжки» from 6 books has a third button, «Папки» (folders.js; on while folders are shown).
+  const viewSwitch = (fold = false) => ((on) => `<span class="r-view">${(fold ? ["grid", "list", "fold"] : ["grid", "list"]).map((v) => `<button type="button" class="${v === on ? "on" : ""}" data-view="${v}" title="${VIEW_NAMES[v]}" aria-label="${VIEW_NAMES[v]}">${viewIcon[v]}</button>`).join("")}</span>`)(fold && window.Folders?.shown() ? "fold" : homeView);
   // On a computer the list has columns, sorted by a click on their heading (Max 2026-11-04).
   let homeSort = (() => { try { return localStorage.getItem("chytai-home-sort") || "opened"; } catch { return "opened"; } })();
   const fmt = (b) => (b.paper ? "Паперова" : (/\.([a-z0-9]+)$/i.exec(b.path)?.[1] || "").toUpperCase());
@@ -110,7 +111,6 @@
   const hue = (t) => [...String(t || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 360;
   // A paper book has no percentage (v2: no «Я на сторінці»): opened and not finished is being read.
   const isReading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct != null && b.pct >= 1 && b.pct < 99);
-  const isNewBook = (b) => !b.finished && !b.abandoned && !b.started && !(b.pct > 0);
   // Progress sits on the cover itself: a thin bar while reading, a small mark when finished. A line of text
   // under each cover took height and said little (Max).
   // Design v2: a 3px strip at the cover's foot, full for a book read to the end.
@@ -395,8 +395,8 @@
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
     if (!newsAsked) (newsAsked = true), setTimeout(loadNews, 4000);
-    // «Папки» (folders.js, flag `folders`): tiles of folders in place of the tabs and the grid.
-    return newsCardHtml() + nowHtml(cur) + (books.length ? (window.Folders ? window.Folders.html(books, cur, () => mineHtml(books, cur)) : mineHtml(books, cur)) : "");
+    // «Папки» (folders.js): tiles of folders in place of the grid, once the reader turned them on.
+    return newsCardHtml() + nowHtml(cur) + (books.length ? (window.Folders ? window.Folders.html(books, cur, (o) => mineHtml(books, cur, o)) : mineHtml(books, cur)) : "");
   }
   // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo
   // of the shelves or a list), no statuses; it is not «Мої книжки» (a paper book one reads may be a library's or a
@@ -526,42 +526,28 @@
     grip.addEventListener("pointerup", up);
     grip.addEventListener("pointercancel", up);
   });
-  // The book being read, on top of «Мої книжки».
+  // The book being read, on top of «Мої книжки»: title, author, progress (a paper book: its page), and one
+  // «Продовжити читання» beside the cover (style.css «Читаю зараз»; at 274 px it goes under both).
   function nowHtml(cur) {
-    if (cur?.paper) {
-      const meta = [esc(author(cur)), cur.page ? `стор. ${cur.page}` : ""].filter(Boolean).join(" · ");
-      return `<section class="r-now">${head("Читаю зараз", "", true)}
-        <div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
-          <div class="r-now-text"><span class="pp-tag">Паперова</span><h3 class="r-now-t">${esc(cur.title)}</h3>
-            <p class="r-now-meta">${meta}</p>
-            <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
-        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
-    }
     if (!cur) return "";
-    const where = [cur.chapter || (cur.parts ? `розділ ${cur.part} з ${cur.parts}` : "")].filter(Boolean).map(esc).join("");
+    const where = cur.paper ? (cur.page ? `стор. ${cur.page}` : "") : cur.chapter || (cur.parts ? `розділ ${cur.part} з ${cur.parts}` : "");
+    const meta = cur.paper ? esc(where) : `<b>${cur.pct}%</b>${where ? ` · ${esc(where)}` : ""}`;
+    const by = author(cur);
     return `<section class="r-now">${head("Читаю зараз", "", true)}
         <div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
-          <div class="r-now-text"><h3 class="r-now-t">${esc(cur.title)}</h3>
-            <div class="r-progress"><span style="width:${cur.pct}%"></span></div>
-            <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>
-            <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
-        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
+          <div class="r-now-text">${cur.paper ? `<span class="pp-tag">Паперова</span>` : ""}<h3 class="r-now-t">${esc(cur.title)}</h3>
+            ${by ? `<p class="r-now-a">${esc(by)}</p>` : ""}${cur.paper ? "" : `<div class="r-progress"><span style="width:${cur.pct}%"></span></div>`}
+            ${meta ? `<p class="r-now-meta">${meta}</p>` : ""}</div>
+          <button class="r-pill r-now-go" data-open="${esc(cur.path)}">Продовжити читання</button></div></section>`;
   }
-  function mineHtml(books, cur, title = `Мої книжки · ${books.length}`) {
-    // The book on top is also the first in «Мої книжки» (Max 2026-11-22, bot report №23): its «⋯» is there, as on every
-    // other book, and «Читаю» counts it. The cover on top only opens the book (no long press).
-    const rest = books;
-    // «Читаю» (the first tab, once «Усі») is every book not finished; «Прочитані» has those (Max, 2026-11-17).
-    // «Покинуті» (Max 2026-11-30, bot №97): a tab only while there are such books; they leave «Читаю».
-    const groups = { all: rest.filter((b) => !b.finished && !b.abandoned), reading: rest.filter(isReading), new: rest.filter(isNewBook), done: rest.filter((b) => b.finished), left: rest.filter((b) => b.abandoned && !b.finished), paper: rest.filter((b) => b.paper) };
-    if ((homeFilter === "left" || homeFilter === "paper") && !groups[homeFilter].length) homeFilter = "all";
-    // Every book is drawn once and a filter only hides cards: drawing the grid anew on each click reloaded
-    // all the covers, which flickered on a slow connection (Max).
-    const gcls = (b) => ["reading", "new", "done", "left", "paper"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
-    const empty = (k) => (groups[k].length ? "" : `<p class="r-empty g-${k}">Тут поки порожньо.</p>`);
-    return `<section class="r-mine">${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.left.length ? [["left", "Покинуті", groups.left.length]] : []), ...(groups.paper.length ? [["paper", "Паперові", groups.paper.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
-      <div class="r-filtered" data-show="${homeFilter}"><div class="r-grid${homeView === "list" ? " r-list" : ""}">${homeView === "list" && rest.length ? listHead() : ""}${(homeView === "list" ? [...rest].sort(sorters[homeSort] || sorters.opened) : rest).map((b) => card(b, homeView === "list" ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div>
-      ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div></section>`;
+  // «Мої книжки» as one grid (or the list), no tabs (the clean-up of 2026-12-03, variant Б of canvas
+  // EDWYboo6oWcNKDLfK9QpiK): a cover says where the book stands (the strip, «Прочитана», «Паперова»); the list sorts.
+  // The book on top is also in the grid (Max 2026-11-22, bot report №23): its «⋯» is there, as on every other book.
+  // `fold` = the switch's «Папки», `offer` = what goes over the grid (folders.js: the card that offers folders).
+  function mineHtml(books, cur, { fold = false, offer = "" } = {}) {
+    const lst = homeView === "list";
+    return `<section class="r-mine">${head(`Мої книжки · ${books.length}`, books.length ? viewSwitch(fold) : "", !cur)}${offer}
+      <div class="r-grid${lst ? " r-list" : ""}">${lst && books.length ? listHead() : ""}${(lst ? [...books].sort(sorters[homeSort] || sorters.opened) : books).map((b) => card(b, lst ? rowCols(b) + rowStatus(b) : mark(b))).join("")}</div></section>`;
   }
 
   // «Статистика» (Max 2026-11-19: «всі книжки що я читав, скільки робив пояснення… почнемо з простого»): a few numbers,
@@ -670,10 +656,9 @@
     const seenDay = seen?.slice(0, 10) || "";
     const old = new Set(newsParts(seen?.slice(11) || "").map(partKey));
     const fresh = [];
-    for (const r of rows) {
-      if (r.day < seenDay) break;
-      for (const p of newsParts(r.t)) if (r.day > seenDay || !old.has(partKey(p))) fresh.push(p);
-    }
+    // Only the newest day (the clean-up of 2026-12-03: the card is one line; older days are on the page).
+    const r = rows[0];
+    if (r && r.day >= seenDay) for (const p of newsParts(r.t)) if (r.day > seenDay || !old.has(partKey(p))) fresh.push(p);
     // A line's first part comes capitalised; in the middle it goes small (not «IT», «Chytai»).
     const t = fresh.slice(0, 4).map((p, i) => (i && /^\p{Lu}\p{Ll}/u.test(p) ? p[0].toLowerCase() + p.slice(1) : p)).join(", ");
     return t && t[0].toUpperCase() + t.slice(1);
@@ -690,8 +675,8 @@
   function newsCardHtml() {
     if (!newsCard) return "";
     if (!newsDrawn) (newsDrawn = true), window.ReadingTime?.count?.("news-card");
-    return `<div class="r-news-card"><span class="r-news-k">Нове в Читалці</span><p>${esc(newsCard.t)}</p>
-      <button type="button" class="r-news-all" data-page="news" id="news-all">Усе, що нового ›</button>
+    // One line (the clean-up of 2026-12-03): a tap opens «Що нового», × puts it away.
+    return `<div class="r-news-card"><button type="button" class="r-news-all" data-page="news" id="news-all"><span class="r-news-k">Нове</span><span class="r-news-t">${esc(newsCard.t)}</span></button>
       <button type="button" class="r-news-x" data-act="news-x" aria-label="Сховати">×</button></div>`;
   }
   const NEWS_MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
@@ -968,20 +953,20 @@
     }
     const v = e.target.closest("[data-view]");
     if (v) {
+      // «Папки» on «Мої книжки» (folders.js); the covers or the list there put the folders away.
+      if (v.dataset.view === "fold") return window.Folders?.turn(true);
+      if (page === "home" && window.Folders?.shown()) window.Folders.turn(false);
       homeView = v.dataset.view;
       try { localStorage.setItem("chytai-home-view", homeView); } catch {}
       return renderHome();
     }
-    const f = e.target.closest("[data-filter]");
-    const t = e.target.closest("[data-free-tab]");
-    if (!f && !t) return;
-    if (f) homeFilter = f.dataset.filter;
-    else freeTab = t.dataset.freeTab;
+    const tab = e.target.closest("[data-free-tab]");
+    if (!tab) return;
+    freeTab = tab.dataset.freeTab;
     // Only the cards' visibility changes; the page's HTML is remembered as if drawn anew, so the next
     // render with the same books leaves the covers alone.
-    const tab = f || t;
     for (const b of tab.parentElement.children) b.classList.toggle("on", b === tab);
-    tab.closest("section").querySelector(".r-filtered").dataset.show = f ? homeFilter : freeTab;
+    tab.closest("section").querySelector(".r-filtered").dataset.show = freeTab;
     homeHtml = pageHtml();
     drawn.html = homeHtml;
   });
@@ -1199,6 +1184,8 @@
     if (el.dataset.act === "add") return window.Library.add();
     if (el.dataset.act === "fd-open") return window.Folders.open(el.dataset.fd);
     if (el.dataset.act === "fd-edit") return window.Folders.edit();
+    if (el.dataset.act === "fd-yes") return window.Folders.turn(true);
+    if (el.dataset.act === "fd-no") return window.Folders.decline();
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "news-x") return newsDone(), renderHome();

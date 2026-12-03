@@ -99,7 +99,9 @@ async function pick(apiKey, name, books) {
   return { books: keys, cost };
 }
 
-// What the page may keep in settings `folders`: { list: [{ id, name, books: [keys] }], at }; a book in one folder only.
+// What the page may keep in settings `folders`: { list: [{ id, name, books: [keys] }], at, on, offer }; a book in one
+// folder only. `on`: folders shown (the reader's choice; none kept = shown when there is a list); `offer: "no"`: the
+// reader said «Не треба» to the card that offers them.
 function tidy(v) {
   const seen = new Set();
   const list = (Array.isArray(v?.list) ? v.list : []).slice(0, FOLDERS_MAX).map((f, i) => ({
@@ -113,7 +115,8 @@ function tidy(v) {
     .filter(([k, n]) => auto(k) && Number.isInteger(n) && n >= 0 && n <= 40).slice(0, 8));
   const autoOff = [...new Set((Array.isArray(v?.autoOff) ? v.autoOff : []).filter((k) => typeof k === "string" && auto(k)))].slice(0, 8);
   return { list, at: Number(v?.at) || Date.now(), ...(v?.n ? { n: count(v.n) } : {}),
-    ...(Object.keys(autoAt).length ? { autoAt } : {}), ...(autoOff.length ? { autoOff } : {}) };
+    ...(Object.keys(autoAt).length ? { autoAt } : {}), ...(autoOff.length ? { autoOff } : {}),
+    ...(typeof v?.on === "boolean" ? { on: v.on } : {}), ...(v?.offer === "no" ? { offer: "no" } : {}) };
 }
 
 module.exports = { sort, place, pick, tidy, count, BOOKS_MAX, FOLDERS_MAX };

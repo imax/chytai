@@ -1,7 +1,10 @@
 // «Папки» in «Мої книжки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H: «Smart Folders, які групують
-// книжки по темах чи по жанрах… щоб мені легше було знайти, що я хочу прочитати»). Flag `folders`. In place of the
-// tabs and the grid: «Читаю зараз», then a tile a folder (three covers fanned and the name) and «Прочитані»
-// last. Claude puts the shelf into folders once (POST /api/folders `sort`, Sonnet); a book that comes later goes into
+// книжки по темах чи по жанрах… щоб мені легше було знайти, що я хочу прочитати»); for everyone since the home
+// clean-up of 2026-12-03 (variant Б of canvas EDWYboo6oWcNKDLfK9QpiK), only once the reader agrees (Max: «не робити
+// зміни без нього»). From 6 books the grid has a card «Розкласти книжки по папках?» («Розкласти» / «Не треба», then
+// never again) and the covers / list switch a third button «Папки»: folders on or off any time, kept while off
+// (settings `folders.on`, `offer`). In place of the grid: «Читаю зараз», then a tile a folder (three covers fanned
+// and the name, no cover twice) and «Покинуті», «Прочитані» last. Claude puts the shelf into folders once (POST /api/folders `sort`, Sonnet); a book that comes later goes into
 // the folder that fits it (`place`, Haiku). «Змінити» = the sheet «Папки»: ≡ drags, the pencil renames (an empty name
 // takes the folder away too), the bin deletes it (its books go into the others), «+ Нова папка» with a few words picks the books that fit
 // (`pick`), «Налаштування»: how it works, a slider for how many folders (3–8, `n`), «Розкласти заново». A folder's page marks «Читаю» on the covers and has the
@@ -15,20 +18,23 @@
   const nb = (n) => `${n} ${plural(n, "книжка", "книжки", "книжок")}`;
   const fail = (err) => window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
   const S = () => window.Shell;
-  const MIN = 12; // a smaller shelf keeps the plain grid
+  const OFFER = 6; // from this many books: the card and the switch's «Папки»
   const DONE = "done"; // «Прочитані», not a folder of its own
+  const LEFT = "left"; // «Покинуті», the same
   // Folders that fill themselves (Max 2026-12-03, «авто фолдери»): first in the grid, a book here stays in its own
-  // folder too; an empty one isn't drawn. The last 30 days, newest first: the 12 last opened, every book added and not read.
+  // folder too; an empty one isn't drawn. «Читаю» (was «Недавно відкриті», the clean-up of 2026-12-03): every book
+  // being read, the last opened first, not the one in «Читаю зараз»; «Нові»: every book added in 30 days and not read.
   const DAYS30 = 30 * 864e5;
   const AUTO = {
-    "a-recent": { name: "Недавно відкриті", pick: (bs) => bs.filter((b) => b.openedAt > Date.now() - DAYS30).sort((x, y) => y.openedAt - x.openedAt).slice(0, 12) },
+    "a-recent": { name: "Читаю", pick: (bs, cur) => bs.filter((b) => b !== cur && reading(b)).sort((x, y) => (y.openedAt || 0) - (x.openedAt || 0)) },
     "a-new": { name: "Нові", pick: (bs) => bs.filter((b) => !b.finished && b.addedAt > Date.now() - DAYS30).sort((x, y) => y.addedAt - x.addedAt) }, // all but read ones (Max 2026-12-03)
   };
   // Where they stand and which are hidden (Max 2026-12-03: «змінювати порядок для авто фолдерів теж… поставити їх внизу
   // або видалити»): `autoAt` {id: place among the sheet's rows}, `autoOff` [ids]. None kept = first, in AUTO's order.
   const autoAt = () => settings.folders?.autoAt || {};
   const autoOff = () => settings.folders?.autoOff || [];
-  const extra = () => ((f) => ({ ...(f?.n ? { n: f.n } : {}), ...(f?.autoAt ? { autoAt: f.autoAt } : {}), ...(f?.autoOff?.length ? { autoOff: f.autoOff } : {}) }))(settings.folders);
+  const extra = () => ((f) => ({ ...(f?.n ? { n: f.n } : {}), ...(f?.autoAt ? { autoAt: f.autoAt } : {}), ...(f?.autoOff?.length ? { autoOff: f.autoOff } : {}),
+    ...(typeof f?.on === "boolean" ? { on: f.on } : {}), ...(f?.offer ? { offer: f.offer } : {}) }))(settings.folders);
   // The folders and the shown auto folders in the order the reader set.
   function arranged(out) {
     const rows = [...out];
@@ -46,8 +52,9 @@
   const tried = new Set(); // what failed since the page loaded: not asked again by itself
   let draft = null; // «+ Нова папка»: { name, books: [paths] | null, on: Set, wait }
 
-  const on = () => !!(typeof settings !== "undefined" && !settings.guest && settings.flags?.includes("folders"));
   const list = () => (typeof settings !== "undefined" && settings.folders?.list) || [];
+  // Folders shown: the reader said so (a shelf sorted before `on` existed counts as yes).
+  const on = () => !!(typeof settings !== "undefined" && !settings.guest && (settings.folders?.on ?? list().length > 0));
   const touched = (b) => Math.max(b.openedAt || 0, b.addedAt || 0);
   const reading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct >= 1 && b.pct < 99);
   const shelf = () => S().books().filter((b) => !(b.aside && (b.free || b.protected || b.paper)));
@@ -92,38 +99,78 @@
     setTimeout(() => ask("place").then(() => S().rerender()).catch(() => {}), 1500);
   }
 
-  // «Мої книжки» under «Читаю зараз»: the tiles, or `plain()` (the grid with its tabs) for a small shelf, without the
-  // flag, or while Claude sorts the shelf the first time.
-  function html(books, cur, plain) {
-    if (!on() || books.length < MIN) return plain();
+  // «Мої книжки» under «Читаю зараз»: the tiles; else `plain({ fold, offer })`, the grid, with «Папки» on its switch from
+  // 6 books and, until the reader answers it, the card that offers them. While Claude sorts the shelf the first time:
+  // the grid under a line that says so.
+  let cur = null; // the book in «Читаю зараз», out of «Читаю» and the fans
+  const offered = () => settings.folders?.offer === "no" || list().length > 0;
+  let offerSeen = false;
+  function html(books, now, plain) {
+    cur = now;
+    const can = !settings.guest && (books.length >= OFFER || on());
+    if (!can || !on()) {
+      const offer = can && !offered() ? offerHtml(books) : "";
+      if (offer && !offerSeen) (offerSeen = true), window.ReadingTime?.count?.("fd-offer");
+      return plain({ fold: can, offer });
+    }
     if (!list().length) {
       sortLater();
-      return busy === "sort" ? `<p class="r-want-p fd-wait"><span class="spinner"></span>Claude розкладає книжки по папках…</p>${plain()}` : plain();
+      return busy === "sort" ? plain({ fold: true, offer: `<p class="r-want-p fd-wait"><span class="spinner"></span>Claude розкладає книжки по папках…</p>` }) : plain({ fold: true });
     }
     const { out, loose } = groups(books);
     if (loose.some((b) => !b.finished)) placeLater(loose);
+    // A cover shows in one fan only (the clean-up of 2026-12-03); a folder whose books are all in fans before it shows its own.
+    const used = new Set(cur ? [cur.path] : []);
     const tile = (id, name, bs, quiet) => {
-      return `<button type="button" class="fd-tile${quiet ? " quiet" : ""}" data-act="fd-open" data-fd="${esc(id)}"><span class="fd-fan">${bs.slice(0, 3).map((b, i) => `<span class="fd-c c${i}">${S().rcover(b)}</span>`).join("")}</span>
+      const fresh = bs.filter((b) => !used.has(b.path)).slice(0, 3);
+      const fan = fresh.length ? fresh : bs.slice(0, 1);
+      fan.forEach((b) => used.add(b.path));
+      return `<button type="button" class="fd-tile${quiet ? " quiet" : ""}" data-act="fd-open" data-fd="${esc(id)}"><span class="fd-fan">${fan.map((b, i) => `<span class="fd-c c${i}">${S().rcover(b)}</span>`).join("")}</span>
         <span class="fd-n">${esc(name)}</span></button>`;
     };
-    const tiles = arranged(out).map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs) : ""))(f.auto ? AUTO[f.id].pick(books) : order(f.books.filter((b) => !b.finished))));
-    const done = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
+    const tiles = arranged(out).map((f) => ((bs) => (bs.length ? tile(f.id, f.name, bs) : ""))(f.auto ? AUTO[f.id].pick(books, cur) : order(f.books.filter((b) => !b.finished && !b.abandoned))));
+    const left = byTouch(books.filter((b) => b.abandoned && !b.finished));
+    if (left.length) tiles.push(tile(LEFT, "Покинуті", left, true));
+    const done = byTouch(books.filter((b) => b.finished));
     if (done.length) tiles.push(tile(DONE, "Прочитані", done, true));
-    return `<section class="r-mine fd-mine">${S().head(`Мої книжки · ${books.length}`, `<button type="button" class="r-link fd-edit" data-act="fd-edit">Змінити</button>`, !cur)}
+    return `<section class="r-mine fd-mine">${S().head(`Мої книжки · ${books.length}`, `<button type="button" class="r-link fd-edit" data-act="fd-edit">Змінити</button>${S().viewSwitch(true)}`, !cur)}
       ${busy === "again" ? `<p class="r-want-p fd-wait"><span class="spinner"></span>Claude розкладає книжки по папках…</p>` : ""}<div class="fd-tiles">${tiles.join("")}</div></section>`;
+  }
+  const byTouch = (bs) => bs.sort((x, y) => touched(y) - touched(x));
+  // The card over the grid: three covers, the question, «Розкласти» / «Не треба».
+  function offerHtml(books) {
+    const fan = books.filter((b) => b !== cur).slice(0, 3);
+    return `<div class="fd-offer"><span class="fd-fan">${fan.map((b, i) => `<span class="fd-c c${i}">${S().rcover(b)}</span>`).join("")}</span>
+      <h3>Розкласти книжки по папках?</h3><p>Claude складе папки за темами. Повернути сітку можна будь-коли.</p>
+      <p class="fd-offer-acts"><button type="button" class="r-pill" data-act="fd-yes">Розкласти</button><button type="button" class="r-link" data-act="fd-no">Не треба</button></p></div>`;
+  }
+  // «Розкласти», or «Папки» on the switch: on (Claude sorts the shelf the first time); the grid or the list: off.
+  function turn(yes) {
+    if (on() === yes) return;
+    window.ReadingTime?.count?.(yes ? "fd-on" : "fd-off");
+    settings.folders = { list: list(), at: settings.folders?.at || Date.now(), ...extra(), on: yes };
+    window.reader.setSettings({ folders: settings.folders }).catch(() => {});
+    if (yes) tried.delete("sort");
+    S().rerender();
+  }
+  function decline() {
+    settings.folders = { list: list(), at: settings.folders?.at || Date.now(), ...extra(), offer: "no" };
+    window.reader.setSettings({ folders: settings.folders }).catch(() => {});
+    S().rerender();
   }
 
   // Page «folder»: the folder's books as «Мої книжки» drew them, each with its «⋯».
   function name() {
-    return at === DONE ? "Прочитані" : AUTO[at]?.name || list().find((f) => f.id === at)?.name || "";
+    return at === DONE ? "Прочитані" : at === LEFT ? "Покинуті" : AUTO[at]?.name || list().find((f) => f.id === at)?.name || "";
   }
   function pageHtml() {
     const books = shelf();
     let bs;
-    if (at === DONE) bs = books.filter((b) => b.finished).sort((x, y) => touched(y) - touched(x));
-    else if (AUTO[at]) bs = AUTO[at].pick(books);
-    else bs = order((groups(books).out.find((f) => f.id === at)?.books || []).filter((b) => !b.finished));
-    const now = at === DONE ? [] : bs.filter(reading);
+    if (at === DONE) bs = byTouch(books.filter((b) => b.finished));
+    else if (at === LEFT) bs = byTouch(books.filter((b) => b.abandoned && !b.finished));
+    else if (AUTO[at]) bs = AUTO[at].pick(books, cur);
+    else bs = order((groups(books).out.find((f) => f.id === at)?.books || []).filter((b) => !b.finished && !b.abandoned));
+    const now = at === DONE || at === LEFT || at === "a-recent" ? [] : bs.filter(reading); // «Читаю» says it in its name
     const sub = `<div class="fd-sub"><p class="r-want-p sh-sub">${nb(bs.length)}${now.length ? ` · ${now.length} читаю` : ""}</p>${bs.length ? S().viewSwitch() : ""}</div>`;
     // A book being read carries its «N%» on its cover, like «Прочитана» (Max: «просто 2% без «читаю»»; a paper book has none) (Max 2026-12-02: «як зрозуміти, яка з цих книжок
     // в статусі «Я читаю»?»; two blocks «Читаю» / «Решта» he didn't want). The list says it in its own column.
@@ -146,7 +193,7 @@
     const del = `<button type="button" class="fd-pen" data-act="fd-drop" aria-label="Видалити" title="Видалити">${BIN}</button>`;
     // An auto folder has no pencil (its name says how it fills) and can always go; a folder of one's own only while there are two.
     const rows = arranged(out).map((f) => {
-      const n = f.auto ? AUTO[f.id].pick(books).length : f.books.filter((b) => !b.finished).length;
+      const n = f.auto ? AUTO[f.id].pick(books, cur).length : f.books.filter((b) => !b.finished && !b.abandoned).length;
       return `<div class="hs-row fd-row" data-k="${esc(f.id)}">${GRIP}<b>${esc(f.name)}<small>${nb(n)}</small></b>
         <span class="fd-ics">${f.auto ? del : `<button type="button" class="fd-pen" data-act="fd-rename" aria-label="Перейменувати" title="Перейменувати">${PEN}</button>${out.length > 1 ? del : ""}`}</span></div>`;
     }).join("");
@@ -368,5 +415,5 @@
     if (e.key === "Enter" && e.target.matches?.("#rs-body .fd-new-name")) e.preventDefault(), create();
   });
 
-  window.Folders = { on: () => on() && list().length > 0, html, pageHtml, name, open, edit, move, reorder, sheetTap };
+  window.Folders = { on: () => on() && list().length > 0, shown: on, turn, decline, html, pageHtml, name, open, edit, move, reorder, sheetTap };
 })();

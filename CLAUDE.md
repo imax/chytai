@@ -1005,19 +1005,28 @@ A flag only when Max asks for one, or when the change could break what readers u
   the real «+» (a computer: the panel's «Додати книжку»); any end = `"done"` (never back), so the other device doesn't
   repeat it; a tap on the ring ends it and presses the control. `?tour` shows it anyway. A new hint for newcomers is a
   step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»).
-  «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
-  with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
-  folding. A guest keeps the one page.
-  «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; flag `folders`, `src/renderer/folders.js`,
-  `server/folders.js`): from 12 books the tabs and grid give way to folder tiles (three covers fanned and the name, no counts
-  under it, Max 2026-12-03; first two that fill themselves, `AUTO`: «Недавно відкриті» = the 12 opened last in 30 days, «Нові» = every unread book
-  added in 30 days, Max 2026-12-03; they are rows of the sheet too, ≡ moves them and the bin hides them, «Повернути» under the list brings one back:
-  `settings.folders.autoAt` {id: row} / `autoOff` [ids], kept by «Розкласти заново»; «Прочитані» last = every finished book), a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
+  «Мої книжки» (`homePageHtml`) = the one-line card «Нове» (`newsCardHtml`, a tap opens «Що нового») · Читаю зараз
+  (`nowHtml`: title, author, progress, one «Продовжити читання» beside the cover; style.css «Читаю зараз» is its only
+  block) · «Мої книжки · N» (`mineHtml`: files and the paper books one reads as ONE grid or the list, no tabs: the
+  cover says its state; Max chose variant Б of the home clean-up canvas EDWYboo6oWcNKDLfK9QpiK, 2026-12-03), nothing
+  else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no folding. A guest keeps the one page. The phone
+  header is the logo alone; «читай більше» only on the panel.
+  «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; for everyone since 2026-12-03, no flag,
+  `src/renderer/folders.js`, `server/folders.js`): only when the reader turns them on (Max 2026-12-03: «не робити
+  зміни без нього»): from 6 books (`OFFER`) the grid has the card «Розкласти книжки по папках?» («Розкласти» /
+  «Не треба» = `offer: "no"`, never again; `offerHtml`) and the covers / list switch a third button «Папки»
+  (`viewSwitch(true)`); «Папки» or «Розкласти» = `folders.on` true (the first time Claude sorts the shelf), the
+  covers or the list there = false, the folders kept. A list saved before `on` existed counts as on. Folder tiles
+  (three covers fanned and the name, no counts under it, no cover in two fans; 6 a row on a computer, 3 on a phone,
+  2 at 274 px); first two that fill themselves, `AUTO`: «Читаю» (id `a-recent`, was «Недавно відкриті») = every book
+  being read but the one in «Читаю зараз», «Нові» = every unread book added in 30 days, Max 2026-12-03; they are rows of the sheet too, ≡ moves them and the bin hides them, «Повернути» under the list brings one back:
+  `settings.folders.autoAt` {id: row} / `autoOff` [ids], kept by «Розкласти заново»; «Покинуті», then «Прочитані» last, quieter; a folder of
+  one's own leaves both out), a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
   `{mode, books: [{p,t,a}], name}`: `sort` = Sonnet puts the shelf into `n` folders (3–8, first 5, the count in the user message; more than asked =
   a second call «merge them»; no folders yet or «Розкласти заново»), `place` =
   Haiku puts books in no folder into the ones there are, `pick` = Haiku's books for «+ Нова папка»'s words (nothing
   kept); 30 calls a reader a day, 600 for all, Max none; stats day `folders`. Kept as settings `folders` {list: [{id,
-  name, books: [paths]}], at, n} (`folders.tidy`: a book in one folder only, 12 folders). «Змінити» = `#r-sheet` «Папки»
+  name, books: [paths]}], at, n, on, offer} (`folders.tidy`: a book in one folder only, 12 folders). «Змінити» = `#r-sheet` «Папки»
   (≡ drag as «Налаштування», pencil renames, the bin beside it deletes, «Скасувати» under the list: the notice sits under a dialog), «+ Нова папка», «Налаштування» (Max
   2026-12-02, in place of «Розкласти заново»: how folders work in five lines, the slider «Скільки папок» Менше–Більше,
   «Розкласти заново» with undo in the notice; other ways to sort go there later). A folder's page: «N%» on an
@@ -1272,8 +1281,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   «Видалити» there, those stay in «Мої книжки»'s menu; «Словничок» with «Підготувати» on its right, no subtitle. «Позначити прочитаною» and «Оцінити» open
   the end-of-book screen (`window.showDone`; a read book's site stars by `GET /api/library/site`, a peek), so only
   «Опублікувати» there reaches the site; `/library/review` marks the book read here too. «Про книжку» has no marks.
-- Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою» is in the book's own «⋯» since 2026-12-02, not on the home screen): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
-  the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
+- Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою» is in the book's own «⋯» since 2026-12-02, not on the home screen): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» (and,
+  with folders on, its folder for «Покинуті», shown only when any). The site's `POST /api/reader-abandon`
   sets «Покинуто» (not over «Прочитано») and drops «Читаю зараз», answering `was` / `now`; `off` with them puts the
   entry back as it was. Read again for 5 minutes (`noteReadingNow`) = `abandoned` goes, the site's reader-now makes it
   «Читаю». Marking it finished clears it too.
