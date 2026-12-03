@@ -349,7 +349,7 @@ const CARDS = {
     kicker("Бібліотеки Києва") +
     texts(["Не обов'язково", "купувати"], 78, 226, 76, `font-family="${SERIF}" font-size="72" fill="${INK}"`) +
     texts([`${total} ${plural(total, "сучасна книжка", "сучасні книжки", "сучасних книжок")}`, "зараз на полиці в бібліотеці"], 80, 374, 42, `font-family="${SANS}" font-size="30" fill="${MUTED}"`) +
-    fan(covers, { cx: 880, cw: 180, ch: 270, step: 92, top: 170, shadow: "p" }) +
+    fan(covers, { cx: 850, cw: 170, ch: 255, step: 78, top: 175, shadow: "p" }) +
     foot("chytai.org.ua/libraries"),
   // A book: { cover, kicker, title, author, year, avg ("4,7"), rated, notes }: cover, title, author, readers' stars.
   book: ({ cover, kicker: k, title, author, year, avg, rated, notes }) => {

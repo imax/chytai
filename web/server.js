@@ -3917,7 +3917,7 @@ function libraryFree() {
 app.get("/libraries", (req, res) => {
   const list = libraryFree();
   const covers = list.map((x) => x.book.cover).filter(Boolean).slice(0, 5);
-  const og = covers.length >= 3 ? ogUrl("libraries", { total: list.length, covers }) : "";
+  const og = covers.length >= 3 ? ogUrl("libraries", { v: 2, total: list.length, covers }) : "";
   res.send(pages.libraryFreePage({ og, user: req.user, list, libs: LIB_FREE }));
 });
 app.get("/libraries/kyiv", (req, res) => res.redirect(301, "/libraries"));
