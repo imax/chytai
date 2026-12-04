@@ -3921,6 +3921,9 @@ app.get("/libraries", (req, res) => {
   res.send(pages.libraryFreePage({ og, user: req.user, list, libs: LIB_FREE }));
 });
 app.get("/libraries/kyiv", (req, res) => res.redirect(301, "/libraries"));
+// «Читання з поясненнями» (Max 2026-12-04): texts free of copyright with explanations made ahead, a look of its own
+// (web/tekst.js, web/tekst/).
+require("./tekst").mount(app, { dataDir: DATA_DIR, apiKey: process.env.ANTHROPIC_API_KEY || "", notifyOwner, site: SITE });
 // The page's books asked again every day: every such book these branches hold (lent or not), in the background,
 // within half of each library's hourly budget (libraries.fill), the oldest answers first.
 function libraryFreeRefresh() {
@@ -4405,7 +4408,7 @@ app.get("/sitemap.xml", (req, res) => {
   if (Date.now() - sitemap.at > 3600 * 1000) {
     const t0 = Date.now();
     const origin = `https://${DOMAIN || req.get("host")}`;
-    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/libraries", "/privacy"];
+    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/libraries", "/privacy", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
     for (const shelf of store.shelves) if (!shelf.draft && !shelf.joinOnly) urls.push(`/publishers/${encodeURIComponent(shelf.id)}`);
     const ru = new Set();
     // Only books a reader said something about (store.withReaders, Max 2026-12-01): the rest stay on the site, noindex.

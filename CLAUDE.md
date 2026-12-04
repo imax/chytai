@@ -702,6 +702,22 @@ A flag only when Max asks for one, or when the change could break what readers u
   the work's page. «Сватання на Гончарівці» has Kvitka's Russian stage directions: Max chose to translate them (his lines
   stay), `tr` = `scripts/wsbook-tr/<name>.json` {source: translation}, applied per paragraph, a note on the title page.
 
+## «Читання з поясненнями», /tekst (`web/tekst.js`, `web/tekst/`)
+
+- Max 2026-12-04: texts free of copyright (life + 70 years; Багряний 2034, Вишня and Довженко from 2027-01-01) with
+  explanations made ahead, «rabbit hole», no account. Own look, no site menu (`look.css`, `read.js` inlined in the page;
+  the text drawn by the page from the inline JSON). /tekst = the list (`shelf.json` = order) and «Запропонувати текст»
+  (`POST /tekst/suggest`, 5 an address a day, `DATA_DIR/tekst-suggest.json` last 500, mail + Telegram Max).
+- A text: `annotate.js <slug> --depth 3 --max 60 --check` on Max's Mac (project files `chytai-annotated/gen/`, texts in
+  `chytai-annotated/texts/<slug>.txt|json`, outputs in `out/`): Opus notes on lines, cards that link `[words](t:id)`,
+  hook, walks (`paths`, shown under the text as «Далі від тексту»), then a fact check with web search (~$4–7 a text).
+  Then `python3 scripts/tekst-build.py <slug> <out.json> <text.txt>` → `web/tekst/<slug>.json` (prints notes not found
+  in the text and links to no card) and the slug in `shelf.json`. Every step is an address (`#n3/card-id`).
+- «Пояснити» on a selected passage (`POST /tekst/<slug>/explain`, streamed text): only a passage of that text, Opus low
+  effort, 3 an address a day, 100 for all (`LIVE_VISITOR`, `LIVE_DAY`); the same passage again = the kept answer
+  (`DATA_DIR/tekst-live.json`, 3,000). AI label «Тексти з поясненнями»; analytics: /api/seen and taps block `tekst`
+  (section «Тексти з поясненнями»).
+
 ## Google's index (Max 2026-12-01)
 
 - Only book pages a reader said something about go to Google (`store.withReaders()`: any entry but a bare «Покинуто», on

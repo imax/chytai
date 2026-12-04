@@ -66,6 +66,9 @@ if [ -n "$ev" ]; then check "$ev" 200; check "$ev.ics" 200; fi
 check /publishers 200
 check /libraries/kyiv 301
 check /libraries 200 # «Не обов'язково купувати» (server.js libraryFree)
+check /tekst 200 # «Читання з поясненнями» (web/tekst.js)
+check /tekst/kavkaz 200
+check /tekst/no-such-text 404
 check /updates 200
 check /market 200 # «Книжковий ринок України» (web/market.js)
 check /lists 200

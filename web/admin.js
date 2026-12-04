@@ -55,6 +55,7 @@ const SECTIONS = [
   // Club, lists (above) and genres had no rows of their own and went to «Інше» (Max, 2026-11-04).
   ["club", "Клуб", (p) => p === "/club" || p.startsWith("/club/")],
   ["genres", "Жанри", (p) => p === "/genres" || p.startsWith("/genre/")],
+  ["tekst", "Тексти з поясненнями", (p) => p === "/tekst" || p.startsWith("/tekst/")],
   ["other", "Інше", () => true],
 ];
 const SECTION_GROUP = { lists: "other" };
