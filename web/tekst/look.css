@@ -58,7 +58,6 @@ h1 { font: 600 44px/1.1 var(--serif); margin: 10px 0 6px; letter-spacing: -0.01e
 .paths .lbl { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
 .paths button { display: flex; gap: 12px; align-items: baseline; text-align: left; width: 100%; padding: 10px 0; border-bottom: 1px solid var(--rule); font: 17px/1.4 var(--serif); color: var(--text); }
 .paths button:hover { color: var(--accent); }
-.paths button .n { margin-left: auto; flex: none; font: 13px var(--sans); color: var(--muted); }
 
 /* the side: the card and the way back */
 .side { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
@@ -108,7 +107,6 @@ h1 { font: 600 44px/1.1 var(--serif); margin: 10px 0 6px; letter-spacing: -0.01e
 .works h2 { font: 600 26px/1.2 var(--serif); margin: 4px 0 8px; }
 .works a:hover h2 { color: var(--accent); }
 .works p { font: 17px/1.5 var(--serif); color: var(--text); margin: 0; }
-.works .n { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .sugg { margin-top: 48px; border-top: 1px solid var(--ink); padding-top: 18px; }
 .sugg p { font-size: 14px; color: var(--muted); margin: 0 0 12px; max-width: 36em; }
 .sugg textarea, .sugg input { display: block; width: 100%; font: 17px/1.45 var(--serif); color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; }

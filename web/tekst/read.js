@@ -147,7 +147,7 @@ function draw() {
   const given = (DATA.paths || []).filter((p) => ok(p.ids));
   if (!given.length) return;
   $("paths").innerHTML = `<h3>Далі від тексту</h3>` +
-    given.map((p) => `<button data-path="${p.ids.join(",")}"><span>${esc(p.line)}</span><span class="n">${p.ids.length} ${p.ids.length > 4 ? "кроків" : "кроки"}</span></button>`).join("");
+    given.map((p) => `<button data-path="${p.ids.join(",")}"><span>${esc(p.line)}</span></button>`).join("");
   $("paths").hidden = false;
 })();
 // Every step is an address: the browser's back goes one step back, and a step can be sent to someone.

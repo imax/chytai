@@ -67,13 +67,11 @@ ${script}
 </html>`;
 }
 const top = (all) => `<header class="top"><div class="bar"><a class="brand" href="/tekst">Chytai</a><span class="motto">Читання з поясненнями</span>${all ? `<a class="all" href="/tekst">Усі тексти</a>` : ""}</div></header>`;
-const count = (t) => t.data.notes.length + Object.keys(t.data.cards).length;
 
 function listPage(site, user) {
   const items = load().map((t) => {
     const m = t.data.meta;
-    const n = count(t);
-    return `<li><a href="/tekst/${t.slug}"><div class="who">${esc(m.author)}, ${esc(m.year)}</div><h2>${esc(m.title)}</h2><p>${esc(plainMd(t.data.hook))}</p><div class="n">${n} ${plural(n, "пояснення", "пояснення", "пояснень")}</div></a></li>`;
+    return `<li><a href="/tekst/${t.slug}"><div class="who">${esc(m.author)}, ${esc(m.year)}</div><h2>${esc(m.title)}</h2><p>${esc(plainMd(t.data.hook))}</p></a></li>`;
   }).join("");
   const body = `${top(false)}
 <main class="shelfpage">
