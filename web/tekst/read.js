@@ -148,7 +148,7 @@ function draw() {
   const picks = ranked.slice(0, 7).sort((a, b) => a.i - b.i).map((x) => x.n);
   if (!picks.length) return;
   $("paths").innerHTML = `<h3>Зверніть увагу</h3>` +
-    picks.map((n) => `<button data-n="${n.id}"><span>${esc(quoted(cut(n.quote.replace(/\s+/g, " ").replace(/[;,:]$/, ""), 90)))}</span></button>`).join("");
+    picks.map((n) => `<button data-n="${n.id}"><span>${esc(quoted(cut(n.quote.trim().replace(/\s*\n\s*/g, DATA.meta.prose ? " " : " / ").replace(/\s+/g, " ").replace(/[;,:.]$/, ""), 90)))}</span></button>`).join("");
   $("paths").hidden = false;
 })();
 // Every step is an address: the browser's back goes one step back, and a step can be sent to someone.

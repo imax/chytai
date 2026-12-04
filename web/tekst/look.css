@@ -79,6 +79,8 @@ h1 { font: 600 44px/1.1 var(--serif); margin: 10px 0 6px; letter-spacing: -0.01e
 .empty { font: 17px/1.5 var(--serif); color: var(--muted); border-top: 1px solid var(--rule); padding-top: 14px; }
 .empty b { color: var(--ink); font-weight: 600; }
 
+.back { display: inline-block; margin-top: 40px; font: 500 16px/1.4 var(--sans); color: var(--accent); }
+.back:hover { text-decoration: underline; }
 .end { margin-top: 48px; border-top: 1px solid var(--ink); padding-top: 18px; }
 .end p { font: 17px/1.5 var(--serif); color: var(--text); margin: 0 0 12px; max-width: 34em; }
 .pill { display: inline-block; background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 9px 18px; font: 500 15px var(--sans); }

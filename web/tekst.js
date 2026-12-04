@@ -138,6 +138,7 @@ function textPage(t, site, live) {
       <a class="pill" href="https://app.chytai.org.ua">Відкрити Читалку</a>
       <div class="src">${esc(m.source || "")} <a href="/tekst#suggest">Запропонувати текст</a></div>
     </section>
+    <a class="back" href="/tekst">← Усі тексти</a>
   </article>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
