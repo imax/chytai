@@ -1350,6 +1350,9 @@
     const parts = () => {
       const k = (menuIn && window.Readers?.kinds(b)) || {};
       $("#bm-index").hidden = !k.index;
+      // A paper book's «Підготувати» (Max 2026-12-04, variant В), as «Словничок · Підготувати».
+      $("#bm-index").classList.toggle("bm-go", !!(k.prep || k.building));
+      $("#bm-index").innerHTML = k.prep ? "Імена й поняття<small>Підготувати</small>" : k.building ? "Імена й поняття<small>готуємо…</small>" : "Імена й поняття";
       $("#bm-moreread").hidden = !k.more;
     };
     parts();

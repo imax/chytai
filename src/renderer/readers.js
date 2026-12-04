@@ -49,13 +49,22 @@ window.Readers = (() => {
     if (!d || d.none) return "";
     inBook = inBook && b.path === book;
     let html = "";
+    // A paper book's index being made, or one Opus doesn't know and no questions yet (Max 2026-12-04, variant В).
+    if (kind === "index" && d.kind === "paper" && !d.index?.length) {
+      const say = d.known === "building" ? "Готуємо… це хвилина-дві." : d.known === "none" ? "Цієї книжки ми не знаємо. Тут з’являться імена з ваших питань." : d.known === "failed" ? "Не вдалося. Спробуйте за годину." : d.total ? "Тут з’являться імена, коли дочитаєте до них." : "";
+      return say ? `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Імена й поняття</h3><p class="rd-none">${esc(say)}</p></section>` : "";
+    }
     if (d.index?.length && kind !== "more") {
-      const unit = d.kind === "paper" ? "сторінки" : "глави";
+      // A paper book: pages from one's questions, parts from what is known of the book.
+      const pg = d.kind === "paper" && d.index.some((e) => e.at.some((p) => p.p));
+      const pt = d.kind === "paper" && d.index.some((e) => e.at.some((p) => p.c));
+      const unit = pg && pt ? "сторінки або частина книжки" : pt ? "частина книжки" : d.kind === "paper" ? "сторінки" : "глави";
       const upTo = d.total > d.index.length ? " · до місця, де ви" : "";
       const u = ui.get(b.path) || {};
       html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Імена й поняття</h3>
         <p class="rd-line">${d.index.length} ${pl(d.index.length, "ім’я, місце чи поняття", "імена, місця й поняття", "імен, місць і понять")}${upTo} · праворуч ${unit}</p>
         ${d.index.length > 8 ? `<label class="rd-search"><span aria-hidden="true">⌕</span><input type="search" class="rd-q" placeholder="Знайти ім’я, місце, слово" value="${esc(u.q || "")}"></label>` : ""}
+        ${d.known === "building" ? `<p class="rd-line">Готуємо імена й поняття всієї книжки…</p>` : ""}
         <div class="rd-list">${rowsHtml(b.path, d.index, inBook)}</div></section>`;
     }
     if (d.books?.length && kind !== "index") {
@@ -132,12 +141,35 @@ window.Readers = (() => {
   }
   const dlg = () => document.querySelector("#rd-dialog");
   // Which of «Покажчик» / «Ще почитати» the book has (from what was loaded).
+  // A paper book's index row is there whenever the reader may make it: `prep` = not asked yet, `building`.
   function kinds(b) {
     const d = b && kept.get(b.path);
-    return { index: !!d?.index?.length, more: !!d?.books?.length };
+    const paper = d?.kind === "paper" && !!d.prep;
+    return { index: !!d?.index?.length || (paper && !!d.known), more: !!d?.books?.length, prep: paper && (!d.known || d.known === "failed"), building: d?.known === "building" };
   }
   // One of them as a sheet (the «⋯» menu's rows).
-  function part(b, kind) {
+  let polling = null;
+  async function part(b, kind) {
+    const k = kinds(b);
+    // «Підготувати»: the tap itself asks for it; the sheet shows what there is and fills in when it is made.
+    if (kind === "index" && k.prep) {
+      const r = await window.reader.readersPrepare(b.path).catch(() => null);
+      const d0 = kept.get(b.path);
+      if (d0) d0.known = r?.known || (r?.capped ? "capped" : "failed");
+      if (r?.capped) return window.showNotice?.("Сьогодні вже забагато, спробуйте завтра.", false);
+    }
+    if (kind === "index" && kept.get(b.path)?.known === "building" && !polling) {
+      polling = setInterval(() => {
+        if (!dlg()?.open) return clearInterval(polling), (polling = null);
+        loadAbout(b, () => {
+          if (kept.get(b.path)?.known !== "building") clearInterval(polling), (polling = null);
+          if (dlg()?.open) show(b, kind);
+        });
+      }, 6000);
+    }
+    show(b, kind);
+  }
+  function show(b, kind) {
     const d = dlg();
     const html = about(b, { inBook: true, kind });
     if (!d || !html) return;

@@ -1398,9 +1398,29 @@ app.use((req, res, next) => {
         if (r) books.push({ key: r.key, title: r.title, kind: r.kind, n: r.n, cost: r.cost, at: new Date(r.at).toISOString(), index: r.index.length, books: r.books.length, marks: r.marks.length });
       }
     } catch {}
-    res.json({ busy: readersBusy, running: readers.running, day: readersDay(), books });
+    // Paper books' «Підготувати» indexes; `?key=` gives that one whole.
+    if (req.query.key) return res.json(readers.readKnown(String(req.query.key).replace(/[^a-z0-9]/g, ""), false) || { none: true });
+    const known = [];
+    try {
+      for (const n of fs.readdirSync(path.join(DATA_DIR, "readers", "known"))) {
+        const k = readers.readKnown(n.replace(/\.json$/, ""), false);
+        if (k) known.push({ key: k.key, title: k.title, cost: k.cost, at: new Date(k.at).toISOString(), none: !!k.none, fiction: !!k.fiction, index: k.index?.length || 0 });
+      }
+    } catch {}
+    res.json({ busy: readersBusy, running: readers.running, building: [...readers.knowing.keys()], day: readersDay(), books, known });
   });
-  app.post("/agent/readers", ok, express.json(), (req, res) => {
+  // {"run":true}: due books now; {"known":{"acct","book"}}: a paper book's «Підготувати» index (as the reader's tap).
+  app.post("/agent/readers", ok, express.json(), async (req, res) => {
+    const want = req.body?.known;
+    if (want) {
+      const pb = state.users[String(want.acct || "")]?.paper?.[String(want.book || "")];
+      if (!pb) return res.status(404).json({ error: "book" });
+      const key = require("./bookguide").paperKey(pb.title, pb.author ? [pb.author] : []);
+      const blurb = (await siteAbout(pb.title, pb.author || "").catch(() => null))?.blurb || "";
+      const z = readersDay();
+      const started = readers.buildKnown({ key, title: pb.title, author: pb.author || "", blurb }, { spend: (c) => ((z.cost = Math.round((z.cost + c) * 10000) / 10000), saveState()) });
+      return res.json({ key, started });
+    }
     if (!req.body?.run) return res.status(400).json({ error: "run" });
     readersRun().catch((err) => console.error("readers:", err.message));
     res.json({ started: true });
@@ -4056,10 +4076,14 @@ async function readersRun() {
       g.from.push(r);
       groups.set(b.key, g);
     }
-    for (const g of [...groups.values()].filter((x) => x.n >= readersLib.MIN).sort((a, b) => b.n - a.n)) {
-      if (!READERS_NEW && !readers.read(g.key, false)) continue;
+    // A paper book from MIN_PAPER explanations, past READERS_NEW (Max 2026-12-04, variant В: its questions give the
+    // «Підготувати» index its pages); owner's only until PAPER_INDEX_ALL.
+    const paperOk = (g) => g.kind === "paper" && g.from.some((r) => paperIndexFor(r.acct));
+    const min = (g) => (paperOk(g) ? readersLib.MIN_PAPER : readersLib.MIN);
+    for (const g of [...groups.values()].filter((x) => x.n >= min(x)).sort((a, b) => b.n - a.n)) {
+      if (!READERS_NEW && !paperOk(g) && !readers.read(g.key, false)) continue;
       g.items = g.from.flatMap((r) => store.items.list(r.acct, r.kind, r.book).map((c) => readerItem(r.acct, r.kind, c)).filter(Boolean));
-      if (!readers.due(g)) {
+      if (!readers.due(g, min(g))) {
         // Built before: its «Ще почитати» goes to the site once a start (a catalog match found since, a lost POST).
         if (!readersSent.has(g.key)) readersSent.add(g.key), readersToSite(g.key).catch((err) => console.error(`reader-more ${g.key}:`, err.message));
         continue;
@@ -4119,15 +4143,54 @@ async function readersFor(req, name) {
 }
 // GET /api/readers?book=[&at=<the page's CFI>][&page=]: the index and books up to the reader's place (all for a
 // finished book). { none } when the book has none. (The marks of the text went 2026-12-02, Max: «Не зайшло мені».)
+// A paper book also has `known` (its «Підготувати» index: "" never asked, building, ready, none, failed) and `prep`
+// (the reader may press it), and its index is paperIndex's: by part from what Opus knows, by page from explanations.
 api.get("/readers", async (req, res) => {
   const name = safeBookName(req.query.book);
   if (!name) return res.json({ none: true });
   const f = await readersFor(req, name).catch(() => null);
-  if (!f?.r) return res.json({ none: true });
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
+  const pb = f?.b.kind === "paper" ? u.paper?.[name] : null;
+  if (pb) {
+    const known = readers.knownState(f.b.key);
+    const k = known === "ready" ? readers.readKnown(f.b.key) : null;
+    const prep = paperIndexFor(req.acct);
+    if (!f.r && !k && !prep) return res.json({ none: true });
+    const page = Number(req.query.page) || Number(pb.page) || null;
+    const pages = Number(pb.pages) || (k?.fiction ? Number((await siteAbout(pb.title, pb.author || "").catch(() => null))?.pages) || 0 : 0);
+    return res.json({ ...readersLib.paperIndex(f.r, k, { page, pages, all: !!u.finished?.[name] }), known, prep });
+  }
+  if (!f?.r) return res.json({ none: true });
   const at = clean(req.query.at, 300) || u.positions?.[name] || "";
   const page = Number(req.query.page) || Number(u.paper?.[name]?.page) || null;
   res.json(readersLib.forReader(f.r, { pos: readersLib.cfiKey(at), page, all: !!u.finished?.[name] }));
+});
+// «Імена й поняття · Підготувати» of a paper book (Max 2026-12-04, variant В): Opus writes the whole book's index from
+// what it knows of it, once for every reader of that book (readers.buildKnown). Owner only until Max has seen
+// Ширер's (PAPER_INDEX_ALL). The day's $READERS_DAY_USD for all, PAPER_INDEX_DAY a reader; Max none.
+const PAPER_INDEX_ALL = false;
+const PAPER_INDEX_DAY = 5;
+const paperIndexFor = (acct) => !!acct && (PAPER_INDEX_ALL || acct === OWNER_ID);
+api.post("/readers/prepare", guestsCannot("Без входу не можна."), async (req, res) => {
+  const name = safeBookName(req.body?.book);
+  const pb = name && paper.NAME.test(name) ? userState(req.acct).paper?.[name] : null;
+  if (!pb || !paperIndexFor(req.acct)) return res.status(404).json({ error: "Немає такої книжки." });
+  const key = require("./bookguide").paperKey(pb.title, pb.author ? [pb.author] : []);
+  const state = readers.knownState(key);
+  if (state === "building" || state === "ready" || state === "none") return res.json({ known: state });
+  const z = readersDay();
+  const mine = ((z.known ??= {})[req.acct] || 0);
+  if (!process.env.ANTHROPIC_API_KEY || z.cost >= READERS_DAY_USD || (req.acct !== OWNER_ID && mine >= PAPER_INDEX_DAY)) return res.json({ capped: true });
+  z.known[req.acct] = mine + 1;
+  saveState();
+  const blurb = (await siteAbout(pb.title, pb.author || "").catch(() => null))?.blurb || "";
+  readers.buildKnown({ key, title: pb.title, author: pb.author || "", blurb }, {
+    spend: (c) => {
+      z.cost = Math.round((z.cost + c) * 10000) / 10000;
+      saveState();
+    },
+  });
+  res.json({ known: "building" });
 });
 // GET /api/mentions?book=: that book's (the page reading it: links for old explanations, the list); with no book,
 // every book's: { books: { path: [entry] } } for «Нотатки»; `cat` = the catalog's book, null = not there, none = not

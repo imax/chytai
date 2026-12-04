@@ -22,6 +22,8 @@ const MODEL = "claude-opus-5-5";
 const FILTER_MODEL = "claude-haiku-5-5";
 const V = 2; // a book built with an older prompt is built again (2: a why for each book, Max 2026-12-03)
 const MIN = 15; // explanations a book needs
+const MIN_PAPER = 5; // a paper book's (Max 2026-12-04, variant В): its own questions give pages early on
+const KNOWN_V = 1;
 const GROW = 1.2; // built again when there are a fifth more
 const AGAIN_DAYS = 3;
 const UNUSED_DAYS = 180;
@@ -43,6 +45,19 @@ Decide for each whether another reader of the same book would want to see this q
 Answer JSON only: {"r": [{"i": n, "share": true|false, "q": "if share: the question rewritten neutral and short (≤ 10 words), Ukrainian, keeping its sense; else \\"\\""}]}
 - Not shared: an emotion or joke with no question («Жесть», «nice»); about the asker's own life, work, people they know, or their opinions of politicians today; a question that makes no sense without the passage when the answer can't stand on its own.
 - Shared: a question about facts, words, history, references, meaning.`;
+
+// A paper book has no text (Max 2026-12-04, bot №23, variant В of canvas Y7aRdNJMxPkZUKCFd9eeZG): «Підготувати»
+// has Opus write the whole book's index from what it knows of that very book, by parts; the reader's own explanations
+// (above) then give the entries they touch exact pages. A book it doesn't know: { known: false }, and the index comes
+// from the explanations alone.
+const KNOWN = `You know many printed books. You get one book's title, author and the publisher's description.
+Build the index of names and notions at the back of a good annotated edition of this very book, for a reader who reads it on paper and wants to recall who or what someone or something is. Only from what you know about this book itself; never make up an entry. Ukrainian, plain words, names spelled as Ukrainian editions print them, no Russian.
+If you don't know this book well enough to be sure of its people, places and contents (a little-known title, or one you know only by name), answer {"known": false} and nothing else.
+Answer JSON only:
+{"known": true, "fiction": true|false, "index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name), a place, an event, an organisation, a term, a work", "line": "≤ 8 words that help to recognise it: who or what it is", "where": "the part of the book where it first matters, as short as the book names its parts: «Кн. 2», «Розд. 5», «Ч. 3»; \"\" when unsure", "pct": how far into the book it first comes up, 0–100}]}
+- index: the 80–150 entries a reader of this book is most likely to meet and want to recall, one entry per thing (no duplicates under two names). Never an ordinary word, never the book's author.
+- line: who or what, never what happens later in the book or how anything ends; a historical person by their role at the time the book first shows them, not their fate.
+- fiction: a novel, stories, a play or poems. Then a line names only what a reader knows when the person or thing first appears.`;
 
 const json = (text) => {
   const s = String(text || "");
@@ -105,7 +120,8 @@ class Readers {
     this.match = match; // (title, author, orig) → the catalog's book or null
     this.running = null; // key being built
     this.failed = new Map(); // key -> time: not again for a day
-    fs.mkdirSync(dir, { recursive: true });
+    this.knowing = new Map(); // paper key -> start time of its «Підготувати» build
+    fs.mkdirSync(path.join(dir, "known"), { recursive: true });
   }
   file(key) {
     return path.join(this.dir, `${key}.json`);
@@ -127,17 +143,70 @@ class Readers {
   }
   cleanup() {
     let gone = 0;
-    for (const n of fs.readdirSync(this.dir)) {
-      try {
-        const f = path.join(this.dir, n);
-        if (Date.now() - fs.statSync(f).mtimeMs > UNUSED_DAYS * 86400000) fs.unlinkSync(f), gone++;
-      } catch {}
+    for (const d of [this.dir, path.join(this.dir, "known")]) {
+      for (const n of fs.readdirSync(d)) {
+        try {
+          const f = path.join(d, n);
+          if (fs.statSync(f).isFile() && Date.now() - fs.statSync(f).mtimeMs > UNUSED_DAYS * 86400000) fs.unlinkSync(f), gone++;
+        } catch {}
+      }
     }
     return gone;
   }
+  // A paper book's index from what Opus knows of it: { key, v, at, cost, none } or { …, fiction, index }.
+  readKnown(key, touch = true) {
+    try {
+      const f = path.join(this.dir, "known", `${key}.json`);
+      const r = JSON.parse(fs.readFileSync(f, "utf8"));
+      if (touch && Date.now() - fs.statSync(f).mtimeMs > 86400000) fs.utimesSync(f, new Date(), new Date());
+      return r;
+    } catch {
+      return null;
+    }
+  }
+  // "" (never asked), "building", "ready", "none" (a book Opus doesn't know), "failed" (asked again after an hour).
+  knownState(key) {
+    if (this.knowing.has(key)) return "building";
+    const k = this.readKnown(key, false);
+    if (k?.v === KNOWN_V) return k.none ? "none" : "ready";
+    const t = this.failed.get(`known:${key}`);
+    return t && Date.now() - t < 3600000 ? "failed" : "";
+  }
+  // Starts the build in the background; false when one runs for that book already.
+  buildKnown({ key, title, author, blurb }, { spend = () => {} } = {}) {
+    if (this.knowing.has(key)) return false;
+    this.knowing.set(key, Date.now());
+    this.makeKnown({ key, title, author, blurb }, spend)
+      .catch((err) => {
+        this.failed.set(`known:${key}`, Date.now());
+        console.error(`readers known «${title}»: ${err.message}`);
+      })
+      .finally(() => this.knowing.delete(key));
+    return true;
+  }
+  async makeKnown({ key, title, author, blurb }, spend) {
+    const t = Date.now();
+    const user = `Книжка: «${title}»${author ? `, ${author}` : ""}${blurb ? `\n\nОпис видавця:\n${line(blurb, 2500)}` : ""}`;
+    const m = await this.client().messages.stream({ model: MODEL, max_tokens: 20000, system: KNOWN, messages: [{ role: "user", content: user }] }).finalMessage();
+    const cost = measure(m.model, m.usage).cost;
+    spend(cost);
+    const a = json(textOf(m));
+    const base = { key, v: KNOWN_V, title, author, at: Date.now(), cost: Math.round(cost * 10000) / 10000 };
+    const index = a.known
+      ? (a.index || [])
+          .map((e) => ({ name: line(e.name, 80), line: line(e.line, 90), where: line(e.where, 14), pct: Math.max(0, Math.min(100, Math.round(Number(e.pct) || 0))) }))
+          .filter((e) => e.name)
+      : [];
+    const r = index.length ? { ...base, fiction: !!a.fiction, index } : { ...base, none: true };
+    const f = path.join(this.dir, "known", `${key}.json`);
+    fs.writeFileSync(`${f}.tmp`, JSON.stringify(r));
+    fs.renameSync(`${f}.tmp`, f);
+    console.log(`readers known «${title}»: ${r.none ? "not known" : `${index.length} entries`}, $${base.cost}, ${((Date.now() - t) / 1000).toFixed(0)} s`);
+    return r;
+  }
   // Whether a book's explanations (a group: { key, items }) need a build now.
-  due(g) {
-    if (g.items.length < MIN) return false;
+  due(g, min = MIN) {
+    if (g.items.length < min) return false;
     if (this.failed.get(g.key) > Date.now() - 86400000) return false;
     const r = this.read(g.key, false);
     if (!r || r.v !== V) return true;
@@ -284,6 +353,32 @@ function withNames(index, names, chapters, toc) {
   return out;
 }
 
+// A paper book's index for the page: the entries Opus knows of the book (`k`, by part) and those of the explanations
+// (`r`, by page) as one list; an entry in both gets its pages first, then its part. Up to the reader's place: pages
+// as before; a part of a novel only once the reader is past where it first comes up (`pct` against page / pages; with
+// no page count only the first 5%), of other books all.
+function paperIndex(r, k, { page = null, pages = 0, all = false } = {}) {
+  const at = page && pages ? (page / pages) * 100 : 5;
+  const out = (r?.index || []).map((e) => ({ name: e.name, line: e.line, at: e.at.filter((p) => all || (page != null && p.p != null && p.p <= page)).map(({ p }) => ({ p })) }));
+  const head = (s) => norm(String(s).split(",")[0]);
+  let total = out.length;
+  for (const e of k?.index || []) {
+    const shown = all || !k.fiction || e.pct <= at;
+    const same = out.find((o) => norm(o.name) === norm(e.name) || (head(o.name) === head(e.name) && (o.name.includes(",") || e.name.includes(","))));
+    if (same) {
+      if (shown && e.where && !same.at.some((p) => p.c === e.where)) same.at.push({ c: e.where });
+      if (shown && !same.at.length) same.at.push({ c: "" });
+      continue;
+    }
+    total++;
+    if (shown) out.push({ name: e.name, line: e.line, at: [{ c: e.where }] });
+  }
+  const index = out.filter((e) => e.at.length);
+  index.sort((x, y) => x.name.replace(/^[«"„]/, "").localeCompare(y.name.replace(/^[«"„]/, ""), "uk"));
+  const books = (r?.books || []).filter((b) => all || !b.at.length || b.at.some((p) => page != null && p.p != null && p.p <= page)).map(({ title, author, orig, why, cat }) => ({ title, author, orig, why: why || "", cat }));
+  return { kind: "paper", total, index, books };
+}
+
 // What the page gets: the index and books up to where the reader is (pos: a CFI's key, a page, or `all`).
 function forReader(r, { pos = null, page = null, all = false } = {}) {
   const reached = (p) => {
@@ -298,4 +393,4 @@ function forReader(r, { pos = null, page = null, all = false } = {}) {
   return { kind: r.kind, total: r.index.length, index, books };
 }
 
-module.exports = { Readers, forReader, cfiKey, cfiCmp, tocOf, withNames, MIN };
+module.exports = { Readers, forReader, paperIndex, cfiKey, cfiCmp, tocOf, withNames, MIN, MIN_PAPER };

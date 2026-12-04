@@ -1125,7 +1125,15 @@ A flag only when Max asks for one, or when the change could break what readers u
   posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page's
   «Ще почитати» (`moreBlock` in pages.js) is hidden for now (`SHOW_MORE_READ` in web/server.js, Max 2026-12-02: «Будемо Читалку спочатку»). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
   now: `POST {"run":true}`. New books paused (Max 2026-12-02, «будемо на цих тестувати»): `READERS_NEW = false`
-  in server/index.js, only the 15 built ones are rebuilt as their explanations grow. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
+  in server/index.js, only the 15 built ones are rebuilt as their explanations grow. Paper books (Max 2026-12-04, bot №23, variant В of
+  canvas Y7aRdNJMxPkZUKCFd9eeZG): «Імена й поняття · Підготувати» in the paper page's «⋯» (`POST /api/readers/prepare`)
+  has Opus write the whole book's index from what it knows of it (`KNOWN` in readers.js, title + author + the site's
+  blurb; `{known:false}` = a book it doesn't know), by part («Кн. 2») with `pct`, once a book for all readers
+  (`DATA_DIR/readers/known/<paperKey>.json`, ~$0.1–0.4); a paper book's own explanations build from `MIN_PAPER` (5),
+  past `READERS_NEW`, and `paperIndex` merges both: pages first, then the part; a novel's parts only up to page / pages
+  (paper `pages`, else the catalog's via `/api/reader-about`), all of other books. Owner only until Max has seen
+  Ширер's (`PAPER_INDEX_ALL`); caps $5 a day with the rest, 5 a reader. By hand: `POST /agent/readers
+  {"known":{"acct","book"}}`, `GET /agent/readers` → `known`, `?key=<paperKey>` = one whole. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
 - Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.
   `GET /api/want` (signed in; 60 s cache, `?again`) → the site's `POST /api/reader-want {id, key}` (`readerKeyOk`):

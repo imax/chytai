@@ -1575,6 +1575,8 @@
         return (await kvGet(key)) || null;
       }
     },
+    // «Імена й поняття · Підготувати» of a paper book: { known } or { capped }.
+    readersPrepare: async (name) => (await api("POST", "/api/readers/prepare", { book: name })).json(),
     // Leaving a book: the notes for the saved place (and the next chapter's) are made, so the next opening has them.
     guideAhead: (bookPath) => fetch(`/api/guide/intro?${new URLSearchParams({ book: bookPath, auto: "1" })}`, { credentials: "same-origin", keepalive: true }).catch(() => {}),
     uploadFiles: (files) => uploadAll(files),
