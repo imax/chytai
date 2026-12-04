@@ -1295,7 +1295,7 @@ app.get("/api/reader-about", (req, res) => {
   }
   if (blurb.length > 900) blurb = blurb.slice(0, 900).replace(/[^.!?…]*$/, "") || blurb.slice(0, 900) + "…";
   const abs = (u) => (!u ? "" : /^https?:/.test(u) ? u : `${SITE}${u}`);
-  res.json({ found: true, title: b.title, author: b.author || "", year: b.published || null, blurb, cover: readerCover(b.cover), href: `${SITE}${store.href(hit.book.id)}` });
+  res.json({ found: true, title: b.title, author: b.author || "", year: b.published || null, pages: Number(b.pages) || null, blurb, cover: readerCover(b.cover), href: `${SITE}${store.href(hit.book.id)}` });
 });
 
 // «Додати книжку» in the reader (design v2, Max 2026-11-02): books of the catalog for what was typed, each with its
