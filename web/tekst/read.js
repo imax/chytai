@@ -89,7 +89,6 @@ const notes = Object.fromEntries(DATA.notes.map((n) => [n.id, n]));
 const seen = new Set();
 let trail = [];
 const lives = {}; // answers asked for here, by the selection's «Пояснити»
-let walk = null; // a walk from «Далі від тексту», one card at a time
 function md(s) {
   const parts = String(s || "").trim().split(/\n\s*\n/);
   return parts.map((p) => "<p>" + esc(p)
@@ -123,17 +122,11 @@ function draw() {
   seen.add(id);
   const it = item(id);
   const crumbs = trail.length < 2 ? "" : trail.map((t, i) => `${i ? '<span class="sep">›</span>' : ""}<button data-crumb="${i}" class="${i === trail.length - 1 ? "cur" : ""}">${esc(item(t).title)}</button>`).join("");
-  const onWalk = walk && trail.length < walk.length && trail.every((t, i) => walk[i] === t);
-  if (walk && !onWalk && !(trail.length === walk.length && trail.every((t, i) => walk[i] === t))) walk = null;
-  const walkEnd = walk && trail.length === walk.length && trail.length > 1;
-  const back = walkEnd ? notes[walk[0]].quote : "";
-  const nextHtml = onWalk ? `<button class="next" data-next="${walk[trail.length]}"><span>Далі</span>${esc(item(walk[trail.length]).title)}</button>`
-    : walkEnd ? `<button class="next" data-echo="${esc(back)}"><span>Кінець шляху</span>Назад до тексту: «${esc(cut(back, 50))}»</button>` : "";
-  const echo = !walkEnd && it.echo && trail.length > 1 ? `<button class="echo" data-echo="${esc(it.echo)}">↑ У тексті: «${esc(cut(it.echo, 60))}»</button>` : "";
-  const kind = walk ? `Крок ${trail.length} з ${walk.length}` : it.live ? "Пояснення на запит" : trail.length === 1 ? "Пояснення" : `Крок ${trail.length}`;
+  const echo = it.echo && trail.length > 1 ? `<button class="echo" data-echo="${esc(it.echo)}">↑ У тексті: «${esc(cut(it.echo, 60))}»</button>` : "";
+  const kind = it.live ? "Пояснення на запит" : "Пояснення";
   side.innerHTML = `<div class="trail">${crumbs}</div>
     <div class="card" role="dialog" aria-label="${esc(it.title)}"><div class="kind"><span>${kind}</span><button class="x" data-close aria-label="Закрити">×</button></div>
-    <h2>${esc(it.title)}</h2>${it.note ? `<div class="q">${esc(it.quote)}</div>` : ""}<div class="body">${it.live && !it.text ? `<p class="wait">${esc(lives[id].error || "Пишу пояснення…")}</p>` : md(it.text)}</div>${nextHtml}${echo}</div>`;
+    <h2>${esc(it.title)}</h2>${it.note ? `<div class="q">${esc(it.quote)}</div>` : ""}<div class="body">${it.live && !it.text ? `<p class="wait">${esc(lives[id].error || "Пишу пояснення…")}</p>` : md(it.text)}</div>${echo}</div>`;
   side.querySelector(".card").scrollTop = 0;
   side.classList.add("open"); $("bg").classList.add("open");
   document.querySelectorAll(".nt").forEach((e) => {
@@ -141,13 +134,21 @@ function draw() {
     if (seen.has(e.dataset.n)) e.classList.add("seen");
   });
 }
-// «Далі від тексту»: walks made ahead (a note, then the cards it leads to), under the text.
-(function drawPaths() {
-  const ok = (ids) => ids.length > 1 && notes[ids[0]] && ids.slice(1).every((id) => DATA.cards[id]);
-  const given = (DATA.paths || []).filter((p) => ok(p.ids));
-  if (!given.length) return;
-  $("paths").innerHTML = `<h3>Далі від тексту</h3>` +
-    given.map((p) => `<button data-path="${p.ids.join(",")}"><span>${esc(p.line)}</span></button>`).join("");
+// «Зверніть увагу»: quotes from the text whose explanations lead furthest (the walks made ahead start there first),
+// in the text's order; a tap opens that explanation, as its underline does.
+(function drawPicks() {
+  const reach = (id) => {
+    const got = new Set(), todo = linksOf(notes[id].text);
+    while (todo.length) { const c = todo.shift(); if (got.has(c)) continue; got.add(c); todo.push(...linksOf(DATA.cards[c].text)); }
+    return got.size;
+  };
+  const starts = new Set((DATA.paths || []).map((p) => p.ids[0]).filter((id) => notes[id]));
+  const ranked = DATA.notes.map((n, i) => ({ n, i, r: (starts.has(n.id) ? 1000 : 0) + reach(n.id) })).filter((x) => x.r > 1).sort((a, b) => b.r - a.r);
+  const quoted = (q) => "«" + q.replace(/«/g, "„").replace(/»/g, "“") + "»"; // inner quotes as „…“
+  const picks = ranked.slice(0, 7).sort((a, b) => a.i - b.i).map((x) => x.n);
+  if (!picks.length) return;
+  $("paths").innerHTML = `<h3>Зверніть увагу</h3>` +
+    picks.map((n) => `<button data-n="${n.id}"><span>${esc(quoted(cut(n.quote.replace(/\s+/g, " ").replace(/[;,:]$/, ""), 90)))}</span></button>`).join("");
   $("paths").hidden = false;
 })();
 // Every step is an address: the browser's back goes one step back, and a step can be sent to someone.
@@ -155,7 +156,7 @@ function valid(ids) { return ids.length && (notes[ids[0]] || lives[ids[0]]) && i
 function open(ids, how) {
   trail = ids;
   const target = ids.length ? "#" + ids.join("/") : "";
-  if (how !== "pop" && location.hash !== target) history[how === "replace" ? "replaceState" : "pushState"]({ walk }, "", target || location.pathname + location.search);
+  if (how !== "pop" && location.hash !== target) history[how === "replace" ? "replaceState" : "pushState"](null, "", target || location.pathname + location.search);
   draw();
 }
 function fromHash(how) {
@@ -163,28 +164,26 @@ function fromHash(how) {
   if (valid(ids)) open(ids, how);
   else { trail = []; draw(); }
 }
-addEventListener("popstate", (e) => { walk = (e.state && e.state.walk) || null; fromHash("pop"); });
+addEventListener("popstate", () => fromHash("pop"));
 function act(t) {
-  if (t.dataset.n) { walk = null; open([t.dataset.n]); tap("note"); return; }
-  if (t.dataset.next) { open([...trail, t.dataset.next]); tap("walk-next"); return; }
+  if (t.dataset.n) { open([t.dataset.n]); tap(t.closest("#paths") ? "pick" : "note"); return; }
   if (t.dataset.go) { open([...trail, t.dataset.go]); tap("card"); return; }
   if (t.dataset.crumb) { open(trail.slice(0, +t.dataset.crumb + 1)); return; }
-  if (t.dataset.path) { walk = t.dataset.path.split(","); open(walk.slice(0, 1)); tap("walk"); return; }
   if (t.dataset.echo) {
     const q = canon(t.dataset.echo);
     const hit = [...document.querySelectorAll(".ln")].find((l) => canon(l.textContent).includes(q.slice(0, 30)));
-    if (hit) { walk = null; open([]); hit.scrollIntoView({ block: "center", behavior: "smooth" }); hit.classList.add("lit"); setTimeout(() => hit.classList.remove("lit"), 1700); }
+    if (hit) { open([]); hit.scrollIntoView({ block: "center", behavior: "smooth" }); hit.classList.add("lit"); setTimeout(() => hit.classList.remove("lit"), 1700); }
     return;
   }
-  if (t.dataset.close !== undefined || t.id === "bg") { walk = null; open([]); }
+  if (t.dataset.close !== undefined || t.id === "bg") open([]);
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest("a.pill")) tap("reader-app");
-  const t = e.target.closest("[data-n],[data-next],[data-go],[data-crumb],[data-close],[data-echo],[data-path],#bg");
+  const t = e.target.closest("[data-n],[data-go],[data-crumb],[data-close],[data-echo],#bg");
   if (t) act(t);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { walk = null; open([]); }
+  if (e.key === "Escape") open([]);
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-n],[data-go]")) { e.preventDefault(); act(e.target); }
 });
 
@@ -217,7 +216,6 @@ $("ask").addEventListener("click", async () => {
   tap("live");
   const id = "live" + Object.keys(lives).length;
   lives[id] = { title: "«" + cut(quote, 58) + "»", text: "" };
-  walk = null;
   open([id]);
   const show = (all, done) => {
     const nl = all.indexOf("\n");

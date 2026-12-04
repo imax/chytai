@@ -130,7 +130,6 @@ function textPage(t, site, live) {
     <h1>${esc(m.title)}</h1>
     <div class="by">${esc(m.author)}, ${esc(m.year)}</div>
     <p class="hook" id="hook">${esc(plainMd(t.data.hook))}</p>
-    <div class="how"><i></i><span>Підкреслене відкриває пояснення. У поясненнях свої посилання.</span></div>
     <div class="text" id="text"></div>
     <section class="paths" id="paths" hidden></section>
     <section class="end">
