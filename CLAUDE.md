@@ -1131,8 +1131,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   blurb; `{known:false}` = a book it doesn't know), by part («Кн. 2») with `pct`, once a book for all readers
   (`DATA_DIR/readers/known/<paperKey>.json`, ~$0.1–0.4); a paper book's own explanations build from `MIN_PAPER` (5),
   past `READERS_NEW`, and `paperIndex` merges both: pages first, then the part; a novel's parts only up to page / pages
-  (paper `pages`, else the catalog's via `/api/reader-about`), all of other books. Owner only until Max has seen
-  Ширер's (`PAPER_INDEX_ALL`); caps $5 a day with the rest, 5 a reader. By hand: `POST /agent/readers
+  (paper `pages`, else the catalog's via `/api/reader-about`), all of other books. For every reader since 2026-12-04
+  (`PAPER_INDEX_ALL`, Max after Ширер's); caps $5 a day with the rest, 5 a reader. By hand: `POST /agent/readers
   {"known":{"acct","book"}}`, `GET /agent/readers` → `known`, `?key=<paperKey>` = one whole. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
 - Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.

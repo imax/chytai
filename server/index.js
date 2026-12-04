@@ -4077,7 +4077,7 @@ async function readersRun() {
       groups.set(b.key, g);
     }
     // A paper book from MIN_PAPER explanations, past READERS_NEW (Max 2026-12-04, variant В: its questions give the
-    // «Підготувати» index its pages); owner's only until PAPER_INDEX_ALL.
+    // «Підготувати» index its pages).
     const paperOk = (g) => g.kind === "paper" && g.from.some((r) => paperIndexFor(r.acct));
     const min = (g) => (paperOk(g) ? readersLib.MIN_PAPER : readersLib.MIN);
     for (const g of [...groups.values()].filter((x) => x.n >= min(x)).sort((a, b) => b.n - a.n)) {
@@ -4166,9 +4166,9 @@ api.get("/readers", async (req, res) => {
   res.json(readersLib.forReader(f.r, { pos: readersLib.cfiKey(at), page, all: !!u.finished?.[name] }));
 });
 // «Імена й поняття · Підготувати» of a paper book (Max 2026-12-04, variant В): Opus writes the whole book's index from
-// what it knows of it, once for every reader of that book (readers.buildKnown). Owner only until Max has seen
-// Ширер's (PAPER_INDEX_ALL). The day's $READERS_DAY_USD for all, PAPER_INDEX_DAY a reader; Max none.
-const PAPER_INDEX_ALL = false;
+// what it knows of it, once for every reader of that book (readers.buildKnown). For all since 2026-12-04 (Max saw
+// Ширер's: «Клас, вмикай»). The day's $READERS_DAY_USD for all, PAPER_INDEX_DAY a reader; Max none.
+const PAPER_INDEX_ALL = true;
 const PAPER_INDEX_DAY = 5;
 const paperIndexFor = (acct) => !!acct && (PAPER_INDEX_ALL || acct === OWNER_ID);
 api.post("/readers/prepare", guestsCannot("Без входу не можна."), async (req, res) => {
