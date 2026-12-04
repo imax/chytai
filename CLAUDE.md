@@ -717,6 +717,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   effort, 3 an address a day, 100 for all (`LIVE_VISITOR`, `LIVE_DAY`); the same passage again = the kept answer
   (`DATA_DIR/tekst-live.json`, 3,000). AI label «Тексти з поясненнями»; analytics: /api/seen and taps block `tekst`
   (section «Тексти з поясненнями»).
+- The list shows a cover a text (Max 2026-12-04, variant А2: a public-domain picture from Commons in black and white on a
+  colour, no counts of explanations anywhere): `web/tekst/covers.json` (img, bg, alt, one short line), files
+  `web/public/tekst-img/<slug>-<n>.jpg` (cached a year: a new picture = a new n). A new text needs its entry.
 
 ## Google's index (Max 2026-12-01)
 

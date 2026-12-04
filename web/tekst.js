@@ -21,6 +21,12 @@ const plainMd = (s) => String(s || "").replace(/\[([^\]]+)\]\((?:t|book):[^)]*\)
 const kyivDay = () => new Date().toLocaleDateString("sv", { timeZone: "Europe/Kyiv" });
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
+// Covers on the list (Max 2026-12-04, variant А2 of canvas 6HjHoVP4LLwS3u9tqSspe9): a public-domain picture from
+// Wikimedia Commons in black and white on a colour, and one short line; web/tekst/covers.json, files in
+// web/public/tekst-img/<slug>-<n>.jpg (cached a year: a new picture = a new n).
+let coverMap = null;
+const covers = () => coverMap || (coverMap = JSON.parse(fs.readFileSync(path.join(DIR, "covers.json"), "utf8")));
+
 // The texts, read once a process (a deploy starts a fresh one).
 let texts = null;
 function load() {
@@ -57,7 +63,7 @@ function shell({ title, desc, url, body, script = "" }) {
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <style>${look}</style>
 </head>
 <body>
@@ -71,7 +77,9 @@ const top = (all) => `<header class="top"><div class="bar"><a class="brand" href
 function listPage(site, user) {
   const items = load().map((t) => {
     const m = t.data.meta;
-    return `<li><a href="/tekst/${t.slug}"><div class="who">${esc(m.author)}, ${esc(m.year)}</div><h2>${esc(m.title)}</h2><p>${esc(plainMd(t.data.hook))}</p></a></li>`;
+    const c = covers()[t.slug];
+    const pic = c ? `<div class="cover" style="background:${esc(c.bg)}"><img src="${esc(c.img)}" alt="${esc(c.alt)}" loading="lazy"></div>` : `<div class="cover"></div>`;
+    return `<li><a href="/tekst/${t.slug}">${pic}<div class="who">${esc(m.author)} · ${esc(m.year)}</div><h2>${esc(m.title)}</h2><p>${esc(c?.line || plainMd(t.data.hook))}</p></a></li>`;
   }).join("");
   const body = `${top(false)}
 <main class="shelfpage">
