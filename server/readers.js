@@ -23,7 +23,7 @@ const FILTER_MODEL = "claude-haiku-5-5";
 const V = 2; // a book built with an older prompt is built again (2: a why for each book, Max 2026-12-03)
 const MIN = 15; // explanations a book needs
 const MIN_PAPER = 5; // a paper book's (Max 2026-12-04, variant В): its own questions give pages early on
-const KNOWN_V = 1;
+const KNOWN_V = 2; // 2: Ukrainian spellings of foreign names as today's editions print them (Ваймар, Ґеббельс)
 const GROW = 1.2; // built again when there are a fifth more
 const AGAIN_DAYS = 3;
 const UNUSED_DAYS = 180;
@@ -51,7 +51,7 @@ Answer JSON only: {"r": [{"i": n, "share": true|false, "q": "if share: the quest
 // (above) then give the entries they touch exact pages. A book it doesn't know: { known: false }, and the index comes
 // from the explanations alone.
 const KNOWN = `You know many printed books. You get one book's title, author and the publisher's description.
-Build the index of names and notions at the back of a good annotated edition of this very book, for a reader who reads it on paper and wants to recall who or what someone or something is. Only from what you know about this book itself; never make up an entry. Ukrainian, plain words, names spelled as Ukrainian editions print them, no Russian.
+Build the index of names and notions at the back of a good annotated edition of this very book, for a reader who reads it on paper and wants to recall who or what someone or something is. Only from what you know about this book itself; never make up an entry. Ukrainian, plain words, no Russian. Foreign names as today's Ukrainian editions spell them: Ґ for G (Ґеббельс, Ґерінґ), «ай» for German ei (Ваймар, Райх), as the book's own title does.
 If you don't know this book well enough to be sure of its people, places and contents (a little-known title, or one you know only by name), answer {"known": false} and nothing else.
 Answer JSON only:
 {"known": true, "fiction": true|false, "index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name), a place, an event, an organisation, a term, a work", "line": "≤ 8 words that help to recognise it: who or what it is", "where": "the part of the book where it first matters, as short as the book names its parts: «Кн. 2», «Розд. 5», «Ч. 3»; \"\" when unsure", "pct": how far into the book it first comes up, 0–100}]}
@@ -360,11 +360,13 @@ function withNames(index, names, chapters, toc) {
 function paperIndex(r, k, { page = null, pages = 0, all = false } = {}) {
   const at = page && pages ? (page / pages) * 100 : 5;
   const out = (r?.index || []).map((e) => ({ name: e.name, line: e.line, at: e.at.filter((p) => all || (page != null && p.p != null && p.p <= page)).map(({ p }) => ({ p })) }));
-  const head = (s) => norm(String(s).split(",")[0]);
+  // Spellings differ (Веймар / Ваймар, Геббельс / Ґеббельс): names are compared by their consonants.
+  const sk = (s) => norm(s).replace(/ґ/g, "г").replace(/[аеєиіїоуюяьʼ'’ ]/g, "");
+  const head = (s) => sk(String(s).split(",")[0]);
   let total = out.length;
   for (const e of k?.index || []) {
     const shown = all || !k.fiction || e.pct <= at;
-    const same = out.find((o) => norm(o.name) === norm(e.name) || (head(o.name) === head(e.name) && (o.name.includes(",") || e.name.includes(","))));
+    const same = out.find((o) => sk(o.name) === sk(e.name) || (o.name.includes(",") && e.name.includes(",") && head(o.name).length > 2 && head(o.name) === head(e.name)));
     if (same) {
       if (shown && e.where && !same.at.some((p) => p.c === e.where)) same.at.push({ c: e.where });
       if (shown && !same.at.length) same.at.push({ c: "" });
