@@ -1666,6 +1666,8 @@ button.nx-th { flex-direction: column; gap: 0; }
   #done-where { margin: 12px 0 0; font: 13px/1.4 var(--m-sans); color: var(--m-ink3); }
   #done-link { margin-top: 10px; font: 15px var(--m-sans); color: var(--m-ink2); }
   #done-link:not([href]), #done.sent #done-where { display: none; }
+  #done-left { margin-top: 18px; padding: 6px 0; background: none; border: 0; font: 13px var(--m-sans); color: var(--m-ink3); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  #done-left[hidden] { display: none; }
   @media (max-width: 760px) {
     body.chrome-shown #intro, body:not(.panel-hidden) #intro, body:has(#msheet:not(.hidden)) #intro, body:has(#sel-toolbar:not(.hidden)) #intro { display: none; }
     body.chrome-shown #hint-card, body:not(.panel-hidden) #hint-card, body:has(#msheet:not(.hidden)) #hint-card { display: none; }

@@ -384,7 +384,11 @@
       <button type="button" class="pp-row pg-photo" data-pg-photo>${svgCam}Сфотографувати сторінку</button>
       <p class="pg-hint">З фото пояснення знатимуть, що ви вже прочитали.</p>`;
     d.showModal();
-    if (!matchMedia("(pointer: coarse)").matches) $("#pg-num").select();
+    // The number is selected, so a new one replaces it at once (Max 2026-12-03, bot №21: on a phone the caret stood
+    // before it).
+    const i = $("#pg-num");
+    i.focus();
+    i.setSelectionRange(0, i.value.length);
   }
   function setPage(b, page) {
     b.page = page;

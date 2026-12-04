@@ -656,7 +656,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   answer the book gets once added), then «Додати»; «Не та книжка» = the catalog's other matches. Not now (Max): several
   photos in one question (№9), choosing in a bookshop (№15).
   A photo's page number: Sonnet, then Opus when it sees none (`readPageNumber`, bot №18); the reader's log says
-  «paper: page number N|none, calls, ms»; a question waits 12 s for it.
+  «paper: page number N|none, calls, ms»; a question waits 12 s for it. Misses are tracked (bot №24): stats day
+  `pagenum` {n, none} and the last 40 missed photos for 30 days in `DATA_DIR/pagenum-miss`; `GET
+  https://app.chytai.org.ua/agent/pagenum` (days + files), `/agent/pagenum/<file>` the photo: try a better prompt on them.
+  «На якій ви сторінці?» selects the number when it opens (bot №21).
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
 - «Перед главою» (Max 2026-11-19, flag `chapter-intro`, `GET /api/guide/intro?book&href&snip&pct`, renderer.js
@@ -1208,7 +1211,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   the same), then a review with ticks (page `shelves`, «Додати в бібліотеку»; back to «Мої книжки»); added books go
   first. Kept in `accounts/<id>/shelves.json`, keys in `DATA_DIR/shelf-keys.json`. The link under the books (sheet «Налаштування
   бібліотеки» for the rest) = `/p/<key>` (on app.chytai.org.ua, `publicOrigin`: the app runs on chytai.fly.dev, so a link a
-  reader passes on never takes the request's host) (→ `/?shelf=<key>`, a guest signs in first), seen only by it; under
+  reader passes on never takes the request's host) (→ `/?shelf=<key>`; a guest or a messenger's preview gets
+  `shelfPreview`: og title «Домашня бібліотека · <name>», the owner's words or «N книжок», then the sign-in, bot №22), seen only by it; under
   it the owner's words for friends (`about`, 1,000 characters, Max 2026-11-28 «чи даю я книжки»; shown on top of the
   library to followers, Russian paragraphs left out, `shelfAbout`; a reader's new words mail + Telegram Max), who
   follows with «Прибрати», «Нове посилання» (drops the old key and `old`). A friend's «Стежити» puts it in their
@@ -1268,9 +1272,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.
   Marks live in the book's own «⋯» menu instead (Max 2026-12-02; the paper page's «⋯», the e-book's `#m-more` in
   place of the magnifier, desktop `.m-dmore`; home.js `bookMenu(path, at, {inBook, search})`, `menuIn`): «Пошук у
-  книжці» (e-book), «Про книжку», «Імена й поняття», «Ще почитати», «Словничок», «Позначити прочитаною» (read: «Оцінити»,
-  `markRead`), «Позначити покинутою» (abandoned: «Повернути в «Читаю»»). Reading only (Max 2026-12-02, variant В): no name, cover, folder or
-  «Видалити» there, those stay in «Мої книжки»'s menu; «Словничок» with «Підготувати» on its right, no subtitle. «Позначити прочитаною» and «Оцінити» open
+  книжці» (e-book), «Про книжку», «Імена й поняття», «Ще почитати», «Словничок», «Оцінити книжку» (`markRead`; one row for
+  both marks, Max 2026-12-03, bot №20: the end-of-book screen with a small «Позначити покинутою» under it, `#done-left`,
+  `window.abandonBook`; a book left already has the row «Повернути в «Читаю»»). Reading only (Max 2026-12-02, variant В): no name, cover, folder or
+  «Видалити» there, those stay in «Мої книжки»'s menu; «Словничок» with «Підготувати» on its right, no subtitle. «Оцінити книжку» marks it read and opens
   the end-of-book screen (`window.showDone`; a read book's site stars by `GET /api/library/site`, a peek), so only
   «Опублікувати» there reaches the site; `/library/review` marks the book read here too. «Про книжку» has no marks.
 - Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою» is in the book's own «⋯» since 2026-12-02, not on the home screen): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and

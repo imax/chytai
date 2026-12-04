@@ -1374,6 +1374,20 @@ app.use((req, res, next) => {
   // «Згадані книжки» over the explanations kept before the links (server/mentions.js): GET how far, POST {"run":true}
   // (or {"run":true,"acct":"<id>"} for one account) starts it; only with Max's OK in the thread.
   app.get("/agent/mentions", ok, (req, res) => res.json(mentionsFill));
+  // Photos whose page number wasn't read (bot №24): the list with the days' counts, then each file.
+  app.get("/agent/pagenum", ok, (_req, res) => {
+    let files = [];
+    try {
+      files = fs.readdirSync(PAGENUM_MISS).filter((f) => f.endsWith(".jpg")).sort().reverse();
+    } catch {}
+    const days = Object.fromEntries(Object.entries(state.stats?.days || {}).filter(([, d]) => d.pagenum).map(([k, d]) => [k, d.pagenum]));
+    res.json({ days, files: files.map((f) => ({ file: f, at: new Date(Number(f.split("-")[0])).toISOString(), bytes: fs.statSync(path.join(PAGENUM_MISS, f)).size })) });
+  });
+  app.get("/agent/pagenum/:file", ok, (req, res) => {
+    const f = path.basename(String(req.params.file));
+    if (!/^\d+-[a-f0-9]*\.jpg$/.test(f) || !fs.existsSync(path.join(PAGENUM_MISS, f))) return res.status(404).end();
+    res.sendFile(path.join(PAGENUM_MISS, f));
+  });
   // «Покажчик» (server/readers.js): the books built (title, explanations, cost, when, index and books) and whether a run
   // is on; POST {"run":true} looks for due books now (the same caps as the background run).
   app.get("/agent/readers", ok, (req, res) => {
@@ -1936,6 +1950,8 @@ app.use((req, res, next) => {
   if (!acct && !guest) {
     if (req.path.startsWith("/api/")) return res.status(401).json({ error: "login" });
     if (req.path === "/" && req.method === "GET") return signedOutPage(req, res);
+    const shelfKey = req.method === "GET" && req.path.match(/^\/p\/([A-Za-z0-9]{1,20})$/)?.[1];
+    if (shelfKey) return res.type("html").send(shelfPreview(req, shelfKey));
     return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
   }
   // Max can switch the reader off for one account (/admin); the site stays theirs.
@@ -1964,9 +1980,33 @@ app.get("/admin", (_req, res) => res.redirect("/?admin"));
 // A friend's shelf link (Полиці друзів): the page opens it; a guest signs in first.
 app.get("/p/:key", (req, res) => {
   const key = String(req.params.key).replace(/[^A-Za-z0-9]/g, "").slice(0, 20);
-  if (req.guest) return res.redirect(`/login?next=${encodeURIComponent(`/p/${key}`)}`);
+  if (req.guest) return res.type("html").send(shelfPreview(req, key));
   res.redirect(`/?shelf=${key}`);
 });
+
+// A guest (and a messenger's link preview, bot №22: Telegram showed the reader's landing) gets the library's own name
+// and the owner's words for friends, then the sign-in page.
+function shelfPreview(req, key) {
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const hit = shelves.open(key);
+  const origin = publicOrigin(req);
+  const next = `/login?next=${encodeURIComponent(`/p/${key}`)}`;
+  const n = hit?.shelf.books.length || 0;
+  const count = `${n} ${n % 10 === 1 && n % 100 !== 11 ? "книжка" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "книжки" : "книжок"}`;
+  const title = hit ? `Домашня бібліотека · ${String(accountName(hit.o)).split(/\s+/)[0]}` : "Домашня бібліотека";
+  const about = hit ? shelfAbout(hit.shelf).split(/\n+/)[0].trim() : "";
+  const desc = (about.length > 200 ? `${about.slice(0, 199).replace(/\s+\S*$/, "")}…` : about) || (hit ? count : "Читалка Chytai");
+  return `<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>${esc(title)} · Chytai</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Chytai">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(`${origin}/p/${key}`)}">
+<meta property="og:image" content="${esc(origin)}/landing-og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0;url=${esc(next)}"></head>
+<body><script>location.replace(${JSON.stringify(next)})</script><a href="${esc(next)}">${esc(title)}</a></body></html>`;
+}
 
 // Static renderer: index.html at /, its scripts next to it, node_modules at /node_modules
 // (so the renderer's ../../node_modules/… paths resolve, as they do under file:// in Electron).
@@ -4952,7 +4992,10 @@ api.post("/paper/scan", guestsCannot("Без входу фото не розпі
     const r = kind === "pagenum" ? await paper.readPageNumber(apiKey, req.body, mediaType) : kind !== "cover" ? await paper.readPage(apiKey, req.body, mediaType, kind === "marked") : await paper.readCover(apiKey, req.body, mediaType);
     const { usage, model, calls, ...out } = r;
     for (const c of calls || [{ model, usage }]) recordExplain(req, c);
-    if (kind === "pagenum") console.log(`paper: page number ${out.page || "none"}, ${calls.length} call(s), ${Date.now() - t0} ms`);
+    if (kind === "pagenum") {
+      console.log(`paper: page number ${out.page || "none"}, ${calls.length} call(s), ${Date.now() - t0} ms`);
+      pagenumSeen(req, out.page, req.body);
+    }
     res.json(out);
     // «Сфотографувати сторінку» in «На якій ви сторінці?» (Max 2026-11-22, №14 C): the page goes into what the reader
     // has read, as a photo with a question does.
@@ -4966,6 +5009,26 @@ api.post("/paper/scan", guestsCannot("Без входу фото не розпі
     res.status(502).json({ error: describeError(err) });
   }
 });
+
+// Page numbers the photo didn't give (Max 2026-12-03, bot №24: «давай трекати такі кейси»): the day's count in the
+// stats (`pagenum` {n, none}) and the photo itself, the last 40 for 30 days, in DATA_DIR/pagenum-miss, so a thread can
+// try a better prompt on them (GET /agent/pagenum, /agent/pagenum/<file>).
+const PAGENUM_MISS = path.join(DATA_DIR, "pagenum-miss");
+function pagenumSeen(req, page, image) {
+  const d = ((state.stats ??= { since: statsDay(), days: {} }).days[statsDay()] ??= { explains: 0, users: {}, guests: 0, models: {} });
+  const z = (d.pagenum ??= { n: 0, none: 0 });
+  z.n++;
+  if (page) return;
+  z.none++;
+  try {
+    fs.mkdirSync(PAGENUM_MISS, { recursive: true });
+    fs.writeFileSync(path.join(PAGENUM_MISS, `${Date.now()}-${String(req.acct || "").slice(0, 6)}.jpg`), image);
+    const files = fs.readdirSync(PAGENUM_MISS).filter((f) => f.endsWith(".jpg")).sort().reverse();
+    for (const [i, f] of files.entries()) if (i >= 40 || Date.now() - Number(f.split("-")[0]) > 30 * 86400000) fs.rmSync(path.join(PAGENUM_MISS, f), { force: true });
+  } catch (err) {
+    console.error("pagenum miss:", err.message);
+  }
+}
 
 // What the reader has read of a paper book (Max 2026-11-12, «1 звучить краще»): every page photographed for a
 // question is transcribed (Sonnet) next to the answer, not before it, and folded into short notes on the book

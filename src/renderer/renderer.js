@@ -1087,18 +1087,25 @@ function openDone() {
   img.onload = () => $("#done-cover").classList.add("on");
   img.onerror = () => $("#done-cover").classList.remove("on");
   img.src = `/api/cover?path=${encodeURIComponent(doneBook)}`;
+  $("#done-left").hidden = true;
   $("#done").classList.remove("hidden");
   $("#done").scrollTop = 0;
   window.ReadingTime?.count("done-open");
 }
 $("#done-open").addEventListener("click", openDone);
 // «Позначити прочитаною» and «Оцінити» in the book's «⋯» (home.js `markRead`): the same screen for that book.
-window.showDone = (path, site) => {
+window.showDone = (path, site, opts = null) => {
   if (!site) return;
   doneBook = path;
   doneSite = site;
   openDone();
+  // «Оцінити книжку» in the «⋯» (bot №20): a small «Позначити покинутою» under the stars, for the one in ten.
+  $("#done-left").hidden = !opts?.left;
 };
+$("#done-left").addEventListener("click", () => {
+  $("#done").classList.add("hidden");
+  window.abandonBook?.(doneBook);
+});
 $("#done-cx").addEventListener("click", () => $("#done-card").classList.add("hidden"));
 $("#done-x").addEventListener("click", () => $("#done").classList.add("hidden"));
 $("#done-stars").addEventListener("click", (e) => {

@@ -45,7 +45,7 @@ check /api/want 401
 check /api/want/libraries 401
 check /api/shelves 401
 check /api/shelf/x 401
-check /p/x 302
+check /p/x 200   # signed out: the link preview page, then the sign-in (bot №22)
 check /api/mentions 401
 check "/api/mentions/card?title=x" 401
 check "/api/mentions/where?book=x&id=y" 401

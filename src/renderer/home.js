@@ -1339,9 +1339,12 @@
     const marks = !!menuIn && !!window.reader.libraryFinished;
     $("#bm-search").hidden = !menuIn?.search;
     $("#bm-finished").hidden = !marks;
-    $("#bm-finished").textContent = b.finished ? "Оцінити" : "Позначити прочитаною";
-    $("#bm-abandon").hidden = !marks || b.finished || !window.reader.libraryAbandoned;
-    $("#bm-abandon").textContent = b.abandoned ? "Повернути в «Читаю»" : "Позначити покинутою";
+    // One row for both marks (Max 2026-12-03, bot №20: nine in ten want stars, one in ten to leave the book): «Оцінити
+    // книжку» opens the end-of-book screen, and «Позначити покинутою» is a small link on it. «Повернути в «Читаю»»
+    // stays a row for a book left already.
+    $("#bm-finished").textContent = "Оцінити книжку";
+    $("#bm-abandon").hidden = !marks || !b.abandoned || !window.reader.libraryAbandoned;
+    $("#bm-abandon").textContent = "Повернути в «Читаю»";
     // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js), only in the book's own menu and
     // only when the book has them (Max 2026-12-02: in «⋯», not in «Про книжку»).
     const parts = () => {
@@ -1498,9 +1501,23 @@
       return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
     }
     const r = await res.json().catch(() => null);
-    if (r?.site) window.showDone?.(b.path, r.site);
+    if (r?.site) window.showDone?.(b.path, r.site, { left: !!window.reader.libraryAbandoned });
     else showNotice("Позначено прочитаною", false);
   }
+  // «Позначити покинутою» under the stars (bot №20): «Оцінити книжку» marked it read a moment ago, so that goes first.
+  window.abandonBook = async (path) => {
+    const b = lib?.books.find((x) => x.path === path);
+    if (!b) return;
+    if (b.finished) {
+      try {
+        await window.reader.libraryFinished(b.path, false);
+      } catch {
+        return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
+      }
+      b.finished = false;
+    }
+    abandon(b, true);
+  };
   // «Позначити покинутою» (Max 2026-11-30, variant A; in the book's own «⋯» since 2026-12-02): one tap; the notice gives a way back.
   // The site's shelf follows (server /api/library/abandoned).
   async function abandon(b, on) {
