@@ -1342,6 +1342,10 @@ button.nx-th { flex-direction: column; gap: 0; }
 .nx-bookhead > .r-cover { width: 72px; flex: none; box-shadow: var(--r-cshadow); }
 .nx-bookhead > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .nx-bookhead b { font: 400 22px/1.2 var(--r-serif); }
+/* «Згадані книжки» of one book: the head opens the book (Max 2026-12-04). */
+.nx-bookopen { all: unset; display: flex; gap: 16px; align-items: flex-start; margin-bottom: 14px; cursor: pointer; text-align: left; color: inherit; }
+.nx-bookopen:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.nx-bookopen .r-link { align-self: flex-start; margin-top: 4px; }
 .nx-topic { font-size: 13px; color: var(--r-ink2); }
 .nx-topic .r-link { font-size: 13px; color: var(--r-ochre); }
 .nx-topic { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }

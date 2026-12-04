@@ -223,7 +223,8 @@
     if (one) {
       // One book's titles, by chapter, the latest first (as the «Книжки» tab of a book in «Нотатки»).
       const [p, l] = one;
-      html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-mback">‹ Згадані книжки</button><h1 class="r-scr-t">«${esc(libBook(p).title)}»</h1>`;
+      html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-mback">‹ Згадані книжки</button>
+        <button type="button" class="nx-bookhead nx-bookopen" data-open="${esc(p)}">${window.Shell.rcover(libBook(p))}<span><b>${esc(libBook(p).title)}</b><span class="nx-bm">${esc(author(libBook(p)))}</span><span class="r-link">Продовжити читання</span></span></button>`;
       return `${html}<div class="rd-rows">${l.map((e) => mwhy(e, p)).join("")}</div></section>`;
     }
     msrc = null;
