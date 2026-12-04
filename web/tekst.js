@@ -88,9 +88,8 @@ function listPage(site, user) {
 function suggestForm(user) {
   return `<section class="sugg" id="suggest">
     <h3>Запропонувати текст</h3>
-    <p>Беремо тексти, вільні від авторських прав: автор помер понад 70 років тому.</p>
     <form id="sugg-form">
-      <textarea name="text" required maxlength="1000" placeholder="Назва й автор, і чому саме цей текст" aria-label="Який текст додати"></textarea>
+      <textarea name="text" required maxlength="1000" placeholder="Назва й автор, посилання якщо є.&#10;Беремо тексти у вільному доступі" aria-label="Який текст додати"></textarea>
       ${user ? "" : `<input name="contact" type="email" maxlength="200" placeholder="Ваша пошта, якщо хочете відповідь" aria-label="Пошта">`}
       <label class="hp" aria-hidden="true">Сайт <input name="site" tabindex="-1" autocomplete="off"></label>
       <div class="row"><button class="pill" type="submit">Надіслати</button><span class="err" id="sugg-err" role="alert"></span></div>
