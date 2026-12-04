@@ -146,7 +146,7 @@ function draw() {
   const ok = (ids) => ids.length > 1 && notes[ids[0]] && ids.slice(1).every((id) => DATA.cards[id]);
   const given = (DATA.paths || []).filter((p) => ok(p.ids));
   if (!given.length) return;
-  $("paths").innerHTML = `<h3>Далі від тексту</h3><p class="lbl">Кілька пояснень поспіль: від рядка в тексті до несподіваного.</p>` +
+  $("paths").innerHTML = `<h3>Далі від тексту</h3>` +
     given.map((p) => `<button data-path="${p.ids.join(",")}"><span>${esc(p.line)}</span><span class="n">${p.ids.length} ${p.ids.length > 4 ? "кроків" : "кроки"}</span></button>`).join("");
   $("paths").hidden = false;
 })();

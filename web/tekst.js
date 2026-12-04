@@ -78,12 +78,12 @@ function listPage(site, user) {
   const body = `${top(false)}
 <main class="shelfpage">
   <h1>Читання з поясненнями</h1>
-  <p class="lead">Класика, у якій підкреслене відкриває пояснення, а пояснення ведуть далі: до людей, подій і книжок навколо тексту.</p>
+  <p class="lead">Класика з поясненнями. Торкніться підкресленого, щоб дізнатися більше.</p>
   <ul class="works">${items}</ul>
   ${suggestForm(user)}
   <p class="src"><a href="/">chytai.org.ua</a>, проєкт для тих, хто любить книжки</p>
 </main>`;
-  return shell({ title: "Читання з поясненнями · Chytai", desc: "Класичні тексти з поясненнями: підкреслене відкриває пояснення, а пояснення ведуть далі.", url: `${site}/tekst`, body, script: `<script>${suggestScript}</script>` });
+  return shell({ title: "Читання з поясненнями · Chytai", desc: "Класика з поясненнями. Торкніться підкресленого, щоб дізнатися більше.", url: `${site}/tekst`, body, script: `<script>${suggestScript}</script>` });
 }
 function suggestForm(user) {
   return `<section class="sugg" id="suggest">
