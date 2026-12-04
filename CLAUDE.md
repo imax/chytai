@@ -710,7 +710,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`POST /tekst/suggest`, 5 an address a day, `DATA_DIR/tekst-suggest.json` last 500, mail + Telegram Max).
 - A text: `annotate.js <slug> --depth 3 --max 60 --check` on Max's Mac (project files `chytai-annotated/gen/`, texts in
   `chytai-annotated/texts/<slug>.txt|json`, outputs in `out/`): Opus notes on lines, cards that link `[words](t:id)`,
-  hook, walks (`paths`: their first notes lead «Зверніть увагу» under the text, Max 2026-12-04: quotes only, a tap opens that note, no steps), then a fact check with web search (~$4–7 a text).
+  hook, walks (`paths`: under the text as «Куди веде текст», only where each ends, `end`, ≤10 words in the nominative, a tap opens that last card with the trail from the line; Max 2026-12-04, no quotes, no steps), then a fact check with web search (~$4–7 a text).
   Then `python3 scripts/tekst-build.py <slug> <out.json> <text.txt>` → `web/tekst/<slug>.json` (prints notes not found
   in the text and links to no card) and the slug in `shelf.json`. Every step is an address (`#n3/card-id`).
 - «Пояснити» on a selected passage (`POST /tekst/<slug>/explain`, streamed text): only a passage of that text, Opus low

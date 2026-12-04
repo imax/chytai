@@ -134,21 +134,14 @@ function draw() {
     if (seen.has(e.dataset.n)) e.classList.add("seen");
   });
 }
-// «Зверніть увагу»: quotes from the text whose explanations lead furthest (the walks made ahead start there first),
-// in the text's order; a tap opens that explanation, as its underline does.
-(function drawPicks() {
-  const reach = (id) => {
-    const got = new Set(), todo = linksOf(notes[id].text);
-    while (todo.length) { const c = todo.shift(); if (got.has(c)) continue; got.add(c); todo.push(...linksOf(DATA.cards[c].text)); }
-    return got.size;
-  };
-  const starts = new Set((DATA.paths || []).map((p) => p.ids[0]).filter((id) => notes[id]));
-  const ranked = DATA.notes.map((n, i) => ({ n, i, r: (starts.has(n.id) ? 1000 : 0) + reach(n.id) })).filter((x) => x.r > 1).sort((a, b) => b.r - a.r);
-  const quoted = (q) => "«" + q.replace(/«/g, "„").replace(/»/g, "“") + "»"; // inner quotes as „…“
-  const picks = ranked.slice(0, 7).sort((a, b) => a.i - b.i).map((x) => x.n);
-  if (!picks.length) return;
-  $("paths").innerHTML = `<h3>Зверніть увагу</h3>` +
-    picks.map((n) => `<button data-n="${n.id}"><span>${esc(quoted(cut(n.quote.trim().replace(/\s*\n\s*/g, DATA.meta.prose ? " " : " / ").replace(/\s+/g, " ").replace(/[;,:.]$/, ""), 90)))}</span></button>`).join("");
+// «Куди веде текст»: where the walks made ahead end, things the text itself never shows; a tap opens that story with
+// its trail from the line, so the crumbs show how it got there.
+(function drawEnds() {
+  const ok = (ids) => ids.length > 1 && notes[ids[0]] && ids.slice(1).every((id) => DATA.cards[id]);
+  const given = (DATA.paths || []).filter((p) => ok(p.ids));
+  if (!given.length) return;
+  $("paths").innerHTML = `<h3>Куди веде текст</h3>` +
+    given.map((p) => `<button data-path="${p.ids.join(",")}"><span>${esc(p.end || DATA.cards[p.ids[p.ids.length - 1]].title)}</span></button>`).join("");
   $("paths").hidden = false;
 })();
 // Every step is an address: the browser's back goes one step back, and a step can be sent to someone.
@@ -166,7 +159,8 @@ function fromHash(how) {
 }
 addEventListener("popstate", () => fromHash("pop"));
 function act(t) {
-  if (t.dataset.n) { open([t.dataset.n]); tap(t.closest("#paths") ? "pick" : "note"); return; }
+  if (t.dataset.n) { open([t.dataset.n]); tap("note"); return; }
+  if (t.dataset.path) { open(t.dataset.path.split(",")); tap("walk"); return; }
   if (t.dataset.go) { open([...trail, t.dataset.go]); tap("card"); return; }
   if (t.dataset.crumb) { open(trail.slice(0, +t.dataset.crumb + 1)); return; }
   if (t.dataset.echo) {
@@ -179,7 +173,7 @@ function act(t) {
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest("a.pill")) tap("reader-app");
-  const t = e.target.closest("[data-n],[data-go],[data-crumb],[data-close],[data-echo],#bg");
+  const t = e.target.closest("[data-n],[data-go],[data-crumb],[data-close],[data-echo],[data-path],#bg");
   if (t) act(t);
 });
 document.addEventListener("keydown", (e) => {
