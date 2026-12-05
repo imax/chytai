@@ -753,6 +753,8 @@ async function openEpub(payload, { posKey, source }) {
     if (current && location?.start) window.reader.savePosition(current.posKey, location.start.cfi, readingProgress(location));
     addTocPages(book).then(() => window.PhoneRead?.ticks());
     for (const conv of conversations.values()) convWhere(conv);
+    // The notes' «стор. N» too (Max 2026-12-05: a panel drawn before the pages were counted had none), unless one is being typed in.
+    if (!document.activeElement?.closest?.("#notes, #note-form")) renderNotes();
   }, (err) => {
     if (book === opened) throw err;
   });
