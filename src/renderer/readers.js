@@ -51,15 +51,16 @@ window.Readers = (() => {
       const label = (p) => {
         // Pages, as an index at the back of a book (Max 2026-12-05: «номер сторінок замість розділу»), once the
         // book's pages are counted; till then the chapter.
-        const pg = text && p.pct != null ? window.PhoneRead?.pageAt?.(p.pct) : 0;
-        if (pg) return String(pg);
+        // Only the page where it first comes up (Max 2026-12-05: «Там де вперше зʼявилася»), never the chapter: the
+        // group's heading names that. Blank till the pages are counted; the panel is drawn again then.
+        if (text) return p.pct != null ? String(window.PhoneRead?.pageAt?.(p.pct) || "") : "";
         // A part's own opening (its title, an epigraph) has no chapter: «ч. 1».
         if (text && !p.c && p.pt) return partNo(p.pt) ? `ч. ${partNo(p.pt)}` : "";
         const t = placeLabel(p);
         const n = text && t && p.pt && p.pt !== head ? partNo(p.pt) : "";
         return n ? `ч. ${n}, ${t}` : t;
       };
-      const at = e.at.map((p, j) => ({ p, j, t: label(p) })).filter((x, k, all) => x.t && all.findIndex((y) => y.t === x.t) === k);
+      const at = (text ? e.at.slice(0, 1) : e.at).map((p, j) => ({ p, j, t: label(p) })).filter((x, k, all) => x.t && all.findIndex((y) => y.t === x.t) === k);
       const places = at.slice(0, 4).map((x) => (inBook && (x.p.cfi || x.p.h) ? `<button type="button" class="rd-go" data-rd-go="${i}:${x.j}" data-act="rd-go">${esc(x.t)}</button>` : `<span>${esc(x.t)}</span>`)).join(", ") + (at.length > 4 ? "…" : "");
       html += `<div class="rd-ix"><span><b>${esc(e.name)}</b> <span class="rd-w">${esc(e.line)}</span></span><span class="rd-at">${places}</span></div>`;
     }
