@@ -1100,5 +1100,15 @@
     "group": "Англійською",
     "wanted": true,
     "source": "https://standardebooks.org/ebooks/d-h-lawrence/sons-and-lovers"
+  },
+  {
+    "name": "lovecraft-the-call-of-cthulhu.epub",
+    "title": "The Call of Cthulhu",
+    "authors": [
+      "H. P. Lovecraft"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/68283"
   }
 ]
