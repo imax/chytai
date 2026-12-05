@@ -1659,7 +1659,9 @@ function wordCard(sel) {
   const bar = $("#sel-toolbar");
   const box = bar.querySelector(".st-word");
   const text = sel.text.trim();
-  const one = !settings.free && !settings.guest && /^[\p{L}\p{M}'’ʼ-]{2,40}$/u.test(text);
+  // A name of a few words the book's index knows shows at once too (readers.js lookup).
+  const known = !settings.free && !settings.guest ? window.Readers?.lookup?.(text) : null;
+  const one = (!settings.free && !settings.guest && /^[\p{L}\p{M}'’ʼ-]{2,40}$/u.test(text)) || !!known;
   bar.classList.toggle("one-word", !!one);
   box.hidden = !one;
   const n = ++wordAsked;
@@ -1671,7 +1673,7 @@ function wordCard(sel) {
     box.classList.toggle("wait", !!wait);
   };
   window.ReadingTime?.count("word");
-  const mine = window.Gloss?.lookup(text);
+  const mine = window.Gloss?.lookup(text) || known;
   // A name from the book's list counts as one from the list too (the hit rate on /admin/reader), and apart.
   if (mine) return window.ReadingTime?.count("word-list"), mine.name && window.ReadingTime?.count("word-name"), put(mine.gloss);
   put("…", true);

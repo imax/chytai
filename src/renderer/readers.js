@@ -36,7 +36,9 @@ window.Readers = (() => {
     const u = ui.get(path) || {};
     const q = flat(u.q);
     // Its own sheet now (Max 2026-12-02: «немає сенсу їх ужимати»): the whole index, no «Усі N».
-    const list = q ? index.filter((e) => flat(`${e.name} ${e.line}`).includes(q)) : index;
+    // Words that start with what was typed, the name's first (Max 2026-12-05: «Ант» found «Смолич» by «фантаст»).
+    const starts = (s) => q.split(" ").every((w) => ` ${flat(s)}`.includes(` ${w}`));
+    const list = q ? [...index.filter((e) => starts(e.name)), ...index.filter((e) => !starts(e.name) && starts(e.line))] : index;
     // In the book's order (Max 2026-12-05, the text's build): under the chapter where each first comes up; else А–Я.
     const text = order === "text";
     let letter = "";
@@ -229,5 +231,21 @@ window.Readers = (() => {
     if (e.target.closest("[data-rd-close]")) return d.close();
   });
 
-  return { about, kinds, part, open, rows, loadAbout, load };
+  // A selected name the book's index knows (Max 2026-12-05: «Якщо ми знаємо хто це то зразу показуй»): every word of
+  // the selection is a word of the entry's name, any case ending («Антоніни Куліш» → «Куліш, Антоніна»).
+  function lookup(text) {
+    const d = book && kept.get(book);
+    const sel = flat(text).split(" ").filter(Boolean);
+    if (!d?.index?.length || !sel.length || sel.length > 5 || !/^\p{Lu}/u.test(String(text).trim())) return null;
+    const stem = (w) => w.slice(0, Math.max(3, w.length - 2));
+    const fits = (e) => {
+      const words = flat(e.name).split(" ");
+      return sel.every((w) => words.some((x) => x === w || (w.length > 3 && x.length > 3 && (x.startsWith(stem(w)) || w.startsWith(stem(x))))));
+    };
+    const hits = d.index.filter(fits);
+    // One word that names several («Куліш»: the father, the son, the wife) says nothing.
+    if (hits.length !== 1) return null;
+    return { text: String(text).trim(), gloss: hits[0].line, full: hits[0].name, name: true };
+  }
+  return { about, kinds, part, open, rows, loadAbout, load, lookup };
 })();

@@ -1164,6 +1164,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`PAPER_INDEX_ALL`, Max after Ширер's); caps $5 a day with the rest, 5 a reader. By hand: `POST /agent/readers
   {"known":{"acct","book"}}`, `GET /agent/readers` → `known`, `?key=<paperKey>` = one whole. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
   E-books from their own text (Max 2026-12-03, «Одна дія, з тексту»; for every e-book since 2026-12-05, «Теж для всіх»:
+  a selected name the index knows shows its line at once in the selection card (`Readers.lookup`, every word of the selection a word of one entry's name; Max 2026-12-05); the sheet's search matches word starts, names first;
   only what matters to the book (`TEXT_V` 2, 30–80 entries; places shown as page numbers, `PhoneRead.pageAt(pct)`, a tap goes to `cfiAt(pct)`);
   `indexOnOpen` in server/index.js starts it when a signed-in reader opens one, 3 books a reader a day, 2 at a time, the
   $5 day cap; a foreword is part of the book): Opus reads the whole EPUB once for all its readers (`TEXT` in
