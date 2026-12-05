@@ -349,7 +349,7 @@
     body.style.setProperty("--panel-top", full ? "52px" : "47%");
   }
   function syncPanelHead() {
-    $("#ps-title").textContent = "Нотатки"; // as its button (Max 2026-11-28, design review 1А; was «Пояснення і нотатки»)
+    $("#ps-title").textContent = "Пояснення і нотатки"; // back (Max 2026-12-05; «Нотатки» like its button 2026-11-28–12-05)
     $("#notes-head").textContent = `Нотатки${notes.length ? ` · ${notes.length}` : ""}`;
     $("#ps-action").classList.add("hidden");
   }

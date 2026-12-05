@@ -1949,7 +1949,18 @@ function makeConv({ cfiRange, context, mode, sid: keptId }) {
   // «Запитання» (2026-11-03): a folded question opens in its place; «До тексту» goes to its passage (or the page
   // it was asked on), «В нотатки» keeps the passage.
   card.addEventListener("click", (e) => {
-    if (!card.classList.contains("m-off") || e.target.closest("button, a, input, form")) return;
+    if (e.target.closest("button, a, input, form")) return;
+    // An open one folds by a tap on its first line, the passage (or a book question's first question), as a paper
+    // book's question does (Max 2026-12-05).
+    if (!card.classList.contains("m-off")) {
+      const head = card.querySelector(".quote:not(:empty)") || card.querySelector(".thread > .question");
+      if (head && head.contains(e.target) && !getSelection().toString()) {
+        window.ReadingTime?.count("card-fold");
+        if (window.PhoneRead?.showConv) window.PhoneRead.showConv(null);
+        else card.classList.add("m-off"), listCards();
+      }
+      return;
+    }
     openConvCard(conv);
     highlightConv(conv);
   });
