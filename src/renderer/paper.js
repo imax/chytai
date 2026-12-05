@@ -1031,9 +1031,12 @@
   window.reader.onAiEvent((reqId, ev) => {
     const c = [...lives.values()].find((l) => l.reqId === reqId);
     if (!c) return;
+    // The book by its path (same): the library arriving again while Claude answers (the app back from the camera)
+    // gave the page a new object for it, and the answer stopped there until the app was left and opened again
+    // (bot №31, Android).
     if (ev.type === "text") {
       c.text += ev.text;
-      const el = book === c.book && document.querySelector(`[data-chat="${c.chat.id}"] .pp-live`);
+      const el = same(c.book) && document.querySelector(`[data-chat="${c.chat.id}"] .pp-live`);
       if (el) el.innerHTML = md(c.text);
       return;
     }
@@ -1053,7 +1056,7 @@
     } else if (ev.type === "error") {
       c.error = ev.message || "Не вдалося отримати відповідь.";
     }
-    if (book === c.book) redraw();
+    if (same(c.book)) redraw();
   });
 
   // «Читаю зараз» on the site: while the page is open and in use, a ping a minute; the server counts the minutes.

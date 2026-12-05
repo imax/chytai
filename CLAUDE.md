@@ -660,6 +660,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `pagenum` {n, none} and the last 40 missed photos for 30 days in `DATA_DIR/pagenum-miss`; `GET
   https://app.chytai.org.ua/agent/pagenum` (days + files), `/agent/pagenum/<file>` the photo: try a better prompt on them.
   «На якій ви сторінці?» selects the number when it opens (bot №21).
+  The paper page's book is a new object each time the library arrives (the app back from the camera): compare it by
+  path (paper.js `same`), never `===`; an answer streaming into it stopped on screen until the app was left (bot №31).
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
 - «Перед главою» (Max 2026-11-19, flag `chapter-intro`, `GET /api/guide/intro?book&href&snip&pct`, renderer.js
