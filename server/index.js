@@ -2872,6 +2872,19 @@ setTimeout(async () => {
   }
 }, 90 * 1000).unref();
 
+// Once (Max 2026-12-05): «Оцінити книжку» marked Max's book read at 20% before the fix; only that very mark goes.
+setTimeout(() => {
+  if (store.meta.get("fix:unfinish-1205")) return;
+  const name = "Володимир Куліш - Слово про будинок «Слово».epub";
+  const u = state.users?.owner;
+  if (u?.finished?.[name] === 1796498199420) {
+    delete u.finished[name];
+    saveState();
+    console.log("fix: unfinished", name);
+  }
+  store.meta.set("fix:unfinish-1205", new Date().toISOString());
+}, 20 * 1000).unref();
+
 // «Читаю зараз» on the site follows the reader (Max, 2026-11-01: «Автоматом встановлювати Читаю зараз з
 // читалки»): a book read here for a few minutes goes to the site once a day; the site puts it on «Читаю зараз»
 // unless the account turned that off in its settings there or already has the book as «Прочитано».
