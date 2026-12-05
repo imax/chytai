@@ -2557,6 +2557,8 @@ html body .r-list .r-t, html body .r-list .r-a { display: block; grid-column: 2;
 #panel #readers-rows:empty { display: none; }
 #panel #readers-rows + #about-book { margin-top: 0; }
 #panel #readers-rows .pp-row { width: 100%; }
+#panel #readers-rows .rd-inline { padding: 0 0 18px; }
+#panel #readers-rows .rd-inline .rd-sec { padding-top: 0; }
 @media (min-width: 761px) { #panel #about-book, #panel #readers-rows { margin-left: 24px; margin-right: 24px; } }
 #panel #about-book .pp-row, #panel #readers-rows .pp-row { display: flex; justify-content: space-between; border: none; border-top: 1px solid var(--m-rule); background: none; color: var(--m-ink); font: 500 15px var(--m-sans); padding: 14px 0; cursor: pointer; }
 #panel #about-book .ab-meta { color: var(--m-ink2); }

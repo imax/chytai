@@ -2773,7 +2773,7 @@ function renderAbout() {
 $("#readers-rows").addEventListener("click", (e) => {
   const b = aboutBook();
   const row = e.target.closest("[data-rd-open]");
-  if (b && row) window.Readers.open(b, row.dataset.rdOpen);
+  if (b && row) window.Readers.toggle(b, row.dataset.rdOpen, renderAbout);
 });
 $("#about-book").addEventListener("click", (e) => {
   const b = aboutBook();
