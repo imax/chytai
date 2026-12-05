@@ -77,8 +77,22 @@ function searchReader(u, query, books) {
       }
     }
   }
+  // Books named in explanations and in the text («Згадані книжки»), by title or author (bot №30, 2026-12-04:
+  // the panel's search didn't find «Дні в Бурмі»). u.mentions: { book: [entry as /api/mentions gives it] }.
+  for (const [book, list] of Object.entries(u.mentions || {})) {
+    if (!has(book) || !Array.isArray(list)) continue;
+    for (const e of list) {
+      if (!e || e.gone || !e.title) continue;
+      const m = best([{ field: "title", text: [e.title, e.cat?.title, e.orig].filter(Boolean).join(" · ") }, { field: "title", text: e.author || e.cat?.author || "" }], ws);
+      if (!m) continue;
+      const author = e.author || e.cat?.author || "";
+      hits.push({ kind: "mention", book, id: String(e.id || ""), where: "", at: e.last || e.at || 0, quote: "", field: "title", text: `«${e.title}»${author ? ` · ${author}` : ""}`, mention: e });
+    }
+  }
   hits.sort((x, y) => (y.at || 0) - (x.at || 0));
-  return hits.slice(0, MAX_HITS);
+  // Many explanations must not push the few mentioned books out.
+  const ment = hits.filter((h) => h.kind === "mention").slice(0, 20);
+  return [...hits.filter((h) => h.kind !== "mention").slice(0, MAX_HITS), ...ment];
 }
 
 module.exports = { searchReader, words, fold };

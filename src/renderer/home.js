@@ -92,14 +92,17 @@
     title: (x, y) => x.title.localeCompare(y.title, "uk"),
     format: (x, y) => fmt(x).localeCompare(fmt(y)) || lastTouched(y) - lastTouched(x),
   };
-  const listHead = () => `<div class="r-lhead">${[["title", "Назва"], ["opened", "Відкривали"], ["format", "Формат"]].map(([k, label]) => `<button type="button" class="${k === homeSort ? "on" : ""}" data-sort="${k}">${label}</button>`).join("")}</div>`;
+  const listHead = (on = homeSort) => `<div class="r-lhead">${[["title", "Назва"], ["opened", "Відкривали"], ["format", "Формат"]].map(([k, label]) => `<button type="button" class="${k === on ? "on" : ""}" data-sort="${k}">${label}</button>`).join("")}</div>`;
+  // A folder keeps its own order in the list too, as its covers show it (bot №25, 2026-12-04: the two views
+  // differed); a column's heading on a computer sorts it until the page is left.
+  let foldSort = "";
   const rowCols = (b) => `<span class="r-lc r-lc-o">${b.openedAt ? when(b.openedAt) : "—"}</span><span class="r-lc r-lc-f">${esc(fmt(b))}</span>`;
   const rowStatus = (b, done = true) => `<span class="r-st${b.finished && done ? " done" : ""}">${b.finished ? (done ? "Прочитана" : "") : b.abandoned ? "Покинута" : b.paper ? "Паперова" : b.pct > 0 ? `${b.pct}%` : ""}</span>`;
   // A folder's books (folders.js): covers or the list, as «Мої книжки» draws them, the same switch.
   // `done` false = «Прочитані»: no «Прочитана» on every row there either (bot №17, 2026-12-02).
   const bookGrid = (bs, foot = mark, done = true) => {
     const lst = homeView === "list";
-    return `<div class="r-grid${lst ? " r-list" : ""}">${lst && bs.length ? listHead() : ""}${(lst ? [...bs].sort(sorters[homeSort] || sorters.opened) : bs).map((b) => card(b, lst ? rowCols(b) + rowStatus(b, done) : foot(b))).join("")}</div>`;
+    return `<div class="r-grid${lst ? " r-list" : ""}">${lst && bs.length ? listHead(foldSort) : ""}${(lst && sorters[foldSort] ? [...bs].sort(sorters[foldSort]) : bs).map((b) => card(b, lst ? rowCols(b) + rowStatus(b, done) : foot(b))).join("")}</div>`;
   };
   let freeTab = "new"; // new | kids | classics | all
   let homeHtml = "";
@@ -158,6 +161,7 @@
     // «Домашня бібліотека» only for Max for now (Max 2026-12-02).
     if ((next === "admin" || next === "lib") && !settings.owner) return;
     if (next === "journey") loadJourney();
+    if (next === "folder") foldSort = "";
     if (next === "news") loadNews(), newsDone();
     if (page === "home" && next !== "home") newsLeft();
     if (next === "scratch" || next === "mentions") window.Scratch.enter(next);
@@ -254,7 +258,7 @@
       after();
     }, 250);
   }
-  const KINDS = { note: "Нотатки", chat: "Пояснення", paperChat: "Пояснення" };
+  const KINDS = { note: "Нотатки", chat: "Пояснення", paperChat: "Пояснення", mention: "Згадані книжки" };
   function markWords(text, q) {
     const ws = [...new Set(q.split(" ").filter((w) => w.length >= 2))];
     let out = esc(text);
@@ -290,6 +294,8 @@
   function go(h) {
     if (!h) return;
     panel(false);
+    // A mentioned book: its card, as «Згадані книжки» opens it (bot №30).
+    if (h.kind === "mention") return window.Mentions?.open({ ...h.mention, src: h.book }, `Згадано в «${lib.books.find((b) => b.path === h.book)?.title || ""}»`);
     // A paper book's question or note: its page, unfolded and lit there once the book's notes are here.
     if (h.kind === "paperChat" || (h.kind === "note" && lib.books.find((b) => b.path === h.book)?.paper)) {
       openBook(h.book, { at: true });
@@ -961,6 +967,10 @@
 
   $("#home").addEventListener("click", (e) => {
     const so = e.target.closest("[data-sort]");
+    if (so && so.closest(".r-fold")) {
+      foldSort = foldSort === so.dataset.sort ? "" : so.dataset.sort;
+      return renderHome();
+    }
     if (so) {
       homeSort = so.dataset.sort;
       try { localStorage.setItem("chytai-home-sort", homeSort); } catch {}

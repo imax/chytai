@@ -2649,6 +2649,7 @@ api.get("/search", (req, res) => {
   const q = String(req.query.q || "").slice(0, 200);
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
   const mine = Object.fromEntries(store.KINDS.map((k) => [k, allBookItems(req, k)]));
+  if (!req.guest) mine.mentions = Object.fromEntries(Object.entries(store.items.books(req.acct, "mentions")).map(([b, l]) => [b, l.filter((e) => !e.gone).map(mentionOut)]));
   res.json({ hits: searchReader({ ...u, ...mine }, q) });
 });
 

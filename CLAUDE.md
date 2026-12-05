@@ -1014,7 +1014,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`Library.add`) and «Назва, автор, обкладинка». Their server routes (`/api/wish`, `/api/club`, `/api/notes/all`) stay.
 - Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
-  The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, notes, explanations; «/» and ⌘F off a book focus it;
+  The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
   a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`), rows Мої книжки ·
   Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Згадані книжки
   (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Нотатки · Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
