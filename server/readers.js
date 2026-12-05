@@ -171,11 +171,14 @@ function firstIn(text, name, { strict = false } = {}) {
   // «перша згадка може бути там де тираж і опис від типографії»).
   const imprint = (i) => IMPRINT.test(low.slice(Math.max(0, i - 300), i + 300));
   // A word = its stem and an ending of at most 5 letters («Голов» is not «Голованівським»).
-  const wordRe = (w) => `(?:${stems(w).map(esc).join("|")})\\p{L}{0,5}(?![\\p{L}])`;
+  const wordRe = (w) => `(?:${(stems(w).length ? stems(w) : [w.toLowerCase()]).map(esc).join("|")})\\p{L}{0,5}(?![\\p{L}])`;
   const find = (src, ok = () => true) => {
     const re = new RegExp(`(?<![\\p{L}'])${src}`, "gu");
     let m;
-    while ((m = re.exec(low))) if (ok(m.index, m[0].length) && !imprint(m.index)) return keep[m.index];
+    while ((m = re.exec(low))) {
+      if (!m[0]) return -1; // never an empty match (it would not move on)
+      if (ok(m.index, m[0].length) && !imprint(m.index)) return keep[m.index];
+    }
     return -1;
   };
   const phrase = (ws) => find(ws.map(wordRe).join(`[\\s«»"„“”'-]+`));
