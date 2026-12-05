@@ -752,6 +752,7 @@ async function openEpub(payload, { posKey, source }) {
     updateProgress(location);
     if (current && location?.start) window.reader.savePosition(current.posKey, location.start.cfi, readingProgress(location));
     addTocPages(book).then(() => window.PhoneRead?.ticks());
+    for (const conv of conversations.values()) convWhere(conv);
   }, (err) => {
     if (book === opened) throw err;
   });
@@ -2315,6 +2316,12 @@ function showMarkToolbar(conv) {
   showSelToolbar(range, range.startContainer.ownerDocument.defaultView.frameElement.getBoundingClientRect());
 }
 
+// An explanation's line under it: its page, as a paper book's (Max 2026-12-05: «І в поясненнях теж номер сторінки»),
+// the chapter only until the pages are counted, then when.
+function convWhere(conv) {
+  const p = String(conv.cfiRange || "").startsWith("epubcfi") ? window.PhoneRead?.pageOf?.(conv.cfiRange) : null;
+  conv.card.querySelector(".where").textContent = [p ? `стор. ${p.page}` : conv.context?.chapter, conv.when].filter(Boolean).join(" · ");
+}
 function openConvCard(conv) {
   showPanel(true, "cards");
   window.PhoneRead?.showConv(conv);
@@ -2536,7 +2543,8 @@ async function loadChats() {
       if (t.q) thread.insertAdjacentHTML("beforeend", `<div class="question"></div>`), (thread.lastElementChild.textContent = t.q);
       thread.insertAdjacentHTML("beforeend", `<div class="answer">${md(t.a, c.id)}</div>`);
     });
-    conv.card.querySelector(".where").textContent = [c.chapter, c.at ? new Date(c.at).toLocaleDateString("uk-UA", { day: "numeric", month: "long" }) : ""].filter(Boolean).join(" · ");
+    conv.when = c.at ? new Date(c.at).toLocaleDateString("uk-UA", { day: "numeric", month: "long" }) : "";
+    convWhere(conv);
     conv.card.querySelector(".forget").classList.remove("hidden");
     if (conv.mode !== "translate" && !conv.turns.some((t) => t.q === "Детальніше")) conv.card.querySelector(".more").classList.remove("hidden");
     conv.card.querySelector(".model").textContent = (conv.mode === "translate" ? "Переклад · " : "") + modelLabel(conv.model);

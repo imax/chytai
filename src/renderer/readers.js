@@ -47,13 +47,17 @@ window.Readers = (() => {
       if (l && l !== letter && !q) (html += `<p class="rd-l">${esc(l)}</p>`), (letter = l);
       const head = e.at[0]?.pt || "";
       const label = (p) => {
+        // Pages, as an index at the back of a book (Max 2026-12-05: «номер сторінок замість розділу»), once the
+        // book's pages are counted; till then the chapter.
+        const pg = text && p.pct != null ? window.PhoneRead?.pageAt?.(p.pct) : 0;
+        if (pg) return String(pg);
         // A part's own opening (its title, an epigraph) has no chapter: «ч. 1».
         if (text && !p.c && p.pt) return partNo(p.pt) ? `ч. ${partNo(p.pt)}` : "";
         const t = placeLabel(p);
         const n = text && t && p.pt && p.pt !== head ? partNo(p.pt) : "";
         return n ? `ч. ${n}, ${t}` : t;
       };
-      const at = e.at.map((p, j) => ({ p, j, t: label(p) })).filter((x) => x.t);
+      const at = e.at.map((p, j) => ({ p, j, t: label(p) })).filter((x, k, all) => x.t && all.findIndex((y) => y.t === x.t) === k);
       const places = at.slice(0, 4).map((x) => (inBook && (x.p.cfi || x.p.h) ? `<button type="button" class="rd-go" data-rd-go="${i}:${x.j}" data-act="rd-go">${esc(x.t)}</button>` : `<span>${esc(x.t)}</span>`)).join(", ") + (at.length > 4 ? "…" : "");
       html += `<div class="rd-ix"><span><b>${esc(e.name)}</b> <span class="rd-w">${esc(e.line)}</span></span><span class="rd-at">${places}</span></div>`;
     }
@@ -143,7 +147,7 @@ window.Readers = (() => {
       const [i, j] = go.dataset.rdGo.split(":").map(Number);
       const p = d.index[i]?.at[j];
       if (!p) return;
-      rendition?.display(p.cfi || p.h);
+      rendition?.display(p.cfi || (p.pct != null && window.PhoneRead?.cfiAt?.(p.pct)) || p.h);
       if (sec.closest("#rd-dialog")) dlg().close();
       if (PHONE.matches) showPanel(false);
       return;

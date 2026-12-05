@@ -61,13 +61,13 @@ Answer JSON only:
 
 // An e-book's index and books from its own text (Max 2026-12-03, «Одна дія, з тексту»: one «Підготувати» for
 // «Словничок», «Імена й поняття» and «Ще почитати»). Opus reads the whole book once for all its readers.
-const TEXT_V = 1;
+const TEXT_V = 2; // 2: only what matters to the book (Max 2026-12-05: «не загалом всіх, а тільки важливі для книги»)
 const TEXT_MAX = 1400000; // characters Opus reads; a longer book is cut
 const PART = /^(частина|книга|книжка|том|part|book)(?!\p{L})/iu;
 const TEXT = `You read a whole book below, cut into numbered pieces in order ([1], [2], …). Build its index for the reader, like the back matter of a good annotated edition. Ukrainian, plain words, no Russian, whatever the book's language. Foreign names as today's Ukrainian editions spell them.
 Answer JSON only:
 {"index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name, or the name the book uses), a place, an event, an organisation, a term, a work, or a memorable phrase of the book", "line": "≤ 8 words that help to recognise it: who or what it is", "n": [numbers of the pieces where it matters, at most 6, the first piece where it comes up first]}]}
-- index: the 80–200 entries a reader is most likely to meet and want to recall later, in the order the book brings them in, one entry per thing (no duplicates under two names). Never an ordinary word only explained for its meaning, never the book's author, never a minor figure seen once.
+- index: only what matters to this book, 30–80 entries: its main people, places, events, works and ideas, the ones that come back or that a reader needs to follow it, in the order the book brings them in, one entry per thing (no duplicates under two names). Leave out whoever or whatever is only named in passing or in a list, an ordinary word only explained for its meaning, the book's author.
 - line: who or what it is when it first comes up, never what happens later or how anything ends (no deaths, betrayals, marriages, outcomes); a historical person by their role at that time.
 - Leave out only a publisher's or translator's short notes. An introduction or essay that opens the book, the author's own or another's (a scholar's foreword about the book's people and times), is read as part of it: index it from the first piece (Max 2026-12-05: «Слово про будинок «Слово»» started only at its quarter, after a foreword full of real people).`;
 

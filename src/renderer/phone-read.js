@@ -16,6 +16,19 @@
 
   // ---------- Pages ----------
   // A page is a ~1600-character chunk of the locations index, as on the contents (the same on every screen).
+  // A place given as a share of the book (the text index's `pct`): its page, and where to go.
+  function pageAt(pct) {
+    const n = book?.locationsReady && book.locations.length();
+    if (!n || current?.preview || !Number.isFinite(pct)) return 0;
+    return Math.min(n, Math.floor((pct / 100) * n) + 1);
+  }
+  function cfiAt(pct) {
+    try {
+      return book?.locationsReady && Number.isFinite(pct) ? book.locations.cfiFromPercentage(pct / 100) : "";
+    } catch {
+      return "";
+    }
+  }
   function pageOf(cfi) {
     const n = book?.locationsReady && book.locations.length();
     if (!n || !cfi || current?.preview) return null;
@@ -372,9 +385,8 @@
   }
   function convStarted(conv) {
     showConv(conv);
-    const where = conv.card.querySelector(".where");
-    const p = String(conv.cfiRange).startsWith("epubcfi") ? pageOf(conv.cfiRange) : null;
-    where.textContent = [conv.context.chapter, p && `стор. ${p.page}`, "щойно"].filter(Boolean).join(" · ");
+    conv.when = "щойно";
+    convWhere(conv); // renderer.js
     // A question about a passage: the list scrolls to it, past the field. One about the book stays at the top.
     const box = $("#panel-body");
     if (conv.context.selection) requestAnimationFrame(() => (box.scrollTop += conv.card.getBoundingClientRect().top - box.getBoundingClientRect().top));
@@ -526,7 +538,7 @@
   PHONE.addEventListener("change", () => (closeSheet(), $("#mlook").classList.add("hidden")));
 
   window.PhoneRead = {
-    progress, pdfPage, ticks, bookOpened, chrome, notesCount, sheetOpen, closeSheet, panelShown, showConv, convStarted, sheetFull,
+    progress, pdfPage, ticks, pageOf, pageAt, cfiAt, bookOpened, chrome, notesCount, sheetOpen, closeSheet, panelShown, showConv, convStarted, sheetFull,
     renderNotes: renderNotesPhone, findShown, findClosed, renderLook, openSheet, pageOf, tocFollow,
     sheetKind: () => sheetKind, shownConv: () => shownConv, syncPanelHead,
   };
