@@ -143,7 +143,7 @@ const snipOf = (text, i) => String(text).slice(i, i + 40).replace(/[\u0301\u00ad
 function stems(w) {
   const l = w.toLowerCase();
   const out = new Set([l.length >= 8 ? l.slice(0, -2) : l.length >= 5 || VOWEL.test(l) ? l.slice(0, -1) : l]);
-  if (/і[^аеєиіїоуюяй]$/.test(l) && l.length >= 5) out.add(l.slice(0, -2)); // Харків → Харкова, Харкові
+  if (/ів$/.test(l) && l.length >= 5) out.add(l.slice(0, -2)); // Харків → Харкова, Харкові (not «Великін» → «великого»)
   if (/ї[^аеєиіїоуюяй]$/.test(l)) out.add(`${l.slice(0, -2)}є`); // Київ → Києва
   if (/ок$/.test(l) && l.length >= 6) out.add(`${l.slice(0, -2)}к`); // Будинок → будинку
   return [...out].filter((x) => x.length >= 3);
