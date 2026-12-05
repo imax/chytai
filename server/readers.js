@@ -69,7 +69,7 @@ Answer JSON only:
 {"index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name, or the name the book uses), a place, an event, an organisation, a term, a work, or a memorable phrase of the book", "line": "≤ 8 words that help to recognise it: who or what it is", "n": [numbers of the pieces where it matters, at most 6, the first piece where it comes up first]}]}
 - index: the 80–200 entries a reader is most likely to meet and want to recall later, in the order the book brings them in, one entry per thing (no duplicates under two names). Never an ordinary word only explained for its meaning, never the book's author, never a minor figure seen once.
 - line: who or what it is when it first comes up, never what happens later or how anything ends (no deaths, betrayals, marriages, outcomes); a historical person by their role at that time.
-- Leave out a publisher's or translator's notes and a preface by someone else about the author. The author's own introduction, prologue and opening chapters are the book: index them from the first piece (Max 2026-12-05: «Слово про будинок «Слово»» started only at its quarter).`;
+- Leave out only a publisher's or translator's short notes. An introduction or essay that opens the book, the author's own or another's (a scholar's foreword about the book's people and times), is read as part of it: index it from the first piece (Max 2026-12-05: «Слово про будинок «Слово»» started only at its quarter, after a foreword full of real people).`;
 
 const json = (text) => {
   const s = String(text || "");
