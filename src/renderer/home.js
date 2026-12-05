@@ -1498,36 +1498,44 @@
     if (fresh && d.open) fill(fresh);
     else if (!fresh && d.open && body.textContent === "Завантажую…") body.innerHTML = `<p class="muted">Не вдалося завантажити опис.</p>`;
   }
-  // «Позначити прочитаною» marks the book and opens the screen of the book's end (stars, a few words, «Опублікувати»,
-  // renderer.js showDone) when the site's catalog has it; «Оцінити» (a book read) opens it again. Nothing reaches the
-  // site before «Опублікувати».
+  // «Оцінити книжку» opens the screen of the book's end (stars, a few words, «Опублікувати», renderer.js showDone) when
+  // the site's catalog has it. Opening it marks nothing (Max 2026-12-05: «Тільки коли заповнюєш форму»): «Опублікувати»
+  // marks the book read here and on the site (/library/review, then `bookFinished`). A book the catalog lacks has no
+  // form, so the row marks it read at once.
   async function markRead(b) {
     b = lib.books.find((x) => x.path === b.path) || b;
     $("#notice").classList.add("hidden");
-    if (b.finished) {
-      try {
-        const r = await window.reader.librarySite(b.path);
-        if (r?.site) return window.showDone?.(b.path, r.site);
-      } catch {}
-      return showNotice(navigator.onLine ? "Цієї книжки ще немає в каталозі Chytai." : "Немає з'єднання.", false);
+    let r = null;
+    try {
+      r = await window.reader.librarySite(b.path);
+    } catch {
+      return showNotice("Немає з'єднання.", false);
     }
+    if (r?.site) return window.showDone?.(b.path, r.site, { left: !b.finished && !!window.reader.libraryAbandoned });
+    if (b.finished) return showNotice("Цієї книжки ще немає в каталозі Chytai.", false);
     const redraw = () => ((homeHtml = ""), render());
     b.finished = true;
     b.abandoned = false;
     redraw();
-    let res;
     try {
-      res = await window.reader.libraryFinished(b.path, true);
+      await window.reader.libraryFinished(b.path, true);
     } catch {
       b.finished = false;
       redraw();
       return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
     }
-    const r = await res.json().catch(() => null);
-    if (r?.site) window.showDone?.(b.path, r.site, { left: !!window.reader.libraryAbandoned });
-    else showNotice("Позначено прочитаною", false);
+    showNotice("Позначено прочитаною", false);
   }
-  // «Позначити покинутою» under the stars (bot №20): «Оцінити книжку» marked it read a moment ago, so that goes first.
+  // «Опублікувати» on the end-of-book screen marked the book read on the server (/library/review): the shelf follows.
+  window.bookFinished = (path) => {
+    const b = lib?.books.find((x) => x.path === path);
+    if (!b || b.finished) return;
+    b.finished = true;
+    b.abandoned = false;
+    homeHtml = "";
+    render();
+  };
+  // «Позначити покинутою» under the stars (bot №20): a book marked read before goes back to unread first.
   window.abandonBook = async (path) => {
     const b = lib?.books.find((x) => x.path === path);
     if (!b) return;

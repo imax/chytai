@@ -1331,9 +1331,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   книжці» (e-book), «Про книжку», «Імена й поняття», «Ще почитати», «Словничок», «Оцінити книжку» (`markRead`; one row for
   both marks, Max 2026-12-03, bot №20: the end-of-book screen with a small «Позначити покинутою» under it, `#done-left`,
   `window.abandonBook`; a book left already has the row «Повернути в «Читаю»»). Reading only (Max 2026-12-02, variant В): no name, cover, folder or
-  «Видалити» there, those stay in «Мої книжки»'s menu; «Словничок» with «Підготувати» on its right, no subtitle. «Оцінити книжку» marks it read and opens
-  the end-of-book screen (`window.showDone`; a read book's site stars by `GET /api/library/site`, a peek), so only
-  «Опублікувати» there reaches the site; `/library/review` marks the book read here too. «Про книжку» has no marks.
+  «Видалити» there, those stay in «Мої книжки»'s menu; «Словничок» with «Підготувати» on its right, no subtitle. «Оцінити книжку» only opens
+  the end-of-book screen (`window.showDone`; the site's stars by `GET /api/library/site`, a peek) and marks nothing (Max
+  2026-12-05: «Тільки коли заповнюєш форму»): «Опублікувати» marks the book read here and on the site (`/library/review`,
+  then `window.bookFinished` redraws); a book the catalog lacks (no form) is marked at once. «Про книжку» has no marks.
 - Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою» is in the book's own «⋯» since 2026-12-02, not on the home screen): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
   the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
   sets «Покинуто» (not over «Прочитано») and drops «Читаю зараз», answering `was` / `now`; `off` with them puts the

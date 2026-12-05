@@ -1131,6 +1131,7 @@ $("#done-form").addEventListener("submit", async (e) => {
     const r = await window.reader.libraryReview(doneBook, { rating, note });
     if (!r?.site) throw new Error(r?.error || "site");
     doneSite = r.site;
+    window.bookFinished?.(doneBook);
     if (r.site.href) $("#done-link").href = r.site.href;
     $("#done-note").blur();
   } catch {
