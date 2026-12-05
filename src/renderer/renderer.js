@@ -613,7 +613,7 @@ async function openEpub(payload, { posKey, source }) {
   rendition.hooks.content.register(askBlocks);
   window.Gloss?.load(payload.path, () => rendition?.getContents());
   window.Mentions?.load(payload.path, () => rendition?.getContents());
-  window.Readers?.load(payload.path);
+  window.Readers?.load(payload.path, () => renderAbout());
   rendition.hooks.content.register((contents) => contents.on("linkClicked", rememberReturn));
   if (current.protected) rendition.hooks.content.register(limitCopy);
   rendition.themes.fontSize(`${bookFontSize() * BASE_SCALE}%`);
@@ -2745,7 +2745,13 @@ function aboutBook() {
 function renderAbout() {
   const b = aboutBook();
   $("#about-book").innerHTML = b && window.Shell?.aboutBlock ? window.Shell.aboutBlock(b, aboutOpen === b.path) : "";
+  $("#readers-rows").innerHTML = b && window.Readers ? window.Readers.rows(b) : "";
 }
+$("#readers-rows").addEventListener("click", (e) => {
+  const b = aboutBook();
+  const row = e.target.closest("[data-rd-open]");
+  if (b && row) window.Readers.open(b, row.dataset.rdOpen);
+});
 $("#about-book").addEventListener("click", (e) => {
   const b = aboutBook();
   if (!b || !e.target.closest("[data-about-toggle]")) return;

@@ -686,7 +686,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   once, a failed one not again until a restart, Telegram once when the day's cap is hit; no PDFs, no publishers' books.
   By hand: `POST /agent/glossary {"book":…,"names":true}`; status under `names` in `GET /agent/glossary`. A reader's own
   EPUB again (Max's OK): `POST /agent/glossary {"acct":"<id>","book":"<file>","names":true}`, status `GET ?acct=<id>`.
-  A card says only who or what it is to the story, ≤8 words (Max 2026-11-22, variant C of bug report №29: «Біллі —
+  A book about real people (memoir, history) says who the person really was, never a retold sentence (Max 2026-12-05,
+  «Любченко — письменник, який згадує про інше місце»). A card says only who or what it is to the story, ≤8 words (Max 2026-11-22, variant C of bug report №29: «Біллі —
   головний герой», not a biography); never how someone's story ends, even when the book tells it early; a publisher's
   note on the author before the text gives no cards. A name never gets an underline: `/api/glossary` drops a v2 form
   that is in the book's names (Max 2026-11-22). Trial of prompts on two books: `scripts/gloss-try/` (on branch
@@ -1141,8 +1142,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   in by `withNames`) and books the explanations lead to (title, author and a short why, ≤14 words, how it is linked to the book: Max
   2026-12-03 «одну книжку на рядок і пояснення чому вона тут»; prompt `V` 2 rebuilt the 15); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
-  reader's place (all once finished). The page: «Імена й поняття» and «Ще почитати» are rows of the book's own «⋯»
-  menu, shown only when the book has them (`Readers.kinds`), each a sheet in `#rd-dialog` (`Readers.part`; Max
+  reader's place (all once finished). The page: «Імена й поняття» and «Ще почитати» are rows of an e-book's «Нотатки» panel above «Про
+  книжку» (`#readers-rows`, `Readers.rows` / `open`; Max 2026-12-05, in «⋯» before; a paper book keeps them in its «⋯»), shown when the book has them (`Readers.kinds`: the index row whenever one is built, `total`, even before its first entry), each a sheet in `#rd-dialog` (`Readers.part`; Max
   2026-12-02, not in «Про книжку»), whole: every index entry, «Ще почитати» one book a row with its why, as a topic's «Можуть підійти» (`.r-scr-book`; a drawn cover when none); the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard. Others' passages tinted
   in the text («Читачі вже питали тут», «Аа» → «Пояснення читачів») were taken out the same day (Max: «Не зайшло мені»):
   don't bring them back. The site: after a build the reader

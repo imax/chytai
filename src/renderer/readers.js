@@ -1,5 +1,5 @@
 // What earlier readers of a book had explained (Max 2026-12-02, server/readers.js): «Імена й поняття» (the index; was «Покажчик» until Max renamed it 2026-12-02) and «Ще почитати» as rows
-// of the book's «⋯» menu (each a sheet, `part`). The passages others asked about, tinted in the text with a card
+// of the book's «Нотатки» panel (each a sheet, `part`; in the e-book's «⋯» until 2026-12-05, a paper book's «⋯» still). The passages others asked about, tinted in the text with a card
 // «Читачі вже питали тут», were taken out the same day (Max: «Не зайшло мені»): don't bring them back.
 // Only what comes before the reader's place: the server cuts the index and the books there.
 window.Readers = (() => {
@@ -67,8 +67,9 @@ window.Readers = (() => {
     inBook = inBook && b.path === book;
     let html = "";
     // A paper book's index being made, or one Opus doesn't know and no questions yet (Max 2026-12-04, variant В).
-    if (kind === "index" && d.kind === "paper" && !d.index?.length) {
-      const say = d.known === "building" ? "Готуємо… це хвилина-дві." : d.known === "none" ? "Цієї книжки ми не знаємо. Тут з’являться імена з ваших питань." : d.known === "failed" ? "Не вдалося. Спробуйте за годину." : d.total ? "Тут з’являться імена, коли дочитаєте до них." : "";
+    // An e-book's index with nothing before the reader's place yet (Max 2026-12-05: «Слово» at 5%, in its introduction).
+    if (kind === "index" && !d.index?.length) {
+      const say = d.kind !== "paper" ? (d.total ? "Тут з’являться імена, коли дочитаєте до них." : "") : d.known === "building" ? "Готуємо… це хвилина-дві." : d.known === "none" ? "Цієї книжки ми не знаємо. Тут з’являться імена з ваших питань." : d.known === "failed" ? "Не вдалося. Спробуйте за годину." : d.total ? "Тут з’являться імена, коли дочитаєте до них." : "";
       return say ? `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Імена й поняття</h3><p class="rd-none">${esc(say)}</p></section>` : "";
     }
     if (d.index?.length && kind !== "more") {
@@ -155,13 +156,14 @@ window.Readers = (() => {
     }
   });
 
-  // The book open in the reader: its index and books, ready for the «⋯» menu.
-  async function load(name) {
+  // The book open in the reader: its index and books, ready for the panel's rows (done: they changed).
+  async function load(name, done) {
     book = name;
     if (!name || !/\.epub$/i.test(name)) return;
     const d = await window.reader.readers(name).catch(() => null);
     if (book !== name || !d || d.none) return;
     kept.set(name, d);
+    done?.();
   }
   const dlg = () => document.querySelector("#rd-dialog");
   // Which of «Покажчик» / «Ще почитати» the book has (from what was loaded).
@@ -169,7 +171,7 @@ window.Readers = (() => {
   function kinds(b) {
     const d = b && kept.get(b.path);
     const paper = d?.kind === "paper" && !!d.prep;
-    return { index: !!d?.index?.length || (paper && !!d.known), more: !!d?.books?.length, prep: paper && (!d.known || d.known === "failed"), building: d?.known === "building" };
+    return { index: !!d?.index?.length || !!d?.total || (paper && !!d.known), more: !!d?.books?.length, prep: paper && (!d.known || d.known === "failed"), building: d?.known === "building" };
   }
   // One of them as a sheet (the «⋯» menu's rows).
   let polling = null;
@@ -193,13 +195,25 @@ window.Readers = (() => {
     }
     show(b, kind);
   }
+  // From the book's «Нотатки» panel (Max 2026-12-05, in place of the e-book's «⋯» rows): the sheet at once with what
+  // was loaded when the book opened, then again with the place now (the reader may have read on since).
+  function open(b, kind) {
+    part(b, kind);
+    loadAbout(b, () => dlg()?.open && show(b, kind));
+  }
+  // The panel's rows, under the notes, like «Про книжку»; "" when the book has neither.
+  function rows(b) {
+    const k = kinds(b);
+    const row = (kind, name) => `<button type="button" class="pp-row" data-rd-open="${kind}" data-act="rd-${kind}"><span>${name}</span><span class="ab-chev">›</span></button>`;
+    return (k.index ? row("index", "Імена й поняття") : "") + (k.more ? row("more", "Ще почитати") : "");
+  }
   function show(b, kind) {
     const d = dlg();
     const html = about(b, { inBook: true, kind });
     if (!d || !html) return;
     // The index keeps its height while its search narrows the list (Max 2026-12-02, bug video: on an iPhone the
     // sheet shrank to one row and dropped under the keyboard, its field out of sight).
-    d.classList.toggle("rd-full", kind === "index");
+    d.classList.toggle("rd-full", kind === "index" && (kept.get(b.path)?.index?.length || 0) > 8);
     document.querySelector("#rd-body").innerHTML = `<div class="rd-part">${html}</div><div class="rd-foot"><button type="button" class="r-link" data-rd-close>Закрити</button></div>`;
     if (!d.open) d.showModal();
     d.scrollTop = 0;
@@ -211,5 +225,5 @@ window.Readers = (() => {
     if (e.target.closest("[data-rd-close]")) return d.close();
   });
 
-  return { about, kinds, part, loadAbout, load };
+  return { about, kinds, part, open, rows, loadAbout, load };
 })();

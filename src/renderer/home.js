@@ -1358,7 +1358,8 @@
     // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js), only in the book's own menu and
     // only when the book has them (Max 2026-12-02: in «⋯», not in «Про книжку»).
     const parts = () => {
-      const k = (menuIn && window.Readers?.kinds(b)) || {};
+      // An e-book's are in its «Нотатки» panel since 2026-12-05 (Max); a paper book's page keeps them here.
+      const k = (menuIn && b.paper && window.Readers?.kinds(b)) || {};
       $("#bm-index").hidden = !k.index;
       // A paper book's «Підготувати» (Max 2026-12-04, variant В), as «Словничок · Підготувати».
       $("#bm-index").classList.toggle("bm-go", !!(k.prep || k.building));
