@@ -1424,7 +1424,7 @@ app.use((req, res, next) => {
     if (req.body?.text) {
       const acct = String(req.body.text.acct || "");
       if (acct !== OWNER_ID && !state.accounts?.[acct]) return res.status(404).json({ error: "acct" });
-      const r = await readersText(acct, libOf(acct), safeBookName(req.body.text.book)).catch((err) => ({ error: err.message }));
+      const r = await readersText(acct, libOf(acct), safeBookName(req.body.text.book), !!req.body.text.again).catch((err) => ({ error: err.message }));
       return res.json(r);
     }
     // {"relabel":{"acct","book","dry"}}: a kept text build's places labelled again from the book's contents, no model.
@@ -4169,12 +4169,12 @@ async function readersFor(req, name) {
 // An e-book's «Імена й поняття» and «Ще почитати» from its own text (Max 2026-12-03, «Одна дія, з тексту»): Opus reads
 // the whole book once for every reader of the same text (readers.buildText, DATA_DIR/readers/text/<key>.json), in the
 // background; the day's READERS_DAY_USD with the rest. → { key, state } or { error }.
-async function readersText(acct, lib, name) {
+async function readersText(acct, lib, name, again = false) {
   if (!name || paper.NAME.test(name) || !/\.epub$/i.test(name)) return { error: "epub" };
   const b = await readersBook(acct, lib, "chats", name);
   if (!b?.file) return { error: "book" };
   const state = readers.textState(b.key);
-  if (state === "ready" || state === "building") return { key: b.key, state };
+  if (state === "building" || (state === "ready" && !again)) return { key: b.key, state };
   const z = readersDay();
   if (acct !== OWNER_ID && z.cost >= READERS_DAY_USD) return { key: b.key, state: "cap" };
   const units = await guide.units(b.file);

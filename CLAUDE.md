@@ -1168,7 +1168,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   the index goes in the book's order (`order: "text"`, Max 2026-12-05: «не за алфавітом, а за порядком появи»): the
   sheet heads each entry's group with the chapter where it first comes up, what lies past the reader's place is left
   out (no spoilers). No «Ще почитати» from the text (Max: it depends on what a reader asks and notes; maybe later, after
-  the book is finished, from the reader's own questions). By hand: `POST /agent/readers {"text":{"acct","book"}}`
+  the book is finished, from the reader's own questions). By hand: `POST /agent/readers {"text":{"acct","book"}}` (`"again":true` builds a ready one anew)
   (`readersText`), `{"relabel":{"acct","book","dry"}}` = the kept build's places labelled again from the file's
   contents, no model; `GET /agent/readers` → `text`, `?text=<key>` = one whole.
   The index sheet (Max, bot №26): no count line, its search behind a magnifier (`.rd-find`): a field as the first
