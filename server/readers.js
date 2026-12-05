@@ -149,7 +149,8 @@ function stems(w) {
   return [...out].filter((x) => x.length >= 3);
 }
 // strict: the surname is another entry's too («Куліш, Ольга» beside «Куліш, Микола»): only with the given name.
-function firstIn(text, name, { strict = false } = {}) {
+// proper: the book capitalises the word mid-sentence somewhere, so it is a name and never matched written small.
+function firstIn(text, name, { strict = false, proper = false } = {}) {
   const clean = String(name || "").replace(/\([^)]*\)/g, " ");
   const [main, rest = ""] = clean.split(",");
   const wordsOf = (s) => [...new Set(s.split(/[^\p{L}'’ʼ]+/u).map((w) => w.replace(/^'+|'+$/g, "").replace(/[’ʼ]/g, "'")).filter((w) => w.length >= 3))];
@@ -216,7 +217,7 @@ function firstIn(text, name, { strict = false } = {}) {
       },
     );
   }
-  if (words.length === 1) return first(() => word(words[0]), () => word(words[0], () => true)); // «Модернізм» written small
+  if (words.length === 1) return first(() => word(words[0]), () => (proper ? -1 : word(words[0], () => true))); // «Карцер» written small
   // A name of several words («Будинок «Слово»», «Самогубство Хвильового», «Голод 1933 року»): the whole, then, when a
   // name or a number follows the head word, the head in any case (capitalised only as the index's head; never for
   // «Чорна рада», «Божий чоловік»: «чорні брови»), then its other capitalised words.
@@ -238,6 +239,14 @@ function firstIn(text, name, { strict = false } = {}) {
 // piece's start. pieces: [{ h, pct, start, text }], total: the book's characters. Returns { n, seen: [name, words] }.
 function exactFirst(index, pieces, total) {
   let n = 0;
+  // A one-word entry the book capitalises after a small word somewhere («товариш Великін») is a name.
+  const all = pieces.map((p) => p.text).join(" ");
+  const proper = (name) => {
+    const w = String(name).trim();
+    if (/[\s,]/.test(w) || !/^\p{Lu}\p{Ll}/u.test(w)) return false;
+    const st = stems(w).map((x) => x[0].toUpperCase() + x.slice(1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return st.length > 0 && new RegExp(`[\\p{Ll},;:] +(?:${st.join("|")})`, "u").test(all);
+  };
   const sur = new Map();
   for (const e of index) if (e.name.includes(",")) sur.set(e.name.split(",")[0].trim().toLowerCase(), (sur.get(e.name.split(",")[0].trim().toLowerCase()) || 0) + 1);
   const seen = [];
@@ -247,7 +256,7 @@ function exactFirst(index, pieces, total) {
       const p = e.at[k];
       const p0 = p.p0 ?? p.pct;
       const pc = pieces.find((x) => x.h === p.h && Math.abs(x.pct - p0) < 0.05) || pieces.find((x) => Math.abs(x.pct - p0) < 0.05);
-      const i = pc ? firstIn(pc.text, e.name, { strict: e.name.includes(",") && sur.get(e.name.split(",")[0].trim().toLowerCase()) > 1 }) : -1;
+      const i = pc ? firstIn(pc.text, e.name, { strict: e.name.includes(",") && sur.get(e.name.split(",")[0].trim().toLowerCase()) > 1, proper: proper(e.name) }) : -1;
       if (i >= 0) hit = { k, p, p0, pc, i };
     }
     for (const p of e.at) (p.p0 = p.p0 ?? p.pct), (p.pct = p.p0), delete p.x, delete p.q;
@@ -721,4 +730,4 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
   return { kind: r.kind, ...(text ? { order: "text" } : {}), total: r.index.length, index, books };
 }
 
-module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, firstIn, MIN, MIN_PAPER };
+module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, firstIn, exactFirst, MIN, MIN_PAPER };
