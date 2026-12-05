@@ -1398,6 +1398,15 @@ app.use((req, res, next) => {
         if (r) books.push({ key: r.key, title: r.title, kind: r.kind, n: r.n, cost: r.cost, at: new Date(r.at).toISOString(), index: r.index.length, books: r.books.length, marks: r.marks.length });
       }
     } catch {}
+    // E-books built from their text; `?text=<key>` gives that one whole.
+    if (req.query.text) return res.json(readers.readText(String(req.query.text).replace(/[^a-z0-9]/g, ""), false) || { none: true });
+    const text = [];
+    try {
+      for (const n of fs.readdirSync(path.join(DATA_DIR, "readers", "text"))) {
+        const t = readers.readText(n.replace(/\.json$/, ""), false);
+        if (t) text.push({ key: t.key, title: t.title, cost: t.cost, at: new Date(t.at).toISOString(), chars: t.chars, cut: t.cut, index: t.index.length, books: t.books.length });
+      }
+    } catch {}
     // Paper books' «Підготувати» indexes; `?key=` gives that one whole.
     if (req.query.key) return res.json(readers.readKnown(String(req.query.key).replace(/[^a-z0-9]/g, ""), false) || { none: true });
     const known = [];
@@ -1407,10 +1416,17 @@ app.use((req, res, next) => {
         if (k) known.push({ key: k.key, title: k.title, cost: k.cost, at: new Date(k.at).toISOString(), none: !!k.none, fiction: !!k.fiction, index: k.index?.length || 0 });
       }
     } catch {}
-    res.json({ busy: readersBusy, running: readers.running, building: [...readers.knowing.keys()], day: readersDay(), books, known });
+    res.json({ busy: readersBusy, running: readers.running, building: [...readers.knowing.keys(), ...readers.texting.keys()], day: readersDay(), books, known, text });
   });
   // {"run":true}: due books now; {"known":{"acct","book"}}: a paper book's «Підготувати» index (as the reader's tap).
   app.post("/agent/readers", ok, express.json(), async (req, res) => {
+    // {"text":{"acct","book"}}: an e-book's index and books from its own text (readersText).
+    if (req.body?.text) {
+      const acct = String(req.body.text.acct || "");
+      if (acct !== OWNER_ID && !state.accounts?.[acct]) return res.status(404).json({ error: "acct" });
+      const r = await readersText(acct, libOf(acct), safeBookName(req.body.text.book)).catch((err) => ({ error: err.message }));
+      return res.json(r);
+    }
     const want = req.body?.known;
     if (want) {
       const pb = state.users[String(want.acct || "")]?.paper?.[String(want.book || "")];
@@ -4142,6 +4158,29 @@ async function readersFor(req, name) {
   const b = pb ? await readersBook(req.acct, lib, "paperChats", name) : await readersBook(req.acct, lib, "chats", name);
   return b ? { b, r: readers.read(b.key) } : null;
 }
+// An e-book's «Імена й поняття» and «Ще почитати» from its own text (Max 2026-12-03, «Одна дія, з тексту»): Opus reads
+// the whole book once for every reader of the same text (readers.buildText, DATA_DIR/readers/text/<key>.json), in the
+// background; the day's READERS_DAY_USD with the rest. → { key, state } or { error }.
+async function readersText(acct, lib, name) {
+  if (!name || paper.NAME.test(name) || !/\.epub$/i.test(name)) return { error: "epub" };
+  const b = await readersBook(acct, lib, "chats", name);
+  if (!b?.file) return { error: "book" };
+  const state = readers.textState(b.key);
+  if (state === "ready" || state === "building") return { key: b.key, state };
+  const z = readersDay();
+  if (acct !== OWNER_ID && z.cost >= READERS_DAY_USD) return { key: b.key, state: "cap" };
+  const units = await guide.units(b.file);
+  const names = b.free ? glossaryNames.get(b.free)?.names : namesOf(lib).get(name)?.names;
+  if (!readers.buildText({ key: b.key, file: b.file, title: b.title, author: b.author, units, names: names || null }, { spend: (c) => ((z.cost = Math.round((z.cost + c) * 10000) / 10000), saveState()) })) return { key: b.key, state: "building" };
+  // Fly's autostop cuts a long build (readersRun's note): a request through its proxy every 30 s while it runs.
+  if (READER_DOMAIN) {
+    const awake = setInterval(() => {
+      if (!readers.texting.has(b.key)) return clearInterval(awake);
+      fetch(`https://${READER_DOMAIN}/manifest.json`, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(10000) }).catch(() => {});
+    }, 30000);
+  }
+  return { key: b.key, state: "building" };
+}
 // GET /api/readers?book=[&at=<the page's CFI>][&page=]: the index and books up to the reader's place (all for a
 // finished book). { none } when the book has none. (The marks of the text went 2026-12-02, Max: «Не зайшло мені».)
 // A paper book also has `known` (its «Підготувати» index: "" never asked, building, ready, none, failed) and `prep`
@@ -4161,10 +4200,13 @@ api.get("/readers", async (req, res) => {
     const pages = Number(pb.pages) || (k?.fiction ? Number((await siteAbout(pb.title, pb.author || "").catch(() => null))?.pages) || 0 : 0);
     return res.json({ ...readersLib.paperIndex(f.r, k, { page, pages, all: !!u.finished?.[name] }), known, prep });
   }
-  if (!f?.r) return res.json({ none: true });
+  const t = f?.b ? readers.readText(f.b.key) : null;
+  const r = readersLib.withText(f?.r, t);
+  if (!r) return res.json({ none: true });
   const at = clean(req.query.at, 300) || u.positions?.[name] || "";
   const page = Number(req.query.page) || Number(u.paper?.[name]?.page) || null;
-  res.json(readersLib.forReader(f.r, { pos: readersLib.cfiKey(at), page, all: !!u.finished?.[name] }));
+  const pct = Number.isFinite(u.progress?.[name]?.pct) ? u.progress[name].pct : null;
+  res.json(readersLib.forReader(r, { pos: readersLib.cfiKey(at), page, pct, all: !!u.finished?.[name] }));
 });
 // «Імена й поняття · Підготувати» of a paper book (Max 2026-12-04, variant В): Opus writes the whole book's index from
 // what it knows of it, once for every reader of that book (readers.buildKnown). For all since 2026-12-04 (Max saw

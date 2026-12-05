@@ -59,6 +59,20 @@ Answer JSON only:
 - line: who or what, never what happens later in the book or how anything ends; a historical person by their role at the time the book first shows them, not their fate.
 - fiction: a novel, stories, a play or poems. Then a line names only what a reader knows when the person or thing first appears.`;
 
+// An e-book's index and books from its own text (Max 2026-12-03, «Одна дія, з тексту»: one «Підготувати» for
+// «Словничок», «Імена й поняття» and «Ще почитати»). Opus reads the whole book once for all its readers.
+const TEXT_V = 1;
+const TEXT_MAX = 1400000; // characters Opus reads; a longer book is cut
+const TEXT = `You read a whole book below, cut into numbered pieces in order ([1], [2], …). Build two things for its reader, like the back matter of a good annotated edition. Ukrainian, plain words, no Russian, whatever the book's language. Foreign names as today's Ukrainian editions spell them.
+Answer JSON only:
+{"index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name, or the name the book uses), a place, an event, an organisation, a term, a work, or a memorable phrase of the book", "line": "≤ 8 words that help to recognise it: who or what it is", "n": [numbers of the pieces where it matters, at most 6, the first piece where it comes up first]}],
+ "books": [{"title": "as usually titled in Ukrainian (the original title if it has no Ukrainian one)", "author": "first name and surname in Ukrainian, or \"\"", "orig": "the original title when not Ukrainian, else \"\"", "why": "≤ 14 words, how it is linked to this book", "n": [numbers of the pieces, at most 4, the first first]}]}
+- index: the 80–200 entries a reader is most likely to meet and want to recall later, one entry per thing (no duplicates under two names). Never an ordinary word only explained for its meaning, never the book's author, never a minor figure seen once.
+- line: who or what it is when it first comes up, never what happens later or how anything ends (no deaths, betrayals, marriages, outcomes); a historical person by their role at that time.
+- books: written works the text names, quotes or clearly alludes to (epigraphs, quotations, scripture, poems, songs as texts, treatises), and the works it plainly answers or retells. Never this book itself. Never a work by a Russian author. Most closely linked first. Only works you are sure of.
+- why: a plain clause without the work's own title, in the manner of «з неї епіграф роману», «її цитує герой у суперечці з батьком», «звідти образ, який автор переносить у наш час». Never «варто прочитати», never praise, never what happens later.
+- Leave out a publisher's or translator's notes, prefaces about the author and other text that is not the book itself.`;
+
 const json = (text) => {
   const s = String(text || "");
   return JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
@@ -121,7 +135,9 @@ class Readers {
     this.running = null; // key being built
     this.failed = new Map(); // key -> time: not again for a day
     this.knowing = new Map(); // paper key -> start time of its «Підготувати» build
+    this.texting = new Map(); // e-book key -> start time of its build from the text
     fs.mkdirSync(path.join(dir, "known"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "text"), { recursive: true });
   }
   file(key) {
     return path.join(this.dir, `${key}.json`);
@@ -143,7 +159,7 @@ class Readers {
   }
   cleanup() {
     let gone = 0;
-    for (const d of [this.dir, path.join(this.dir, "known")]) {
+    for (const d of [this.dir, path.join(this.dir, "known"), path.join(this.dir, "text")]) {
       for (const n of fs.readdirSync(d)) {
         try {
           const f = path.join(d, n);
@@ -204,6 +220,97 @@ class Readers {
     console.log(`readers known «${title}»: ${r.none ? "not known" : `${index.length} entries`}, $${base.cost}, ${((Date.now() - t) / 1000).toFixed(0)} s`);
     return r;
   }
+  // ---- an e-book's index and books from its own text (TEXT) ----
+  readText(key, touch = true) {
+    try {
+      const f = path.join(this.dir, "text", `${key}.json`);
+      const r = JSON.parse(fs.readFileSync(f, "utf8"));
+      if (touch && Date.now() - fs.statSync(f).mtimeMs > 86400000) fs.utimesSync(f, new Date(), new Date());
+      return r;
+    } catch {
+      return null;
+    }
+  }
+  // "" (never asked), "building", "ready", "failed" (asked again after an hour).
+  textState(key) {
+    if (this.texting.has(key)) return "building";
+    if (this.readText(key, false)?.v === TEXT_V) return "ready";
+    const t = this.failed.get(`text:${key}`);
+    return t && Date.now() - t < 3600000 ? "failed" : "";
+  }
+  // Starts the build in the background; false when one runs for that book already. g: { key, file, title, author,
+  // units ([{ href, text }] in order, bookguide's), names (a free-shelf book's «Словничок» names or null) }.
+  buildText(g, { spend = () => {} } = {}) {
+    if (this.texting.has(g.key)) return false;
+    this.texting.set(g.key, Date.now());
+    this.makeText(g, spend)
+      .catch((err) => {
+        this.failed.set(`text:${g.key}`, Date.now());
+        console.error(`readers text «${g.title}»: ${err.message}`);
+      })
+      .finally(() => this.texting.delete(g.key));
+    return true;
+  }
+  async makeText(g, spend) {
+    const t = Date.now();
+    const toc = await tocOf(g.file).catch(() => null);
+    const spineStep = (href) => {
+      const i = toc ? toc.spine.findIndex((h) => h && (h === href || h.endsWith(`/${href}`) || href.endsWith(`/${h}`))) : -1;
+      return i < 0 ? null : (i + 1) * 2;
+    };
+    // The pieces, each with its file's step in the spine, the nearest label so far and how far into the book it starts.
+    const total = g.units.reduce((n, u) => n + u.text.length, 0) || 1;
+    let label = "";
+    let at = 0;
+    let cut = false;
+    const pieces = [];
+    for (const u of g.units) {
+      if (at >= TEXT_MAX) {
+        cut = true;
+        break;
+      }
+      label = (toc && toc.label(u.href)) || label;
+      pieces.push({ s: spineStep(u.href), h: u.href, c: line(label, 60), pct: Math.floor((at / total) * 1000) / 10, text: u.text });
+      at += u.text.length;
+    }
+    const body = pieces.map((p, i) => `[${i + 1}]${p.c ? ` ${p.c}` : ""}\n${p.text}`).join("\n\n");
+    const m = await this.client()
+      .messages.stream({ model: MODEL, max_tokens: 32000, system: [{ type: "text", text: TEXT }], messages: [{ role: "user", content: `Книжка: «${g.title}»${g.author ? `, ${g.author}` : ""}\n\n${body}` }] })
+      .finalMessage();
+    const cost = measure(m.model, m.usage).cost;
+    spend(cost);
+    const a = json(textOf(m));
+    const placesOf = (ns) => {
+      const out = [];
+      for (const n of (Array.isArray(ns) ? ns : []).map(Number)) {
+        const p = pieces[n - 1];
+        if (!p || out.some((o) => o.pct === p.pct)) continue;
+        out.push({ s: p.s, h: p.h, c: p.c, pct: p.pct });
+      }
+      return out.sort((x, y) => x.pct - y.pct);
+    };
+    let index = (a.index || []).map((e) => ({ name: line(e.name, 80), line: line(e.line, 90), at: placesOf(e.n) })).filter((e) => e.name && e.at.length);
+    if (g.names && toc) index = withNames(index, g.names, g.units.map((u) => ({ href: u.href, text: u.text })), toc);
+    index.sort((x, y) => x.name.replace(/^[«"„]/, "").localeCompare(y.name.replace(/^[«"„]/, ""), "uk"));
+    const books = [];
+    for (const b of a.books || []) {
+      const title = line(b.title, 160);
+      if (!title || books.some((o) => norm(o.title) === norm(title))) continue;
+      let cat = null;
+      try {
+        cat = (await this.match(title, line(b.author, 100), line(b.orig, 160))) || null;
+      } catch {}
+      if (cat && !line(b.author, 100) && norm(cat.title) !== norm(title)) cat = null;
+      books.push({ title, author: line(b.author, 100), orig: line(b.orig, 160), why: line(b.why, 140), at: placesOf(b.n), cat });
+    }
+    const r = { key: g.key, v: TEXT_V, kind: "epub", from: "text", title: g.title, author: g.author, at: Date.now(), chars: at, cut, pieces: pieces.length, cost: Math.round(cost * 10000) / 10000, index, books };
+    const f = path.join(this.dir, "text", `${g.key}.json`);
+    fs.writeFileSync(`${f}.tmp`, JSON.stringify(r));
+    fs.renameSync(`${f}.tmp`, f);
+    console.log(`readers text «${g.title}»: ${index.length} entries, ${books.length} books, $${r.cost}, ${((Date.now() - t) / 1000).toFixed(0)} s`);
+    return r;
+  }
+
   // Whether a book's explanations (a group: { key, items }) need a build now.
   due(g, min = MIN) {
     if (g.items.length < min) return false;
@@ -381,18 +488,45 @@ function paperIndex(r, k, { page = null, pages = 0, all = false } = {}) {
   return { kind: "paper", total, index, books };
 }
 
-// What the page gets: the index and books up to where the reader is (pos: a CFI's key, a page, or `all`).
-function forReader(r, { pos = null, page = null, all = false } = {}) {
+// An e-book's two builds as one: from the explanations (`r`) and from the text (`t`); an entry or book in both keeps
+// the explanations' line and gets the text's places too.
+function withText(r, t) {
+  if (!t) return r;
+  if (!r) return t;
+  const sk = (s) => norm(s).replace(/ґ/g, "г").replace(/[аеєиіїоуюяьʼ'’ ]/g, "");
+  const index = r.index.map((e) => ({ ...e, at: [...e.at] }));
+  for (const e of t.index) {
+    const same = index.find((o) => sk(o.name) === sk(e.name) || (o.name.includes(",") && e.name.includes(",") && sk(o.name.split(",")[0]) === sk(e.name.split(",")[0])));
+    if (same) for (const p of e.at) same.at.some((o) => o.s === p.s && o.pct === p.pct) || same.at.push(p);
+    else index.push(e);
+  }
+  index.sort((x, y) => x.name.replace(/^[«"„]/, "").localeCompare(y.name.replace(/^[«"„]/, ""), "uk"));
+  const books = r.books.map((b) => ({ ...b, at: [...b.at] }));
+  for (const b of t.books) {
+    const same = books.find((o) => norm(o.title) === norm(b.title) || (o.cat?.href && o.cat.href === b.cat?.href));
+    if (same) for (const p of b.at) same.at.push(p);
+    else books.push(b);
+  }
+  return { ...r, index, books };
+}
+
+// What the page gets: the index and books up to where the reader is (pos: a CFI's key, a page, or `all`; pct: how far
+// into the book, for the text's places inside one long file).
+function forReader(r, { pos = null, page = null, pct = null, all = false } = {}) {
   const reached = (p) => {
     if (all) return true;
     if (r.kind === "paper") return page != null && p.p != null && p.p <= page;
     if (!pos) return false;
     if (p.cfi) return cfiCmp(cfiKey(p.cfi) || [0], pos) <= 0;
-    return p.s != null && p.s <= pos[1];
+    if (p.s == null) return false;
+    if (p.s !== pos[1] || p.pct == null || pct == null) return p.s <= pos[1];
+    return p.pct <= pct;
   };
-  const index = r.index.map((e) => ({ name: e.name, line: e.line, at: e.at.filter(reached).map(({ cfi, h, c, p }) => ({ cfi, h, c, p })) })).filter((e) => e.at.length);
+  // A chapter once (the text's pieces of one chapter share its file and label).
+  const once = (ps) => ps.filter((p, i) => !p.h || ps.findIndex((o) => o.h === p.h && o.c === p.c) === i);
+  const index = r.index.map((e) => ({ name: e.name, line: e.line, at: once(e.at.filter(reached).map(({ cfi, h, c, p }) => ({ cfi, h, c, p }))) })).filter((e) => e.at.length);
   const books = r.books.filter((b) => !b.at.length || b.at.some(reached)).map(({ title, author, orig, why, cat }) => ({ title, author, orig, why: why || "", cat }));
   return { kind: r.kind, total: r.index.length, index, books };
 }
 
-module.exports = { Readers, forReader, paperIndex, cfiKey, cfiCmp, tocOf, withNames, MIN, MIN_PAPER };
+module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, MIN, MIN_PAPER };
