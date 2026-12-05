@@ -1305,7 +1305,6 @@ body.not-owner #r-pnav-admin, body.not-owner #r-pnav-lib { display: none !import
 .r-scr-foot .r-pill-line { margin-left: auto; }
 /* «Нотатки» (Max 2026-11-25, variant A «Теми»; scratch.js): search, thoughts, a book's rows, a book's notes. */
 .nx-search { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 9px 12px; border: 1px solid var(--r-rule); border-radius: 12px; color: var(--r-ink3); }
-.nx-search-top { margin: 4px 0 14px; }
 #scr-found:not(:empty) { margin-bottom: 8px; }
 .nx-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none; }
 .nx-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; padding: 0; font: 16px var(--r-sans); color: var(--r-ink); }

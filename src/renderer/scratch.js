@@ -1,15 +1,14 @@
-// «Нотатки» (Max 2026-11-25, variant A «Теми» of canvas 66Ec9Ssa7vR6q7qjgKfMUm; began 2026-11-23 as «Scratchpad»): a
-// research folder for reading, kept on the server so phone and computer see the same. Three views in one panel page
-// (home.js page «scratch»):
-// - the list: a field for a topic, an author, a book or a thought (words, voice or a photo), a search over topics,
-//   notes and explanations, then «Теми», «Думки без теми» (what Opus could not place) and «З книжок» (every book with
-//   notes or explanations);
+// «Книжкові теми» (was «Нотатки» until 2026-12-05; Max 2026-11-25, variant A «Теми» of canvas 66Ec9Ssa7vR6q7qjgKfMUm;
+// began 2026-11-23 as «Scratchpad»): topics to dig into, kept on the server so phone and computer see the same. Three
+// views in one panel page (home.js page «scratch»):
+// - the list (Max 2026-12-05: «залишимо тільки це»): a field for a topic, an author, a book or a thought (words, voice
+//   or a photo) and «Теми» (a thought Opus could not place is a row too); no search, no books with notes;
 // - a topic: what it is (Opus), «Обговорення теми» (each new thought asks Opus again; its `reply` says where to dig next),
 //   «Книжки»: the reader's own books in it (Opus picks them from the library the page sends; «Додати свою» and the
 //   book page's topic chips by hand) and Opus's books added with «Додати в тему» (`wanted`, only the topic: Max
 //   2026-11-25, reading and «Хочу прочитати» have their own pages), then «Можуть підійти» (the rest);
-// - a book: its notes and explanations (the same as the book's own «Нотатки»), «Перейти» opens the book there, and
-//   the topics it is in.
+// - a book (from a topic): its notes and explanations (the same as the book's own «Нотатки»), «Перейти» opens the book
+//   there, and the topics it is in.
 // server/scratch.js reads entries with Opus. Taps count by data-act (reading-time.js): act-scr-*.
 /* global showNotice */
 (() => {
@@ -28,7 +27,7 @@
   const CAM = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
   const LENS = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>`;
   const SPIN = `<span class="spinner"></span>`;
-  const FIELDS = ["scr-text", "scr-think", "scr-q", "scr-pick"];
+  const FIELDS = ["scr-text", "scr-think", "scr-pick"];
   const WAIT_NET = "Розберемо, коли буде мережа"; // made offline (web-bridge.js `write`)
 
   let items = null; // null until the server answers; the last list stays while asked again
@@ -38,7 +37,6 @@
   let from = null;
   let bookData = null; // { path, notes, chats } of the book shown
   let tab = "notes";
-  let allBooks = false; // «З книжок» unfolded
   let more = false; // a topic's «Про тему» unfolded
   let suggesting = null; // the topic whose «Порадити ще» is being answered
   let showOlder = false; // «Раніше радили» unfolded
@@ -50,8 +48,6 @@
   let thoughtVoice = false;
   let photo = null; // { blob, url } waiting in the form
   let sending = false;
-  let q = ""; // the search
-  let found = { q: "", hits: [] };
   let poll = null;
   let failed = false;
   let sure = null; // «Видалити тему» pressed once
@@ -92,7 +88,6 @@
   const paperSorted = (list) => list.length && list.every((n) => String(n.cfi || "").startsWith("paper:")) && window.PaperSort
     ? window.PaperSort(list) : [...list].sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
   const topics = () => (items || []).filter((x) => !(x.status === "ok" && x.ai?.kind === "unclear") && x.status !== "fail").sort((a, b) => updated(b) - updated(a));
-  const loose = () => (items || []).filter((x) => (x.status === "ok" && x.ai?.kind === "unclear") || x.status === "fail");
 
   // Covers of new titles come once the catalog was asked, whys once Opus wrote them: the list again in a few seconds.
   function mentLater(m) {
@@ -253,6 +248,9 @@
   function sub(it) {
     if (it.status === "wait") return it.queued ? WAIT_NET : `${SPIN}Розбираємо…`;
     if (it.status === "limit") return "Розберемо завтра";
+    // A thought Opus could not place (was «Думки без теми» until 2026-12-05): its guesses, as its page shows them.
+    if (it.status === "fail") return "Не вдалося розібрати.";
+    if (it.ai?.kind === "unclear") return it.ai.guesses?.length ? `Може, це: ${it.ai.guesses.map(esc).join("; ")}` : "";
     const { own, picked, rest, shelfs } = topicBooks(it);
     const n = own.length + picked.length + shelfs.length;
     const read = own.filter((b) => state(b) === "read").length + shelfs.filter(([s]) => SHELF_STATE[s.s] === "read").length;
@@ -297,71 +295,15 @@
   const quote = (n) => (n?.quote ? `<span class="nx-q">${n.own ? `<span class="nx-own">${esc(n.quote)}</span>` : `<span>${esc(n.quote)}</span>`}${n.comment ? `<em>${esc(n.comment)}</em>` : ""}</span>` : "");
 
   function listHtml() {
-    // The search at the top (Max 2026-11-29: «Пошук» is the catalog only, one's notes and explanations are searched
-    // here; «підняти його вище»), its results right under it; while it has words the rest is hidden.
-    let html = `<section class="r-scr nx"><h1 class="r-jh">Нотатки</h1><label class="nx-search nx-search-top">${LENS}<input id="scr-q" type="search" placeholder="Пошук у нотатках і поясненнях" value="${esc(q)}" autocomplete="off"><button type="button" class="r-qx" aria-label="Стерти">×</button></label>
-      <div id="scr-found">${foundHtml()}</div><div class="nx-main"${q.trim() ? " hidden" : ""}>${formHtml()}`;
-    if (!items) return `${html}<p class="r-empty">${failed ? "Без мережі нотаток не показати." : `${SPIN}Завантажуємо…`}</p></div></section>`;
-    const ts = topics();
-    const ls = loose();
-    const books = Object.entries(byBook).filter(([p]) => libBook(p)).sort((x, y) => (y[1].at || 0) - (x[1].at || 0));
-    if (!ts.length && !ls.length && !books.length) html += `<p class="r-empty r-scr-none">Тут будуть теми, які ви розбираєте, ваші думки й нотатки з книжок.</p>`;
-    if (ts.length) html += head(`Теми · ${ts.length}`) + ts.map(row).join("");
-    if (ls.length) {
-      html += head(`Думки без теми · ${ls.length}`) + ls.map((it) => `<button type="button" class="nx-th" data-scr-open="${it.id}"><p>${esc(it.text || "Фото")}</p><span class="nx-when">${when(it.at)}</span>
-        ${it.status === "fail" ? `<span class="nx-ai">Не вдалося розібрати.</span>` : it.ai?.guesses?.length ? `<span class="nx-ai">Може, це: ${it.ai.guesses.map(esc).join("; ")}</span>` : ""}</button>`).join("");
-    }
-    if (books.length) {
-      const shownBooks = allBooks ? books : books.slice(0, 4);
-      html += head(`З книжок · ${books.length}`, books.length > 4 ? `<button type="button" class="r-link" data-act="scr-allbooks">${allBooks ? "Згорнути" : "Усі"}</button>` : "");
-      html += shownBooks.map(([p]) => brow(libBook(p), esc(counts(p)))).join("");
-    }
-    return `${html}</div></section>`;
-  }
-
-  // The search: topics here (title, words, what Opus said, thoughts), notes and explanations on the server.
-  function foundHtml() {
-    const s = norm(q);
-    if (s.length < 2) return "";
-    const ws = s.split(" ");
-    const hay = (it) => norm([title(it), it.text, it.ai?.about, ...(it.thoughts || []).map((t) => t.text), ...(it.ask || []), ...(it.ai?.books || []).map((b) => `${bookTitle(b)} ${bookAuthor(b)}`)].join(" "));
-    const ts = (items || []).filter((it) => ws.every((w) => hay(it).includes(w)));
-    const hits = found.q === s ? found.hits.filter((h) => libBook(h.book)) : [];
-    let html = ts.length ? head(`Теми · ${ts.length}`) + ts.map(row).join("") : "";
-    // Mentioned books by title or author (Max 2026-12-01, bot №9 of the week: they have their own section).
-    const ms = mentBooks().flatMap(([p, l]) => l.filter((e) => ws.every((w) => norm(`${e.title} ${e.author || e.cat?.author || ""} ${e.cat?.title || ""}`).includes(w))).map((e) => [e, p]));
-    if (ms.length) html += head(`Згадані книжки · ${ms.length}`) + ms.slice(0, 20).map(([e, p]) => mrow(e, p, false)).join("");
-    const KINDS = { note: "Нотатки", chat: "Пояснення", paperChat: "Пояснення" };
-    for (const label of ["Нотатки", "Пояснення"]) {
-      const rows = hits.filter((h) => KINDS[h.kind] === label);
-      if (!rows.length) continue;
-      html += head(`${label} · ${rows.length}`) + rows.map((h) => `<button type="button" class="nx-hit" data-scr-hit="${hits.indexOf(h)}"><span class="nx-bm">${esc(libBook(h.book).title)}${h.where ? ` · ${esc(h.where)}` : ""}</span>
-        <span class="nx-q">${h.field === "text" || h.field === "sel" ? `<span>${esc(h.text)}</span>` : esc(h.text)}</span></button>`).join("");
-    }
-    if (!html) html = `<p class="r-empty">${found.q === s ? "Нічого не знайшли." : `${SPIN}Шукаємо…`}</p>`;
-    return html;
-  }
-  let searchTimer = 0;
-  function search() {
-    clearTimeout(searchTimer);
-    const s = norm(q);
-    const paint = () => {
-      const box = $("#scr-found");
-      if (box) box.innerHTML = foundHtml();
-      const main = $(".nx-main");
-      if (main) main.hidden = !!q.trim();
-    };
-    paint();
-    if (s.length < 2 || found.q === s) return;
-    searchTimer = setTimeout(async () => {
-      let hits = [];
-      try {
-        hits = (await window.reader.searchMine(q.trim())) || [];
-      } catch {}
-      if (norm(q) !== s) return;
-      found = { q: s, hits };
-      paint();
-    }, 250);
+    // «Книжкові теми» (Max 2026-12-05, «залишимо тільки це»): the field and the topics, nothing else. One's notes and
+    // explanations are found by the panel's «Пошук» and live in each book's own «Нотатки»; a thought Opus could not
+    // place stays a row of the list (its page offers the guesses).
+    let html = `<section class="r-scr nx"><h1 class="r-jh">Книжкові теми</h1>${formHtml()}`;
+    if (!items) return `${html}<p class="r-empty">${failed ? "Без мережі тем не показати." : `${SPIN}Завантажуємо…`}</p></section>`;
+    const ts = (items || []).slice().sort((a, b) => updated(b) - updated(a));
+    if (!ts.length) html += `<p class="r-empty r-scr-none">Тут будуть теми, які ви розбираєте.</p>`;
+    else html += head(`Теми · ${ts.length}`) + ts.map(row).join("");
+    return `${html}</section>`;
   }
 
   // A book put in from a mentioned book's card (mentions.js) has no why of Opus's: the book it was met in instead.
@@ -410,7 +352,7 @@
     const at = new Date(it.at);
     const time = at.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
     const said = [it.text ? `«${esc(it.text)}»` : "", `${when(it.at)}${when(it.at) ? ", " : ""}${time}`, it.voice ? "голосом" : ""].filter(Boolean).join(" · ");
-    let html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-back">‹ Нотатки</button>
+    let html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-back">‹ Книжкові теми</button>
       <p class="r-scr-said">${said}</p>
       ${it.photo ? `<img class="r-scr-photo" src="/api/scratch/${it.id}/photo" alt="Фото до запису">` : ""}`;
     const a = it.ai;
@@ -473,8 +415,8 @@
   // One book's notes and explanations, as the book's own «Нотатки» lists them, by chapter, newest first.
   function bookHtml() {
     const b = libBook(book);
-    const back = from && byId(from) ? `‹ ${esc(title(byId(from)))}` : "‹ Нотатки";
-    if (!b) return `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-back">‹ Нотатки</button><p class="r-empty">Цієї книжки вже немає серед ваших.</p></section>`;
+    const back = from && byId(from) ? `‹ ${esc(title(byId(from)))}` : "‹ Книжкові теми";
+    if (!b) return `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-back">‹ Книжкові теми</button><p class="r-empty">Цієї книжки вже немає серед ваших.</p></section>`;
     const ts = topicsOf(book);
     let html = `<section class="r-scr r-scr-one nx"><button type="button" class="r-scr-back" data-act="scr-back">${back}</button>
       <div class="nx-bookhead">${window.Shell.rcover(b)}<span><b>${esc(b.title)}</b><span class="nx-bm">${esc([author(b), STATE[state(b)]].filter(Boolean).join(" · "))}</span>
@@ -689,7 +631,6 @@
     if (name === "scr-thinkmic") return (thoughtVoice = true), window.Dictation.toggle("scr-think", '[data-act="scr-thinkmic"]');
     if (name === "scr-photo") return addPhoto();
     if (name === "scr-unphoto") return photo && URL.revokeObjectURL(photo.url), (photo = null), (draft = $("#scr-text")?.value ?? draft), redraw();
-    if (name === "scr-allbooks") return (allBooks = !allBooks), redraw();
     if (name === "scr-back") return back();
     if (name === "scr-mback") return back();
     if (name === "scr-more") return (more = !more), redraw();
@@ -789,18 +730,12 @@
     if (mt) return openMention(mt.dataset.scrMent, mt.dataset.scrMid);
     const bk = e.target.closest("[data-scr-book]");
     if (bk) return showBook(bk.dataset.scrBook, bk.dataset.scrFrom || null, bk.dataset.scrBtab || "notes");
-    const h = e.target.closest("[data-scr-hit]");
-    if (h) {
-      const hit = found.hits.filter((x) => libBook(x.book))[Number(h.dataset.scrHit)];
-      return hit && window.Shell.go(hit);
-    }
     const el = e.target.closest("[data-act^='scr-']");
     if (el) act(el.dataset.act, el);
   });
   shell.addEventListener("input", (e) => {
     if (e.target.id === "scr-text") draft = e.target.value;
     if (e.target.id === "scr-think") thought = e.target.value;
-    if (e.target.id === "scr-q") (q = e.target.value), search();
     if (e.target.id === "scr-pick") {
       pickQ = e.target.value;
       const box = $("#scr-picks");

@@ -1020,7 +1020,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
   a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`), rows Мої книжки ·
   Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Згадані книжки
-  (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Нотатки · Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
+  (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Книжкові теми · Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
   «Налаштування» at its foot (`.r-pme`). A phone: the home header is ☰ (`.r-panel-btn`) · logo · the circled «+»
   (`.r-add-btn`, page `add`); the panel slides in from the left (☰ or an in-app edge swipe), «+» slides «Додати книжку»
   in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
@@ -1071,14 +1071,14 @@ A flag only when Max asks for one, or when the change could break what readers u
   (Max: «читав не означає прочитано»; no ticks on covers), covers the last opened first. Top: «N книг з <first day>», tiles прочитано / пояснень /
   нотаток / хвилин читання (Max 2026-11-20 by the bot, in place of «слів зі словничка»; no «читаю»); «N хв» beside
   the explanations in each month and book.
-- Reader «Нотатки» (was «Мої нотатки» 2026-11-28–30; Max 2026-11-30: «Нотатки», in the avatar's sheet; Max 2026-11-25, variant A «Теми» of canvas 66Ec9Ssa7vR6q7qjgKfMUm; was «Scratchpad» 2026-11-23–24):
+- Reader «Книжкові теми» (Max 2026-12-05; «Нотатки» 2026-11-30–12-05, «Мої нотатки» 2026-11-28–30; Max 2026-11-25, variant A «Теми» of canvas 66Ec9Ssa7vR6q7qjgKfMUm; was «Scratchpad» 2026-11-23–24):
   a research folder, on the server so phone and computer show the same (Max: «як obsidian/notion в плані кросс-девайсу»).
   Panel after «Згадані книжки» (`r-pnav-scratch`, page `scratch`, `src/renderer/scratch.js`). Topics are listed by the last change
   (`updated`: `touched`, thoughts, books added; newest on top, Max 2026-11-26). The in-book «Нотатки»
-  (Зміст · Нотатки · Аа) stay as they are: that book's notes; the panel's = all of them. Three views: the list (a field
-  for a topic / author / book / thought with mic and photo; a search: topics here, notes and explanations by
-  `/api/search`; «Теми», «Думки без теми» = what Opus answered `unclear`, «З книжок» = every book with notes or
-  explanations, `GET /api/scratch` → `books` from `store.items.tally`); a topic (Opus's background, «Обговорення теми» (the thoughts), «Книжки
+  (Зміст · Нотатки · Аа) stay as they are: that book's notes. Three views: the list (Max 2026-12-05, «залишимо тільки
+  це»: the field for a topic / author / book / thought with mic and photo, then «Теми»; an entry Opus answered `unclear`
+  is a row there with its guesses; no search, no «Думки без теми», no «З книжок»: one's notes and explanations are found
+  by the panel's «Пошук»; `GET /api/scratch` → `books` from `store.items.tally` gives a book's counts); a topic (Opus's background, «Обговорення теми» (the thoughts), «Книжки
   по темі» (own + added, not read; the newest added on top: `added` / `wanted` times), «Прочитано» (one line a book, `miniRow`), «Можуть підійти»
   (why in two lines, «+ Додати в тему» · «Не цікаво» as words); Max 2026-11-26, variant A, bot №54/№55); a book (`GET /api/notes/book`: its notes and explanations in short,
   «Перейти» = `Shell.go`, the panel search's opener; one «Тема:» line, a chip per topic with × to take it out, «+ ще» picks another, or «+ Нова тема» with the words typed = `POST /api/scratch` with `book`; Max 2026-11-25, 2026-11-28). Opus (`server/scratch.js`,
