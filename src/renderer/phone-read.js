@@ -297,13 +297,6 @@
           <div><div class="m-grp">Гортання</div>${seg("mode", [["scroll", "Прокрутка"], ["pages", "Сторінки"]], settings.pageTaps ? "pages" : "scroll")}</div>`
         }
         </div>
-        ${
-          window.Gloss?.levels()
-            ? `<div class="m-grp">Словничок</div>${seg("gloss", [["on", "Менше"], ["more", "Більше"], ["off", "Ні"]], ["more", "off"].includes(settings.gloss) ? settings.gloss : "on")}`
-            : window.Gloss?.has()
-              ? `<div class="m-grp">Словничок</div>${seg("gloss", [["on", "Підкреслювати"], ["off", "Ні"]], settings.gloss === "off" ? "off" : "on")}`
-              : ""
-        }
         ${window.Mentions?.has() ? `<div class="m-grp">Згадані книжки</div>${seg("mentions", [["on", "Підкреслювати"], ["off", "Ні"]], settings.mentions === "off" ? "off" : "on")}` : ""}
       </div>`;
     const box = lookBox();

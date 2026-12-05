@@ -1271,6 +1271,7 @@
     el.hidden = true;
     el.innerHTML = "";
     el.classList.remove("go");
+    return; // «Словничок» gone (Max 2026-12-05): no row in the menu
     if (!/\.epub$/i.test(b.path || "") || b.protected || !window.reader.glossaryStatus) return;
     let p;
     try {

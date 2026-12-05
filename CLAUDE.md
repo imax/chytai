@@ -585,6 +585,10 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 ## «Словничок» in the reader's classics (`server/glossary.js`, `src/renderer/gloss.js`)
 
+- Gone for everyone (Max 2026-12-05, «Імена й поняття» in its place): `GLOSS_OFF` in server/index.js (no lists by
+  parts, none for uploads), gloss.js `enabled()` false (nothing underlined, no «Аа» row, no «⋯» row). Kept lists and
+  names still give a selected word's card its meaning. What follows is how it worked; don't bring it back unasked.
+
 - A free-shelf book (`free/shelf.json`) gets once a list of old, dialect and historical words with a few words of
   meaning (Sonnet, ~28 calls a novel; `DATA_DIR/glossary/<book>.json`). The page underlines them with a CSS Custom
   Highlight (no DOM change: positions and notes stay) and a tap or click shows the meaning; «Аа» → «Словничок»
@@ -1159,8 +1163,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   (paper `pages`, else the catalog's via `/api/reader-about`), all of other books. For every reader since 2026-12-04
   (`PAPER_INDEX_ALL`, Max after Ширер's); caps $5 a day with the rest, 5 a reader. By hand: `POST /agent/readers
   {"known":{"acct","book"}}`, `GET /agent/readers` → `known`, `?key=<paperKey>` = one whole. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
-  E-books from their own text (Max 2026-12-03, «Одна дія, з тексту»; a trial on «Сад Гетсиманський» only, no button,
-  Max 2026-12-05: not tied to «Словничок · Підготувати»): Opus reads the whole EPUB once for all its readers (`TEXT` in
+  E-books from their own text (Max 2026-12-03, «Одна дія, з тексту»; for every e-book since 2026-12-05, «Теж для всіх»:
+  `indexOnOpen` in server/index.js starts it when a signed-in reader opens one, 3 books a reader a day, 2 at a time, the
+  $5 day cap; a foreword is part of the book): Opus reads the whole EPUB once for all its readers (`TEXT` in
   readers.js, `buildText`/`makeText`, `guide.units` pieces numbered, ≤1.4M characters), answers the index only with
   the pieces each entry comes up in (places carry `pct` so a long single file shows no spoilers, `forReader` `pct` =
   `u.progress`; `c` chapter, `pt` part, `chapters(toc)`: «V» of «Частина друга»), kept in

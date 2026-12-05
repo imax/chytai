@@ -3057,6 +3057,7 @@ api.get("/book", (req, res) => {
   } catch (err) {
     console.error("names:", err.message);
   }
+  if (req.acct && !req.guest && !file.startsWith(prot.dir + path.sep)) indexOnOpen(req.acct, req.lib, name);
   res.setHeader("X-Book-Position", encodeURIComponent(u.positions?.[name] || ""));
   res.setHeader("X-Book-Reflow-Position", encodeURIComponent(u.positions?.[`${name}#reflow`] || ""));
   // A publisher's book: never the file, only where to read it from.
@@ -3065,7 +3066,11 @@ api.get("/book", (req, res) => {
 });
 
 // Where the reader is in a book (POST { book, pct }): a started list's part there and the next ones are made if missing.
+// «Словничок» is gone for everyone (Max 2026-12-05: «Імена й поняття» in its place): no new lists, none underlined.
+// Kept lists still give the one-word card its meaning (/api/glossary); a thread can still make one (/agent/glossary).
+const GLOSS_OFF = true;
 api.post("/glossary/at", (req, res) => {
+  if (GLOSS_OFF) return res.json({ off: true });
   const name = safeBookName(req.body?.book);
   const lib = req.guest ? null : req.lib;
   glossLazy(lib, req.acct || "guest", name, Number(req.body?.pct) || 0, { owner: !!req.owner })
@@ -3074,6 +3079,7 @@ api.post("/glossary/at", (req, res) => {
 });
 // «Підготувати словничок» in the book's menu (POST { book, pct }): the list starts where the reader is.
 api.post("/glossary/start", (req, res) => {
+  if (GLOSS_OFF) return res.json({ off: true });
   if (req.guest) return res.status(401).json({ error: "sign in" });
   const name = safeBookName(req.body?.book);
   glossLazy(req.lib, req.acct, name, Number(req.body?.pct) || 0, { owner: !!req.owner, start: true })
@@ -4169,6 +4175,27 @@ async function readersFor(req, name) {
 // An e-book's «Імена й поняття» and «Ще почитати» from its own text (Max 2026-12-03, «Одна дія, з тексту»): Opus reads
 // the whole book once for every reader of the same text (readers.buildText, DATA_DIR/readers/text/<key>.json), in the
 // background; the day's READERS_DAY_USD with the rest. → { key, state } or { error }.
+// «Імена й поняття» from the text for every e-book (Max 2026-12-05, «Теж для всіх», in place of «Словничок»): made
+// when a signed-in reader opens it, once for every reader of the same text (readersText), INDEX_ACCOUNT books a
+// reader a day (Max none), INDEX_AT_ONCE at a time, READERS_DAY_USD a day for all. No publishers' books, no PDFs.
+// The first reader sees it at the next opening (1–3 min).
+const INDEX_ACCOUNT = 3;
+const INDEX_AT_ONCE = 2;
+async function indexOnOpen(acct, lib, name) {
+  if (!process.env.ANTHROPIC_API_KEY || !/\.epub$/i.test(name) || readers.texting.size >= INDEX_AT_ONCE) return;
+  const z = readersDay();
+  const mine = ((z.open ??= {})[acct] ??= []);
+  if (mine.includes(name) || (acct !== OWNER_ID && mine.length >= INDEX_ACCOUNT)) return;
+  try {
+    const b = await readersBook(acct, lib, "chats", name);
+    if (!b?.file || readers.textState(b.key)) return;
+    mine.push(name);
+    const r = await readersText(acct, lib, name);
+    console.log(`readers: index on open ${acct} ${name} → ${r.state || r.error}`);
+  } catch (err) {
+    console.error("readers: index on open:", err.message);
+  }
+}
 async function readersText(acct, lib, name, again = false) {
   if (!name || paper.NAME.test(name) || !/\.epub$/i.test(name)) return { error: "epub" };
   const b = await readersBook(acct, lib, "chats", name);
@@ -4648,7 +4675,7 @@ api.put("/books/:name", uploadGuard, uploadBody, async (req, res) => {
   res.json({ path: name });
   titleFromPages(req, name).finally(() => {
     tellSite(req.acct);
-    if (lang === "uk") glossUpload(req.lib, name).catch((err) => console.error("glossary upload:", name, err.message));
+    if (lang === "uk" && !GLOSS_OFF) glossUpload(req.lib, name).catch((err) => console.error("glossary upload:", name, err.message));
   });
 });
 

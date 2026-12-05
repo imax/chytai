@@ -23,7 +23,9 @@ window.Gloss = (() => {
   const tip = document.getElementById("gloss-tip");
   let shown = null; // { doc }
 
-  const enabled = () => !!forms && settings.gloss !== "off";
+  // Nothing is underlined any more (Max 2026-12-05: «Словничок» gone for everyone, «Імена й поняття» in its place);
+  // a kept list and the book's names still give a selected word's card its meaning (`lookup`).
+  const enabled = () => false;
   const wordOf = (k) => words?.[k] || k;
   // «Менше» (on) underlines level 1 only, «Більше» (more) both; a reader's known words never.
   const visible = (k, known) => (!levels || levels[k] !== 2 || settings.gloss === "more") && !known.has(wordOf(k));
@@ -73,6 +75,7 @@ window.Gloss = (() => {
   let quiet = false;
   let again = 0;
   async function at(pct) {
+    if (enabled() === false) return; // no list is made by parts any more
     if (!book || !/\.epub$/i.test(book) || (settings.protectedBooks || []).includes(book) || !Number.isFinite(pct)) return;
     if (quiet || (sentAt != null && Math.abs(pct - sentAt) < 2)) return;
     sentAt = pct;
