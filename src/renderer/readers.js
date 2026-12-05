@@ -6,7 +6,6 @@ window.Readers = (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
   const flat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u00ad]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
-  const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 
   let book = null; // the e-book open in the reader, by path
   const kept = new Map(); // book path -> the server's answer for «Про книжку»
@@ -25,18 +24,36 @@ window.Readers = (() => {
     if (m) c = m[1];
     return c.length > 14 ? `${c.slice(0, 13)}…` : c;
   };
-  function rowsHtml(path, index, inBook) {
+  // A part's number for a place in another part than its entry's heading («ч. 2, V»).
+  const ORD = ["перш", "друг", "трет", "четверт", "п[’'ʼ]?ят", "шост", "сьом", "восьм", "дев[’'ʼ]?ят", "десят"];
+  const partNo = (pt) => {
+    const w = String(pt || "").toLowerCase().split(/\s+/).pop() || "";
+    const i = ORD.findIndex((o) => new RegExp(`^${o}`).test(w));
+    return i >= 0 ? String(i + 1) : /^[\divxlc]+\.?$/.test(w) ? w.replace(".", "").toUpperCase() : "";
+  };
+  const heading = (p) => [p?.pt, p?.c].filter(Boolean).join(" · ");
+  function rowsHtml(path, index, inBook, order = "") {
     const u = ui.get(path) || {};
     const q = flat(u.q);
     // Its own sheet now (Max 2026-12-02: «немає сенсу їх ужимати»): the whole index, no «Усі N».
     const list = q ? index.filter((e) => flat(`${e.name} ${e.line}`).includes(q)) : index;
+    // In the book's order (Max 2026-12-05, the text's build): under the chapter where each first comes up; else А–Я.
+    const text = order === "text";
     let letter = "";
     let html = "";
     for (const e of list) {
       const i = index.indexOf(e);
-      const l = (e.name.replace(/^[«"„(]/, "")[0] || "").toUpperCase();
-      if (l !== letter && !q) (html += `<p class="rd-l">${esc(l)}</p>`), (letter = l);
-      const at = e.at.map((p, j) => ({ p, j, t: placeLabel(p) })).filter((x) => x.t);
+      const l = text ? heading(e.at[0]) : (e.name.replace(/^[«"„(]/, "")[0] || "").toUpperCase();
+      if (l && l !== letter && !q) (html += `<p class="rd-l">${esc(l)}</p>`), (letter = l);
+      const head = e.at[0]?.pt || "";
+      const label = (p) => {
+        // A part's own opening (its title, an epigraph) has no chapter: «ч. 1».
+        if (text && !p.c && p.pt) return partNo(p.pt) ? `ч. ${partNo(p.pt)}` : "";
+        const t = placeLabel(p);
+        const n = text && t && p.pt && p.pt !== head ? partNo(p.pt) : "";
+        return n ? `ч. ${n}, ${t}` : t;
+      };
+      const at = e.at.map((p, j) => ({ p, j, t: label(p) })).filter((x) => x.t);
       const places = at.slice(0, 4).map((x) => (inBook && (x.p.cfi || x.p.h) ? `<button type="button" class="rd-go" data-rd-go="${i}:${x.j}" data-act="rd-go">${esc(x.t)}</button>` : `<span>${esc(x.t)}</span>`)).join(", ") + (at.length > 4 ? "…" : "");
       html += `<div class="rd-ix"><span><b>${esc(e.name)}</b> <span class="rd-w">${esc(e.line)}</span></span><span class="rd-at">${places}</span></div>`;
     }
@@ -56,16 +73,14 @@ window.Readers = (() => {
     }
     if (d.index?.length && kind !== "more") {
       // A paper book: pages from one's questions, parts from what is known of the book.
-      const pg = d.kind === "paper" && d.index.some((e) => e.at.some((p) => p.p));
-      const pt = d.kind === "paper" && d.index.some((e) => e.at.some((p) => p.c));
-      const unit = pg && pt ? "сторінки або частина книжки" : pt ? "частина книжки" : d.kind === "paper" ? "сторінки" : "глави";
-      const upTo = d.total > d.index.length ? " · до місця, де ви" : "";
+      // No count line (Max, bot №26: «182 імена… праворуч…» went); the search behind a magnifier, so the sheet
+      // opening puts no keyboard up (the field was its first focusable control: Android raised the keyboard).
       const u = ui.get(b.path) || {};
-      html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Імена й поняття</h3>
-        <p class="rd-line">${d.index.length} ${pl(d.index.length, "ім’я, місце чи поняття", "імена, місця й поняття", "імен, місць і понять")}${upTo} · праворуч ${unit}</p>
-        ${d.index.length > 8 ? `<label class="rd-search"><span aria-hidden="true">⌕</span><input type="search" class="rd-q" placeholder="Знайти ім’я, місце, слово" value="${esc(u.q || "")}"></label>` : ""}
+      const find = d.index.length > 8;
+      html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3 class="rd-h">Імена й поняття${find ? `<button type="button" class="rd-find" data-act="rd-find" aria-label="Пошук"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>` : ""}</h3>
+        ${find ? `<label class="rd-search"${u.q || u.find ? "" : " hidden"}><span aria-hidden="true">⌕</span><input type="search" class="rd-q" placeholder="Знайти ім’я, місце, слово" value="${esc(u.q || "")}"></label>` : ""}
         ${d.known === "building" ? `<p class="rd-line">Готуємо імена й поняття всієї книжки…</p>` : ""}
-        <div class="rd-list">${rowsHtml(b.path, d.index, inBook)}</div></section>`;
+        <div class="rd-list">${rowsHtml(b.path, d.index, inBook, d.order)}</div></section>`;
     }
     if (d.books?.length && kind !== "index") {
       // One book a row with why it is here (Max 2026-12-03: «одну книжку на рядок і пояснення чому вона тут»), as a
@@ -105,7 +120,7 @@ window.Readers = (() => {
     const d = path && kept.get(path);
     if (!d) return;
     ui.set(path, { ...(ui.get(path) || {}), q: input.value });
-    sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#about-book, .pp, #rd-dialog"));
+    sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#about-book, .pp, #rd-dialog"), d.order);
   });
   document.addEventListener("click", (e) => {
     const sec = e.target.closest?.("[data-rd-book]");
@@ -113,6 +128,15 @@ window.Readers = (() => {
     const path = sec.dataset.rdBook;
     const d = kept.get(path);
     if (!d) return;
+    const find = e.target.closest(".rd-find");
+    if (find) {
+      const box = sec.querySelector(".rd-search");
+      if (!box) return;
+      ui.set(path, { ...(ui.get(path) || {}), find: true });
+      box.hidden = false;
+      box.querySelector("input")?.focus();
+      return;
+    }
     const go = e.target.closest("[data-rd-go]");
     if (go && path === book) {
       const [i, j] = go.dataset.rdGo.split(":").map(Number);

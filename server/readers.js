@@ -63,14 +63,12 @@ Answer JSON only:
 // «Словничок», «Імена й поняття» and «Ще почитати»). Opus reads the whole book once for all its readers.
 const TEXT_V = 1;
 const TEXT_MAX = 1400000; // characters Opus reads; a longer book is cut
-const TEXT = `You read a whole book below, cut into numbered pieces in order ([1], [2], …). Build two things for its reader, like the back matter of a good annotated edition. Ukrainian, plain words, no Russian, whatever the book's language. Foreign names as today's Ukrainian editions spell them.
+const PART = /^(частина|книга|книжка|том|part|book)(?!\p{L})/iu;
+const TEXT = `You read a whole book below, cut into numbered pieces in order ([1], [2], …). Build its index for the reader, like the back matter of a good annotated edition. Ukrainian, plain words, no Russian, whatever the book's language. Foreign names as today's Ukrainian editions spell them.
 Answer JSON only:
-{"index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name, or the name the book uses), a place, an event, an organisation, a term, a work, or a memorable phrase of the book", "line": "≤ 8 words that help to recognise it: who or what it is", "n": [numbers of the pieces where it matters, at most 6, the first piece where it comes up first]}],
- "books": [{"title": "as usually titled in Ukrainian (the original title if it has no Ukrainian one)", "author": "first name and surname in Ukrainian, or \"\"", "orig": "the original title when not Ukrainian, else \"\"", "why": "≤ 14 words, how it is linked to this book", "n": [numbers of the pieces, at most 4, the first first]}]}
-- index: the 80–200 entries a reader is most likely to meet and want to recall later, one entry per thing (no duplicates under two names). Never an ordinary word only explained for its meaning, never the book's author, never a minor figure seen once.
+{"index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name, or the name the book uses), a place, an event, an organisation, a term, a work, or a memorable phrase of the book", "line": "≤ 8 words that help to recognise it: who or what it is", "n": [numbers of the pieces where it matters, at most 6, the first piece where it comes up first]}]}
+- index: the 80–200 entries a reader is most likely to meet and want to recall later, in the order the book brings them in, one entry per thing (no duplicates under two names). Never an ordinary word only explained for its meaning, never the book's author, never a minor figure seen once.
 - line: who or what it is when it first comes up, never what happens later or how anything ends (no deaths, betrayals, marriages, outcomes); a historical person by their role at that time.
-- books: written works the text names, quotes or clearly alludes to (epigraphs, quotations, scripture, poems, songs as texts, treatises), and the works it plainly answers or retells. Never this book itself. Never a work by a Russian author. Most closely linked first. Only works you are sure of.
-- why: a plain clause without the work's own title, in the manner of «з неї епіграф роману», «її цитує герой у суперечці з батьком», «звідти образ, який автор переносить у наш час». Never «варто прочитати», never praise, never what happens later.
 - Leave out a publisher's or translator's notes, prefaces about the author and other text that is not the book itself.`;
 
 const json = (text) => {
@@ -110,10 +108,13 @@ async function tocOf(file) {
   const byId = Object.fromEntries(items.map((i) => [i.id, i]));
   const spine = [...opf.matchAll(/<itemref\b[^>]*idref="([^"]+)"/g)].map((m) => byId[m[1]]?.href || "");
   const labels = {};
+  const all = {}; // file -> every label pointing at it (a part's entry and its first chapter often share one file)
   const clean = (s) => line(String(s).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&"), 80);
   const put = (href, label) => {
     const f = path.posix.basename(decodeURIComponent(String(href).split("#")[0]));
-    if (f && label && !labels[f]) labels[f] = label;
+    if (!f || !label) return;
+    if (!labels[f]) labels[f] = label;
+    (all[f] ||= []).includes(label) || all[f].push(label);
   };
   const nav = items.find((i) => i.props.split(/\s+/).includes("nav"));
   const ncx = items.find((i) => i.type === "application/x-dtbncx+xml");
@@ -124,7 +125,26 @@ async function tocOf(file) {
     const x = (await zip.file(base + ncx.href)?.async("string")) || "";
     for (const m of x.matchAll(/<navLabel>\s*<text>([\s\S]*?)<\/text>[\s\S]*?<content[^>]*src="([^"]+)"/g)) put(m[2], clean(m[1]));
   }
-  return { spine, labels, label: (href) => labels[path.posix.basename(String(href || ""))] || "" };
+  const base1 = (href) => path.posix.basename(String(href || ""));
+  return { spine, labels, label: (href) => labels[base1(href)] || "", all: (href) => all[base1(href)] || [] };
+}
+
+// href -> { c: its chapter's label, pt: its part's } walking the spine in order: a chapter named only by a number
+// («V») sits in a part («Частина друга»), and the same number comes in every part. A file with no label of its own
+// keeps the last chapter's.
+function chapters(toc) {
+  const at = new Map();
+  let pt = "";
+  let c = "";
+  for (const h of toc?.spine || []) {
+    for (const l of toc.all(h)) {
+      // «ЧАСТИНА ДРУГА» → «Частина друга».
+      if (PART.test(l)) (pt = line(l === l.toUpperCase() ? l[0] + l.slice(1).toLowerCase() : l, 40)), (c = "");
+      else c = line(l, 60);
+    }
+    at.set(path.posix.basename(h), { c, pt });
+  }
+  return (href) => at.get(path.posix.basename(String(href || ""))) || { c: (toc && line(toc.label(href), 60)) || "", pt: "" };
 }
 
 class Readers {
@@ -260,7 +280,7 @@ class Readers {
     };
     // The pieces, each with its file's step in the spine, the nearest label so far and how far into the book it starts.
     const total = g.units.reduce((n, u) => n + u.text.length, 0) || 1;
-    let label = "";
+    const where = chapters(toc);
     let at = 0;
     let cut = false;
     const pieces = [];
@@ -269,11 +289,11 @@ class Readers {
         cut = true;
         break;
       }
-      label = (toc && toc.label(u.href)) || label;
-      pieces.push({ s: spineStep(u.href), h: u.href, c: line(label, 60), pct: Math.floor((at / total) * 1000) / 10, text: u.text });
+      const w = where(u.href);
+      pieces.push({ s: spineStep(u.href), h: u.href, c: w.c, pt: w.pt, pct: Math.floor((at / total) * 1000) / 10, text: u.text });
       at += u.text.length;
     }
-    const body = pieces.map((p, i) => `[${i + 1}]${p.c ? ` ${p.c}` : ""}\n${p.text}`).join("\n\n");
+    const body = pieces.map((p, i) => `[${i + 1}]${p.c || p.pt ? ` ${[p.pt, p.c].filter(Boolean).join(" · ")}` : ""}\n${p.text}`).join("\n\n");
     const m = await this.client()
       .messages.stream({ model: MODEL, max_tokens: 32000, system: [{ type: "text", text: TEXT }], messages: [{ role: "user", content: `Книжка: «${g.title}»${g.author ? `, ${g.author}` : ""}\n\n${body}` }] })
       .finalMessage();
@@ -285,30 +305,47 @@ class Readers {
       for (const n of (Array.isArray(ns) ? ns : []).map(Number)) {
         const p = pieces[n - 1];
         if (!p || out.some((o) => o.pct === p.pct)) continue;
-        out.push({ s: p.s, h: p.h, c: p.c, pct: p.pct });
+        out.push({ s: p.s, h: p.h, c: p.c, pt: p.pt, pct: p.pct });
       }
       return out.sort((x, y) => x.pct - y.pct);
     };
-    let index = (a.index || []).map((e) => ({ name: line(e.name, 80), line: line(e.line, 90), at: placesOf(e.n) })).filter((e) => e.name && e.at.length);
-    if (g.names && toc) index = withNames(index, g.names, g.units.map((u) => ({ href: u.href, text: u.text })), toc);
-    index.sort((x, y) => x.name.replace(/^[«"„]/, "").localeCompare(y.name.replace(/^[«"„]/, ""), "uk"));
-    const books = [];
-    for (const b of a.books || []) {
-      const title = line(b.title, 160);
-      if (!title || books.some((o) => norm(o.title) === norm(title))) continue;
-      let cat = null;
-      try {
-        cat = (await this.match(title, line(b.author, 100), line(b.orig, 160))) || null;
-      } catch {}
-      if (cat && !line(b.author, 100) && norm(cat.title) !== norm(title)) cat = null;
-      books.push({ title, author: line(b.author, 100), orig: line(b.orig, 160), why: line(b.why, 140), at: placesOf(b.n), cat });
-    }
-    const r = { key: g.key, v: TEXT_V, kind: "epub", from: "text", title: g.title, author: g.author, at: Date.now(), chars: at, cut, pieces: pieces.length, cost: Math.round(cost * 10000) / 10000, index, books };
+    // No «Словничок» names merged in (withNames): Opus names the same people, and the two spellings came in twice
+    // («Галя» and «Чумаківна, Галя», the trial of 2026-12-05).
+    // In the order the book brings them in (Max 2026-12-05: «не за алфавітом, а за порядком появи»).
+    const index = (a.index || []).map((e) => ({ name: line(e.name, 80), line: line(e.line, 90), at: placesOf(e.n) })).filter((e) => e.name && e.at.length);
+    index.sort((x, y) => x.at[0].pct - y.at[0].pct);
+    // No «Ще почитати» from the text (Max 2026-12-05: it depends on what a reader asks and notes; after the book, later).
+    const r = { key: g.key, v: TEXT_V, kind: "epub", from: "text", title: g.title, author: g.author, at: Date.now(), chars: at, cut, pieces: pieces.length, cost: Math.round(cost * 10000) / 10000, index, books: [] };
     const f = path.join(this.dir, "text", `${g.key}.json`);
     fs.writeFileSync(`${f}.tmp`, JSON.stringify(r));
     fs.renameSync(`${f}.tmp`, f);
-    console.log(`readers text «${g.title}»: ${index.length} entries, ${books.length} books, $${r.cost}, ${((Date.now() - t) / 1000).toFixed(0)} s`);
+    console.log(`readers text «${g.title}»: ${index.length} entries, $${r.cost}, ${((Date.now() - t) / 1000).toFixed(0)} s`);
     return r;
+  }
+  // A kept build's places labelled again from the file's contents (part + chapter), no model; places with no `pct`
+  // (the «Словничок» names the trial of 2026-12-05 merged in) go. dry: only says what it would do.
+  async relabelText(key, file, { dry = false } = {}) {
+    const r = this.readText(key, false);
+    if (!r) return { error: "none" };
+    const where = chapters(await tocOf(file));
+    const seen = new Map();
+    for (const e of r.index) {
+      e.at = e.at.filter((p) => p.pct != null);
+      for (const p of e.at) {
+        const w = where(p.h);
+        p.c = w.c;
+        p.pt = w.pt;
+        seen.set(p.h, [w.pt, w.c].filter(Boolean).join(" · "));
+      }
+    }
+    r.index = r.index.filter((e) => e.at.length).sort((x, y) => x.at[0].pct - y.at[0].pct);
+    r.books = [];
+    if (!dry) {
+      const f = path.join(this.dir, "text", `${key}.json`);
+      fs.writeFileSync(`${f}.tmp`, JSON.stringify(r));
+      fs.renameSync(`${f}.tmp`, f);
+    }
+    return { key, entries: r.index.length, labels: [...seen.entries()].slice(0, 80), first: r.index.slice(0, 12).map((e) => `${e.name} · ${e.at[0].pt || ""} ${e.at[0].c}`) };
   }
 
   // Whether a book's explanations (a group: { key, items }) need a build now.
@@ -488,10 +525,13 @@ function paperIndex(r, k, { page = null, pages = 0, all = false } = {}) {
   return { kind: "paper", total, index, books };
 }
 
-// An e-book's two builds as one: from the explanations (`r`) and from the text (`t`); an entry or book in both keeps
-// the explanations' line and gets the text's places too.
+// An e-book's two builds as one: from the explanations (`r`) and from the text (`t`); an entry in both keeps the
+// explanations' line and gets the text's places too. With the text the index goes in the book's order (`order`) and
+// the books are only the explanations' (Max 2026-12-05: no «Ще почитати» from the text).
 function withText(r, t) {
   if (!t) return r;
+  // The trial of 2026-12-05 had «Словничок» names merged in (never placed in the text, twice under two spellings).
+  t = { ...t, order: "text", books: [], index: t.index.map((e) => ({ ...e, at: e.at.filter((p) => p.pct != null) })).filter((e) => e.at.length) };
   if (!r) return t;
   const sk = (s) => norm(s).replace(/ґ/g, "г").replace(/[аеєиіїоуюяьʼ'’ ]/g, "");
   const index = r.index.map((e) => ({ ...e, at: [...e.at] }));
@@ -500,15 +540,15 @@ function withText(r, t) {
     if (same) for (const p of e.at) same.at.some((o) => o.s === p.s && o.pct === p.pct) || same.at.push(p);
     else index.push(e);
   }
-  index.sort((x, y) => x.name.replace(/^[«"„]/, "").localeCompare(y.name.replace(/^[«"„]/, ""), "uk"));
-  const books = r.books.map((b) => ({ ...b, at: [...b.at] }));
-  for (const b of t.books) {
-    const same = books.find((o) => norm(o.title) === norm(b.title) || (o.cat?.href && o.cat.href === b.cat?.href));
-    if (same) for (const p of b.at) same.at.push(p);
-    else books.push(b);
-  }
-  return { ...r, index, books };
+  return { ...r, order: "text", index };
 }
+// Where a place is in the book, to sort by: its file's step in the spine, then how far into the book.
+const placeAt = (p) => [p.s ?? cfiKey(p.cfi)?.[1] ?? 1e9, p.pct ?? -1];
+const placeCmp = (a, b) => {
+  const x = placeAt(a);
+  const y = placeAt(b);
+  return x[0] - y[0] || x[1] - y[1];
+};
 
 // What the page gets: the index and books up to where the reader is (pos: a CFI's key, a page, or `all`; pct: how far
 // into the book, for the text's places inside one long file).
@@ -524,9 +564,17 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
   };
   // A chapter once (the text's pieces of one chapter share its file and label).
   const once = (ps) => ps.filter((p, i) => !p.h || ps.findIndex((o) => o.h === p.h && o.c === p.c) === i);
-  const index = r.index.map((e) => ({ name: e.name, line: e.line, at: once(e.at.filter(reached).map(({ cfi, h, c, p }) => ({ cfi, h, c, p }))) })).filter((e) => e.at.length);
+  // In the book's order (`order` "text"): each entry under where it first comes up; what lies past the reader's
+  // place is left out, so the list grows as one reads, no spoilers (Max 2026-12-05).
+  const text = r.order === "text";
+  const placed = (ps) => (text ? [...ps].sort(placeCmp) : ps);
+  let index = r.index.map((e) => ({ name: e.name, line: e.line, at: once(placed(e.at.filter(reached)).map(({ cfi, h, c, pt, p }) => ({ cfi, h, c, pt, p }))) })).filter((e) => e.at.length);
+  if (text) {
+    const first = new Map(r.index.map((e) => [e.name, placed(e.at)[0]]));
+    index = index.sort((x, y) => placeCmp(first.get(x.name), first.get(y.name)));
+  }
   const books = r.books.filter((b) => !b.at.length || b.at.some(reached)).map(({ title, author, orig, why, cat }) => ({ title, author, orig, why: why || "", cat }));
-  return { kind: r.kind, total: r.index.length, index, books };
+  return { kind: r.kind, ...(text ? { order: "text" } : {}), total: r.index.length, index, books };
 }
 
 module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, MIN, MIN_PAPER };

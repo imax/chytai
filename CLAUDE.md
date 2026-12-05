@@ -1155,12 +1155,20 @@ A flag only when Max asks for one, or when the change could break what readers u
   (paper `pages`, else the catalog's via `/api/reader-about`), all of other books. For every reader since 2026-12-04
   (`PAPER_INDEX_ALL`, Max after Ширер's); caps $5 a day with the rest, 5 a reader. By hand: `POST /agent/readers
   {"known":{"acct","book"}}`, `GET /agent/readers` → `known`, `?key=<paperKey>` = one whole. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
-  E-books from their own text (Max 2026-12-03, «Одна дія, з тексту»; trial, not wired to a button yet): Opus reads the
-  whole EPUB once for all its readers (`TEXT` in readers.js, `buildText`/`makeText`, `guide.units` pieces numbered, ≤1.4M
-  characters), answers index + books with the pieces they come up in (places carry `pct` so a long single file shows no
-  spoilers, `forReader` `pct` = `u.progress`), kept in `DATA_DIR/readers/text/<text key>.json`; `/api/readers` merges it
-  with the explanations' build (`withText`). By hand: `POST /agent/readers {"text":{"acct","book"}}` (`readersText`),
-  `GET /agent/readers` → `text`, `?text=<key>` = one whole.
+  E-books from their own text (Max 2026-12-03, «Одна дія, з тексту»; a trial on «Сад Гетсиманський» only, no button,
+  Max 2026-12-05: not tied to «Словничок · Підготувати»): Opus reads the whole EPUB once for all its readers (`TEXT` in
+  readers.js, `buildText`/`makeText`, `guide.units` pieces numbered, ≤1.4M characters), answers the index only with
+  the pieces each entry comes up in (places carry `pct` so a long single file shows no spoilers, `forReader` `pct` =
+  `u.progress`; `c` chapter, `pt` part, `chapters(toc)`: «V» of «Частина друга»), kept in
+  `DATA_DIR/readers/text/<text key>.json`; `/api/readers` merges it with the explanations' build (`withText`). With it
+  the index goes in the book's order (`order: "text"`, Max 2026-12-05: «не за алфавітом, а за порядком появи»): the
+  sheet heads each entry's group with the chapter where it first comes up, what lies past the reader's place is left
+  out (no spoilers). No «Ще почитати» from the text (Max: it depends on what a reader asks and notes; maybe later, after
+  the book is finished, from the reader's own questions). By hand: `POST /agent/readers {"text":{"acct","book"}}`
+  (`readersText`), `{"relabel":{"acct","book","dry"}}` = the kept build's places labelled again from the file's
+  contents, no model; `GET /agent/readers` → `text`, `?text=<key>` = one whole.
+  The index sheet (Max, bot №26): no count line, its search behind a magnifier (`.rd-find`): a field as the first
+  control raised Android's keyboard when the sheet opened.
 - Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.
   `GET /api/want` (signed in; 60 s cache, `?again`) → the site's `POST /api/reader-want {id, key}` (`readerKeyOk`):

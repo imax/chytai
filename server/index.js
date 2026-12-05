@@ -1427,6 +1427,14 @@ app.use((req, res, next) => {
       const r = await readersText(acct, libOf(acct), safeBookName(req.body.text.book)).catch((err) => ({ error: err.message }));
       return res.json(r);
     }
+    // {"relabel":{"acct","book","dry"}}: a kept text build's places labelled again from the book's contents, no model.
+    if (req.body?.relabel) {
+      const acct = String(req.body.relabel.acct || "");
+      if (acct !== OWNER_ID && !state.accounts?.[acct]) return res.status(404).json({ error: "acct" });
+      const b = await readersBook(acct, libOf(acct), "chats", safeBookName(req.body.relabel.book)).catch(() => null);
+      if (!b?.file) return res.status(404).json({ error: "book" });
+      return res.json(await readers.relabelText(b.key, b.file, { dry: !!req.body.relabel.dry }).catch((err) => ({ error: err.message })));
+    }
     const want = req.body?.known;
     if (want) {
       const pb = state.users[String(want.acct || "")]?.paper?.[String(want.book || "")];
