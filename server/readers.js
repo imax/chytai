@@ -143,8 +143,8 @@ const snipOf = (text, i) => String(text).slice(i, i + 40).replace(/[\u0301\u00ad
 function stems(w) {
   const l = w.toLowerCase();
   const out = new Set([l.length >= 8 ? l.slice(0, -2) : l.length >= 5 || VOWEL.test(l) ? l.slice(0, -1) : l]);
-  if (/і[^аеєиіїоуюя]$/.test(l) && l.length >= 5) out.add(l.slice(0, -2)); // Харків → Харкова, Харкові
-  if (/ї[^аеєиіїоуюя]$/.test(l)) out.add(`${l.slice(0, -2)}є`); // Київ → Києва
+  if (/і[^аеєиіїоуюяй]$/.test(l) && l.length >= 5) out.add(l.slice(0, -2)); // Харків → Харкова, Харкові
+  if (/ї[^аеєиіїоуюяй]$/.test(l)) out.add(`${l.slice(0, -2)}є`); // Київ → Києва
   if (/ок$/.test(l) && l.length >= 6) out.add(`${l.slice(0, -2)}к`); // Будинок → будинку
   return [...out].filter((x) => x.length >= 3);
 }
@@ -179,8 +179,12 @@ function firstIn(text, name, { strict = false } = {}) {
     return -1;
   };
   const phrase = (ws) => find(ws.map(wordRe).join(`[\\s«»"„“”'-]+`));
+  // At a sentence's start every word is capitalised: there only the name as written counts («Велике вікно» is not
+  // «Великін»).
+  const opens = (i) => i === 0 || /[.!?…»"”]\s*$|^\s*$/.test(flatText.slice(Math.max(0, i - 4), i));
   const capOk = (w) => (i, n) => {
     const ch = flatText.slice(i, i + n);
+    if (/^\p{Lu}/u.test(w) && opens(i) && ch.toLowerCase() !== w.toLowerCase()) return false;
     if (/^\p{Lu}{2,}$/u.test(w)) return ch.slice(0, w.length) === ch.slice(0, w.length).toUpperCase();
     return !/^\p{Lu}/u.test(w) || /^\p{Lu}/u.test(ch);
   };
