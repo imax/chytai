@@ -129,7 +129,7 @@ window.Readers = (() => {
     const d = path && kept.get(path);
     if (!d) return;
     ui.set(path, { ...(ui.get(path) || {}), q: input.value });
-    sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#about-book, #readers-rows, .pp, #rd-dialog"), d.order);
+    sec.querySelector(".rd-list").innerHTML = rowsHtml(path, d.index, path === book && !!sec.closest("#msheet, .pp, #rd-dialog"), d.order);
   });
   document.addEventListener("click", (e) => {
     const sec = e.target.closest?.("[data-rd-book]");
@@ -153,6 +153,7 @@ window.Readers = (() => {
       if (!p) return;
       rendition?.display(p.cfi || (p.pct != null && window.PhoneRead?.cfiAt?.(p.pct)) || p.h);
       if (sec.closest("#rd-dialog")) dlg().close();
+      if (sec.closest("#msheet") && PHONE.matches) window.PhoneRead?.closeSheet?.();
       if (PHONE.matches) showPanel(false);
       return;
     }
@@ -209,25 +210,10 @@ window.Readers = (() => {
     part(b, kind);
     loadAbout(b, () => dlg()?.open && show(b, kind));
   }
-  // The panel's rows, under the notes; each unfolds in place like «Про книжку» (Max 2026-12-05: «Не знаю чи треба
-  // відкривати панель… Решта цього не робить»), no sheet. `unfolded`: the kind open now; "" when the book has neither.
-  let unfolded = "";
-  function rows(b) {
-    const k = kinds(b);
-    const row = (kind, name) => {
-      const on = unfolded === `${b.path}|${kind}`;
-      // The row is the title, so no heading; nothing takes the focus here, so the search shows as a plain field.
-      const body = on ? about(b, { inBook: true, kind }).replace(/<h3[^>]*>[\s\S]*?<\/h3>/, "").replace('class="rd-search" hidden', 'class="rd-search"') : "";
-      return `<section class="ab-block rd-block${on ? " open" : ""}"><button type="button" class="pp-row" data-rd-open="${kind}" data-act="rd-${kind}"><span>${name}</span><span class="ab-chev">›</span></button>${on ? `<div class="rd-inline">${body}</div>` : ""}</section>`;
-    };
-    return (k.index ? row("index", "Імена й поняття") : "") + (k.more ? row("more", "Ще почитати") : "");
-  }
-  // A row tapped: unfolds (with the place now, as the reader may have read on) or folds; done() draws the rows again.
-  function toggle(b, kind, done) {
-    const key = `${b.path}|${kind}`;
-    unfolded = unfolded === key ? "" : key;
-    done();
-    if (unfolded === key) loadAbout(b, () => unfolded === key && done());
+  // An e-book's index as the contents' second tab (Max 2026-12-05, «Поруч зі змістом»): no heading (the tab is it),
+  // the search shown as a plain field.
+  function tab(b) {
+    return about(b, { inBook: true, kind: "index" }).replace(/<h3[^>]*>[\s\S]*?<\/h3>/, "").replace('class="rd-search" hidden', 'class="rd-search"');
   }
   function show(b, kind) {
     const d = dlg();
@@ -263,5 +249,5 @@ window.Readers = (() => {
     if (hits.length !== 1) return null;
     return { text: String(text).trim(), gloss: hits[0].line, full: hits[0].name, name: true };
   }
-  return { about, kinds, part, open, rows, toggle, loadAbout, load, lookup };
+  return { about, kinds, part, open, tab, loadAbout, load, lookup };
 })();

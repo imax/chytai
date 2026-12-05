@@ -1994,7 +1994,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   /* Contents on the left (10g). */
   #msheet[data-kind="toc"]:not(.hidden) {
     position: fixed; display: flex; top: 0; bottom: 0; left: 0; right: auto; width: 340px; z-index: 10; border-radius: 0; box-shadow: none;
-    background: var(--m-side); border-right: 1px solid var(--m-head); animation: d-left .2s ease-out;
+    background: var(--m-side); --ms-bg: var(--m-side); border-right: 1px solid var(--m-head); animation: d-left .2s ease-out;
   }
   @keyframes d-left { from { transform: translateX(-24px); opacity: 0; } }
   #msheet .ms-head { height: 64px; flex: none; padding: 0 12px 0 24px; touch-action: auto; }
@@ -2445,7 +2445,7 @@ html body #panel #panel-body #cards, html body #panel #panel-body #notes { flex:
   font: 500 12px/1.3 var(--m-sans); text-transform: uppercase; letter-spacing: .14em; color: var(--m-ochre);
 }
 #panel #q-head { margin-top: 16px; }
-#panel #about-book { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+#panel #notes { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 @media (min-width: 761px) { #panel .m-sec { margin-left: 24px; margin-right: 24px; } }
 #panel #cards .c-acts .where.c-go { cursor: pointer; }
 #panel #cards .c-acts .where.c-go:hover { color: var(--m-ink); }
@@ -2553,24 +2553,14 @@ html body .r-list .r-t, html body .r-list .r-a { display: block; grid-column: 2;
 .ab-inline .ab-sec h3 { margin: 0 0 4px; font: 600 12px/1.3 var(--r-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--r-ochre); }
 .ab-inline .ab-wait { color: var(--r-ink3); font-size: 14px; }
 .ab-inline .ab-site { color: var(--r-ochre); font-size: 14px; text-decoration: none; }
-#panel #about-book, #panel #readers-rows { margin: 18px 20px 0; font-family: var(--m-sans); color: var(--m-ink); }
-#panel #readers-rows:empty { display: none; }
-#panel #readers-rows + #about-book { margin-top: 0; }
-#panel #readers-rows .pp-row { width: 100%; }
-/* The sheet's look (readers.js) reads the home screen's --r-* colours, which the reading screen lacks: there every
-   rule with one was dropped (Max 2026-12-05: a chapter's heading looked like the text, the search had no frame).
-   The book's own theme here; entries stay in the panel's sans. */
-#panel #readers-rows { --r-paper: var(--m-sheet); --r-ink: var(--m-ink); --r-ink2: var(--m-ink2); --r-ink3: var(--m-ink3); --r-rule: var(--m-rule); --r-ochre: var(--m-ochre); --r-sans: var(--m-sans); --r-serif: var(--m-sans); }
-#panel #readers-rows .rd-inline { padding: 0 0 18px; }
-#panel #readers-rows .rd-inline .rd-sec { padding-top: 0 !important; }
-#panel #readers-rows .rd-inline .rd-search { margin: 0 0 6px; border-color: var(--m-seg); }
-#panel #readers-rows .rd-l { margin-top: 16px !important; }
-@media (min-width: 761px) { #panel #about-book, #panel #readers-rows { margin-left: 24px; margin-right: 24px; } }
-#panel #about-book .pp-row, #panel #readers-rows .pp-row { display: flex; justify-content: space-between; border: none; border-top: 1px solid var(--m-rule); background: none; color: var(--m-ink); font: 500 15px var(--m-sans); padding: 14px 0; cursor: pointer; }
-#panel #about-book .ab-meta { color: var(--m-ink2); }
-#panel #about-book .muted { color: var(--m-ink3); }
-#panel #about-book .ab-sec h3 { color: var(--m-ochre); }
-#panel #about-book .ab-site { color: var(--m-ochre); }
+/* «Імена й поняття», the contents' second tab (Max 2026-12-05). The index's look (readers.js) reads the home screen's
+   --r-* colours, which the reading screen lacks (every rule with one was dropped: a chapter's heading looked like the
+   text, the search had no frame); here the book's own theme, entries in sans as the contents' pages. */
+#msheet .ms-tabs { position: sticky; top: 0; z-index: 2; margin: 12px 0 10px; background: var(--ms-bg, var(--m-sheet)); box-shadow: 0 -12px 0 var(--ms-bg, var(--m-sheet)), 0 6px 0 var(--ms-bg, var(--m-sheet)); }
+#msheet { --r-paper: var(--m-sheet); --r-ink: var(--m-ink); --r-ink2: var(--m-ink2); --r-ink3: var(--m-ink3); --r-rule: var(--m-rule); --r-ochre: var(--m-ochre); --r-sans: var(--m-sans); --r-serif: var(--m-sans); }
+#msheet .rd-sec { padding-top: 0 !important; }
+#msheet .rd-search { margin: 0 0 6px; border-color: var(--m-seg); }
+#msheet .rd-l { margin-top: 16px !important; }
 
 /* The app is not a web page: menus, lists, panels and buttons can't be selected and give no iOS
    Copy / Look Up menu (Max, 2026-11-10). What a reader may want to copy stays selectable: fields,
@@ -2578,7 +2568,7 @@ html body .r-list .r-t, html body .r-list .r-a { display: block; grid-column: 2;
    iframe of its own, so this does not touch it. */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, select, [contenteditable], #pdf-container, .card, .answer, #notes,
-.mn-q, .pp-note-t, .pp-note-c, #about-book, .pp-scan-text, .r-scr-about, .r-scr-said, .r-scr-why, .nx-q, .nx-th p, .nx-ai { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.mn-q, .pp-note-t, .pp-note-c, .pp-scan-text, .r-scr-about, .r-scr-said, .r-scr-why, .nx-q, .nx-th p, .nx-ai { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
 /* «Словничок» (gloss.js): an old word's meaning in a small card over the word, the reader's own card look. */
 #gloss-tip {
@@ -2853,7 +2843,6 @@ button.rs-row { cursor: pointer; }
 .rd-row .r-cover:has(img) :is(.r-cover-t, .r-cover-a) { display: none; }
 .rd-row .r-cover:has(img) { background: none; }
 /* In a book's panel the reader's colours are the panel's (--m-*). */
-#panel #about-book { --r-ink: var(--m-ink); --r-ink2: var(--m-ink2); --r-ink3: var(--m-ink3); --r-rule: var(--m-rule); --r-ochre: var(--m-ochre); --r-serif: var(--m-serif); --r-sans: var(--m-sans); }
 /* A passage other readers asked about: their kept answers (readers.js). */
 #rd-dialog .answer { font: 16px/1.55 var(--r-serif); -webkit-user-select: text; user-select: text; }
 .rd-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }

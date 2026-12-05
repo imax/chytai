@@ -1359,9 +1359,10 @@
     // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js), only in the book's own menu and
     // only when the book has them (Max 2026-12-02: in «⋯», not in «Про книжку»).
     const parts = () => {
-      // An e-book's are in its «Нотатки» panel since 2026-12-05 (Max); a paper book's page keeps them here.
-      const k = (menuIn && b.paper && window.Readers?.kinds(b)) || {};
-      $("#bm-index").hidden = !k.index;
+      // An e-book's «Імена й поняття» is a tab of its «Зміст» (Max 2026-12-05, «Поруч зі змістом»); its «Ще почитати»
+      // stays here. A paper book keeps both here.
+      const k = (menuIn && window.Readers?.kinds(b)) || {};
+      $("#bm-index").hidden = !k.index || !b.paper;
       // A paper book's «Підготувати» (Max 2026-12-04, variant В), as «Словничок · Підготувати».
       $("#bm-index").classList.toggle("bm-go", !!(k.prep || k.building));
       $("#bm-index").innerHTML = k.prep ? "Імена й поняття<small>Підготувати</small>" : k.building ? "Імена й поняття<small>готуємо…</small>" : "Імена й поняття";

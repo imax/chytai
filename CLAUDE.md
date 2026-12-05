@@ -648,7 +648,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   `p<hash>`, made when its panel opens; a book the model doesn't know is kept as `none`), in the dialog and in the
   panel's inline «Про книжку» (home.js `aboutBlock` / `loadGuide`); the description shows only for a PDF or when the guide can't be made. Kept by the text's hash (`DATA_DIR/guide/<key>.json`, same file = one guide for all), unused
   180 days → gone. EPUBs only, no publishers' books. Caps $5 a day for all (`GUIDE_DAY_USD`, Telegram once), $1 a reader
-  (guests together), Max none; stats day `guide`. Opens from the home book menu, the panel's «Про книжку» and the title in the
+  (guests together), Max none; stats day `guide`. Opens from the home book menu, the book's «⋯» (no panel block since 2026-12-05, Max) and the title in the
   book's top bar, e-book and paper alike (`act-title-about`; gone 2026-12-01 by bot №106, back 2026-12-02 by Max). No «Перевірте себе», no change to «Зміст» (Max).
   The recap of a started book («Де ви зупинилися / Що було досі / Хто тут хто») was taken out on 2026-11-19 (Max: it
   retold what he read the day before; «Хто тут хто» = the names card): don't bring it back, nor a recap guessed by
@@ -1146,8 +1146,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   in by `withNames`) and books the explanations lead to (title, author and a short why, ≤14 words, how it is linked to the book: Max
   2026-12-03 «одну книжку на рядок і пояснення чому вона тут»; prompt `V` 2 rebuilt the 15); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
-  reader's place (all once finished). The page: «Імена й поняття» and «Ще почитати» are rows of an e-book's «Нотатки» panel above «Про
-  книжку» (`#readers-rows`, `Readers.rows` / `toggle`; Max 2026-12-05, in «⋯» before; a paper book keeps them in its «⋯»), shown when the book has them (`Readers.kinds`: the index row whenever one is built, `total`, even before its first entry); on the panel a tap unfolds the row in place like «Про книжку» (`.rd-inline`, search field shown; Max 2026-12-05: «Решта цього не робить»), from a paper book's «⋯» each is a sheet in `#rd-dialog` (`Readers.part`; Max
+  reader's place (all once finished). The page: an e-book's «Імена й поняття» is the second tab of its «Зміст» (Max 2026-12-05, «Поруч зі змістом»;
+  phone-read.js `renderToc` / `tocTab`, `Readers.tab`; tabs only when `Readers.kinds` says there is one, `total` too, even before its first entry; the sheet
+  opens on «Зміст»), its «Ще почитати» a row of the book's «⋯»; the «Нотатки» panel has neither, nor «Про книжку» (Max 2026-12-05, it is in «⋯»).
+  A paper book keeps both in its «⋯», each a sheet in `#rd-dialog` (`Readers.part`; Max
   2026-12-02, not in «Про книжку»), whole: every index entry, «Ще почитати» one book a row with its why, as a topic's «Можуть підійти» (`.r-scr-book`; a drawn cover when none); the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard. Others' passages tinted
   in the text («Читачі вже питали тут», «Аа» → «Пояснення читачів») were taken out the same day (Max: «Не зайшло мені»):
   don't bring them back. The site: after a build the reader
@@ -1165,7 +1167,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   {"known":{"acct","book"}}`, `GET /agent/readers` → `known`, `?key=<paperKey>` = one whole. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
   E-books from their own text (Max 2026-12-03, «Одна дія, з тексту»; for every e-book since 2026-12-05, «Теж для всіх»:
   a selected name the index knows shows its line at once in the selection card (`Readers.lookup`, every word of the selection a word of one entry's name; Max 2026-12-05); the sheet's search matches word starts, names first;
-  only what matters to the book (`TEXT_V` 2, 30–80 entries; only the page where an entry first comes up, `PhoneRead.pageAt(pct)`, drawn again once the pages are counted, never the chapter; `forReader` passes each place's `pct`, and `#readers-rows` maps the sheet's `--r-*` colours to the book's `--m-*`, which the reading screen lacks, a tap goes to `cfiAt(pct)`);
+  only what matters to the book (`TEXT_V` 2, 30–80 entries; only the page where an entry first comes up, `PhoneRead.pageAt(pct)`, drawn again once the pages are counted, never the chapter; `forReader` passes each place's `pct`, and `#msheet` maps the index's `--r-*` colours to the book's `--m-*`, which the reading screen lacks, a tap goes to `cfiAt(pct)`);
   `indexOnOpen` in server/index.js starts it when a signed-in reader opens one, 3 books a reader a day, 2 at a time, the
   $5 day cap; a foreword is part of the book): Opus reads the whole EPUB once for all its readers (`TEXT` in
   readers.js, `buildText`/`makeText`, `guide.units` pieces numbered, ≤1.4M characters), answers the index only with

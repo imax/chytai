@@ -174,6 +174,7 @@
     sheetKind = kind;
     sheet.dataset.kind = kind;
     if (kind === "toc") {
+      tocTab = "toc";
       $("#ms-title").textContent = "Зміст";
       $("#ms-sub").textContent = [current?.title, current?.author].filter(Boolean).join(" · ");
       sheet.style.setProperty("--ms-top", "52px");
@@ -197,6 +198,7 @@
   function openToc() {
     sheetKind = "toc";
     sheet.dataset.kind = "toc";
+    tocTab = "toc";
     $("#ms-title").textContent = "Зміст";
     $("#ms-sub").textContent = [current?.title, current?.author].filter(Boolean).join(" · ");
     renderToc();
@@ -233,7 +235,20 @@
   }
   dragToClose($("#msheet .ms-head"), sheet, closeSheet);
 
+  // «Імена й поняття» beside the contents (Max 2026-12-05, «Поруч зі змістом»): two tabs when the book has an index.
+  let tocTab = "toc";
+  const tocBook = () => (current && !current.preview && /\.epub$/i.test(current.path || "") ? window.Shell?.book?.(current.path) || { path: current.path } : null);
   function renderToc() {
+    const b = tocBook();
+    const has = !!(b && window.Readers?.kinds(b)?.index);
+    if (!has) tocTab = "toc";
+    const tabs = has ? `<div class="m-seg ms-tabs">${[["toc", "Зміст"], ["index", "Імена й поняття"]].map(([v, t]) => `<button type="button" data-mt="${v}" data-act="mt-${v}"${v === tocTab ? ' class="on"' : ""}>${t}</button>`).join("")}</div>` : "";
+    $("#ms-title").textContent = tocTab === "index" ? "Імена й поняття" : "Зміст";
+    if (tocTab === "index") {
+      $("#ms-body").innerHTML = tabs + window.Readers.tab(b);
+      bindTabs();
+      return;
+    }
     const here = $("#chapter-label").textContent.trim() || $("#m-chapter").textContent.trim();
     const links = [...document.querySelectorAll("#toc-list a")];
     let cur = links.findIndex((a) => a.firstChild?.textContent.trim() === here);
@@ -250,6 +265,8 @@
           })
           .join("")}</ol>`
       : `<p class="m-empty">У цієї книжки немає змісту.</p>`;
+    if (tabs) $("#ms-body").insertAdjacentHTML("afterbegin", tabs);
+    bindTabs();
     for (const li of $("#ms-body").querySelectorAll(".mt-row")) {
       li.onclick = () => {
         if (on()) closeSheet();
@@ -257,9 +274,30 @@
       };
     }
   }
-  // The open contents follow the reader: «ви тут» moves with the page.
-  function tocFollow() {
-    if (sheetKind !== "toc" || on()) return;
+  function bindTabs() {
+    for (const t of $("#ms-body").querySelectorAll("[data-mt]")) {
+      t.onclick = () => {
+        if (tocTab === t.dataset.mt) return;
+        tocTab = t.dataset.mt;
+        renderToc();
+        $("#ms-body").scrollTop = 0;
+        if (tocTab === "index") requestAnimationFrame(() => $("#ms-body .cur")?.scrollIntoView({ block: "center" }));
+        // The index with the place now: the reader may have read on since the book opened.
+        const b = tocBook();
+        if (tocTab === "index" && b) window.Readers.loadAbout(b, () => tocFollow(true));
+      };
+    }
+  }
+  // The open contents follow the reader: «ви тут» moves with the page. `index`: the book's index or pages arrived, so
+  // its tab is drawn again too (not while its search has the focus).
+  function tocFollow(index) {
+    if (sheetKind !== "toc") return;
+    if (index) {
+      const b = tocBook();
+      const has = !!(b && window.Readers?.kinds(b)?.index);
+      if (tocTab !== "index" && has === !!$("#ms-body .ms-tabs")) return;
+      if (document.activeElement?.closest?.("#ms-body input")) return;
+    } else if (on() || tocTab === "index") return;
     const box = $("#ms-body");
     const top = box.scrollTop;
     renderToc();

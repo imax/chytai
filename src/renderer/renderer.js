@@ -755,8 +755,8 @@ async function openEpub(payload, { posKey, source }) {
     for (const conv of conversations.values()) convWhere(conv);
     // The notes' «стор. N» too (Max 2026-12-05: a panel drawn before the pages were counted had none), unless one is being typed in.
     if (!document.activeElement?.closest?.("#notes, #note-form")) renderNotes();
-    // «Імена й поняття» unfolded on the panel: its page numbers (Max 2026-12-05: chapters showed till then).
-    if (document.querySelector("#readers-rows .rd-inline") && !document.activeElement?.matches?.("#readers-rows input")) renderAbout();
+    // «Імена й поняття» in the contents: its page numbers (Max 2026-12-05: chapters showed till then).
+    window.PhoneRead?.tocFollow?.(true);
   }, (err) => {
     if (book === opened) throw err;
   });
@@ -2761,34 +2761,16 @@ function goToNote(note) {
   if (PHONE.matches) showPanel(false);
 }
 
-// «Про книжку» at the end of the panel, as on a paper book's page (Max 2026-11-05).
-let aboutOpen = "";
 function aboutBook() {
   if (!current || current.preview) return null;
   return window.Shell?.book?.(current.path) || { path: current.path, title: current.title, authors: current.author ? [current.author] : [] };
 }
+// «Про книжку» is no longer at the panel's end (Max 2026-12-05: «прибирати Про книжку з нотатків»): the book's «⋯» and
+// its title in the top bar open it. «Імена й поняття» is a tab of «Зміст» (phone-read.js), drawn again when the
+// book's index or pages arrive.
 function renderAbout() {
-  const b = aboutBook();
-  $("#about-book").innerHTML = b && window.Shell?.aboutBlock ? window.Shell.aboutBlock(b, aboutOpen === b.path) : "";
-  $("#readers-rows").innerHTML = b && window.Readers ? window.Readers.rows(b) : "";
+  window.PhoneRead?.tocFollow?.(true);
 }
-$("#readers-rows").addEventListener("click", (e) => {
-  const b = aboutBook();
-  const row = e.target.closest("[data-rd-open]");
-  if (b && row) window.Readers.toggle(b, row.dataset.rdOpen, renderAbout);
-});
-$("#about-book").addEventListener("click", (e) => {
-  const b = aboutBook();
-  if (!b || !e.target.closest("[data-about-toggle]")) return;
-  // Unfolds in place for every book again (Max 2026-11-22, bug report №37: «раніше розгортався просто»); the dialog
-  // was for the recap, gone since 2026-11-19. The title in the top bar still opens the dialog.
-  aboutOpen = aboutOpen === b.path ? "" : b.path;
-  renderAbout();
-  if (aboutOpen) {
-    window.Shell.loadAbout(b, () => aboutOpen === b.path && renderAbout());
-    $("#about-book").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-});
 // The book's title in the top bar opens «Про книжку» (back by Max's wish, 2026-12-02: «прям складно знайти»), as a
 // paper book's title does (paper.js).
 document.querySelector("#m-top .m-ttl")?.addEventListener("click", () => {
