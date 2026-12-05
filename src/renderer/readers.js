@@ -53,7 +53,8 @@ window.Readers = (() => {
         // book's pages are counted; till then the chapter.
         // Only the page where it first comes up (Max 2026-12-05: «Там де вперше зʼявилася»), never the chapter: the
         // group's heading names that. Blank till the pages are counted; the panel is drawn again then.
-        if (text) return p.pct != null ? String(window.PhoneRead?.pageAt?.(p.pct) || "") : "";
+        // The text's places carry `pct` (forReader dropped it until 2026-12-05: no pages on a phone); the explanations' a CFI.
+        if (text) return String((p.pct != null ? window.PhoneRead?.pageAt?.(p.pct) : p.cfi ? window.PhoneRead?.pageOf?.(p.cfi)?.page : 0) || "");
         // A part's own opening (its title, an epigraph) has no chapter: «ч. 1».
         if (text && !p.c && p.pt) return partNo(p.pt) ? `ч. ${partNo(p.pt)}` : "";
         const t = placeLabel(p);

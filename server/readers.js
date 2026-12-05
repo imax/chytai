@@ -568,7 +568,7 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
   // place is left out, so the list grows as one reads, no spoilers (Max 2026-12-05).
   const text = r.order === "text";
   const placed = (ps) => (text ? [...ps].sort(placeCmp) : ps);
-  let index = r.index.map((e) => ({ name: e.name, line: e.line, at: once(placed(e.at.filter(reached)).map(({ cfi, h, c, pt, p }) => ({ cfi, h, c, pt, p }))) })).filter((e) => e.at.length);
+  let index = r.index.map((e) => ({ name: e.name, line: e.line, at: once(placed(e.at.filter(reached)).map(({ cfi, h, c, pt, p, pct }) => ({ cfi, h, c, pt, p, pct }))) })).filter((e) => e.at.length);
   if (text) {
     const first = new Map(r.index.map((e) => [e.name, placed(e.at)[0]]));
     index = index.sort((x, y) => placeCmp(first.get(x.name), first.get(y.name)));

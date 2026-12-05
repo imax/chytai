@@ -756,7 +756,7 @@ async function openEpub(payload, { posKey, source }) {
     // The notes' «стор. N» too (Max 2026-12-05: a panel drawn before the pages were counted had none), unless one is being typed in.
     if (!document.activeElement?.closest?.("#notes, #note-form")) renderNotes();
     // «Імена й поняття» unfolded on the panel: its page numbers (Max 2026-12-05: chapters showed till then).
-    if (document.querySelector("#readers-rows .rd-inline") && !document.activeElement?.closest?.("#readers-rows")) renderAbout();
+    if (document.querySelector("#readers-rows .rd-inline") && !document.activeElement?.matches?.("#readers-rows input")) renderAbout();
   }, (err) => {
     if (book === opened) throw err;
   });
