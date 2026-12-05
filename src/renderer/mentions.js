@@ -116,115 +116,175 @@ window.Mentions = (() => {
   // ---------- «Додати в тему» ----------
   // Max 2026-11-28, variant A of canvas 4NY9k5VDz5rgvscFk2sGwV (bot №87): a row under «Про книжку», as «Тема:» on a
   // book's page in «Нотатки». A tap unfolds the reader's topics in the card (the last five, a search, «+ Нова тема» with
-  // the words typed); then «Тема: … × + ще». The book goes into the topic as one added by hand (server/scratch.js
-  // `mention`), so the topic lists it with the book it was met in, and Opus hears of it.
+  // the words typed); then «Тема: … × + ще». A mentioned book goes into the topic as one added by hand (server/scratch.js
+  // `mention`), so the topic lists it with the book it was met in, and Opus hears of it. The same row in a book's own
+  // «Про книжку» (Max 2026-12-05) puts one's own book in (`mine`, as «Нотатки»' book page): `picker` with its own ways.
   const LENS = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>`;
   const fold = (x) => String(x || "").toLowerCase().replace(/ґ/g, "г").replace(/[ʼ’']/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
-  // The card's topics: { list (null while asked), pick (unfolded), q (the search), busy }.
-  let tp = { list: null, pick: false, q: "", busy: false };
+  const oops = (err) => window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
+  const changed = () => document.dispatchEvent(new CustomEvent("mentions-changed")); // «Нотатки» on screen asks again
+  // A topic row in a dialog. o: { root (the dialog), has(t), on(id, t), off(id, t), create(text) → the new topic }.
+  // The box is root's `.mn-topic`; `key` names what it is for, so a late answer for another book draws nothing.
+  function picker(o) {
+    let tp = { list: null, pick: false, q: "", busy: false, key: null };
+    const box = () => o.root.querySelector(".mn-topic");
+    function html() {
+      if (guest()) return "";
+      const ins = (tp.list || []).filter(o.has);
+      let h = ins.length
+        ? `<div class="mn-tchips"><span class="mn-tl">${ins.length > 1 ? "Теми" : "Тема"}:</span>${ins.map((t) => `<span class="nx-tchip"><span class="mn-tname">${esc(t.title)}</span><button type="button" class="nx-tx" data-mn-tout="${esc(t.id)}" data-act="mention-topic-out" aria-label="Прибрати з теми">×</button></span>`).join("")}${tp.pick ? "" : `<button type="button" class="r-link mn-tmore" data-mn-tpick data-act="mention-topic">+ ще</button>`}</div>`
+        : `<section class="ab-block mn-tp"><button type="button" class="pp-row" data-mn-tpick data-act="mention-topic"><span>Додати в тему</span><span class="mn-plus" aria-hidden="true">+</span></button></section>`;
+      if (tp.pick) h += `<div class="mn-pick"><label class="nx-search">${LENS}<input class="mn-pickq" type="search" placeholder="Знайти тему або назвати нову" value="${esc(tp.q)}" autocomplete="off" enterkeyhint="done"><button type="button" class="r-qx" aria-label="Стерти">×</button></label><div class="mn-picks">${picksHtml()}</div></div>`;
+      return h;
+    }
+    function picks() {
+      const q = fold(tp.q);
+      const free = (tp.list || []).filter((t) => !o.has(t));
+      return q ? free.filter((t) => fold(t.title).includes(q)).slice(0, 8) : free.slice(0, 5);
+    }
+    function picksHtml() {
+      if (!tp.list) return `<p class="pf-wait">${SPIN}Завантажую теми…</p>`;
+      const n = (t) => (t.n ? `${t.n} ${plural(t.n, "книжка", "книжки", "книжок")}` : "ще без книжок");
+      const q = tp.q.trim();
+      return picks().map((t) => `<button type="button" class="mn-trow" data-mn-tin="${esc(t.id)}" data-act="mention-topic-in"><span>${esc(t.title)}</span><small>${n(t)}</small></button>`).join("") +
+        `<button type="button" class="mn-trow mn-tnew" data-mn-tnew data-act="mention-topic-new">${tp.busy ? SPIN : ""}+ Нова тема${q ? ` «${esc(q)}»` : ""}</button>`;
+    }
+    function draw(focus = false) {
+      const b = box();
+      if (!b) return;
+      b.innerHTML = html();
+      // A computer gets the field ready; a phone only once tapped (the keyboard would hide the card).
+      if (focus && matchMedia("(hover: hover)").matches) o.root.querySelector(".mn-pickq")?.focus();
+    }
+    async function load(key) {
+      tp = { list: null, pick: false, q: "", busy: false, key };
+      if (guest()) return;
+      let list = [];
+      try {
+        list = (await window.reader.scratchTopics()).topics || [];
+      } catch {}
+      if (tp.key === key) (tp.list = list), draw();
+    }
+    async function into(id) {
+      const t = tp.list?.find((x) => x.id === id);
+      if (!t || tp.busy) return;
+      tp.busy = true;
+      try {
+        await o.on(id, t);
+        t.n++;
+        tp.pick = false;
+        tp.q = "";
+        changed();
+      } catch (err) {
+        oops(err);
+      }
+      tp.busy = false;
+      draw();
+    }
+    async function out(id) {
+      const t = tp.list?.find((x) => x.id === id);
+      if (!t) return;
+      try {
+        await o.off(id, t);
+        t.n = Math.max(0, t.n - 1);
+        changed();
+      } catch (err) {
+        oops(err);
+      }
+      draw();
+    }
+    // A new topic named by the words typed, with this book in it; Opus answers it in «Нотатки» as any new topic.
+    async function fresh() {
+      const text = tp.q.trim();
+      if (!text) return o.root.querySelector(".mn-pickq")?.focus();
+      if (tp.busy) return;
+      tp.busy = true;
+      draw();
+      try {
+        tp.list = [await o.create(text), ...(tp.list || [])];
+        tp.pick = false;
+        tp.q = "";
+        changed();
+      } catch (err) {
+        oops(err);
+      }
+      tp.busy = false;
+      draw();
+    }
+    o.root.addEventListener("click", (e) => {
+      if (!box()?.contains(e.target)) return;
+      if (e.target.closest("[data-mn-tpick]")) return (tp.pick = !tp.pick), draw(tp.pick);
+      const tin = e.target.closest("[data-mn-tin]");
+      if (tin) return into(tin.dataset.mnTin);
+      const tout = e.target.closest("[data-mn-tout]");
+      if (tout) return out(tout.dataset.mnTout);
+      if (e.target.closest("[data-mn-tnew]")) return fresh();
+    });
+    o.root.addEventListener("input", (e) => {
+      if (!e.target.classList?.contains("mn-pickq")) return;
+      tp.q = e.target.value;
+      const b = o.root.querySelector(".mn-picks");
+      if (b) b.innerHTML = picksHtml();
+    });
+    // Enter: the one topic found, else a new topic of the words typed.
+    o.root.addEventListener("keydown", (e) => {
+      if (!e.target.classList?.contains("mn-pickq") || e.key !== "Enter") return;
+      e.preventDefault();
+      const p = tp.q.trim() ? picks() : [];
+      if (p.length === 1) into(p[0].id);
+      else if (tp.q.trim()) fresh();
+    });
+    return { html: () => `<div class="mn-topic">${html()}</div>`, load, draw };
+  }
+  const lib300 = () => (window.Shell.books?.() || []).slice(0, 300).map((x) => ({ p: x.path, t: x.title, a: (x.authors || [x.author])[0] || "" }));
+
+  // A mentioned book's card: the catalog's book when known, and the book it was met in.
   const card = () => document.querySelector("#paper-found");
-  // The book as the topic keeps it: the catalog's when known, and the book it was met in.
   function topicBook() {
     const d = card();
     const m = d.mention || {};
     const cat = d.mentionCat;
     return { title: cat?.title || m.title, author: cat?.author || m.author || "", href: cat?.href || "", cover: cat?.cover || "", year: cat?.year || null, from: (String(d.mentionFrom || "").match(/«([^»]+)»/) || [])[1] || "" };
   }
-  const inTopic = (t, b) => t.books.some((x) => (b.href && x.href === b.href) || fold(x.t) === fold(b.title));
-  function topicHtml() {
-    if (guest()) return "";
-    const b = topicBook();
-    const ins = (tp.list || []).filter((t) => inTopic(t, b));
-    let html = ins.length
-      ? `<div class="mn-tchips"><span class="mn-tl">${ins.length > 1 ? "Теми" : "Тема"}:</span>${ins.map((t) => `<span class="nx-tchip"><span class="mn-tname">${esc(t.title)}</span><button type="button" class="nx-tx" data-mn-tout="${esc(t.id)}" data-act="mention-topic-out" aria-label="Прибрати з теми">×</button></span>`).join("")}${tp.pick ? "" : `<button type="button" class="r-link mn-tmore" data-mn-tpick data-act="mention-topic">+ ще</button>`}</div>`
-      : `<section class="ab-block mn-tp"><button type="button" class="pp-row" data-mn-tpick data-act="mention-topic"><span>Додати в тему</span><span class="mn-plus" aria-hidden="true">+</span></button></section>`;
-    if (tp.pick) html += `<div class="mn-pick"><label class="nx-search">${LENS}<input id="mn-pick" type="search" placeholder="Знайти тему або назвати нову" value="${esc(tp.q)}" autocomplete="off" enterkeyhint="done"><button type="button" class="r-qx" aria-label="Стерти">×</button></label><div id="mn-picks">${picksHtml()}</div></div>`;
-    return html;
-  }
-  function picks() {
-    const b = topicBook();
-    const q = fold(tp.q);
-    const free = (tp.list || []).filter((t) => !inTopic(t, b));
-    return q ? free.filter((t) => fold(t.title).includes(q)).slice(0, 8) : free.slice(0, 5);
-  }
-  function picksHtml() {
-    if (!tp.list) return `<p class="pf-wait">${SPIN}Завантажую теми…</p>`;
-    const n = (t) => (t.n ? `${t.n} ${plural(t.n, "книжка", "книжки", "книжок")}` : "ще без книжок");
-    const q = tp.q.trim();
-    return picks().map((t) => `<button type="button" class="mn-trow" data-mn-tin="${esc(t.id)}" data-act="mention-topic-in"><span>${esc(t.title)}</span><small>${n(t)}</small></button>`).join("") +
-      `<button type="button" class="mn-trow mn-tnew" data-mn-tnew data-act="mention-topic-new">${tp.busy ? SPIN : ""}+ Нова тема${q ? ` «${esc(q)}»` : ""}</button>`;
-  }
-  const topicBox = () => document.querySelector("#mn-topic");
-  function drawTopic(focus = false) {
-    const box = topicBox();
-    if (!box) return;
-    box.innerHTML = topicHtml();
-    // A computer gets the field ready; a phone only once tapped (the keyboard would hide the card).
-    if (focus && matchMedia("(hover: hover)").matches) document.querySelector("#mn-pick")?.focus();
-  }
-  async function loadTopics(m) {
-    try {
-      const { topics } = await window.reader.scratchTopics();
-      if (card().mention === m) (tp.list = topics || []), drawTopic();
-    } catch {
-      if (card().mention === m) (tp.list = []), drawTopic();
-    }
-  }
-  const oops = (err) => window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
-  const changed = () => document.dispatchEvent(new CustomEvent("mentions-changed")); // «Нотатки» on screen asks again
-  async function intoTopic(id) {
-    const t = tp.list?.find((x) => x.id === id);
-    if (!t || tp.busy) return;
-    const b = topicBook();
-    tp.busy = true;
-    try {
+  const sameBook = (x, b) => (b.href && x.href === b.href) || fold(x.t) === fold(b.title);
+  const mentionTopics = picker({
+    root: card(),
+    has: (t) => t.books.some((x) => sameBook(x, topicBook())),
+    on: async (id, t) => {
+      const b = topicBook();
       await window.reader.scratchPatch(id, { mention: b, on: true });
       t.books.push({ t: b.title, a: b.author, href: b.href });
-      t.n++;
-      tp.pick = false;
-      tp.q = "";
-      changed();
-    } catch (err) {
-      oops(err);
-    }
-    tp.busy = false;
-    drawTopic();
-  }
-  async function outOfTopic(id) {
-    const t = tp.list?.find((x) => x.id === id);
-    if (!t) return;
-    const b = topicBook();
-    try {
+    },
+    off: async (id, t) => {
+      const b = topicBook();
       await window.reader.scratchPatch(id, { mention: b, on: false });
-      t.books = t.books.filter((x) => !((b.href && x.href === b.href) || fold(x.t) === fold(b.title)));
-      t.n = Math.max(0, t.n - 1);
-      changed();
-    } catch (err) {
-      oops(err);
-    }
-    drawTopic();
-  }
-  // A new topic named by the words typed, with this book in it; Opus answers it in «Нотатки» as any new topic.
-  async function newTopic() {
-    const text = tp.q.trim();
-    if (!text) return document.querySelector("#mn-pick")?.focus();
-    if (tp.busy) return;
-    const b = topicBook();
-    tp.busy = true;
-    drawTopic();
-    try {
-      const lib = (window.Shell.books?.() || []).slice(0, 300).map((x) => ({ p: x.path, t: x.title, a: (x.authors || [x.author])[0] || "" }));
-      const { item } = await window.reader.scratchAdd({ text, mention: b, lib });
-      tp.list = [{ id: item.id, title: text, n: 1, books: [{ t: b.title, a: b.author, href: b.href }] }, ...(tp.list || [])];
-      tp.pick = false;
-      tp.q = "";
-      changed();
-    } catch (err) {
-      oops(err);
-    }
-    tp.busy = false;
-    drawTopic();
+      t.books = t.books.filter((x) => !sameBook(x, b));
+    },
+    create: async (text) => {
+      const b = topicBook();
+      const { item } = await window.reader.scratchAdd({ text, mention: b, lib: lib300() });
+      return { id: item.id, title: text, n: 1, books: [{ t: b.title, a: b.author, href: b.href }], mine: [] };
+    },
+  });
+  // One's own book (path) in «Про книжку»: into a topic as «Нотатки»' book page does (`mine`).
+  function ownTopics(root, path) {
+    return picker({
+      root,
+      has: (t) => (t.mine || []).includes(path()),
+      on: async (id, t) => {
+        await window.reader.scratchPatch(id, { book: path(), on: true });
+        (t.mine ||= []).push(path());
+      },
+      off: async (id, t) => {
+        await window.reader.scratchPatch(id, { book: path(), on: false });
+        t.mine = (t.mine || []).filter((p) => p !== path());
+      },
+      create: async (text) => {
+        const { item } = await window.reader.scratchAdd({ text, book: path(), lib: lib300() });
+        return { id: item.id, title: text, n: 1, books: [], mine: [path()] };
+      },
+    });
   }
 
   // ---------- the card ----------
@@ -283,7 +343,6 @@ window.Mentions = (() => {
   // m: { title, author, orig, cat? (the catalog's book, when known), id + src (the list's entry and its book) }.
   async function open(m, from) {
     const d = document.querySelector("#paper-found");
-    tp = { list: null, pick: false, q: "", busy: false };
     where = null;
     d.mentionFrom = from;
     d.mentionCat = m.cat || null;
@@ -300,11 +359,11 @@ window.Mentions = (() => {
       const drop = m.id && m.src ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";
       d.mention = m;
       d.mentionCat = cat || null;
-      const topic = guest() ? "" : `<div id="mn-topic">${topicHtml()}</div>`;
+      const topic = guest() ? "" : mentionTopics.html();
       window.Paper.card({ title: cat?.title || m.title, author: cat?.author || m.author, cover: cat?.cover || "", href: cat?.href || "", year: cat?.year || null }, { top, noAdd: true, foot: topic + none + want + page + drop });
     };
     draw(null);
-    if (!guest()) loadTopics(m);
+    mentionTopics.load(m);
     if (placed) loadWhere(m);
     window.ReadingTime?.count("mention-card");
     let data = { cat: m.cat ?? null, book: null };
@@ -315,12 +374,7 @@ window.Mentions = (() => {
   }
   document.querySelector("#paper-found").addEventListener("click", async (e) => {
     const d = e.currentTarget;
-    if (e.target.closest("[data-mn-tpick]")) return (tp.pick = !tp.pick), drawTopic(tp.pick);
-    const tin = e.target.closest("[data-mn-tin]");
-    if (tin) return intoTopic(tin.dataset.mnTin);
-    const tout = e.target.closest("[data-mn-tout]");
-    if (tout) return outOfTopic(tout.dataset.mnTout);
-    if (e.target.closest("[data-mn-tnew]")) return newTopic();
+    if (e.target.closest(".mn-topic")) return; // the topic row's own (picker)
     const go = e.target.closest("[data-mn-src]");
     if (go) {
       const { mnGo: id, mnKind: kind, mnHref: href, mnSrc: book } = go.dataset;
@@ -370,20 +424,6 @@ window.Mentions = (() => {
       d.close();
       document.dispatchEvent(new CustomEvent("mentions-changed"));
     }
-  });
-  document.querySelector("#paper-found").addEventListener("input", (e) => {
-    if (e.target.id !== "mn-pick") return;
-    tp.q = e.target.value;
-    const box = document.querySelector("#mn-picks");
-    if (box) box.innerHTML = picksHtml();
-  });
-  // Enter: the one topic found, else a new topic of the words typed.
-  document.querySelector("#paper-found").addEventListener("keydown", (e) => {
-    if (e.target.id !== "mn-pick" || e.key !== "Enter") return;
-    e.preventDefault();
-    const p = tp.q.trim() ? picks() : [];
-    if (p.length === 1) intoTopic(p[0].id);
-    else if (tp.q.trim()) newTopic();
   });
   document.querySelector("#paper-found").addEventListener("close", (e) => {
     e.currentTarget.mention = null; // a late answer for a closed card draws nothing over the next one
@@ -519,5 +559,5 @@ window.Mentions = (() => {
     lit = null;
   }
 
-  return { load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, has: () => textOk(book) };
+  return { ownTopics, load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, has: () => textOk(book) };
 })();

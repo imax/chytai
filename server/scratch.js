@@ -334,7 +334,7 @@ class Scratch {
     });
   }
   // The reader's topics for a book's card: id, name, how many books, and the books added by hand (to show the topics
-  // a book is in already). Cheap: no shelf, no notes.
+  // a book is in already; `mine` = one's own books by path, for a book's «Про книжку»). Cheap: no shelf, no notes.
   topics(acct) {
     const t = (x) => (x.status === "ok" && x.ai?.title && x.ai.kind !== "unclear" ? x.ai.title : x.text || "Фото");
     const at = (x) => Math.max(x.touched || 0, x.at || 0, ...(x.thoughts || []).map((y) => y.at || 0), ...Object.values(x.added || {}).map(Number).filter(Boolean), ...(x.ai?.books || []).map((b) => b.wanted || 0));
@@ -343,7 +343,7 @@ class Scratch {
       .sort((a, b) => at(b) - at(a))
       .map((x) => {
         const added = (x.ai?.books || []).filter((b) => b.wanted);
-        return { id: x.id, title: t(x), n: new Set([...(x.mine || []), ...(x.ai?.have || [])]).size + added.length + (x.ai?.shelf || []).length, books: added.map((b) => ({ t: b.title_uk || b.title, a: b.author_uk || b.author, href: b.href || "" })) };
+        return { id: x.id, title: t(x), n: new Set([...(x.mine || []), ...(x.ai?.have || [])]).size + added.length + (x.ai?.shelf || []).length, books: added.map((b) => ({ t: b.title_uk || b.title, a: b.author_uk || b.author, href: b.href || "" })), mine: x.mine || [] };
       });
   }
 

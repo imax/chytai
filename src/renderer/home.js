@@ -1454,6 +1454,8 @@
 
   // «Про книжку»: for an EPUB the guide (below) in place of the site's description (Max 2026-11-20: no site text, no
   // link to the site); the description shows only for a book with no guide (a PDF) or when the guide can't be made.
+  let aboutPath = "";
+  let aboutTopics = null;
   async function showAbout(b) {
     const d = $("#about-dialog");
     $("#ab-cover").innerHTML = rcover(b);
@@ -1478,6 +1480,11 @@
         : `<p class="muted">Цієї книжки ще немає в каталозі Chytai.</p>`;
     };
     $("#ab-before").innerHTML = guided(b) ? abSec("Про книжку", abWait(navigator.onLine ? "Завантажую…" : "Немає з'єднання.")) : "";
+    // «Додати в тему» as on a mentioned book's card (Max 2026-12-05): one's own book into a «Нотатки» topic.
+    aboutPath = b.path;
+    aboutTopics ||= window.Mentions?.ownTopics($("#about-dialog"), () => aboutPath);
+    $("#ab-topic").innerHTML = aboutTopics ? aboutTopics.html() : "";
+    aboutTopics?.load(b.path);
     const opened = (aboutSeq = (aboutSeq || 0) + 1);
     fill(await window.reader.bookAbout?.(b, true));
     if (!d.open) d.showModal();

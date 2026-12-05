@@ -596,7 +596,7 @@
       .sort((a, b) => at(b) - at(a))
       .map((x) => {
         const added = (x.ai?.books || []).filter((b) => b.wanted);
-        return { id: x.id, title: t(x), n: new Set([...(x.mine || []), ...(x.ai?.have || [])]).size + added.length + (x.ai?.shelf || []).length, books: added.map((b) => ({ t: scrTitle(b), a: b.author_uk || b.author, href: b.href || "" })) };
+        return { id: x.id, title: t(x), n: new Set([...(x.mine || []), ...(x.ai?.have || [])]).size + added.length + (x.ai?.shelf || []).length, books: added.map((b) => ({ t: scrTitle(b), a: b.author_uk || b.author, href: b.href || "" })), mine: x.mine || [] };
       });
   }
   // «Полиці»: a shelf's book by its catalog page, else its title and the author's surname (server/shelves.js bookKey).
