@@ -29,6 +29,50 @@
       return "";
     }
   }
+  // Where words of a chapter (an index entry's `q`) are: its CFI and page, or null. The chapter is loaded for it
+  // and let go again when it wasn't loaded before (epub.js keeps every loaded chapter till the book closes).
+  const spotNorm = (s) => String(s || "").replace(/[\u0301\u00ad]/g, "").replace(/[’ʼ]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+  async function spot(href, q) {
+    if (!book?.locationsReady || current?.preview || !href || !q) return null;
+    const section = book.spine.get(href);
+    if (!section) return null;
+    const had = !!section.document;
+    try {
+      await section.load(book.load.bind(book));
+      const doc = section.document;
+      const walk = doc.createTreeWalker(doc.body || doc.documentElement, NodeFilter.SHOW_TEXT);
+      let flat = "";
+      const map = [];
+      let space = true;
+      for (let n; (n = walk.nextNode()); ) {
+        const t = n.nodeValue;
+        for (let i = 0; i < t.length; i++) {
+          let c = t[i];
+          if (c === "\u0301" || c === "\u00ad") continue;
+          if (/\s/.test(c)) {
+            if (space) continue;
+            c = " ";
+            space = true;
+          } else space = false;
+          flat += (c === "’" || c === "ʼ" ? "'" : c).toLowerCase();
+          map.push([n, i]);
+        }
+      }
+      const needle = spotNorm(q);
+      let at = flat.indexOf(needle);
+      if (at < 0 && needle.length > 14) at = flat.indexOf(needle.slice(0, 14));
+      if (at < 0) return null;
+      const range = doc.createRange();
+      range.setStart(map[at][0], map[at][1]);
+      range.collapse(true);
+      const cfi = section.cfiFromRange(range);
+      return { cfi, page: book.locations.locationFromCfi(cfi) + 1 };
+    } catch {
+      return null;
+    } finally {
+      if (!had) section.unload();
+    }
+  }
   function pageOf(cfi) {
     const n = book?.locationsReady && book.locations.length();
     if (!n || !cfi || current?.preview) return null;
@@ -242,7 +286,7 @@
     const b = tocBook();
     const has = !!(b && window.Readers?.kinds(b)?.index);
     if (!has) tocTab = "toc";
-    const tabs = has ? `<div class="m-seg ms-tabs">${[["toc", "Зміст"], ["index", "Імена й поняття"]].map(([v, t]) => `<button type="button" data-mt="${v}" data-act="mt-${v}"${v === tocTab ? ' class="on"' : ""}>${t}</button>`).join("")}</div>` : "";
+    const tabs = has ? `<div class="ms-tabbar"><div class="m-seg ms-tabs">${[["toc", "Зміст"], ["index", "Імена й поняття"]].map(([v, t]) => `<button type="button" data-mt="${v}" data-act="mt-${v}"${v === tocTab ? ' class="on"' : ""}>${t}</button>`).join("")}</div></div>` : "";
     $("#ms-title").textContent = tocTab === "index" ? "Імена й поняття" : "Зміст";
     if (tocTab === "index") {
       $("#ms-body").innerHTML = tabs + window.Readers.tab(b);
@@ -295,7 +339,7 @@
     if (index) {
       const b = tocBook();
       const has = !!(b && window.Readers?.kinds(b)?.index);
-      if (tocTab !== "index" && has === !!$("#ms-body .ms-tabs")) return;
+      if (tocTab !== "index" && has === !!$("#ms-body .ms-tabbar")) return;
       if (document.activeElement?.closest?.("#ms-body input")) return;
     } else if (on() || tocTab === "index") return;
     const box = $("#ms-body");
@@ -570,7 +614,7 @@
   PHONE.addEventListener("change", () => (closeSheet(), $("#mlook").classList.add("hidden")));
 
   window.PhoneRead = {
-    progress, pdfPage, ticks, pageOf, pageAt, cfiAt, bookOpened, chrome, notesCount, sheetOpen, closeSheet, panelShown, showConv, convStarted, sheetFull,
+    progress, pdfPage, ticks, pageOf, pageAt, cfiAt, spot, bookOpened, chrome, notesCount, sheetOpen, closeSheet, panelShown, showConv, convStarted, sheetFull,
     renderNotes: renderNotesPhone, findShown, findClosed, renderLook, openSheet, pageOf, tocFollow,
     sheetKind: () => sheetKind, shownConv: () => shownConv, syncPanelHead,
   };

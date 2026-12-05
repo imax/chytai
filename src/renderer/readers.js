@@ -32,6 +32,27 @@ window.Readers = (() => {
     return i >= 0 ? String(i + 1) : /^[\divxlc]+\.?$/.test(w) ? w.replace(".", "").toUpperCase() : "";
   };
   const heading = (p) => [p?.pt, p?.c].filter(Boolean).join(" · ");
+  // An entry's first place to the letter (Max 2026-12-05: pages only where the exact place is known): the server's
+  // words there (`q`) found in the chapter itself (PhoneRead.spot) → a CFI and the page it is on. A guess by the
+  // share of the book (`pct`) landed pages off. null = not found: no page.
+  const spots = new Map(); // `${path}|${h}|${q}` -> { cfi, page } | null
+  const spotKey = (path, p) => `${path}|${p.h}|${p.q}`;
+  let spotting = false;
+  async function spotAll(path, places) {
+    if (spotting) return;
+    spotting = true;
+    try {
+      for (const p of places) {
+        const k = spotKey(path, p);
+        if (spots.has(k)) continue;
+        if (path !== book) return;
+        spots.set(k, (await window.PhoneRead?.spot?.(p.h, p.q).catch(() => null)) || null);
+      }
+    } finally {
+      spotting = false;
+    }
+    if (path === book) window.PhoneRead?.tocFollow?.(true);
+  }
   function rowsHtml(path, index, inBook, order = "") {
     const u = ui.get(path) || {};
     const q = flat(u.q);
@@ -41,6 +62,7 @@ window.Readers = (() => {
     const list = q ? [...index.filter((e) => starts(e.name)), ...index.filter((e) => !starts(e.name) && starts(e.line))] : index;
     // In the book's order (Max 2026-12-05, the text's build): under the chapter where each first comes up; else А–Я.
     const text = order === "text";
+    const want = [];
     let letter = "";
     let html = "";
     for (const e of list) {
@@ -54,7 +76,15 @@ window.Readers = (() => {
         // Only the page where it first comes up (Max 2026-12-05: «Там де вперше зʼявилася»), never the chapter: the
         // group's heading names that. Blank till the pages are counted; the panel is drawn again then.
         // The text's places carry `pct` (forReader dropped it until 2026-12-05: no pages on a phone); the explanations' a CFI.
-        if (text) return String((p.pct != null ? window.PhoneRead?.pageAt?.(p.pct) : p.cfi ? window.PhoneRead?.pageOf?.(p.cfi)?.page : 0) || "");
+        // Only an exact place (`x`, the name found in the text) gets a page (Max 2026-12-05: a piece's start gave
+        // «1» and «2» for half a book; «краще без них чим так»).
+        if (text) {
+          if (p.cfi) return String(window.PhoneRead?.pageOf?.(p.cfi)?.page || "");
+          if (!p.x || !p.q || !inBook) return "";
+          const k = spotKey(path, p);
+          if (!spots.has(k)) want.push(p);
+          return String(spots.get(k)?.page || "");
+        }
         // A part's own opening (its title, an epigraph) has no chapter: «ч. 1».
         if (text && !p.c && p.pt) return partNo(p.pt) ? `ч. ${partNo(p.pt)}` : "";
         const t = placeLabel(p);
@@ -66,6 +96,7 @@ window.Readers = (() => {
       html += `<div class="rd-ix"><span><b>${esc(e.name)}</b> <span class="rd-w">${esc(e.line)}</span></span><span class="rd-at">${places}</span></div>`;
     }
     if (q && !list.length) html = `<p class="rd-none">Нічого не знайшлося.</p>`;
+    if (want.length && window.PhoneRead?.pageAt?.(0)) setTimeout(() => spotAll(path, want), 0);
     return html;
   }
   // The sections for a book (b: { path, paper }); "" when it has none or isn't loaded yet. kind: "index" / "more" = one.
@@ -151,7 +182,9 @@ window.Readers = (() => {
       const [i, j] = go.dataset.rdGo.split(":").map(Number);
       const p = d.index[i]?.at[j];
       if (!p) return;
-      rendition?.display(p.cfi || (p.pct != null && window.PhoneRead?.cfiAt?.(p.pct)) || p.h);
+      // «Назад» to where the reader was (Max 2026-12-05: «після навігації немає Назад»), as the contents do.
+      if (typeof rememberReturn === "function" && document.querySelector("#btn-back")?.classList.contains("hidden")) rememberReturn();
+      rendition?.display(p.cfi || spots.get(spotKey(path, p))?.cfi || (p.pct != null && window.PhoneRead?.cfiAt?.(p.pct)) || p.h);
       if (sec.closest("#rd-dialog")) dlg().close();
       if (sec.closest("#msheet") && PHONE.matches) window.PhoneRead?.closeSheet?.();
       if (PHONE.matches) showPanel(false);

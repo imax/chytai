@@ -1167,7 +1167,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   {"known":{"acct","book"}}`, `GET /agent/readers` → `known`, `?key=<paperKey>` = one whole. Trial on Max's Mac: project files `chytai-readers-layer/build/`.
   E-books from their own text (Max 2026-12-03, «Одна дія, з тексту»; for every e-book since 2026-12-05, «Теж для всіх»:
   a selected name the index knows shows its line at once in the selection card (`Readers.lookup`, every word of the selection a word of one entry's name; Max 2026-12-05); the sheet's search matches word starts, names first;
-  only what matters to the book (`TEXT_V` 2, 30–80 entries; only the page where an entry first comes up, `PhoneRead.pageAt(pct)`, drawn again once the pages are counted, never the chapter; `forReader` passes each place's `pct`, and `#msheet` maps the index's `--r-*` colours to the book's `--m-*`, which the reading screen lacks, a tap goes to `cfiAt(pct)`);
+  only what matters to the book (`TEXT_V` 2, 30–80 entries; only the page where an entry first comes up, and only when that place is exact (Max 2026-12-05: «краще без них чим так»): the build finds the name itself in its piece (`firstIn` / `exactFirst` in readers.js: stems, a capitalised word only capitalised, the whole name first; never in the imprint, ISBN / УДК / тираж, Max: «там де тираж і опис від типографії»; else the next listed place), keeps `x` and the words there `q`, and the page finds `q` in the chapter (`PhoneRead.spot` → CFI, `locationFromCfi`; a tap goes there, «← Назад» returns), no `q` = no page; drawn again once the pages are counted, never the chapter; `forReader` passes each place's `pct`, and `#msheet` maps the index's `--r-*` colours to the book's `--m-*`, which the reading screen lacks, a tap goes to `cfiAt(pct)`);
   `indexOnOpen` in server/index.js starts it when a signed-in reader opens one, 3 books a reader a day, 2 at a time, the
   $5 day cap; a foreword is part of the book): Opus reads the whole EPUB once for all its readers (`TEXT` in
   readers.js, `buildText`/`makeText`, `guide.units` pieces numbered, ≤1.4M characters), answers the index only with
@@ -1179,7 +1179,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   out (no spoilers). No «Ще почитати» from the text (Max: it depends on what a reader asks and notes; maybe later, after
   the book is finished, from the reader's own questions). By hand: `POST /agent/readers {"text":{"acct","book"}}` (`"again":true` builds a ready one anew)
   (`readersText`), `{"relabel":{"acct","book","dry"}}` = the kept build's places labelled again from the file's
-  contents, no model; `GET /agent/readers` → `text`, `?text=<key>` = one whole.
+  contents and made exact again (`seen` = the words round each, `missed` = no page), no model; `GET /agent/readers` → `text`, `?text=<key>` = one whole.
   The index sheet (Max, bot №26): no count line, its search behind a magnifier (`.rd-find`): a field as the first
   control raised Android's keyboard when the sheet opened.
 - Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.

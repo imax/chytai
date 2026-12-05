@@ -1433,7 +1433,8 @@ app.use((req, res, next) => {
       if (acct !== OWNER_ID && !state.accounts?.[acct]) return res.status(404).json({ error: "acct" });
       const b = await readersBook(acct, libOf(acct), "chats", safeBookName(req.body.relabel.book)).catch(() => null);
       if (!b?.file) return res.status(404).json({ error: "book" });
-      return res.json(await readers.relabelText(b.key, b.file, { dry: !!req.body.relabel.dry }).catch((err) => ({ error: err.message })));
+      const units = await guide.units(b.file).catch(() => null);
+      return res.json(await readers.relabelText(b.key, b.file, { dry: !!req.body.relabel.dry, units }).catch((err) => ({ error: err.message })));
     }
     const want = req.body?.known;
     if (want) {

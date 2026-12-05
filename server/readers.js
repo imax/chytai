@@ -132,6 +132,92 @@ async function tocOf(file) {
 // href -> { c: its chapter's label, pt: its part's } walking the spine in order: a chapter named only by a number
 // («V») sits in a part («Частина друга»), and the same number comes in every part. A file with no label of its own
 // keeps the last chapter's.
+// Where in a piece's text an index entry first comes up (Max 2026-12-05: pages only where the exact place is known,
+// «краще без них чим так»): its offset, or -1. Words of the name (before a comma: «Хвильовий, Микола» → Хвильовий),
+// the longest first, by their stem (cases: Хвильового, Сомка, Харкові, Києві); a capitalised word only where the
+// text has it capitalised too, so «Леся» isn't «лестощі».
+const VOWEL = /[аеєиіїоуюяaeiouy]$/i;
+const IMPRINT = /isbn|удк|ббк|тираж|наклад\s*\d|підписано до друку|друкарн|формат\s*\d+\s*[×x]|обл\.?-вид|ум\.\s*друк|©|усі права захищен|всі права захищен/;
+// A few words from where an entry comes up, as the page finds them again (whitespace and apostrophes plain).
+const snipOf = (text, i) => String(text).slice(i, i + 40).replace(/[\u0301\u00ad]/g, "").replace(/[’ʼ]/g, "'").replace(/\s+/g, " ").trim().slice(0, 32);
+function stems(w) {
+  const l = w.toLowerCase();
+  const out = new Set([l.length >= 7 ? l.slice(0, -2) : l.length >= 5 || VOWEL.test(l) ? l.slice(0, -1) : l]);
+  if (/і[^аеєиіїоуюя]$/.test(l) && l.length >= 5) out.add(l.slice(0, -2)); // Харків → Харкова, Харкові
+  if (/ї[^аеєиіїоуюя]$/.test(l)) out.add(`${l.slice(0, -2)}є`); // Київ → Києва
+  return [...out].filter((x) => x.length >= 3);
+}
+function firstIn(text, name) {
+  const main = String(name || "").replace(/\([^)]*\)/g, " ").split(",")[0];
+  const words = [...new Set(main.split(/[^\p{L}'’ʼ-]+/u).map((w) => w.replace(/^[-'’ʼ]+|[-'’ʼ]+$/g, "").replace(/[’ʼ]/g, "'")).filter((w) => w.length >= 3))];
+  if (!words.length) return -1;
+  // Stress marks and soft hyphens out (the free shelf's classics: «Ні́жин»), each kept letter's offset noted.
+  const src = String(text).normalize("NFC");
+  const keep = [];
+  let flatText = "";
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === "\u0301" || src[i] === "\u00ad") continue;
+    flatText += src[i] === "’" || src[i] === "ʼ" ? "'" : src[i];
+    keep.push(i);
+  }
+  const low = flatText.toLowerCase();
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // The imprint (ISBN, УДК, тираж, the printer's lines and the blurb beside them) is no mention (Max 2026-12-05:
+  // «перша згадка може бути там де тираж і опис від типографії»).
+  const imprint = (i) => IMPRINT.test(low.slice(Math.max(0, i - 300), i + 300));
+  const find = (src, ok = () => true) => {
+    const re = new RegExp(`(?<![\\p{L}'])${src}`, "gu");
+    let m;
+    while ((m = re.exec(low))) if (ok(m.index, m[0].length) && !imprint(m.index)) return keep[m.index];
+    return -1;
+  };
+  // The whole name first («Пролетарська література», «Будинок «Слово»»), any case.
+  if (words.length > 1) {
+    const i = find(words.map((w) => `(?:${stems(w).map(esc).join("|")})`).join(`\\p{L}*[\\s«»"„“”'-]+`));
+    if (i >= 0) return i;
+  }
+  // Then its words, the longest first; a capitalised one only where the text has it capitalised too.
+  // A word written small in a longer name («Чорна рада», «Божий чоловік») is too common to stand for it alone.
+  const own = words.length > 1 ? words.filter((w) => /^\p{Lu}/u.test(w)) : words;
+  const capOk = (w) => (i, n) => {
+    const ch = flatText.slice(i, i + n);
+    if (/^\p{Lu}{2,}$/u.test(w)) return ch === ch.toUpperCase();
+    return !/^\p{Lu}/u.test(w) || /^\p{Lu}/u.test(ch);
+  };
+  const earliest = (w, ok) => Math.min(...stems(w).map((st) => find(esc(st), ok)).map((i) => (i < 0 ? Infinity : i)));
+  for (const w of [...own].sort((a, b) => b.length - a.length)) {
+    const i = earliest(w, capOk(w));
+    if (i < Infinity) return i;
+  }
+  // A one-word entry that is a common word capitalised only as the index's head («Модернізм»).
+  if (words.length > 1) return -1;
+  const i = earliest(words[0], () => true);
+  return i < Infinity ? i : -1;
+}
+// The first place of each entry made exact: the first of its places whose piece has the name outside the imprint
+// (earlier places go), `pct` at the name itself, `x` set and `q` the words there for the page to find; `p0` keeps the
+// piece's start. pieces: [{ h, pct, start, text }], total: the book's characters. Returns { n, seen: [name, words] }.
+function exactFirst(index, pieces, total) {
+  let n = 0;
+  const seen = [];
+  for (const e of index) {
+    let hit = null;
+    for (let k = 0; k < e.at.length && !hit; k++) {
+      const p = e.at[k];
+      const p0 = p.p0 ?? p.pct;
+      const pc = pieces.find((x) => x.h === p.h && Math.abs(x.pct - p0) < 0.05) || pieces.find((x) => Math.abs(x.pct - p0) < 0.05);
+      const i = pc ? firstIn(pc.text, e.name) : -1;
+      if (i >= 0) hit = { k, p, p0, pc, i };
+    }
+    for (const p of e.at) (p.p0 = p.p0 ?? p.pct), (p.pct = p.p0), delete p.x, delete p.q;
+    if (!hit) continue;
+    e.at = e.at.slice(hit.k);
+    Object.assign(hit.p, { pct: Math.floor(((hit.pc.start + hit.i) / total) * 10000) / 100, x: 1, q: snipOf(hit.pc.text, hit.i) });
+    seen.push([e.name, `${hit.k ? `(місце ${hit.k + 1}) ` : ""}…${hit.pc.text.slice(Math.max(0, hit.i - 40), hit.i + 60).replace(/\s+/g, " ")}…`]);
+    n++;
+  }
+  return { n, seen };
+}
 function chapters(toc) {
   const at = new Map();
   let pt = "";
@@ -290,7 +376,7 @@ class Readers {
         break;
       }
       const w = where(u.href);
-      pieces.push({ s: spineStep(u.href), h: u.href, c: w.c, pt: w.pt, pct: Math.floor((at / total) * 1000) / 10, text: u.text });
+      pieces.push({ s: spineStep(u.href), h: u.href, c: w.c, pt: w.pt, pct: Math.floor((at / total) * 1000) / 10, start: at, text: u.text });
       at += u.text.length;
     }
     const body = pieces.map((p, i) => `[${i + 1}]${p.c || p.pt ? ` ${[p.pt, p.c].filter(Boolean).join(" · ")}` : ""}\n${p.text}`).join("\n\n");
@@ -313,18 +399,20 @@ class Readers {
     // («Галя» and «Чумаківна, Галя», the trial of 2026-12-05).
     // In the order the book brings them in (Max 2026-12-05: «не за алфавітом, а за порядком появи»).
     const index = (a.index || []).map((e) => ({ name: line(e.name, 80), line: line(e.line, 90), at: placesOf(e.n) })).filter((e) => e.name && e.at.length);
+    const exact = exactFirst(index, pieces, total).n;
     index.sort((x, y) => x.at[0].pct - y.at[0].pct);
     // No «Ще почитати» from the text (Max 2026-12-05: it depends on what a reader asks and notes; after the book, later).
-    const r = { key: g.key, v: TEXT_V, kind: "epub", from: "text", title: g.title, author: g.author, at: Date.now(), chars: at, cut, pieces: pieces.length, cost: Math.round(cost * 10000) / 10000, index, books: [] };
+    const r = { key: g.key, v: TEXT_V, kind: "epub", from: "text", title: g.title, author: g.author, at: Date.now(), chars: at, cut, pieces: pieces.length, cost: Math.round(cost * 10000) / 10000, exact, index, books: [] };
     const f = path.join(this.dir, "text", `${g.key}.json`);
     fs.writeFileSync(`${f}.tmp`, JSON.stringify(r));
     fs.renameSync(`${f}.tmp`, f);
-    console.log(`readers text «${g.title}»: ${index.length} entries, $${r.cost}, ${((Date.now() - t) / 1000).toFixed(0)} s`);
+    console.log(`readers text «${g.title}»: ${index.length} entries (${exact} with a page), $${r.cost}, ${((Date.now() - t) / 1000).toFixed(0)} s`);
     return r;
   }
   // A kept build's places labelled again from the file's contents (part + chapter), no model; places with no `pct`
   // (the «Словничок» names the trial of 2026-12-05 merged in) go. dry: only says what it would do.
-  async relabelText(key, file, { dry = false } = {}) {
+  // With units (bookguide's, as the build had them) the first places are made exact again (`exactFirst`).
+  async relabelText(key, file, { dry = false, units = null } = {}) {
     const r = this.readText(key, false);
     if (!r) return { error: "none" };
     const where = chapters(await tocOf(file));
@@ -338,14 +426,29 @@ class Readers {
         seen.set(p.h, [w.pt, w.c].filter(Boolean).join(" · "));
       }
     }
-    r.index = r.index.filter((e) => e.at.length).sort((x, y) => x.at[0].pct - y.at[0].pct);
+    r.index = r.index.filter((e) => e.at.length);
+    if (units?.length) {
+      const total = units.reduce((n, u) => n + u.text.length, 0) || 1;
+      let at = 0;
+      const pieces = units.map((u) => {
+        const p = { h: u.href, pct: Math.floor((at / total) * 1000) / 10, start: at, text: u.text };
+        at += u.text.length;
+        return p;
+      });
+      const ex = exactFirst(r.index, pieces, total);
+      r.exact = ex.n;
+      r.seenAt = ex.seen;
+    }
+    r.index.sort((x, y) => x.at[0].pct - y.at[0].pct);
     r.books = [];
+    const seenAt = r.seenAt || [];
+    delete r.seenAt;
     if (!dry) {
       const f = path.join(this.dir, "text", `${key}.json`);
       fs.writeFileSync(`${f}.tmp`, JSON.stringify(r));
       fs.renameSync(`${f}.tmp`, f);
     }
-    return { key, entries: r.index.length, labels: [...seen.entries()].slice(0, 80), first: r.index.slice(0, 12).map((e) => `${e.name} · ${e.at[0].pt || ""} ${e.at[0].c}`) };
+    return { key, entries: r.index.length, exact: r.exact, seen: seenAt, missed: r.index.filter((e) => !e.at[0]?.x).map((e) => e.name).slice(0, 80), labels: [...seen.entries()].slice(0, 80), first: r.index.slice(0, 12).map((e) => `${e.name} · ${e.at[0].pt || ""} ${e.at[0].c} · ${e.at[0].pct}${e.at[0].x ? "" : "?"}`) };
   }
 
   // Whether a book's explanations (a group: { key, items }) need a build now.
@@ -568,7 +671,7 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
   // place is left out, so the list grows as one reads, no spoilers (Max 2026-12-05).
   const text = r.order === "text";
   const placed = (ps) => (text ? [...ps].sort(placeCmp) : ps);
-  let index = r.index.map((e) => ({ name: e.name, line: e.line, at: once(placed(e.at.filter(reached)).map(({ cfi, h, c, pt, p, pct }) => ({ cfi, h, c, pt, p, pct }))) })).filter((e) => e.at.length);
+  let index = r.index.map((e) => ({ name: e.name, line: e.line, at: once(placed(e.at.filter(reached)).map(({ cfi, h, c, pt, p, pct, x, q }) => ({ cfi, h, c, pt, p, pct, x, q }))) })).filter((e) => e.at.length);
   if (text) {
     const first = new Map(r.index.map((e) => [e.name, placed(e.at)[0]]));
     index = index.sort((x, y) => placeCmp(first.get(x.name), first.get(y.name)));
@@ -577,4 +680,4 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
   return { kind: r.kind, ...(text ? { order: "text" } : {}), total: r.index.length, index, books };
 }
 
-module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, MIN, MIN_PAPER };
+module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, firstIn, MIN, MIN_PAPER };

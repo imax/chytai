@@ -2000,7 +2000,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   #msheet .ms-head { height: 64px; flex: none; padding: 0 12px 0 24px; touch-action: auto; }
   #msheet .ms-grab { display: none; }
   #msheet .ms-t h2 { font-size: 20px; }
-  #ms-body { padding: 0 24px 24px; }
+  #ms-body { padding: 0 24px 24px; --ms-pad: 24px; }
   .mt-row { padding: 9px 0; }
   .mt-row:hover .mt-t { color: var(--m-ochre); }
   .mt-t { font-size: 16px; }
@@ -2556,7 +2556,8 @@ html body .r-list .r-t, html body .r-list .r-a { display: block; grid-column: 2;
 /* «Імена й поняття», the contents' second tab (Max 2026-12-05). The index's look (readers.js) reads the home screen's
    --r-* colours, which the reading screen lacks (every rule with one was dropped: a chapter's heading looked like the
    text, the search had no frame); here the book's own theme, entries in sans as the contents' pages. */
-#msheet .ms-tabs { position: sticky; top: 0; z-index: 2; margin: 12px 0 10px; background: var(--ms-bg, var(--m-sheet)); box-shadow: 0 -12px 0 var(--ms-bg, var(--m-sheet)), 0 6px 0 var(--ms-bg, var(--m-sheet)); }
+/* The tabs ride on a square bar the sheet's width, so nothing of the list shows round the pill (Max 2026-12-05). */
+#msheet .ms-tabbar { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--ms-pad, 20px)) 10px; padding: 12px var(--ms-pad, 20px) 6px; background: var(--ms-bg, var(--m-sheet)); }
 #msheet { --r-paper: var(--m-sheet); --r-ink: var(--m-ink); --r-ink2: var(--m-ink2); --r-ink3: var(--m-ink3); --r-rule: var(--m-rule); --r-ochre: var(--m-ochre); --r-sans: var(--m-sans); --r-serif: var(--m-sans); }
 #msheet .rd-sec { padding-top: 0 !important; }
 #msheet .rd-search { margin: 0 0 6px; border-color: var(--m-seg); }
