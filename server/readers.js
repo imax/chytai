@@ -142,14 +142,19 @@ const IMPRINT = /isbn|удк|ббк|тираж|наклад\s*\d|підписа�
 const snipOf = (text, i) => String(text).slice(i, i + 40).replace(/[\u0301\u00ad]/g, "").replace(/[’ʼ]/g, "'").replace(/\s+/g, " ").trim().slice(0, 32);
 function stems(w) {
   const l = w.toLowerCase();
-  const out = new Set([l.length >= 7 ? l.slice(0, -2) : l.length >= 5 || VOWEL.test(l) ? l.slice(0, -1) : l]);
+  const out = new Set([l.length >= 8 ? l.slice(0, -2) : l.length >= 5 || VOWEL.test(l) ? l.slice(0, -1) : l]);
   if (/і[^аеєиіїоуюя]$/.test(l) && l.length >= 5) out.add(l.slice(0, -2)); // Харків → Харкова, Харкові
   if (/ї[^аеєиіїоуюя]$/.test(l)) out.add(`${l.slice(0, -2)}є`); // Київ → Києва
+  if (/ок$/.test(l) && l.length >= 6) out.add(`${l.slice(0, -2)}к`); // Будинок → будинку
   return [...out].filter((x) => x.length >= 3);
 }
-function firstIn(text, name) {
-  const main = String(name || "").replace(/\([^)]*\)/g, " ").split(",")[0];
-  const words = [...new Set(main.split(/[^\p{L}'’ʼ-]+/u).map((w) => w.replace(/^[-'’ʼ]+|[-'’ʼ]+$/g, "").replace(/[’ʼ]/g, "'")).filter((w) => w.length >= 3))];
+// strict: the surname is another entry's too («Куліш, Ольга» beside «Куліш, Микола»): only with the given name.
+function firstIn(text, name, { strict = false } = {}) {
+  const clean = String(name || "").replace(/\([^)]*\)/g, " ");
+  const [main, rest = ""] = clean.split(",");
+  const wordsOf = (s) => [...new Set(s.split(/[^\p{L}'’ʼ]+/u).map((w) => w.replace(/^'+|'+$/g, "").replace(/[’ʼ]/g, "'")).filter((w) => w.length >= 3))];
+  const words = wordsOf(main);
+  const given = wordsOf(rest)[0] || "";
   if (!words.length) return -1;
   // Stress marks and soft hyphens out (the free shelf's classics: «Ні́жин»), each kept letter's offset noted.
   const src = String(text).normalize("NFC");
@@ -165,40 +170,69 @@ function firstIn(text, name) {
   // The imprint (ISBN, УДК, тираж, the printer's lines and the blurb beside them) is no mention (Max 2026-12-05:
   // «перша згадка може бути там де тираж і опис від типографії»).
   const imprint = (i) => IMPRINT.test(low.slice(Math.max(0, i - 300), i + 300));
+  // A word = its stem and an ending of at most 5 letters («Голов» is not «Голованівським»).
+  const wordRe = (w) => `(?:${stems(w).map(esc).join("|")})\\p{L}{0,5}(?![\\p{L}])`;
   const find = (src, ok = () => true) => {
     const re = new RegExp(`(?<![\\p{L}'])${src}`, "gu");
     let m;
     while ((m = re.exec(low))) if (ok(m.index, m[0].length) && !imprint(m.index)) return keep[m.index];
     return -1;
   };
-  // The whole name first («Пролетарська література», «Будинок «Слово»»), any case.
-  if (words.length > 1) {
-    const i = find(words.map((w) => `(?:${stems(w).map(esc).join("|")})`).join(`\\p{L}*[\\s«»"„“”'-]+`));
-    if (i >= 0) return i;
-  }
-  // Then its words, the longest first; a capitalised one only where the text has it capitalised too.
-  // A word written small in a longer name («Чорна рада», «Божий чоловік») is too common to stand for it alone.
-  const own = words.length > 1 ? words.filter((w) => /^\p{Lu}/u.test(w)) : words;
+  const phrase = (ws) => find(ws.map(wordRe).join(`[\\s«»"„“”'-]+`));
   const capOk = (w) => (i, n) => {
     const ch = flatText.slice(i, i + n);
-    if (/^\p{Lu}{2,}$/u.test(w)) return ch === ch.toUpperCase();
+    if (/^\p{Lu}{2,}$/u.test(w)) return ch.slice(0, w.length) === ch.slice(0, w.length).toUpperCase();
     return !/^\p{Lu}/u.test(w) || /^\p{Lu}/u.test(ch);
   };
-  const earliest = (w, ok) => Math.min(...stems(w).map((st) => find(esc(st), ok)).map((i) => (i < 0 ? Infinity : i)));
-  for (const w of [...own].sort((a, b) => b.length - a.length)) {
-    const i = earliest(w, capOk(w));
-    if (i < Infinity) return i;
+  const word = (w, ok = capOk(w)) => find(wordRe(w), ok);
+  const first = (...tries) => {
+    for (const t of tries) {
+      const i = t();
+      if (i >= 0) return i;
+    }
+    return -1;
+  };
+  if (given) {
+    // «Хвильовий, Микола»: «Микола Хвильовий», «Хвильовий Микола», then the surname alone, the longest word first
+    // (strict: the given name alone instead).
+    return first(
+      () => phrase([given, ...words]),
+      () => phrase([...words, given]),
+      () => (strict ? word(given) : words.length > 1 ? phrase(words) : -1),
+      () => {
+        if (strict) return -1;
+        for (const w of [...words].sort((a, b) => b.length - a.length)) {
+          const i = word(w);
+          if (i >= 0) return i;
+        }
+        return -1;
+      },
+    );
   }
-  // A one-word entry that is a common word capitalised only as the index's head («Модернізм»).
-  if (words.length > 1) return -1;
-  const i = earliest(words[0], () => true);
-  return i < Infinity ? i : -1;
+  if (words.length === 1) return first(() => word(words[0]), () => word(words[0], () => true)); // «Модернізм» written small
+  // A name of several words («Будинок «Слово»», «Самогубство Хвильового», «Голод 1933 року»): the whole, then, when a
+  // name or a number follows the head word, the head in any case (capitalised only as the index's head; never for
+  // «Чорна рада», «Божий чоловік»: «чорні брови»), then its other capitalised words.
+  const named = /^[^\s,]+\s+(?:.*\p{Lu}|.*\d)/u.test(main.trim());
+  return first(
+    () => phrase(words),
+    () => (named ? word(words[0], () => true) : -1),
+    () => {
+      for (const w of words.slice(1).filter((x) => /^\p{Lu}/u.test(x)).sort((a, b) => b.length - a.length)) {
+        const i = word(w);
+        if (i >= 0) return i;
+      }
+      return -1;
+    },
+  );
 }
 // The first place of each entry made exact: the first of its places whose piece has the name outside the imprint
 // (earlier places go), `pct` at the name itself, `x` set and `q` the words there for the page to find; `p0` keeps the
 // piece's start. pieces: [{ h, pct, start, text }], total: the book's characters. Returns { n, seen: [name, words] }.
 function exactFirst(index, pieces, total) {
   let n = 0;
+  const sur = new Map();
+  for (const e of index) if (e.name.includes(",")) sur.set(e.name.split(",")[0].trim().toLowerCase(), (sur.get(e.name.split(",")[0].trim().toLowerCase()) || 0) + 1);
   const seen = [];
   for (const e of index) {
     let hit = null;
@@ -206,7 +240,7 @@ function exactFirst(index, pieces, total) {
       const p = e.at[k];
       const p0 = p.p0 ?? p.pct;
       const pc = pieces.find((x) => x.h === p.h && Math.abs(x.pct - p0) < 0.05) || pieces.find((x) => Math.abs(x.pct - p0) < 0.05);
-      const i = pc ? firstIn(pc.text, e.name) : -1;
+      const i = pc ? firstIn(pc.text, e.name, { strict: e.name.includes(",") && sur.get(e.name.split(",")[0].trim().toLowerCase()) > 1 }) : -1;
       if (i >= 0) hit = { k, p, p0, pc, i };
     }
     for (const p of e.at) (p.p0 = p.p0 ?? p.pct), (p.pct = p.p0), delete p.x, delete p.q;
