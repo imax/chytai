@@ -49,7 +49,7 @@
   const on = () => !!(typeof settings !== "undefined" && !settings.guest && settings.flags?.includes("folders"));
   const list = () => (typeof settings !== "undefined" && settings.folders?.list) || [];
   const touched = (b) => Math.max(b.openedAt || 0, b.addedAt || 0);
-  const reading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct >= 1 && b.pct < 99);
+  const reading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct >= 1 && (b.pct < 99 || b.again));
   const shelf = () => S().books().filter((b) => !(b.aside && (b.free || b.protected || b.paper)));
   const sendable = (books) => books.map((b) => ({ p: b.path, t: b.title, a: (b.authors || []).slice(0, 2).join(", ") }));
   // Reading first, then the last opened or added; a left book last.

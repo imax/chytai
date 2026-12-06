@@ -112,7 +112,8 @@
   const matches = (b, q) => norm(`${b.title} ${b.authors.join(" ")}`).includes(q);
   const hue = (t) => [...String(t || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 360;
   // A paper book has no percentage (v2: no «Я на сторінці»): opened and not finished is being read.
-  const isReading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct != null && b.pct >= 1 && b.pct < 99);
+  // A book made unread again (`again`, «Зробити непрочитаною») stays «Читаю» at its last page too.
+  const isReading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct != null && b.pct >= 1 && (b.pct < 99 || b.again));
   const isNewBook = (b) => !b.finished && !b.abandoned && !b.started && !(b.pct > 0);
   // Progress sits on the cover itself: a thin bar while reading, a small mark when finished. A line of text
   // under each cover took height and said little (Max).
@@ -1355,6 +1356,8 @@
     $("#bm-finished").textContent = "Оцінити книжку";
     $("#bm-abandon").hidden = !marks || !b.abandoned || !window.reader.libraryAbandoned;
     $("#bm-abandon").textContent = "Повернути в «Читаю»";
+    // «Зробити непрочитаною» (Max 2026-12-06): a read book, in the book's «⋯» and in «Мої книжки» and a folder's menu.
+    $("#bm-unread").hidden = !b.finished || !window.reader.libraryFinished;
     // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js), only in the book's own menu and
     // only when the book has them (Max 2026-12-02: in «⋯», not in «Про книжку»).
     const parts = () => {
@@ -1534,6 +1537,33 @@
     homeHtml = "";
     render();
   };
+  // «Зробити непрочитаною» (Max 2026-12-06): the reader's mark only, the place is kept and the book is «Читаю» again; the
+  // site's shelf stays as it is (it changes only by «Опублікувати»). The notice gives a way back.
+  async function unread(b, on) {
+    b = lib.books.find((x) => x.path === b.path) || b;
+    const redraw = () => ((homeHtml = ""), render());
+    b.finished = !on;
+    if (on) b.again = true;
+    redraw();
+    try {
+      await window.reader.libraryFinished(b.path, !on);
+    } catch {
+      b.finished = on;
+      redraw();
+      return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
+    }
+    if (!on) return;
+    showNotice("Знято «Прочитано»", false);
+    const undo = document.createElement("button");
+    undo.className = "link notice-link";
+    undo.textContent = "Повернути";
+    undo.dataset.act = "unread-undo";
+    undo.onclick = () => {
+      $("#notice").classList.add("hidden");
+      unread(b, false);
+    };
+    $("#notice .notice-text").append(" ", undo);
+  }
   // «Позначити покинутою» under the stars (bot №20): a book marked read before goes back to unread first.
   window.abandonBook = async (path) => {
     const b = lib?.books.find((x) => x.path === path);
@@ -1677,6 +1707,7 @@
     if (act === "index" || act === "moreread") return window.Readers?.part(b, act === "index" ? "index" : "more");
     if (act === "abandon") return abandon(b, !b.abandoned);
     if (act === "finished") return markRead(b);
+    if (act === "unread") return unread(b, true);
     if (act === "edit") return window.Library.editBook(b.path);
     if (act === "cover") return showCovers(b);
     if (act === "aside") return setAside(b.path);

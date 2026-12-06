@@ -2995,7 +2995,7 @@ api.get("/library", async (req, res) => {
     const progress = aside ? null : u.progress?.[name];
     const custom = customs.get(customCoverKey(name));
     return {
-      ...b, dir: undefined, path: name, cloud: false, openedAt, aside, finished: !!u.finished?.[name], abandoned: !!u.abandoned?.[name],
+      ...b, dir: undefined, path: name, cloud: false, openedAt, aside, finished: !!u.finished?.[name], again: !!u.unfinished?.[name], abandoned: !!u.abandoned?.[name],
       started: !aside && !!(positions[name] || positions[`${name}#reflow`]),
       pct: progress ? progress.pct : null,
       chapter: progress?.chapter || "",
@@ -3025,7 +3025,7 @@ api.get("/library", async (req, res) => {
         return {
           ...b, path: name, cloud: false, free: true, group: m.group || "", order: m.order ?? 1e6,
           title: m.title || b.title, authors: m.authors?.length ? m.authors : b.authors, year: m.year || b.year,
-          openedAt: aside ? 0 : u.opened?.[name] || 0, aside, finished: !!u.finished?.[name], abandoned: !!u.abandoned?.[name],
+          openedAt: aside ? 0 : u.opened?.[name] || 0, aside, finished: !!u.finished?.[name], again: !!u.unfinished?.[name], abandoned: !!u.abandoned?.[name],
           started: !aside && !!positions[name], pct: aside || !progress ? null : progress.pct, chapter: (!aside && progress?.chapter) || "", part: progress?.part || 0, parts: progress?.parts || 0,
           addedAt: u.taken?.[name] || 0, addedBy: "", coverAt: freeCover(name) ? Math.round(fs.statSync(freeCover(name)).mtimeMs) : 0, seen: true,
         };
@@ -3043,7 +3043,7 @@ api.get("/library", async (req, res) => {
       if (!openedAt && !positions[name]) continue;
       const m = prot.meta(name);
       list.push({
-        ...b, title: m.title || b.title, authors: m.authors?.length ? m.authors : b.authors, path: name, cloud: false, protected: true, openedAt, aside, finished: !!u.finished?.[name], abandoned: !!u.abandoned?.[name],
+        ...b, title: m.title || b.title, authors: m.authors?.length ? m.authors : b.authors, path: name, cloud: false, protected: true, openedAt, aside, finished: !!u.finished?.[name], again: !!u.unfinished?.[name], abandoned: !!u.abandoned?.[name],
         started: !aside && !!positions[name], pct: aside || !progress ? null : progress.pct, chapter: (!aside && progress?.chapter) || "", part: progress?.part || 0, parts: progress?.parts || 0,
         addedAt: 0, addedBy: "", coverAt: 0, seen: true,
       });
@@ -3558,10 +3558,16 @@ api.post("/library/finished", async (req, res) => {
   // not the book read; «Опублікувати» on the card marks it then (/library/review).
   const auto = !!req.body?.auto;
   const jumped = auto && coverage(u.progress?.[name]) < AUTO_DONE_COVERAGE;
-  if (req.body?.done === false) delete u.finished?.[name];
-  else if (!(auto && u.finished?.[name]) && !jumped) {
+  // «Зробити непрочитаною» (Max 2026-12-06): the mark goes here only, the place stays, and `unfinished` keeps a book
+  // read to its last page in «Читаю» (home.js `isReading` leaves out 99%+ otherwise). The site's shelf stays as it is:
+  // it changes only by «Опублікувати».
+  if (req.body?.done === false) {
+    if (u.finished?.[name]) (u.unfinished ??= {})[name] = Date.now();
+    delete u.finished?.[name];
+  } else if (!(auto && u.finished?.[name]) && !jumped) {
     (u.finished ??= {})[name] = Date.now();
     delete u.abandoned?.[name];
+    delete u.unfinished?.[name];
   }
   if (!req.guest || req.share) saveState();
   if (req.body?.done === false) return res.json({ ok: true });
@@ -3625,6 +3631,7 @@ api.post("/library/review", async (req, res) => {
   if (!u.finished?.[name]) {
     (u.finished ??= {})[name] = Date.now();
     delete u.abandoned?.[name];
+    delete u.unfinished?.[name];
     saveState();
   }
   res.json({ ok: true, site });
@@ -4740,7 +4747,7 @@ api.post("/books/:name/epub", uploadGuard, uploadBody, (req, res) => {
   const u = userState(req.acct);
   const from = `${name}#reflow`;
   if (u.positions?.[from]) u.positions[epub] = u.positions[from];
-  for (const key of ["progress", "opened", "finished", "abandoned", "seen", "fontSizes"]) if (u[key]?.[name] !== undefined) u[key][epub] = u[key][name];
+  for (const key of ["progress", "opened", "finished", "unfinished", "abandoned", "seen", "fontSizes"]) if (u[key]?.[name] !== undefined) u[key][epub] = u[key][name];
   for (const kind of ["notes", "chats"]) {
     const list = bookItems(req, kind, name);
     const moved = list.filter((n) => n.posKey === from);
@@ -4845,7 +4852,7 @@ function forgetBook(lib, acct, name) {
   for (const key of ["added", "bookMeta", "trash"]) delete lib.meta[key]?.[name];
   const u = state.users[acct];
   if (u) {
-    for (const key of ["positions", "progress", "opened", "setAside", "seen", "notes", "finished", "abandoned"]) {
+    for (const key of ["positions", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned"]) {
       delete u[key]?.[name];
       delete u[key]?.[`${name}#reflow`];
     }
@@ -5129,7 +5136,7 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   dropPaperImgs(req.acct, name, bookItems(req, "paperChats", name));
   fs.rmSync(paperReadFile(req.acct, name), { force: true });
   for (const kind of ["notes", "paperChats"]) store.items.dropBook(req.acct, kind, name);
-  for (const key of ["positions", "progress", "opened", "setAside", "seen", "finished", "abandoned"]) delete u[key]?.[name];
+  for (const key of ["positions", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned"]) delete u[key]?.[name];
   saveState();
   tellQuotes(req.acct, name);
   res.json({ ok: true });
