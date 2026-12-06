@@ -45,19 +45,8 @@
         </div>
       </div>
       <div id="running-head"></div>
+      <!-- The book's search matches live here when «Зміст» doesn't show them (search.js, phone-read.js `park`). -->
       <div id="search" class="hidden">
-        <div class="search-bar">
-          <span class="search-field">
-          <svg class="search-mag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-          <input id="search-input" type="search" placeholder="Пошук у книжці" autocomplete="off" enterkeyhint="search" />
-          <button id="search-clear" type="button" aria-label="Стерти">×</button>
-          </span>
-          <span id="search-count"></span>
-          <button id="search-prev" title="Попередній (⇧⌘G)">‹</button>
-          <button id="search-next" title="Наступний (⌘G)">›</button>
-          <button id="search-close" title="Закрити (Esc)">✕</button>
-          <button id="search-cancel" type="button">Скасувати</button>
-        </div>
         <div id="search-row"><span id="search-sum"></span><span class="sr-nav"><button id="search-up" type="button" title="Попередній (⇧Enter)" aria-label="Попередній збіг"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button id="search-down" type="button" title="Наступний (Enter)" aria-label="Наступний збіг"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span></div>
         <ol id="search-results"></ol>
       </div>
@@ -146,6 +135,8 @@
         <div class="ms-t"><h2 id="ms-title"></h2><small id="ms-sub"></small></div>
         <button type="button" class="m-x" id="ms-close" aria-label="Закрити"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
+      <!-- «Пошук у книжці» above the contents' tabs (Max 2026-12-06): phone-read.js «Пошук у книжці» in «Зміст». -->
+      <div id="ms-find" hidden><label class="rd-search ms-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="ms-q" type="search" placeholder="Пошук у книжці" autocomplete="off" enterkeyhint="search" data-act="ms-q" /><button type="button" class="r-qx" id="ms-qx" aria-label="Стерти">×</button></label></div>
       <div id="ms-body"></div>
     </section>
     <!-- «Вигляд» on a computer: a small window under «Аа» (turn 10). -->
@@ -386,7 +377,6 @@
       <p id="bm-author" class="share-book"></p></div></div>
       <div class="bm-list">
         <button value="about" id="bm-about">Про книжку</button>
-        <button value="search" id="bm-search" hidden>Пошук у книжці</button>
         <button value="index" id="bm-index" hidden>Імена й поняття</button>
         <button value="moreread" id="bm-moreread" hidden>Ще почитати</button>
         <div id="bm-gloss" class="bm-gloss" hidden></div>

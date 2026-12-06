@@ -1308,7 +1308,7 @@
   // In a book (its «⋯» at the top: a paper book's page, an e-book's bar; Max 2026-12-02) the menu also has «Пошук у
   // книжці» (an e-book on a phone) and the marks: «Позначити прочитаною» / «Оцінити» and «Позначити покинутою» /
   // «Повернути в «Читаю»». The home screen's menu has neither (Max 2026-12-02).
-  let menuIn = null; // { search } while the menu is a book's own
+  let menuIn = null; // {} while the menu is a book's own
   function bookMenu(path, at = null, opts = null) {
     const b = lib?.books.find((x) => x.path === path);
     if (!b || settings.guest) return;
@@ -1348,7 +1348,6 @@
     if (menuIn) for (const id of ["bm-edit", "bm-cover-find", "bm-epub", "bm-folder", "bm-aside", "bm-delete"]) $("#" + id).hidden = true;
     glossLine(b);
     const marks = !!menuIn && !!window.reader.libraryFinished;
-    $("#bm-search").hidden = !menuIn?.search;
     $("#bm-finished").hidden = !marks;
     // One row for both marks (Max 2026-12-03, bot №20: nine in ten want stars, one in ten to leave the book): «Оцінити
     // книжку» opens the end-of-book screen, and «Позначити покинутою» is a small link on it. «Повернути в «Читаю»»
@@ -1673,10 +1672,8 @@
     menuBook = null;
     const act = $("#book-menu").returnValue;
     if (!b) return;
-    const inBook = menuIn;
     menuIn = null;
     if (act === "about") return showAbout(b);
-    if (act === "search") return inBook?.search?.();
     if (act === "index" || act === "moreread") return window.Readers?.part(b, act === "index" ? "index" : "more");
     if (act === "abandon") return abandon(b, !b.abandoned);
     if (act === "finished") return markRead(b);

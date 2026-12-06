@@ -53,13 +53,15 @@ window.Readers = (() => {
     }
     if (path === book) window.PhoneRead?.tocFollow?.(true);
   }
-  function rowsHtml(path, index, inBook, order = "") {
+  function rowsHtml(path, index, inBook, order = "", find = null) {
     const u = ui.get(path) || {};
-    const q = flat(u.q);
+    const q = flat(find ?? u.q);
     // Its own sheet now (Max 2026-12-02: «немає сенсу їх ужимати»): the whole index, no «Усі N».
     // Words that start with what was typed, the name's first (Max 2026-12-05: «Ант» found «Смолич» by «фантаст»).
     const starts = (s) => q.split(" ").every((w) => ` ${flat(s)}`.includes(` ${w}`));
-    const list = q ? [...index.filter((e) => starts(e.name)), ...index.filter((e) => !starts(e.name) && starts(e.line))] : index;
+    let list = q ? [...index.filter((e) => starts(e.name)), ...index.filter((e) => !starts(e.name) && starts(e.line))] : index;
+    // The book's search in «Зміст» shows a few names above the text's matches.
+    if (find != null) list = list.slice(0, 6);
     // In the book's order (Max 2026-12-05, the text's build): under the chapter where each first comes up; else А–Я.
     const text = order === "text";
     const want = [];
@@ -95,7 +97,7 @@ window.Readers = (() => {
       const places = at.slice(0, 4).map((x) => (inBook && (x.p.cfi || x.p.h) ? `<button type="button" class="rd-go" data-rd-go="${i}:${x.j}" data-act="rd-go">${esc(x.t)}</button>` : `<span>${esc(x.t)}</span>`)).join(", ") + (at.length > 4 ? "…" : "");
       html += `<div class="rd-ix"><span><b>${esc(e.name)}</b> <span class="rd-w">${esc(e.line)}</span></span><span class="rd-at">${places}</span></div>`;
     }
-    if (q && !list.length) html = `<p class="rd-none">Нічого не знайшлося.</p>`;
+    if (q && !list.length) html = find != null ? "" : `<p class="rd-none">Нічого не знайшлося.</p>`;
     if (want.length && window.PhoneRead?.pageAt?.(0)) setTimeout(() => spotAll(path, want), 0);
     return html;
   }
@@ -244,9 +246,17 @@ window.Readers = (() => {
     loadAbout(b, () => dlg()?.open && show(b, kind));
   }
   // An e-book's index as the contents' second tab (Max 2026-12-05, «Поруч зі змістом»): no heading (the tab is it),
-  // the search shown as a plain field.
+  // and no field of its own: the sheet's «Пошук у книжці» above the tabs finds names too (Max 2026-12-06, variant А).
   function tab(b) {
-    return about(b, { inBook: true, kind: "index" }).replace(/<h3[^>]*>[\s\S]*?<\/h3>/, "").replace('class="rd-search" hidden', 'class="rd-search"');
+    if (ui.get(b?.path)?.q) ui.set(b.path, { ...ui.get(b.path), q: "" });
+    return about(b, { inBook: true, kind: "index" }).replace(/<h3[^>]*>[\s\S]*?<\/h3>/, "").replace(/<label class="rd-search"[\s\S]*?<\/label>/, "");
+  }
+  // The names the words start (the name's first, then its line), at most six, for the book's search in «Зміст»:
+  // rows as the index draws them ("" = none).
+  function find(b, q) {
+    const d = b && kept.get(b.path);
+    if (!d?.index?.length || !q) return "";
+    return rowsHtml(b.path, d.index, b.path === book, d.order, q);
   }
   function show(b, kind) {
     const d = dlg();
@@ -282,5 +292,5 @@ window.Readers = (() => {
     if (hits.length !== 1) return null;
     return { text: String(text).trim(), gloss: hits[0].line, full: hits[0].name, name: true };
   }
-  return { about, kinds, part, open, tab, loadAbout, load, lookup };
+  return { about, kinds, part, open, tab, find, loadAbout, load, lookup };
 })();

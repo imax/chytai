@@ -2,7 +2,7 @@
    setFont, scrolled, resizeView, applyTypography, columnWidth, chapterTitle */
 // The reading screen on a computer, turn 10 from Claude Design (2026-11-02). Shared parts (bars, contents, notes,
 // «Вигляд») are in phone-read.js; here is what only a computer has: the header and the slider show while the mouse
-// moves, the explanation, notes and search take a panel on the right and push the text aside, the contents a
+// moves, the explanation and notes take a panel on the right and push the text aside, the contents a
 // panel on the left, «Вигляд» a small window under «Аа», and single keys (E, N, T, Esc, ⌘F, ⌘+ ⌘−).
 (function () {
   const desk = () => !PHONE.matches;
@@ -13,9 +13,8 @@
 
   // ---------- Where the text goes: the window minus the open panels ----------
   let tocOpen = false;
-  let searchOpen = false;
   const panelOpen = () => !body.classList.contains("panel-hidden");
-  const rightOpen = () => panelOpen() || searchOpen;
+  const rightOpen = () => panelOpen();
   let pw = PW.def;
   try {
     pw = Math.min(PW.max, Math.max(PW.min, Number(localStorage.getItem("panelW")) || PW.def));
@@ -66,7 +65,6 @@
   function syncButtons() {
     const on = (d, v) => $(`.m-dnav [data-d="${d}"]`)?.classList.toggle("on", v);
     on("toc", tocOpen);
-    on("search", searchOpen);
     on("notes", panelOpen());
     on("look", !$("#mlook").classList.contains("hidden"));
   }
@@ -78,21 +76,12 @@
     layout();
   }
   function closeRight() {
-    if (searchOpen) window.BookSearch?.close();
     if (panelOpen()) showPanel(false);
   }
   function panelShown(show) {
     if (!desk()) return;
-    if (show && searchOpen) window.BookSearch?.close();
     if (show && tocOpen && area() < 680) window.PhoneRead?.closeSheet();
     $("#ps-esc").classList.toggle("hidden", !show || !escHint);
-    layout();
-  }
-  function searchShown(show) {
-    if (!desk()) return;
-    if (show && panelOpen()) showPanel(false);
-    searchOpen = show;
-    if (show && tocOpen && area() < 680) window.PhoneRead?.closeSheet();
     layout();
   }
 
@@ -209,7 +198,7 @@
       if (d === "full") return fullscreen();
       // The book's «⋯» (Max 2026-12-02): its menu with the marks; search keeps its own button here.
       if (d === "more") return window.readerNow?.() && window.Shell?.bookMenu?.(window.readerNow().path, b, { inBook: true });
-      if (d === "search") return searchOpen ? window.BookSearch?.close() : window.BookSearch?.open();
+      if (d === "search") return window.BookSearch?.open(); // «Пошук у книжці» in «Зміст» on the left (Max 2026-12-06)
       if (d === "toc") return tocOpen ? window.PhoneRead?.closeSheet() : window.PhoneRead?.openSheet("toc");
       if (d === "notes") return panelOpen() ? showPanel(false) : showPanel(true, panelTab());
     };
@@ -374,7 +363,6 @@
       else if (!$("#mlook").classList.contains("hidden")) act = () => look(false);
       // An answer still being written stops first (Max, 2026-11-01; onKey); the next Esc closes the panel.
       else if (busy) return e.preventDefault();
-      else if (searchOpen) act = () => window.BookSearch?.close();
       else if (panelOpen()) act = () => showPanel(false);
       else if (tocOpen) act = () => window.PhoneRead?.closeSheet();
       if (!act) return;
@@ -414,14 +402,13 @@
   // A computer turned into a phone-sized window (or back): the panels go.
   PHONE.addEventListener("change", () => {
     tocOpen = false;
-    searchOpen = false;
     $("#mlook").classList.add("hidden");
     if (desk()) layout();
   });
   if (desk()) layout(false);
 
   window.DeskRead = {
-    layout, tocShown, panelShown, searchShown, convStarted, relocated, look, key, watchFrames, escFull, mouseChrome: () => desk() && !TOUCH.matches,
+    layout, tocShown, panelShown, convStarted, relocated, look, key, watchFrames, escFull, mouseChrome: () => desk() && !TOUCH.matches,
     columnChanged: () => (layout(), scrolled() && applyTypography(false)),
   };
 })();

@@ -1810,19 +1810,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   .m-two .m-grp { margin-bottom: 8px; }
   .m-two .m-seg button { font-size: 13px; padding: 0 2px; }
 
-  /* Search (9h): the whole screen; after a jump, «3 з 12» at the bottom. */
-  #search {
-    position: fixed; inset: 0; top: 0 !important; z-index: 15; width: auto; max-width: none; max-height: none; border: none; border-radius: 0; box-shadow: none;
-    background: var(--m-paper); color: var(--m-ink); padding-top: env(safe-area-inset-top); font-family: var(--m-sans);
-  }
-  #search .search-bar { gap: 14px; padding: 14px 20px 0; border: none; }
-  #search .search-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--m-ink); }
-  #search .search-mag { display: block; flex: none; width: 18px; height: 18px; color: var(--m-ink2); }
-  #search-input { flex: 1; min-width: 0; padding: 8px 0; font: 400 17px var(--m-serif) !important; color: var(--m-ink); }
-  #search .search-bar #search-clear { display: block; flex: none; padding: 4px 2px; font-size: 18px; line-height: 1; color: var(--m-ink3); border-radius: 0; }
-  #search .search-bar #search-cancel { display: block; flex: none; padding: 0; white-space: nowrap; font: 400 15px var(--m-sans); color: var(--m-ochre); border-radius: 0; }
-  #search .search-bar button:hover { background: none; }
-  #search-count, #search-prev, #search-next, #search-close { display: none !important; }
+  /* The book's search matches (9h), shown in «Зміст» (phone-read.js `renderFind`); after a jump «3 з 12» at the bottom. */
   #search-sum { display: block; padding: 10px 20px 0; font: 400 12px var(--m-sans); color: var(--m-ink2); }
   #search-sum:empty { display: none; }
   #search-results { padding: 0 20px calc(40px + env(safe-area-inset-bottom)); }
@@ -2017,18 +2005,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   #mlook .m-seg button { font-size: 14px; min-height: 34px; }
   #mlook .m-two .m-seg button { font-size: 13px; }
 
-  /* Search in the book on the right (10h). */
-  #search {
-    position: fixed; top: 0 !important; right: 0; bottom: 0; left: auto; z-index: 11; width: var(--d-pw); max-width: none; max-height: none;
-    display: flex; flex-direction: column; padding: 0; border: none; border-left: 1px solid var(--m-head); border-radius: 0; box-shadow: none;
-    background: var(--m-sheet); color: var(--m-ink); animation: d-right .2s ease-out;
-  }
-  @keyframes d-right { from { transform: translateX(24px); opacity: 0; } }
-  #search .search-bar { height: 56px; flex: none; padding: 0 12px 0 24px; gap: 10px; border-bottom: 1px solid var(--m-head); }
-  #search .search-field { border: none; }
-  #search-input::-webkit-search-cancel-button { display: none; }
-  #search .search-bar #search-clear, #search .search-bar #search-cancel { display: none; }
-  #search .search-bar #search-close { display: grid !important; place-items: center; width: 36px; height: 36px; padding: 0; font-size: 18px; color: var(--m-ink); }
+  /* The book's search matches in «Зміст» on the left (10h, there since 2026-12-06): «1 з 12» with ↑ ↓ over them. */
   #search-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--m-rule); }
   #search-row:has(#search-sum:empty) { display: none; }
   #search-sum { flex: 1; padding: 0; font-size: 13px; color: var(--m-ink2); }
@@ -2562,6 +2539,28 @@ html body .r-list .r-t, html body .r-list .r-a { display: block; grid-column: 2;
 #msheet .rd-sec { padding-top: 0 !important; }
 #msheet .rd-search { margin: 0 0 6px; border-color: var(--m-seg); }
 #msheet .rd-l { margin-top: 16px !important; }
+/* «Пошук у книжці» above the contents' tabs (Max 2026-12-06, variant А of canvas HjzKtZYiVT6FrYWBno8k7k): one field
+   for the text and the names; while it has words the tabs go and the matches show (phone-read.js `renderFind`). */
+#ms-find { flex: none; padding: 12px 20px 0; background: var(--ms-bg, var(--m-sheet)); }
+#ms-find[hidden] { display: none; }
+#msheet .ms-find { display: flex; align-items: center; gap: 8px; margin: 0; height: 44px; box-sizing: border-box; padding: 0 6px 0 12px; border: 1px solid var(--m-seg); border-radius: 12px; color: var(--m-ink2); }
+#msheet .ms-find svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#ms-q { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; padding: 0; font: 400 16px var(--m-sans); color: var(--m-ink); -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+#ms-q::placeholder { color: var(--m-ink3); }
+#ms-q::-webkit-search-cancel-button { display: none; }
+#ms-q:placeholder-shown ~ .r-qx { display: none; }
+#msheet .ms-find .r-qx { color: var(--m-ink3); }
+#msheet .ms-sec { margin: 14px 0 4px; font: 500 11px/1.3 var(--m-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--m-ochre); }
+#msheet .ms-names + .ms-sec { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--m-head); }
+#msheet .ms-hits #search-row { padding: 10px 0 0; border: 0; }
+#msheet .ms-hits #search-sum { padding: 0; }
+#msheet .ms-hits #search-results { padding: 0 0 24px; overflow: visible; }
+#msheet .ms-hits #search-results li.sg-head { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--m-rule); color: var(--m-ink2); }
+#msheet .ms-hits #search-results li.sg-head:first-child { margin-top: 10px; border-top: 0; padding-top: 0; }
+@media (min-width: 761px) {
+  #ms-find { padding: 14px 24px 0; }
+  #msheet .ms-hits #search-row { padding: 10px 0 4px; }
+}
 
 /* The app is not a web page: menus, lists, panels and buttons can't be selected and give no iOS
    Copy / Look Up menu (Max, 2026-11-10). What a reader may want to copy stays selectable: fields,

@@ -183,12 +183,12 @@
     else if (findActive) $("#m-findbar").classList.remove("hidden");
   }
   $("#m-back").onclick = () => $("#btn-library").click();
-  // «⋯» in place of the magnifier (Max 2026-12-02): the book's menu, with «Пошук у книжці» as one of its rows.
+  // «⋯» in place of the magnifier (Max 2026-12-02): the book's menu. «Пошук у книжці» left it for «Зміст» (Max 2026-12-06).
   $("#m-more").onclick = () => {
     const path = window.readerNow?.()?.path;
     if (!path || !window.Shell?.bookMenu) return;
     toggleChrome(false);
-    window.Shell.bookMenu(path, null, { inBook: true, search: () => window.BookSearch?.open() });
+    window.Shell.bookMenu(path, null, { inBook: true });
   };
   // A tap on the caption at the bottom shows the bars too (open question 5).
   $("#status").addEventListener("click", () => on() && toggleChrome(true));
@@ -217,6 +217,7 @@
     if (!body.classList.contains("panel-hidden")) showPanel(false);
     sheetKind = kind;
     sheet.dataset.kind = kind;
+    $("#ms-find").hidden = kind !== "toc";
     if (kind === "toc") {
       tocTab = "toc";
       $("#ms-title").textContent = "Зміст";
@@ -232,16 +233,22 @@
     sheet.classList.remove("hidden");
     if (kind === "toc") requestAnimationFrame(() => $("#ms-body .cur")?.scrollIntoView({ block: "center" }));
   }
-  function closeSheet() {
+  // Put away by hand (×, a swipe, Esc, another panel), it ends a search too; a jump to a match keeps it (`keepFind`:
+  // the bar «3 з 12 · Список» at the bottom).
+  function closeSheet(keepFind = false) {
     const was = sheetKind;
     sheetKind = null;
+    $("#ms-q").blur();
     sheet.classList.add("hidden");
+    if (!keepFind && findQ) window.BookSearch?.close();
+    else if (!keepFind) clearTimeout(findT), ($("#ms-q").value = "");
     if (was && !on()) window.DeskRead?.tocShown(false);
   }
   // Computer: the contents stay open on the left while the reader goes from chapter to chapter (10g).
   function openToc() {
     sheetKind = "toc";
     sheet.dataset.kind = "toc";
+    $("#ms-find").hidden = false;
     tocTab = "toc";
     $("#ms-title").textContent = "Зміст";
     $("#ms-sub").textContent = [current?.title, current?.author].filter(Boolean).join(" · ");
@@ -250,7 +257,7 @@
     window.DeskRead?.tocShown(true);
     requestAnimationFrame(() => $("#ms-body .cur")?.scrollIntoView({ block: "center" }));
   }
-  $("#ms-close").onclick = closeSheet;
+  $("#ms-close").onclick = () => closeSheet();
 
   // Pull a sheet down by its head to put it away (both sheets: this one and the explanations panel).
   function dragToClose(head, el, close) {
@@ -283,6 +290,8 @@
   let tocTab = "toc";
   const tocBook = () => (current && !current.preview && /\.epub$/i.test(current.path || "") ? window.Shell?.book?.(current.path) || { path: current.path } : null);
   function renderToc() {
+    park();
+    if (findQ) return renderFind();
     const b = tocBook();
     const has = !!(b && window.Readers?.kinds(b)?.index);
     if (!has) tocTab = "toc";
@@ -333,9 +342,9 @@
     }
   }
   // The open contents follow the reader: «ви тут» moves with the page. `index`: the book's index or pages arrived, so
-  // its tab is drawn again too (not while its search has the focus).
+  // its tab is drawn again too (not while its search has the focus). Not while the sheet shows a search.
   function tocFollow(index) {
-    if (sheetKind !== "toc") return;
+    if (sheetKind !== "toc" || findQ) return;
     if (index) {
       const b = tocBook();
       const has = !!(b && window.Readers?.kinds(b)?.index);
@@ -346,6 +355,73 @@
     const top = box.scrollTop;
     renderToc();
     box.scrollTop = top;
+  }
+
+  // ---------- «Пошук у книжці» in «Зміст» ----------
+  // Max 2026-12-06 (variant А of canvas HjzKtZYiVT6FrYWBno8k7k; it was a row of «⋯» and a screen of its own): one field
+  // above the tabs. Words in it put the tabs away: the names «Імена й поняття» has for them, then the text's matches
+  // by chapter. search.js finds them and keeps their list (#search-row, #search-results), shown here while searching.
+  let findQ = "";
+  let findT = null;
+  const hitsEls = () => [$("#search-row"), $("#search-results")];
+  // The list goes back to its hidden home before the sheet's body is drawn again, so it is never thrown away.
+  function park() {
+    if ($("#search-results").closest("#msheet")) $("#search").append(...hitsEls());
+  }
+  function renderFind() {
+    $("#ms-title").textContent = "Пошук у книжці";
+    const b = tocBook();
+    const names = (b && window.Readers?.find?.(b, findQ)) || "";
+    $("#ms-body").innerHTML = (names ? `<section class="ab-sec rd-sec ms-names" data-rd-book="${esc(b.path)}"><p class="ms-sec">Імена й поняття</p><div class="rd-list">${names}</div></section><p class="ms-sec">У тексті</p>` : "") + `<div class="ms-hits"></div>`;
+    $("#ms-body .ms-hits").append(...hitsEls());
+  }
+  function setFind(q) {
+    q = q.length >= 2 ? q : "";
+    if (q === findQ) return null;
+    findQ = q;
+    if (sheetKind === "toc") renderToc();
+    $("#ms-body").scrollTop = 0;
+    return window.BookSearch?.query(q);
+  }
+  const findInput = $("#ms-q");
+  findInput.addEventListener("input", () => {
+    clearTimeout(findT);
+    findT = setTimeout(() => setFind(findInput.value.trim()), 200);
+  });
+  findInput.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (findInput.value) return window.BookSearch?.close(), findInput.focus();
+      findInput.blur();
+      if (!on()) closeSheet();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      // A phone's «Пошук» key only puts the keyboard away: the matches are already in the sheet.
+      if (on()) return findInput.blur();
+      clearTimeout(findT);
+      Promise.resolve(setFind(findInput.value.trim())).then(() => window.BookSearch?.step(e.shiftKey ? -1 : 1));
+    }
+  });
+  $("#ms-qx").onclick = () => {
+    window.BookSearch?.close();
+    findInput.focus();
+  };
+  // The sheet with the field (BookSearch.open: ⌘F, «/», the computer's magnifier; «Список» after a jump: focus false).
+  function openFind(focus = true) {
+    if (sheetKind !== "toc") openSheet("toc");
+    else renderToc();
+    if (focus) {
+      findInput.focus();
+      findInput.select();
+    }
+  }
+  function findReset() {
+    clearTimeout(findT);
+    findInput.value = "";
+    if (!findQ) return;
+    findQ = "";
+    if (sheetKind === "toc") renderToc();
   }
 
   // «Вигляд»: every change applies to the text at once, no «Зберегти» (turn 9).
@@ -596,6 +672,7 @@
   // ---------- Search: after a jump, a bar with the match number instead of the caption ----------
   let findActive = false;
   function findShown(i, n) {
+    if (on()) closeSheet(true);
     findActive = n > 0;
     $("#m-find-n").textContent = `${i + 1} з ${n}`;
     $("#m-findbar").classList.toggle("hidden", !findActive || body.classList.contains("chrome-shown"));
@@ -615,7 +692,7 @@
 
   window.PhoneRead = {
     progress, pdfPage, ticks, pageOf, pageAt, cfiAt, spot, bookOpened, chrome, notesCount, sheetOpen, closeSheet, panelShown, showConv, convStarted, sheetFull,
-    renderNotes: renderNotesPhone, findShown, findClosed, renderLook, openSheet, pageOf, tocFollow,
+    renderNotes: renderNotesPhone, findShown, findClosed, openFind, findReset, renderLook, openSheet, pageOf, tocFollow,
     sheetKind: () => sheetKind, shownConv: () => shownConv, syncPanelHead,
   };
 })();

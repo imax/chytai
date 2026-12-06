@@ -1323,12 +1323,19 @@ A flag only when Max asks for one, or when the change could break what readers u
   site (Max: «поки форму не заповнив, на сайті ми нічого не помічаємо»): `POST /api/library/review` → `/api/reader-read`
   with `rating` / `note` = «Прочитано» with them, the same entry as /me/book's form, public. New words from a reader (not
   Max) mail + Telegram Max. Guests get nothing. «Функції»: `done-shown`, `done-open`, `act-done-send`.
+- Reader «Пошук у книжці» lives in «Зміст» (Max 2026-12-06, variant А of canvas HjzKtZYiVT6FrYWBno8k7k; no «⋯» row, no
+  screen of its own): one field `#ms-q` (`#ms-find`, index.html) above the tabs «Зміст · Імена й поняття». Its words
+  (phone-read.js `setFind` → `BookSearch.query`) put the tabs away for `renderFind`: the index's names
+  (`Readers.find`, six at most) and the text's matches; search.js keeps the matches' list (`#search-row`,
+  `#search-results`) and `#search` is only its hidden home: `park()` moves it back before the sheet is drawn again,
+  never `innerHTML` over it. A jump on a phone closes the sheet with `closeSheet(true)` (bar «3 з 12 · Список»);
+  any other close ends the search (`BookSearch.close` → `PhoneRead.findReset`). `BookSearch.open` (⌘F, «/», the
+  computer's magnifier) = `PhoneRead.openFind`. The index tab has no field of its own (`Readers.tab`).
 - The home book menu has no «Позначити прочитаною», «Позначити покинутою» or «Зберегти на телефон» (Max 2026-12-02):
   a tap on the cover opens the book and keeps its file on the device (`openServerBook` → IDB `books`, bounded by
   `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.
   Marks live in the book's own «⋯» menu instead (Max 2026-12-02; the paper page's «⋯», the e-book's `#m-more` in
-  place of the magnifier, desktop `.m-dmore`; home.js `bookMenu(path, at, {inBook, search})`, `menuIn`): «Пошук у
-  книжці» (e-book), «Про книжку», «Імена й поняття», «Ще почитати», «Словничок», «Оцінити книжку» (`markRead`; one row for
+  place of the magnifier, desktop `.m-dmore`; home.js `bookMenu(path, at, {inBook})`, `menuIn`): «Про книжку», «Імена й поняття», «Ще почитати», «Словничок», «Оцінити книжку» (`markRead`; one row for
   both marks, Max 2026-12-03, bot №20: the end-of-book screen with a small «Позначити покинутою» under it, `#done-left`,
   `window.abandonBook`; a book left already has the row «Повернути в «Читаю»»). Reading only (Max 2026-12-02, variant В): no name, cover, folder or
   «Видалити» there, those stay in «Мої книжки»'s menu; «Словничок» with «Підготувати» on its right, no subtitle. «Оцінити книжку» only opens

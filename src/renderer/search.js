@@ -1,38 +1,40 @@
 /* global $, book, rendition, pdfView, chapterTitle, PHONE */
 // ⌘F: full-text search across the open book (EPUB, reflowed PDF or original PDF).
+// Its field is «Пошук у книжці» above the tabs of «Зміст» (Max 2026-12-06, phone-read.js `openFind`): the list of
+// matches (#search-row, #search-results) is kept here and shown in that sheet; #search itself is only their home.
 (function () {
   const MAX_RESULTS = 500;
   const state = { query: "", results: [], index: -1, token: 0, highlighted: null, groups: [], counted: "" };
-  // Phone (turn 9): the search covers the screen, results grouped by chapter, three per group until «Ще N →».
+  // Phone (turn 9): results grouped by chapter, three per group until «Ще N →».
   const phone = () => PHONE.matches;
   const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
-  const box = $("#search");
-  const input = $("#search-input");
   const list = $("#search-results");
-  const count = $("#search-count");
 
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   function open() {
     if (!book && !pdfView) return;
-    box.classList.remove("hidden");
     state.counted = ""; // /admin/reader «Функції»: one search and one jump to a match counted each time it opens
     window.PhoneRead?.findClosed();
-    window.DeskRead?.searchShown(true);
-    input.focus();
-    input.select();
+    window.PhoneRead?.openFind(true);
   }
 
+  // The words gone (× in the field, the bar's ×, another book): no matches, no marks, «Зміст» as it was.
   function close() {
     state.token++;
-    const was = !box.classList.contains("hidden");
-    box.classList.add("hidden");
     window.PhoneRead?.findClosed();
-    if (was) window.DeskRead?.searchShown(false);
     clearHighlight();
     unmarkAll();
     pdfView?.clearMatches();
+    state.query = "";
+    state.results = [];
+    state.index = -1;
+    state.groups = [];
+    state.counted = "";
+    list.innerHTML = "";
+    renderCount(true);
+    window.PhoneRead?.findReset();
   }
 
   // Computer (10h): every match in the text gets a light fill, the current one a stronger one.
@@ -89,9 +91,6 @@
     $("#search-sum").textContent = !state.query || (!n && !done) ? "" : !n ? "Немає збігів" : `${n}${n >= MAX_RESULTS ? "+" : ""} ${plural(n, "збіг", "збіги", "збігів")} у ${g} ${plural(g, "розділі", "розділах", "розділах")}${done ? "" : "…"}`;
     // Computer (10h): «1 з 12 · у 3 розділах», with ↑ ↓ beside it.
     if (!phone() && n) $("#search-sum").innerHTML = `<b>${state.index >= 0 ? `${state.index + 1} з ` : ""}${n}${n >= MAX_RESULTS ? "+" : ""}</b>${state.index >= 0 ? "" : ` ${plural(n, "збіг", "збіги", "збігів")}`} · у ${g} ${plural(g, "розділі", "розділах", "розділах")}${done ? "" : "…"}`;
-    if (!state.query) count.textContent = "";
-    else if (!n) count.textContent = done ? "немає збігів" : "шукаю…";
-    else count.textContent = `${state.index >= 0 ? state.index + 1 + " з " : ""}${n}${n >= MAX_RESULTS ? "+" : ""}${done ? "" : "…"}`;
   }
 
   function addResult(r) {
@@ -196,12 +195,8 @@
     li?.classList.add("active");
     if (!phone()) li?.scrollIntoView({ block: "nearest" });
     renderCount(true);
-    // Phone: the text with the match, a bar «3 з 12» at the bottom; «Список» brings the results back.
-    if (phone()) {
-      input.blur();
-      box.classList.add("hidden");
-      window.PhoneRead?.findShown(state.index, state.results.length);
-    }
+    // Phone: the text with the match, a bar «3 з 12» at the bottom; «Список» brings «Зміст» with them back.
+    if (phone()) window.PhoneRead?.findShown(state.index, state.results.length);
 
     if (pdfView && r.page) {
       pdfView.showMatch(state.query, r.page);
@@ -227,60 +222,28 @@
     }
   }
 
-  let debounce = null;
-  input.addEventListener("input", () => {
-    clearTimeout(debounce);
-    debounce = setTimeout(() => run(input.value.trim()), 200);
-  });
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      close();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (input.value.trim() !== state.query) run(input.value.trim()).then(() => go(0));
-      else go(state.index + (e.shiftKey ? -1 : 1));
-    }
-  });
-  $("#search-next").onclick = () => go(state.index + 1);
   $("#search-down").onclick = () => go(state.index + 1);
   $("#search-up").onclick = () => go(state.index - 1);
-  $("#search-prev").onclick = () => go(state.index - 1);
-  $("#search-close").onclick = close;
-  $("#search-cancel").onclick = close;
-  $("#search-clear").onclick = () => {
-    input.value = "";
-    run("");
-    input.focus();
-  };
 
   // A different book was opened: old results no longer apply.
-  new MutationObserver(() => {
-    close();
-    input.value = "";
-    state.query = "";
-    list.innerHTML = "";
-    state.groups = [];
-    count.textContent = "";
-    $("#search-sum").textContent = "";
-  }).observe($("#book-title"), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => close()).observe($("#book-title"), { childList: true, characterData: true, subtree: true });
 
   window.BookSearch = {
     open,
     close,
+    query: (q) => run(q),
     step: (d) => go(state.index + d),
     list: () => {
       window.PhoneRead?.findClosed();
-      box.classList.remove("hidden");
-      state.results[state.index]?.li?.scrollIntoView({ block: "center" });
+      window.PhoneRead?.openFind(false);
+      requestAnimationFrame(() => state.results[state.index]?.li?.scrollIntoView({ block: "center" }));
     },
   };
   window.reader.onFind((action) => {
     // Off a book (Мої книжки, a paper book's page, «Нотатки») ⌘F opened nothing and took the browser's own find
     // away (Max 2026-12-03): it goes to the panel's «Пошук», which finds titles, notes and explanations.
     if (!document.getElementById("shell")?.classList.contains("hidden")) return action === "open" && window.Shell?.find();
-    if (action === "open") open();
-    else if (box.classList.contains("hidden")) open();
+    if (action === "open" || !state.results.length) open();
     else go(state.index + (action === "prev" ? -1 : 1));
   });
 })();
