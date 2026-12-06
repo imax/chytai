@@ -3083,6 +3083,31 @@ class Store {
     return this.shelves.find((s) => s.id === id) || null;
   }
 
+  // The publisher a book page names over its title. The book's own shelf may be a shop of a format (Абук's
+  // audio, Book.ua's e-books): those sell what others publish, so a real publisher among its editions wins
+  // (Max 2026-12-06, «Слово про будинок «Слово»» showed «Абук», it is Віхола's). A publisher's own shelf
+  // first, else an edition's publisher name that is one of our shelves, else that name as plain text; only a
+  // shop's exclusive keeps the shop.
+  publisherOf(book) {
+    if (!book) return null;
+    const own = book.shelf && this.shelf(book.shelf);
+    if (!own || own.kind === "publisher") return own ? { shelf: own } : null;
+    const eds = [...(book.editions || [])].sort((a, b) => (b.format === "папір") - (a.format === "папір"));
+    for (const e of eds) {
+      const s = e.shelf && this.shelf(e.shelf);
+      if (s?.kind === "publisher") return { shelf: s };
+    }
+    const names = [...eds.map((e) => e.edition), book.edition].map((n) => String(n || "").trim()).filter(Boolean);
+    // «Видавництво Старого Лева» is our «Старий Лев».
+    const key = (n) => norm(String(n).toLowerCase().replace(/видавництв\p{L}*|видавнича група|в-во/gu, " ").replace(/старого лева/, "старий лев"));
+    for (const n of names) {
+      const s = this.shelves.find((x) => x.kind === "publisher" && key(x.name) === key(n));
+      if (s) return { shelf: s };
+    }
+    const name = names.find((n) => !String(book.author || "").includes(n)); // a shop put the author there once
+    return name ? { name } : { shelf: own };
+  }
+
   subscribed(reader, id) {
     return !!reader && this.subscriptions(reader).includes(id);
   }

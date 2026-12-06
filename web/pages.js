@@ -475,7 +475,7 @@ function authorBlock(a) {
 </section>`;
 }
 
-function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = null, sluhay = null, bookflow = null,inGenre = null, fresh = null, pick = null, awards = [], authorInfo = null, lists = [], myLists = null, book, entry, now = false, user, shelf, inLibrary = new Map(), readers = [], also = [], alsoTitle = "Також сподобалось", writings = [], reviewError = "", editionError = "", ukAsk = null, readUrl = "", freeRead = false, freeFile = false, advice = null, overview = null, overviewVote = null, bookQuote = null, moreRead = null, event = null }) {
+function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = null, sluhay = null, bookflow = null,inGenre = null, fresh = null, pick = null, awards = [], authorInfo = null, lists = [], myLists = null, book, entry, now = false, user, shelf, inLibrary = new Map(), readers = [], also = [], alsoTitle = "Також сподобалось", writings = [], reviewError = "", editionError = "", ukAsk = null, readUrl = "", freeRead = false, freeFile = false, advice = null, overview = null, overviewVote = null, bookQuote = null, moreRead = null, event = null, publisher = null }) {
   const s = statsOf(book.id);
   // A book in Russian stays on its reader's shelf, and its page shows no «Про книжку» and no side blocks
   // (Max 2026-10-23): nothing that would lead people to it or on from it.
@@ -496,7 +496,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     <article class="book-top">
       <div class="book-cover">${cover(book, "xl")}</div>
       <div class="book-main">
-        ${shelf ? `<p class="crumbs"><a href="/publishers/${attr(shelf.id)}">${esc(shelf.name)}</a></p>` : ""}
+        ${publisher?.shelf ? `<p class="crumbs"><a href="/publishers/${attr(publisher.shelf.id)}">${esc(publisher.shelf.name)}</a></p>` : publisher?.name ? `<p class="crumbs">${esc(publisher.name)}</p>` : ""}
         ${kicker ? `<p class="kicker" data-block="kicker">${kicker}</p>` : ""}
         <h1>${esc(book.title)}</h1>
         ${sub ? `<p class="book-by" data-block="byline">${sub}</p>` : ""}

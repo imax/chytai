@@ -836,6 +836,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   the shops that refuse us (ask for a feed): Claude Doc https://claude.ai/artifact/EFuvuj3A23Pb58SHVPAKbz. Never a
   browser's User-Agent or a bot check passed by script.
 
+## The publisher over a book's title (`store.publisherOf`)
+
+- A book page names the publisher, never a format's shop (Max 2026-12-06: Абук, Book.ua sell what others publish): a
+  publisher shelf among the editions, else an edition's publisher name (a shelf of ours when the name matches, else plain
+  text), else the book's own shop (its exclusive). The «Опис з сайту …» line still names the shelf the text came from.
+
 ## Translation pairs
 
 - A Ukrainian book and its original are paired in `web/seed/matches.json`: `translations` (`[original, uk]`, slugs or
