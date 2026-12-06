@@ -157,6 +157,21 @@
     const by = norm(Array.isArray(a) ? a.join(" ") : a);
     return h.length >= 12 || surnames(b).some((w) => by.includes(w));
   };
+  // A book is never among its own «Згадані книжки» (Max 2026-12-06, «не треба повторювати власне книжку»): an older
+  // list may hold it, another edition too.
+  const shead = (t) => norm(String(t || "").split(/[.:!?](?:\s|$)|\s\(|,\s*(?:або|or)\s/i)[0]);
+  const notSelf = (l, b) => {
+    const h = shead(b.title);
+    const by = norm([b.authors, b.author].flat().filter(Boolean).join(" "));
+    const self = (e) => {
+      const a = e.author || e.cat?.author || "";
+      if (same({ title: e.title, author: a }, b.title, b.authors || b.author)) return true;
+      if (!h || shead(e.title) !== h) return false;
+      const sur = norm(a).split(" ").filter((w) => w.length > 3).pop();
+      return h.length >= 12 || !sur || by.includes(sur);
+    };
+    return l.filter((e) => !self(e));
+  };
   const ownOf = (b) => lib().find((x) => (b.href && x.href === b.href) || same(b, x.title, x.authors || x.author));
   const added = (b) => !!b.wanted;
 
@@ -185,7 +200,8 @@
   const lastOf = (e) => e.last || e.at || 0;
   const mentBooks = () =>
     Object.entries(ment || {})
-      .filter(([p, l]) => l.length && libBook(p))
+      .map(([p, l]) => [p, libBook(p) ? notSelf(l, libBook(p)) : []])
+      .filter(([, l]) => l.length)
       .map(([p, l]) => [p, [...l].sort((a, b) => lastOf(b) - lastOf(a))])
       .sort((x, y) => lastOf(y[1][0]) - lastOf(x[1][0]));
   // One book met in two books counts once (by its page here, else by title and author).
@@ -427,7 +443,7 @@
     if (d.failed) return `${html}<p class="r-empty">Без мережі нотаток не показати.</p></section>`;
     const notes = paperSorted(d.notes);
     const chats = [...d.chats].sort((x, y) => (y.at || 0) - (x.at || 0));
-    const ml = [...(ment?.[book] || [])].sort((x, y) => lastOf(y) - lastOf(x));
+    const ml = [...notSelf(ment?.[book] || [], b)].sort((x, y) => lastOf(y) - lastOf(x));
     if ((tab === "chats" && !chats.length) || (tab === "books" && !ml.length)) tab = "notes";
     const t = (k, label, n) => `<button type="button" data-act="scr-tab" data-scr-tab="${k}"${tab === k ? ' class="on"' : ""}>${label} <span>${n}</span></button>`;
     html += `<div class="mn-tabs nx-tabs">${t("notes", "Нотатки", notes.length)}${chats.length ? t("chats", "Пояснення", chats.length) : ""}${ml.length ? t("books", "Книжки", ml.length) : ""}</div>`;

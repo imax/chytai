@@ -375,6 +375,15 @@ function addTo(list, found, where) {
   if (list.length > PER_BOOK) list.splice(0, list.length - PER_BOOK), (changed = true);
   return changed;
 }
+// The book itself (or another edition of it) among its own titles (Max 2026-12-06): the title's head before «.», «:»
+// or «(» the same, and the author's surname when both name one.
+const head = (t) => norm(String(t || "").split(/[.:!?](?:\s|$)|\s\(|,\s*(?:або|or)\s/i)[0]);
+function isSelf(f, title, authors) {
+  const h = head(title);
+  if (!h || head(f.title) !== h) return false;
+  const sur = surname(f.author);
+  return h.length >= 12 || !sur || norm([authors].flat().join(" ")).split(" ").includes(sur);
+}
 // An explanation gone: its places go, and an entry with no place left.
 function dropChat(list, chatId) {
   let changed = false;
@@ -387,4 +396,4 @@ function dropChat(list, chatId) {
   return { list: kept, changed: changed || kept.length !== list.length };
 }
 
-module.exports = { Mentions, parseLinks, strip, keyOf, norm, addTo, dropChat, LINK };
+module.exports = { isSelf, Mentions, parseLinks, strip, keyOf, norm, addTo, dropChat, LINK };

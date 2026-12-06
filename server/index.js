@@ -3940,6 +3940,9 @@ function mentionCaps(req) {
 // Found titles into the account's list of `book`; the catalog is asked for the new ones in the background.
 function keepMentions(acct, book, found, where) {
   if (!acct || !book || !found.length) return;
+  const own = bookInfo(acct, book);
+  found = found.filter((f) => !mentionsLib.isSelf(f, own.title, own.authors));
+  if (!found.length) return;
   const list = store.items.list(acct, "mentions", book);
   if (mentionsLib.addTo(list, found, where)) store.items.save(acct, "mentions", book, list), list.some(whyTodo) && mentionWhysLater(acct, book);
   for (const f of found) if (mentions.known(f.title, f.author) === undefined) mentions.match(f.title, f.author, f.orig).catch(() => {});
