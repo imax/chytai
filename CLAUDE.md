@@ -1323,9 +1323,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   contents to the last part and its end is not «read», Max 2026-11-28, Хвильовий's three works in one book) and asks the site with
   `peek` (`/api/reader-read`: href, title, author, status, rating, note; nothing changes). The card comes every time
   the end is reached (Max 2026-12-02), also for a book finished before or reached by a jump (those the end doesn't
-  mark; «Опублікувати» does), not once the site has it read with stars or words. When the catalog has the book,
-  a small card like «Перед главою» (`#done-card`); a tap on it or a turn past the last page (`doneNext`, wrapped into
-  `rendition.next`) opens a whole screen (`#done`: cover, the site's stars, a few words). Only «Опублікувати» changes the
+  mark; «Опублікувати» does), not once the site has it read with stars or words. When the catalog has the book, the
+  whole screen opens (`#done`: cover, the site's stars, a few words; Max 2026-12-06: no small card, «її непомітно»):
+  on pages with a turn past the last page that leaves the page where it was (`doneNext`, wrapped into `rendition.next`;
+  the rounded 100% comes a page early), scrolled to the book's bottom or a PDF's last page at once, unless the server
+  answers `jumped` (then only the «⋯» → «Оцінити книжку» or a turn past). Only «Опублікувати» changes the
   site (Max: «поки форму не заповнив, на сайті ми нічого не помічаємо»): `POST /api/library/review` → `/api/reader-read`
   with `rating` / `note` = «Прочитано» with them, the same entry as /me/book's form, public. New words from a reader (not
   Max) mail + Telegram Max. Guests get nothing. «Функції»: `done-shown`, `done-open`, `act-done-send`.

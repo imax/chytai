@@ -605,7 +605,12 @@ async function openEpub(payload, { posKey, source }) {
     });
   // A turn past the last page opens «Прочитано» (doneNext), whichever way it was asked for.
   const next = rendition.next.bind(rendition);
-  rendition.next = (...args) => (doneNext(), next(...args));
+  rendition.next = (...args) => {
+    const from = rendition.currentLocation?.()?.start?.cfi;
+    const turned = next(...args);
+    doneNext(from, turned);
+    return turned;
+  };
   followFontLoad(rendition);
   rendition.hooks.content.register(styleContents);
   rendition.hooks.content.register((contents) => window.Gloss?.mark(contents));
@@ -883,8 +888,8 @@ function closeBook() {
   hideIntro();
   introAt = null;
   $("#done").classList.add("hidden");
-  $("#done-card").classList.add("hidden");
   doneFor = doneBook = doneSite = null;
+  doneWant = false;
   syncReading();
 }
 
@@ -1017,16 +1022,19 @@ function welcomeCheck(location) {
 $("#hint-x").addEventListener("click", hideWelcomeHint);
 document.addEventListener("chytai:gloss", hideWelcomeHint);
 
-// ---------- «Прочитано» at the book's end (Max 2026-11-19, bug report №7; reworked 2026-11-20) ----------
+// ---------- «Прочитано» at the book's end (Max 2026-11-19, bug report №7; reworked 2026-11-20, 2026-12-06) ----------
 // The last page marks the book read in the reader only (server: POST /api/library/finished `auto`; a book finished
-// before is left alone) and asks the site whether its catalog has the book. When it does, a small card like «Перед
-// главою» says «Прочитано · Як вам книжка?»; a tap on it, or a turn past the last page, opens the whole screen: the
-// cover, the site's stars (a second tap on the same star makes it half, as on the site), a few words and
-// «Опублікувати». Only that puts the book on the site's shelf as «Прочитано» with them (POST /api/library/review;
-// Max: «поки форму не заповнив, на сайті ми нічого не помічаємо»). Once a book an opening; guests get nothing.
+// before is left alone) and asks the site whether its catalog has the book. When it does, the whole screen opens (Max
+// 2026-12-06: the small card «Прочитано · Як вам книжка?» went unnoticed): the cover, the site's stars (a second tap
+// on the same star makes it half, as on the site), a few words and «Опублікувати». On pages it comes with a turn past
+// the last page (the last page is still to be read; doneNext); scrolled to the bottom of the book, or a PDF's last
+// page, at once, unless the end was reached by a jump (the contents, a search: `jumped`). Only «Опублікувати» puts the
+// book on the site's shelf as «Прочитано» (POST /api/library/review; Max: «поки форму не заповнив, на сайті ми нічого
+// не помічаємо»). The book's «⋯» → «Оцінити книжку» opens the same screen anywhere. Guests get nothing.
 let doneFor = null; // the book whose end was reached in this opening
 let doneBook = null; // the book the screen is for, while it can open
 let doneSite = null; // the site's shelf entry as it is
+let doneWant = false; // a turn past the last page came before the site answered
 function doneCheck(atEnd) {
   if (!atEnd || !current || current.preview || doneFor === current.path) return;
   doneFor = current.path;
@@ -1034,14 +1042,16 @@ function doneCheck(atEnd) {
   window.reader
     .libraryFinished(current.path, true, true)
     .then((r) => r?.json?.())
-    .then((r) => current === forBook && r?.site && offerDone(forBook, r.site))
+    .then((r) => current === forBook && r?.site && offerDone(forBook, r.site, r.jumped))
     .catch(() => {});
 }
-function offerDone(forBook, site) {
+function offerDone(forBook, site, jumped) {
   doneBook = forBook.path;
   doneSite = site;
-  $("#done-card").classList.remove("hidden");
   window.ReadingTime?.count("done-shown");
+  const now = doneWant || (!jumped && (forBook.pdf || scrolled()));
+  doneWant = false;
+  if (now && $("#done").classList.contains("hidden")) openDone();
 }
 // The place on screen is the book's end: epub.js says so on pages; in scroll mode (it never does there) the last
 // chapter scrolled to its bottom.
@@ -1053,9 +1063,19 @@ function bookEnd(location) {
   const box = rendition?.manager?.container;
   return !!box && location.end?.index === n - 1 && box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
 }
-// A turn past the last page opens the screen at once.
-function doneNext() {
-  if (doneBook && doneBook === current?.path && $("#done").classList.contains("hidden") && bookEnd(rendition?.currentLocation?.())) openDone();
+// A turn past the last page opens the screen. Near the end the rounded percentage says 100 a page or two early, so
+// only a turn that left the page where it was (nothing after it) counts.
+function doneNext(from, turned) {
+  if (!current || !from || !$("#done").classList.contains("hidden") || !bookEnd(rendition?.currentLocation?.())) return;
+  const forBook = current;
+  Promise.resolve(turned)
+    .then(() => new Promise((r) => setTimeout(r, 120)))
+    .then(() => {
+      if (current !== forBook || rendition?.currentLocation?.()?.start?.cfi !== from || !$("#done").classList.contains("hidden")) return;
+      if (doneBook === forBook.path) openDone();
+      else if (doneFor === forBook.path) doneWant = true;
+    })
+    .catch(() => {});
 }
 function doneStars(n) {
   $("#done").dataset.rating = n ?? "";
@@ -1078,7 +1098,6 @@ function doneState() {
 }
 function openDone() {
   if (!doneSite) return;
-  $("#done-card").classList.add("hidden");
   $("#done-title").textContent = doneSite.title || current?.title || "";
   $("#done-author").textContent = doneSite.author || current?.author || "";
   $("#done-link").removeAttribute("href");
@@ -1097,7 +1116,6 @@ function openDone() {
   $("#done").scrollTop = 0;
   window.ReadingTime?.count("done-open");
 }
-$("#done-open").addEventListener("click", openDone);
 // «Позначити прочитаною» and «Оцінити» in the book's «⋯» (home.js `markRead`): the same screen for that book.
 window.showDone = (path, site, opts = null) => {
   if (!site) return;
@@ -1111,7 +1129,6 @@ $("#done-left").addEventListener("click", () => {
   $("#done").classList.add("hidden");
   window.abandonBook?.(doneBook);
 });
-$("#done-cx").addEventListener("click", () => $("#done-card").classList.add("hidden"));
 $("#done-x").addEventListener("click", () => $("#done").classList.add("hidden"));
 $("#done-stars").addEventListener("click", (e) => {
   const star = e.target.closest("button");

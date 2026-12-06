@@ -3568,7 +3568,8 @@ api.post("/library/finished", async (req, res) => {
   const site = await siteRead(req, name, { peek: true });
   // Read on the site with stars or words already: nothing more to ask at the end.
   if (auto && site?.status === "read" && (site.rating != null || site.note)) return res.json({ ok: true, done: true });
-  res.json({ ok: true, site });
+  // `jumped`: the page opens the whole screen at once only for an end read to (Max 2026-12-06), not one jumped to.
+  res.json({ ok: true, site, ...(jumped ? { jumped: true } : {}) });
 });
 // «Позначити покинутою» (Max 2026-11-30, bot report №97, variant A of canvas Fi66HbSF2345opCcTQWJWj): one tap, no
 // form. The book leaves «Читаю зараз» and «Читаю» for the tab «Покинуті»; the site's shelf says «Покинуто» at once
