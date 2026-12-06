@@ -210,7 +210,7 @@
       want.disabled = true;
       window.ReadingTime?.count("cover-card-want");
       (c.href ? window.reader.mentionWant(c.href) : window.reader.mentionWantNew(c.title, c.author || "")).then(
-        (r) => (want.outerHTML = `<p class="mn-on">${r?.status && r.status !== "want" ? "✓ На вашій полиці" : "✓ У «Хочу прочитати»"}</p>`, window.Want?.refresh?.()),
+        (r) => (want.outerHTML = `<p class="mn-on">${r?.status && r.status !== "want" ? "✓ На вашій полиці" : "✓ У вашому «Хочу прочитати»"}</p>`, window.Want?.refresh?.()),
         (err) => ((want.disabled = false), window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false)),
       );
       return;

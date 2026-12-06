@@ -304,7 +304,11 @@
   // The settings as this device shows them: the account's, with this device's look on top.
   function withLook(settings) {
     if (!settings) return settings;
-    const look = deviceLook() || saveLook(pickLook(settings));
+    let look = deviceLook();
+    // A device that had its look and lost it takes the account's, the other device's latest (Max, bot №35,
+    // 2026-12-05: Android's size went back to 100% after a change on the iPhone). Counted to see whether it happens:
+    // `look-new` in «Що натискають» (a new device counts once too).
+    if (!look) (look = saveLook(pickLook(settings))), setTimeout(() => window.ReadingTime?.count("look-new"), 5000);
     return { ...settings, ...look };
   }
   function changeLook(patch) {

@@ -981,8 +981,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   its GET through `viewed`, its changes through `write` with an `apply`, a page listener for both events. Try:
   Playwright `launchPersistentContext` + `setOffline(true)`, a browser UA (a headless one gets /t/ redirects).
 - Reader: how the text looks (theme, font, sizes, spacing, margins, column, page turns) is kept per device
-  (`LOOK_KEYS` in `src/renderer/web-bridge.js`); the account's copy only starts a new device. A new look setting
-  goes into that list.
+  (`LOOK_KEYS` in `src/renderer/web-bridge.js`); the account's copy only starts a new device (counted `look-new` in
+  «Що натискають»: a device that lost its own, bot №35). A new look setting goes into that list.
 - Reader: a reader's own cover (`PUT /api/cover`, the page cuts it to 900 px JPEG; `DELETE` = the file's again) is set in
   «Назва, автор, обкладинка». No letter to Max for it (Max, 2026-11-15).
   «Знайти обкладинку» in the book menu (Max 2026-11-22, variant A; own books only, and only when the book's cover

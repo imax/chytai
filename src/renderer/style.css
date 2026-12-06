@@ -342,7 +342,7 @@ body.not-owner .shared-setting { display: none !important; }
   /* Continuous scrolling: no scroll bar over the text. */
   #viewer .epub-container { scrollbar-width: none; }
   #viewer .epub-container::-webkit-scrollbar { display: none; }
-  body[data-margins="narrow"] #viewer { left: 8px; right: 8px; }
+  body[data-margins="narrow"] #viewer { left: 0; right: 0; }
   body[data-margins="wide"] #viewer { left: 30px; right: 30px; }
   #btn-back { bottom: calc(30px + env(safe-area-inset-bottom)); font-size: 15px; padding: 8px 16px; }
   #running-head { top: 10px; left: 16px; right: 16px; font-size: 10px; }

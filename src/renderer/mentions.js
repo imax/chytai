@@ -293,10 +293,10 @@ window.Mentions = (() => {
     const st = b?.status || "";
     return !cat?.href
       ? pending
-        ? `<p class="mn-on">✓ У «Хочу прочитати»</p>`
+        ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>`
         : `<button type="button" class="r-pill pf-add" data-mn-new data-act="mention-want-new">Хочу прочитати</button>`
       : st === "want"
-        ? `<p class="mn-on">✓ У «Хочу прочитати»</p>`
+        ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>`
         : st
           ? `<p class="mn-on">✓ На вашій полиці</p>`
           : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(cat.href)}" data-act="mention-want">Хочу прочитати</button>`;
@@ -392,7 +392,7 @@ window.Mentions = (() => {
       d.querySelector(".mn-err")?.remove();
       try {
         await window.reader.mentionWant(w.dataset.mnWant);
-        w.outerHTML = `<p class="mn-on">✓ У «Хочу прочитати»</p>`;
+        w.outerHTML = `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>`;
         document.dispatchEvent(new CustomEvent("want-added", { detail: w.dataset.mnWant }));
       } catch (err) {
         failed(w, err);
@@ -409,7 +409,7 @@ window.Mentions = (() => {
       try {
         await window.reader.mentionWantNew(m.title, m.author || "", m.orig || "");
         d.querySelector(".mn-none")?.remove();
-        nw.outerHTML = `<p class="mn-on">✓ У «Хочу прочитати»</p>`;
+        nw.outerHTML = `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>`;
         window.Want?.refresh?.();
       } catch (err) {
         failed(nw, err);

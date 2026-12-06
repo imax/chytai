@@ -876,7 +876,7 @@
   // «Хочу прочитати»'s own search; a book read or being read keeps its status and the row says which.
   const wantSaid = new Map(); // book page -> what the row says now
   const WANT_WAS = { read: "Уже прочитано", reading: "Читаєте", abandoned: "Кинули читати" };
-  const wantLabel = (href) => wantSaid.get(href) || ((window.Want?.books?.() || []).some((w) => w.href === href) ? "✓ У «Хочу прочитати»" : "");
+  const wantLabel = (href) => wantSaid.get(href) || ((window.Want?.books?.() || []).some((w) => w.href === href) ? "✓ У вашому «Хочу прочитати»" : "");
   // A catalog book's card (Max 2026-12-01): «Хочу прочитати» (or where it is on one's shelf), «Де взяти» as on a
   // wanted book's card (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
   // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
@@ -897,13 +897,13 @@
     } catch {}
     if (!d.open || d.searchHref !== b.href) return;
     const st = data?.book?.status || "";
-    const want = st === "want" ? `<p class="mn-on">✓ У «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="search-want">Хочу прочитати</button>`;
+    const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="search-want">Хочу прочитати</button>`;
     // The second action under the main one is text (docs/reader-design.md §3).
     draw(want + paperRow + (data?.book && window.Want?.where ? window.Want.where({ ...data.book, href: b.href, title: b.title, author: b.author }) : ""));
   }
   // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
   document.addEventListener("want-added", (e) => {
-    wantSaid.set(e.detail, "✓ У «Хочу прочитати»");
+    wantSaid.set(e.detail, "✓ У вашому «Хочу прочитати»");
     window.Want?.refresh();
     if (page === "add" || page === "want") renderHome();
   });
