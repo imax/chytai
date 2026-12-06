@@ -316,8 +316,11 @@ function when(e) {
   const at = e.updated || e.added;
   if (!at) return e.status === "read" && e.year ? String(e.year) : "";
   const d = new Date(at.length === 10 ? `${at}T12:00:00Z` : at);
-  const days = Math.floor((Date.now() - d) / 86400000);
-  if (days < 1 && new Date().toDateString() === d.toDateString()) return "сьогодні";
+  // Calendar days in Kyiv, not 24-hour spans: a wish of Thursday evening is not «вчора» on Saturday afternoon,
+  // next to Friday's line (Max 2026-12-06, two «хоче прочитати 4 книжки · вчора» one under the other).
+  const kyiv = (x) => Date.parse(x.toLocaleDateString("en-CA", { timeZone: "Europe/Kyiv" }));
+  const days = Math.round((kyiv(new Date()) - kyiv(d)) / 86400000);
+  if (days < 1) return "сьогодні";
   if (days < 2) return "вчора";
   if (days < 7) return `${count(days, "день", "дні", "днів")} тому`;
   if (days < 14) return "тиждень тому";
