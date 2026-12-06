@@ -298,25 +298,33 @@
     clamp();
     apply(anim);
   }
+  // The picture on screen slides on out of the screen in the swipe's direction (from where the finger left it), the
+  // next comes in from the other edge once it is decoded: no jump back, no picture drawn at the wrong size.
+  let busy = false;
   function go(d) {
     const to = at + d;
-    if (to < 0 || to >= list.length) return bounce(d);
-    at = to;
+    if (to < 0 || to >= list.length) return bounce();
+    if (busy) return;
+    busy = true;
+    const W = stage.clientWidth;
     const out = d > 0 ? -1 : 1;
-    stage.style.transition = "transform .18s ease, opacity .18s ease";
-    stage.style.transform = `translateX(${out * 40}px)`;
-    stage.style.opacity = "0";
-    setTimeout(() => {
+    const im = new Image();
+    im.src = list[to].url;
+    const ready = (im.decode ? im.decode() : new Promise((ok) => (im.onload = im.onerror = ok))).catch(() => {});
+    stage.style.transition = "transform .16s ease-in";
+    stage.style.transform = `translateX(${out * W}px)`;
+    Promise.all([ready, new Promise((ok) => setTimeout(ok, 180))]).then(() => {
+      busy = false;
+      if (!open) return;
+      at = to;
+      stage.style.transition = "none";
+      stage.style.transform = `translateX(${-out * W}px)`;
       draw();
       preload();
-      stage.style.transition = "none";
-      stage.style.transform = `translateX(${-out * 40}px)`;
-      requestAnimationFrame(() => {
-        stage.style.transition = "transform .2s ease, opacity .2s ease";
-        stage.style.transform = "";
-        stage.style.opacity = "";
-      });
-    }, 170);
+      void stage.offsetWidth;
+      stage.style.transition = "transform .22s ease-out";
+      stage.style.transform = "";
+    });
     window.ReadingTime?.count("pic-next");
   }
   function bounce() {
