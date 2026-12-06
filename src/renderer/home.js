@@ -78,12 +78,19 @@
   // ---------- Мої книжки: design «3a» from Claude Design (Max, 2026-11-01) ----------
   // One page: «Читаю зараз» (that book is in the list too), your books with filters and a «+» tile, what others read now, the free shelf.
   // A query in the search field replaces it with results from your books and the free shelf.
-  let homeFilter = "all"; // all («Читаю») | new | done | left («Покинуті») | paper
+  // «Мої книжки» (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ: «одну іконку або лінк замість 8»): one
+  // button by the title opens «Вигляд» (Обкладинки · Список · Папки) and «Показати» (Усі · Читаю · Не початі · Прочитані
+  // · Покинуті · Паперові), both kept on the device. No tabs, no switch in the header.
+  const SHOWS = ["every", "reading", "new", "done", "left", "paper"];
+  let homeFilter = (() => { try { return SHOWS.find((k) => k === localStorage.getItem("chytai-home-show")) || "every"; } catch { return "every"; } })();
   let libQ = ""; // the search in «Домашня бібліотека»
   // Мої книжки as covers or as a list (Max 2026-11-04: a label on the cover hides part of the title).
-  let homeView = (() => { try { return localStorage.getItem("chytai-home-view") === "list" ? "list" : "grid"; } catch { return "grid"; } })();
-  const viewIcon = { grid: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="5.5" height="6" rx="1"/><rect x="10.5" y="2" width="5.5" height="6" rx="1"/><rect x="2" y="10" width="5.5" height="6" rx="1"/><rect x="10.5" y="10" width="5.5" height="6" rx="1"/></svg>`, list: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2.5" width="3.5" height="4.5" rx=".8"/><rect x="2" y="11" width="3.5" height="4.5" rx=".8"/><path d="M8 4.75h8M8 13.25h8"/></svg>` };
-  const viewSwitch = () => `<span class="r-view">${["grid", "list"].map((v) => `<button type="button" class="${v === homeView ? "on" : ""}" data-view="${v}" title="${v === "grid" ? "Обкладинки" : "Список"}" aria-label="${v === "grid" ? "Обкладинки" : "Список"}">${viewIcon[v]}</button>`).join("")}</span>`;
+  // «Папки» (folders.js) is a third look, there while the reader has the flag `folders`.
+  let homeView = (() => { try { return ["list", "fold"].find((v) => v === localStorage.getItem("chytai-home-view")) || "grid"; } catch { return "grid"; } })();
+  // A folder's page keeps its own covers / list switch.
+  let fdView = (() => { try { return localStorage.getItem("chytai-folder-view") || (homeView === "list" ? "list" : "grid"); } catch { return "grid"; } })();
+  const viewIcon = { fold: `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h5l1.6 2H16v7.5H2z"/></svg>`, grid: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="5.5" height="6" rx="1"/><rect x="10.5" y="2" width="5.5" height="6" rx="1"/><rect x="2" y="10" width="5.5" height="6" rx="1"/><rect x="10.5" y="10" width="5.5" height="6" rx="1"/></svg>`, list: `<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2.5" width="3.5" height="4.5" rx=".8"/><rect x="2" y="11" width="3.5" height="4.5" rx=".8"/><path d="M8 4.75h8M8 13.25h8"/></svg>` };
+  const viewSwitch = () => `<span class="r-view">${["grid", "list"].map((v) => `<button type="button" class="${v === fdView ? "on" : ""}" data-fview="${v}" title="${v === "grid" ? "Обкладинки" : "Список"}" aria-label="${v === "grid" ? "Обкладинки" : "Список"}">${viewIcon[v]}</button>`).join("")}</span>`;
   // On a computer the list has columns, sorted by a click on their heading (Max 2026-11-04).
   let homeSort = (() => { try { return localStorage.getItem("chytai-home-sort") || "opened"; } catch { return "opened"; } })();
   const fmt = (b) => (b.paper ? "Паперова" : (/\.([a-z0-9]+)$/i.exec(b.path)?.[1] || "").toUpperCase());
@@ -101,7 +108,7 @@
   // A folder's books (folders.js): covers or the list, as «Мої книжки» draws them, the same switch.
   // `done` false = «Прочитані»: no «Прочитана» on every row there either (bot №17, 2026-12-02).
   const bookGrid = (bs, foot = mark, done = true) => {
-    const lst = homeView === "list";
+    const lst = fdView === "list";
     return `<div class="r-grid${lst ? " r-list" : ""}">${lst && bs.length ? listHead(foldSort) : ""}${(lst && sorters[foldSort] ? [...bs].sort(sorters[foldSort]) : bs).map((b) => card(b, lst ? rowCols(b) + rowStatus(b, done) : foot(b))).join("")}</div>`;
   };
   let freeTab = "new"; // new | kids | classics | all
@@ -402,8 +409,8 @@
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
     if (!newsAsked) (newsAsked = true), setTimeout(loadNews, 4000);
-    // «Папки» (folders.js, flag `folders`): tiles of folders in place of the tabs and the grid.
-    return newsCardHtml() + nowHtml(cur) + (books.length ? (window.Folders ? window.Folders.html(books, cur, () => mineHtml(books, cur)) : mineHtml(books, cur)) : "");
+    // «Папки» (folders.js, flag `folders`): the third look, tiles of folders in place of the grid.
+    return newsCardHtml() + nowHtml(cur) + (books.length ? (look(books) === "fold" ? window.Folders.html(books, cur, () => mineHtml(books, cur), mineLook(books)) : mineHtml(books, cur)) : "");
   }
   // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo
   // of the shelves or a list), no statuses; it is not «Мої книжки» (a paper book one reads may be a library's or a
@@ -493,6 +500,8 @@
       return srcSave();
     }
     $("#r-sheet").close();
+    if (el.dataset.act === "hv-view") return setLook(el.dataset.v);
+    if (el.dataset.act === "hv-show") return setShow(el.dataset.f);
     if (el.dataset.act === "src-pick-shops") return window.Want.pickShops("shop");
     if (el.dataset.act === "src-pick-formats") return window.Want.pickShops("format");
     if (el.dataset.act === "src-pick-libs") return window.Want.pickLibs();
@@ -554,21 +563,67 @@
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
         <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
   }
-  function mineHtml(books, cur, title = `Мої книжки · ${books.length}`) {
+  // The groups «Показати» picks from. «Читаю» = being read now (1% and on), not every book not finished as the old tab.
+  const showGroups = (books) => ({ every: books, reading: books.filter(isReading), new: books.filter(isNewBook), done: books.filter((b) => b.finished), left: books.filter((b) => b.abandoned && !b.finished), paper: books.filter((b) => b.paper) });
+  const SHOW_NAMES = { every: "Усі", reading: "Читаю", new: "Не початі", done: "Прочитані", left: "Покинуті", paper: "Паперові" };
+  // A group gone empty (the last left book read again) falls back to «Усі».
+  const showNow = (g) => (g[homeFilter]?.length || homeFilter === "every" ? homeFilter : "every");
+  const SLIDERS = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h9M15.5 6H17M3 14h3M9.5 14H17"/><circle cx="13.75" cy="6" r="1.75"/><circle cx="7.75" cy="14" r="1.75"/></svg>`;
+  const lookBtn = `<button type="button" class="r-look-btn" data-act="mine-look" title="Вигляд" aria-label="Вигляд">${SLIDERS}</button>`;
+  // The header's title, aside and which books show: shared with the folders' tiles (folders.js).
+  function mineLook(books) {
+    const g = showGroups(books);
+    const k = showNow(g);
+    const keep = new Set(g[k]);
+    return { show: k, keep: (b) => keep.has(b), title: k === "every" ? `Мої книжки · ${books.length}` : `${SHOW_NAMES[k]} · ${g[k].length}`, aside: lookBtn };
+  }
+  const look = (books) => (homeView === "fold" && !(window.Folders?.can(books)) ? "grid" : homeView);
+  // The sheet behind the one button.
+  function lookSheet() {
+    const books = myBooks();
+    const g = showGroups(books);
+    const k = showNow(g);
+    const cur = look(books);
+    const views = [["grid", "Обкладинки"], ["list", "Список"], ...(window.Folders?.can(books) ? [["fold", "Папки"]] : [])];
+    const rows = SHOWS.filter((x) => x === "every" || g[x].length).map((x) => `<button type="button" class="rs-row" data-act="hv-show" data-f="${x}"><span><b>${SHOW_NAMES[x]} <em>${g[x].length}</em></b></span><i>${x === k ? "✓" : ""}</i></button>`).join("");
+    sheet("Мої книжки", `<div class="hv-sheet"><p class="rs-cap">Вигляд</p><div class="hv-seg">${views.map(([v, t]) => `<button type="button" class="${v === cur ? "on" : ""}" data-act="hv-view" data-v="${v}">${viewIcon[v]}<span>${t}</span></button>`).join("")}</div>
+      <p class="rs-cap">Показати</p>${rows}${cur === "fold" ? `<p class="fd-tools"><button type="button" class="r-link" data-act="fd-edit">Змінити папки</button></p>` : ""}</div>`);
+  }
+  function setLook(v) {
+    window.ReadingTime?.count(`look-home-${v}`);
+    homeView = v;
+    try { localStorage.setItem("chytai-home-view", v); } catch {}
+    homeHtml = "";
+    renderHome();
+  }
+  function setShow(k) {
+    window.ReadingTime?.count(`show-home-${k}`);
+    homeFilter = k;
+    try { localStorage.setItem("chytai-home-show", k); } catch {}
+    // Covers and list: only the cards' visibility and the title change, so the covers don't load again (flicker on a
+    // slow connection, Max). The folders' tiles are drawn anew.
+    const sec = document.querySelector("#home .r-mine:not(.fd-mine)");
+    if (!sec || page !== "home") return (homeHtml = ""), renderHome();
+    const m = mineLook(myBooks());
+    sec.querySelector(".r-filtered").dataset.show = m.show;
+    const h = sec.querySelector(".r-sec-head h2");
+    if (h) h.textContent = m.title;
+    homeHtml = pageHtml();
+    drawn.html = homeHtml;
+  }
+  function mineHtml(books, cur) {
     // The book on top is also the first in «Мої книжки» (Max 2026-11-22, bot report №23): its «⋯» is there, as on every
     // other book, and «Читаю» counts it. The cover on top only opens the book (no long press).
-    const rest = books;
-    // «Читаю» (the first tab, once «Усі») is every book not finished; «Прочитані» has those (Max, 2026-11-17).
-    // «Покинуті» (Max 2026-11-30, bot №97): a tab only while there are such books; they leave «Читаю».
-    const groups = { all: rest.filter((b) => !b.finished && !b.abandoned), reading: rest.filter(isReading), new: rest.filter(isNewBook), done: rest.filter((b) => b.finished), left: rest.filter((b) => b.abandoned && !b.finished), paper: rest.filter((b) => b.paper) };
-    if ((homeFilter === "left" || homeFilter === "paper") && !groups[homeFilter].length) homeFilter = "all";
-    // Every book is drawn once and a filter only hides cards: drawing the grid anew on each click reloaded
+    // Every book is drawn once and «Показати» only hides cards: drawing the grid anew on each pick reloaded
     // all the covers, which flickered on a slow connection (Max).
+    const groups = showGroups(books);
+    const m = mineLook(books);
+    const lst = look(books) === "list";
     const gcls = (b) => ["reading", "new", "done", "left", "paper"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
     const empty = (k) => (groups[k].length ? "" : `<p class="r-empty g-${k}">Тут поки порожньо.</p>`);
-    return `<section class="r-mine">${head(title, books.length ? tabs([["all", "Читаю", groups.all.length], ["new", "Не початі", groups.new.length], ["done", "Прочитані", groups.done.length], ...(groups.left.length ? [["left", "Покинуті", groups.left.length]] : []), ...(groups.paper.length ? [["paper", "Паперові", groups.paper.length]] : [])], homeFilter, "data-filter") + viewSwitch() : "", !cur)}
-      <div class="r-filtered" data-show="${homeFilter}"><div class="r-grid${homeView === "list" ? " r-list" : ""}">${homeView === "list" && rest.length ? listHead() : ""}${(homeView === "list" ? [...rest].sort(sorters[homeSort] || sorters.opened) : rest).map((b) => card(b, homeView === "list" ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div>
-      ${rest.length ? empty("all") : ""}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div></section>`;
+    return `<section class="r-mine">${head(m.title, books.length ? m.aside : "", !cur)}
+      <div class="r-filtered" data-show="${m.show}"><div class="r-grid${lst ? " r-list" : ""}">${lst && books.length ? listHead() : ""}${(lst ? [...books].sort(sorters[homeSort] || sorters.opened) : books).map((b) => card(b, lst ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div>
+      ${empty("reading")}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div></section>`;
   }
 
   // «Статистика» (Max 2026-11-19: «всі книжки що я читав, скільки робив пояснення… почнемо з простого»): a few numbers,
@@ -977,10 +1032,10 @@
       try { localStorage.setItem("chytai-home-sort", homeSort); } catch {}
       return renderHome();
     }
-    const v = e.target.closest("[data-view]");
+    const v = e.target.closest("[data-fview]");
     if (v) {
-      homeView = v.dataset.view;
-      try { localStorage.setItem("chytai-home-view", homeView); } catch {}
+      fdView = v.dataset.fview;
+      try { localStorage.setItem("chytai-folder-view", fdView); } catch {}
       return renderHome();
     }
     const f = e.target.closest("[data-filter]");
@@ -1210,6 +1265,7 @@
     if (el.dataset.act === "add") return window.Library.add();
     if (el.dataset.act === "fd-open") return window.Folders.open(el.dataset.fd);
     if (el.dataset.act === "fd-edit") return window.Folders.edit();
+    if (el.dataset.act === "mine-look") return lookSheet();
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "news-x") return newsDone(), renderHome();

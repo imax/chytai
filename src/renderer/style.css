@@ -2032,11 +2032,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pp-ctag { position: absolute; left: 6px; top: 0; margin-top: calc((100% * 1.5) - 26px); font: 600 9px/1 var(--r-sans); letter-spacing: .1em; text-transform: uppercase; padding: 4px 5px; border-radius: 3px; background: var(--r-paper); color: var(--r-ochre); pointer-events: none; }
 .r-filtered[data-show="paper"] .r-card:not(.g-paper) { display: none; }
 .r-filtered[data-show="paper"] .r-empty.g-paper { display: block; }
-.r-mine .r-filtered[data-show="all"] .r-card.g-done { display: none; }
-/* «Покинуті» (bot №97): only in their own tab. */
-.r-filtered[data-show="left"] .r-card:not(.g-left), .r-mine .r-filtered[data-show="all"] .r-card.g-left { display: none; }
+.r-filtered[data-show="left"] .r-card:not(.g-left) { display: none; }
 .r-filtered[data-show="left"] .r-empty.g-left { display: block; }
-.r-mine .r-filtered[data-show="all"] .r-empty.g-all { display: block; }
 #shell[data-page="paper"] .r-head { display: none; }
 #shell[data-page="paper"] #home-body { padding-top: 0; }
 .pp-acts svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: -4px; margin-right: 8px; }
@@ -2865,8 +2862,6 @@ button.rs-row { cursor: pointer; }
 .fd-c .r-cover-t { font-size: 11px; left: 7px; right: 7px; top: 8px; }
 .fd-c .r-cover-a { display: none; }
 .fd-n { font: 500 19px/1.2 var(--r-serif); overflow-wrap: anywhere; }
-.fd-tile.quiet .fd-n { color: var(--r-ink2); }
-.fd-tile.quiet .fd-fan { opacity: .75; }
 @media (hover: hover) { .fd-tile:hover .fd-n { color: var(--r-ochre); } }
 @media (max-width: 760px) {
   .fd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
@@ -2951,3 +2946,20 @@ button.rs-row { cursor: pointer; }
 }
 /* A touch screen: no arrows, the swipe turns. */
 @media (pointer: coarse) { .pv-arr { display: none; } }
+
+/* «Мої книжки» (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ: «одну іконку або лінк замість 8»): the
+   header is «Мої книжки · N» (or what «Показати» picked) and one button; its sheet holds «Вигляд» (Обкладинки ·
+   Список · Папки) and «Показати». */
+.r-mine .r-sec-head { align-items: center; }
+.r-look-btn { margin-left: auto; width: 36px; height: 32px; margin-top: -6px; margin-bottom: -6px; padding: 0; border: none; border-radius: 8px; background: none; color: var(--r-ink2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.r-look-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+@media (hover: hover) { .r-look-btn:hover { color: var(--r-ink); background: var(--r-rule); } }
+.hv-sheet .rs-cap:first-child { margin-top: 4px; }
+.hv-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.hv-seg button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border: 1px solid var(--r-rule); border-radius: 10px; background: none; color: var(--r-ink2); font: 500 14px var(--r-sans); cursor: pointer; }
+.hv-seg button.on { border-color: var(--r-ink); color: var(--r-ink); }
+.hv-seg svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 0; }
+.hv-seg svg path { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.hv-sheet .rs-row em { font-style: normal; font-weight: 400; color: var(--r-ink3); margin-left: 4px; }
+.hv-sheet .rs-row > i { color: var(--r-ochre); }
+.hv-sheet .fd-tools { margin-top: 14px; }
