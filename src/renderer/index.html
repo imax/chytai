@@ -69,6 +69,18 @@
       <p id="hint-open"><span id="hint-label">Спробуйте</span><span id="hint-line">Виділіть слово або речення.</span></p>
       <button type="button" id="hint-x" class="m-x" data-act="welcome-hint-hide" aria-label="Сховати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </aside>
+    <!-- A picture of the book over everything (pictures.js): zoom, a swipe to the next one, down or × to close. -->
+    <div id="pv" class="hidden" role="dialog" aria-modal="true" aria-label="Фото" tabindex="-1">
+      <div id="pv-stage"><img id="pv-img" alt=""></div>
+      <div id="pv-top">
+        <button type="button" id="pv-x" data-act="pic-close" aria-label="Закрити"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <span id="pv-n"></span>
+        <span class="pv-sp"></span>
+      </div>
+      <button type="button" id="pv-prev" class="pv-arr" data-act="pic-prev" aria-label="Попереднє фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="pv-next" class="pv-arr" data-act="pic-next" aria-label="Наступне фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div id="pv-cap" hidden><p id="pv-text"></p><button type="button" id="pv-more" data-act="pic-more">Ще</button></div>
+    </div>
     <section id="done" class="hidden" role="dialog" aria-modal="true" aria-label="Прочитано">
       <button type="button" id="done-x" class="m-x" data-act="done-hide" aria-label="Закрити"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <form id="done-form">
@@ -514,6 +526,7 @@
   <script src="context.js"></script>
   <script src="dictation.js"></script>
   <script src="renderer.js"></script>
+  <script src="pictures.js"></script>
   <script src="gloss.js"></script>
   <script src="mentions.js"></script>
   <script src="readers.js"></script>

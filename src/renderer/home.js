@@ -1867,6 +1867,7 @@
     const swiped = edgeTouch && Date.now() - edgeTouch.t < 2000 ? edgeTouch.side : null;
     edgeTouch = null;
     if (window.Tour?.open()) return window.Tour.close(), true;
+    if (window.Pics?.isOpen()) return window.Pics.close(), true;
     const dlg = document.querySelector("dialog[open]");
     if (dlg) return dlg.close(), true;
     if (!$("#done").classList.contains("hidden")) return $("#done").classList.add("hidden"), true;

@@ -515,6 +515,7 @@ function styleContents(contents) {
   colors.textContent = themeCss(resolvedTheme()) + "\n" + askCss(resolvedTheme());
   window.Gloss?.style(contents);
   window.Mentions?.style(contents);
+  window.Pics?.style(contents);
   if (!doc.documentElement.lang) doc.documentElement.lang = book?.packaging?.metadata?.language || "en";
 }
 
@@ -615,6 +616,7 @@ async function openEpub(payload, { posKey, source }) {
   rendition.hooks.content.register(styleContents);
   rendition.hooks.content.register((contents) => window.Gloss?.mark(contents));
   rendition.hooks.content.register((contents) => window.Mentions?.mark(contents));
+  rendition.hooks.content.register((contents) => window.Pics?.mark(contents));
   rendition.hooks.content.register(askBlocks);
   window.Gloss?.load(payload.path, () => rendition?.getContents());
   window.Mentions?.load(payload.path, () => rendition?.getContents());
@@ -652,11 +654,11 @@ async function openEpub(payload, { posKey, source }) {
   // Taps, keys and scrolls inside the book's frame are signs of reading too (reading-time.js).
   rendition.hooks.content.register((contents) => { for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) contents.document.addEventListener(ev, () => window.ReadingTime?.poke(), { passive: true }); });
   // Keys pressed while the page has focus reach only the book's frame; pass them on.
-  rendition.on("keydown", (e) => (window.DeskRead?.key(e), e.defaultPrevented || window.Shell?.key(e), window.DeskRead?.escFull(e)));
+  rendition.on("keydown", (e) => window.Pics?.isOpen() || (window.DeskRead?.key(e), e.defaultPrevented || window.Shell?.key(e), window.DeskRead?.escFull(e)));
   window.DeskRead?.watchFrames(rendition);
   rendition.on("click", (e) => {
     // A click on a word of the «Словничок» shows its meaning (gloss.js); a touch tap comes through onTouchEnd.
-    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) askTap(e.clientX, e.clientY, e.view?.document) || window.Gloss?.tap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document);
+    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) window.Pics?.tap(e.clientX, e.clientY, e.view?.document) || askTap(e.clientX, e.clientY, e.view?.document) || window.Gloss?.tap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document);
     // A plain click inside the page clears the selection. Touch taps are handled in onTouchEnd:
     // iOS Safari does not deliver clicks on plain text to the iframe's document listener.
     setTimeout(() => {
@@ -1561,6 +1563,7 @@ function onTouchEnd(e) {
   } else if (ms < 400 && Math.abs(dx) < 12 && Math.abs(dy) < 12 && !e.target?.closest?.("a")) {
     // On a phone a tap on the page puts the open panel away first (Max, 2026-11-01).
     if (panelOverPage()) return closeSheets();
+    if (window.Pics?.tap(t.clientX, t.clientY, e.view?.document)) return;
     if (askTap(t.clientX, t.clientY, e.view?.document)) return window.Gloss?.hide();
     if (window.Gloss?.tap(t.clientX, t.clientY, e.view?.document)) return;
     if (window.Mentions?.tap(t.clientX, t.clientY, e.view?.document)) return;
@@ -1606,6 +1609,7 @@ function tapToPage(t, win) {
 
 function onKey(e) {
   if (e.target?.closest?.("input, textarea, select, dialog")) return;
+  if (window.Pics?.isOpen()) return; // a picture over the book takes the keys (pictures.js)
   if (!$("#done").classList.contains("hidden")) return void (e.key === "Escape" && $("#done").classList.add("hidden")); // «Прочитано» covers it
   if (document.body.classList.contains("library-open")) return; // the home screen covers the book
   // Esc stops an explanation still being written (Max, 2026-11-01).

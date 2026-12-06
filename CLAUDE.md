@@ -1339,6 +1339,15 @@ A flag only when Max asks for one, or when the change could break what readers u
   never `innerHTML` over it. A jump on a phone closes the sheet with `closeSheet(true)` (bar «3 з 12 · Список»);
   any other close ends the search (`BookSearch.close` → `PhoneRead.findReset`). `BookSearch.open` (⌘F, «/», the
   computer's magnifier) = `PhoneRead.openFind`. The index tab has no field of its own (`Readers.tab`).
+- Reader pictures (Max 2026-12-06, variants А + Б of canvas U9S8HcbgTR4MAZm8Z3wRPP; `src/renderer/pictures.js`): an
+  `<img>` of 200×150+ not in a line of text gets `data-pic=<its index in the file>` (content hook `Pics.mark`), the block
+  holding only it (or its `<figure>`) `data-pic-box` (⤢ by `::after`), its caption `data-pic-cap` (figcaption, a caption
+  class, «Фото. …» beside it); CSS `#chytai-pics` from `styleContents` sizes it by `--pic-w` / `--pic-h` on <html>
+  (paged: `layout.columnWidth`, the body's padding is round the spread). Attributes only, never a node. A tap
+  (`onTouchEnd`, the desktop click, before askTap) opens `#pv`: `scan()` reads every spine file once a book
+  (`book.load`, nothing kept, ~0.1 s for 80 files) for the swipe order; the cover (`book.cover`) is left out. Pointer
+  events on `#pv-stage` (pinch, pan, swipe, double tap), wheel, keys taken in capture while open (`onKey` and the
+  frame's keydown step aside), Android's back closes it. Taps `pic-open`, `pic-zoom`, `pic-next`, `act-pic-*`.
 - The home book menu has no «Позначити прочитаною», «Позначити покинутою» or «Зберегти на телефон» (Max 2026-12-02):
   a tap on the cover opens the book and keeps its file on the device (`openServerBook` → IDB `books`, bounded by
   `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.

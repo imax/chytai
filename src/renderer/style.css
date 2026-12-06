@@ -2914,3 +2914,39 @@ button.rs-row { cursor: pointer; }
 .fd-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--r-ochre); }
 .fd-btns { display: flex; justify-content: flex-end; gap: 10px; margin: 18px 0 0; }
 .fd-move .rs-row > i { color: var(--r-ochre); }
+
+/* A picture of the book over everything (pictures.js, Max 2026-12-06, variant Б): dark, the picture fitted to the
+   screen, the bars over it; a tap hides them (.bare), zoom hides them too (.zoomed). */
+#pv { position: fixed; inset: 0; z-index: 60; background: #0f0e0c; color: #ece6da; font-family: var(--r-sans, "Onest Variable", sans-serif); outline: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+#pv.hidden { display: none; }
+#pv-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+#pv-img { display: block; flex: none; max-width: none; max-height: none; background: #f7f4ee; /* a drawing with no background of its own */ transform-origin: center; will-change: transform; cursor: zoom-in; -webkit-user-drag: none; }
+#pv.zoomed #pv-img { cursor: grab; }
+#pv-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 6px 18px; background: linear-gradient(rgba(15,14,12,.75), rgba(15,14,12,0)); pointer-events: none; transition: opacity .2s ease; }
+#pv-top > * { pointer-events: auto; }
+#pv-x { width: 44px; height: 44px; display: grid; place-items: center; border: none; background: none; color: #ece6da; cursor: pointer; padding: 0; }
+#pv-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#pv-n { flex: 1; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; color: #a39d91; }
+.pv-sp { width: 44px; }
+.pv-arr { position: absolute; top: 50%; width: 48px; height: 48px; margin-top: -24px; display: grid; place-items: center; border: none; border-radius: 50%; background: rgba(236,230,218,.1); color: #ece6da; cursor: pointer; padding: 0; transition: opacity .2s ease, background .15s; }
+.pv-arr:hover { background: rgba(236,230,218,.2); }
+.pv-arr:disabled { opacity: 0; pointer-events: none; }
+.pv-arr svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#pv-prev { left: 24px; }
+#pv-next { right: 24px; }
+#pv-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 20px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(15,14,12,0), rgba(15,14,12,.85) 28px); transition: opacity .2s ease; max-height: 60%; overflow-y: auto; }
+#pv-cap[hidden] { display: none; }
+#pv-text { margin: 0 auto; max-width: 640px; font-size: 15px; line-height: 1.45; color: #ece6da; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; -webkit-user-select: text; user-select: text; }
+#pv-cap.open #pv-text { display: block; -webkit-line-clamp: none; }
+#pv-more { display: none; margin: 4px auto 0; max-width: 640px; width: 100%; text-align: left; border: none; background: none; padding: 4px 0; font: 500 15px var(--r-sans, sans-serif); color: #d9a35a; cursor: pointer; }
+#pv-cap.long:not(.open) #pv-more { display: block; }
+#pv.bare #pv-top, #pv.bare #pv-cap, #pv.bare .pv-arr, #pv.zoomed #pv-cap, #pv.zoomed .pv-arr { opacity: 0; pointer-events: none; }
+#pv.one .pv-arr { display: none; }
+/* A computer: room round the picture for the arrows and the caption. */
+@media (pointer: fine) and (min-width: 700px) {
+  #pv-stage { inset: 64px 96px 120px; }
+  #pv-cap { background: none; text-align: center; }
+  #pv-text, #pv-more { text-align: center; }
+}
+/* A touch screen: no arrows, the swipe turns. */
+@media (pointer: coarse) { .pv-arr { display: none; } }
