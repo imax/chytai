@@ -339,9 +339,6 @@ body.not-owner .shared-setting { display: none !important; }
   body.reading #toc { top: 44px; }
   /* Keep the text above the page number / percent line, which sits over the iPhone home indicator. */
   #viewer { inset: 28px 16px calc(24px + env(safe-area-inset-bottom)) 16px; }
-  /* Continuous scrolling: no scroll bar over the text. */
-  #viewer .epub-container { scrollbar-width: none; }
-  #viewer .epub-container::-webkit-scrollbar { display: none; }
   body[data-margins="narrow"] #viewer { left: 0; right: 0; }
   body[data-margins="wide"] #viewer { left: 30px; right: 30px; }
   #btn-back { bottom: calc(30px + env(safe-area-inset-bottom)); font-size: 15px; padding: 8px 16px; }
@@ -534,6 +531,10 @@ body[data-theme="dark"] .cover { background: hsl(var(--hue) 18% 30%); color: hsl
 /* epub.js shifts the scroll itself when a chapter above grows; Chrome's
    scroll anchoring would shift it a second time and throw the reader off. */
 #viewer .epub-container { overflow-anchor: none; }
+/* Continuous scrolling: no scroll bar, on a computer too (Max 2026-12-06, the photo album): it spans only the chapters
+   epub.js has loaded, so with short chapters it jumped and changed size at every one. The place is «N%» and the slider. */
+#viewer .epub-container { scrollbar-width: none; }
+#viewer .epub-container::-webkit-scrollbar { display: none; }
 
 /* Print (renderer.js «Print»): only the book's text, black on white, one chapter after another. */
 #print-book { display: none; }
