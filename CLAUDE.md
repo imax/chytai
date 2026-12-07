@@ -1068,9 +1068,22 @@ A flag only when Max asks for one, or when the change could break what readers u
   in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
   a title (`.r-head-*`). A computer: the panel always on, the page right of it, no headers (`.r-jh` titles). A book's edge
   swipe and Android's back open the panel over «Мої книжки» (`panelFromBook`). A new page = a panel row, only by Max.
+  The computer (Max 2026-12-07, variant Б «Робочий стіл» + Ч1 «Розмови» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
+  `#r-panel` is a 64 px bar on top by CSS (logo, search, `.r-top-only` «Розмови» `#r-top-talks` and «+ Додати книжку»
+  `#r-top-add`, the avatar `.r-pme`); the avatar opens the other rows as a menu (home.js `menu()`, `#shell.menu-open`,
+  closes on a tap outside, Esc or a page change); the tour rings `.r-top-add`. Its home is `deskHtml` (761 px+): left
+  `nowRowHtml` (books opened within 30 days, ≤6) and «Мої книжки» as on the phone; right `.dk-side` cards
+  `wantCardHtml` (Want.books), `mentCardHtml` (`Scratch.recentMentions`), `topicsCardHtml` (`Scratch.topicsBrief`),
+  `monthCardHtml` (/api/journey's month + `week`), «Усі» = `data-page`; taps `dk-*`. 761–1060 px stacks them.
+  «Розмови» (page `talks`, `src/renderer/talks.js`, both widths; panel row `#r-pnav-talks`): every explanation and
+  question by book plus «Без книжки». `GET /api/talks` (books with count, last q; free talks), `GET /api/talks/book?path=|free=1[&all=1]`
+  (40 newest, `earlier`), `PUT /api/talks/:id` / `DELETE` = a talk with no book (items kind `talks`, book "",
+  `items.talks()` reads only the last q of each). Asking goes through /api/explain: `ctx.free` → ai.js `freeQuestion`,
+  an e-book's question carries `pct`; saved as a chat (PUT /chats with `talks`: the cfi from the reader's place),
+  a paper chat (PUT /api/paper/:name/chats/:id) or a talk. Translations stay out. Taps `act-tk-*`, `tk-ask*`.
   New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas 3aJGKt32e9saut7cLoWUSe; `src/renderer/tour.js`):
   the start screen marks the account `settings.tour = "due"`, the first «Мої книжки» with a book dims the page and rings
-  the real «+» (a computer: the panel's «Додати книжку»); any end = `"done"` (never back), so the other device doesn't
+  the real «+» (a computer: the top bar's «+ Додати книжку»); any end = `"done"` (never back), so the other device doesn't
   repeat it; a tap on the ring ends it and presses the control. `?tour` shows it anyway. A new hint for newcomers is a
   step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»).
   «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
