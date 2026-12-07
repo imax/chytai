@@ -2967,3 +2967,7 @@ button.rs-row { cursor: pointer; }
 .hv-sheet .rs-row em { font-style: normal; font-weight: 400; color: var(--r-ink3); margin-left: 4px; }
 .hv-sheet .rs-row > i { color: var(--r-ochre); }
 .hv-sheet .fd-tools { margin-top: 14px; }
+/* No frame on a tapped cover on a phone (Max 2026-12-07): the WebView's tap highlight and a focus ring after a tap. */
+.r-card, .fd-tile, .r-more, .r-look-btn, .hv-seg button, #r-sheet .rs-row { -webkit-tap-highlight-color: transparent; }
+.r-card:focus:not(:focus-visible), .fd-tile:focus:not(:focus-visible) { outline: none; }
+@media (hover: none) { .r-card:focus, .fd-tile:focus { outline: none; } }
