@@ -709,6 +709,18 @@ A flag only when Max asks for one, or when the change could break what readers u
   the work's page. «Сватання на Гончарівці» has Kvitka's Russian stage directions: Max chose to translate them (his lines
   stay), `tr` = `scripts/wsbook-tr/<name>.json` {source: translation}, applied per paragraph, a note on the title page.
 
+## The reader's landing (`server/landing.js`)
+
+- What a signed-out visitor sees at app.chytai.org.ua (Max 2026-12-07, board «А2 · з правками Макса» of canvas
+  NRQirkJBsv8PqpfhEchabG; for people who read to understand). Copy is Max's: change only what he asks. Sign-in in the
+  first screen's pill (e-mail → code → name, the site's `/api/reader-login/*`), Google under it. One feature a row,
+  each picture from a different book (Max: never one book twice); pictures are `build/landing-*.jpg` (listed in
+  `PICTURES`, served by that list; the Dockerfile copies `build/landing-*.jpg`), shot in a local reader with Max's books.
+- «Застосунок для телефона» at the bottom: `POST /api/reader-applink` on the site sends one letter, `web/applink-mail.md`
+  (Max's text, like welcome-mail.md, rendered by `renderLetter`), with the Android link and how to get into TestFlight
+  (reply with the Apple ID). No account: that comes with the first sign-in in the app. Once a day an address, 5 an hour
+  a network address; Max hears of each («Хоче застосунок: …»).
+
 ## «Читання з поясненнями», /tekst (`web/tekst.js`, `web/tekst/`)
 
 - Max 2026-12-04: texts free of copyright (life + 70 years; Багряний 2034, Вишня and Довженко from 2027-01-01) with

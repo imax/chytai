@@ -1,168 +1,229 @@
-// The reader's landing (Max, 2026-11-04): one compact screen. What it is, signing in or up right here (e-mail,
-// code, a name for a new address: the same steps as in the phone apps, through the site's /api/reader-login/*),
-// and the real reader at work: a looping recording of selecting a word, the explanation, «В нотатки».
-// The phone recording is build/landing-phone.mp4; the computer is a still frame, landing-desk-poster.jpg (Max
-// 2026-11-04: two moving pictures at once were too much); both made with Playwright from a local reader. Copy is Max's.
+// The reader's landing. Since 2026-12-07 (Max, board «А2 · з правками Макса» of canvas NRQirkJBsv8PqpfhEchabG): a page
+// for people who read to understand (biographies, a topic, a stack of history books), one feature a row, each with a
+// screenshot from a different book of Max's (never one book twice). Signing in or up is in the first screen's field
+// (e-mail, code, a name for a new address: the same steps as the phone apps, through the site's /api/reader-login/*),
+// Google under it. At the bottom an e-mail field asks for the phone app (`/api/reader-applink` on the site: a letter
+// with the Android link and how to get into TestFlight). Pictures are build/landing-*.jpg, shot in a local reader with
+// Max's books; the Odyssey one is the old landing's (landing-desk-poster.jpg). Copy is Max's: change only what he asks.
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const mark = `<b class="wm">Chytai</b>`;
 // Google's «G», as their sign-in button guidelines ask.
-const G = `<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
+const G = `<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
+// The pictures the page shows; server/index.js serves exactly these from build/.
+const PICTURES = ["landing-hero.jpg", "landing-desk-poster.jpg", "landing-index.jpg", "landing-name.jpg", "landing-paper.jpg", "landing-mentions.jpg", "landing-topics.jpg", "landing-search.jpg", "landing-og.jpg"];
 
-// opts: { webUrl, origin (the reader's own public address, for the link's picture build/landing-og.jpg), mac,
-// android, testimonials: [{ text, author }] }
-function landingPage({ webUrl, origin = "https://app.chytai.org.ua", mac = true, android = true, google = false, testimonials = [] }) {
-  const apps = [mac && `<a href="${esc(webUrl)}/mac">Для Mac</a>`, android && `<a href="${esc(webUrl)}/android">Для Android</a>`].filter(Boolean);
-  const q = testimonials[0];
+const win = (src, alt, w, h) => `<div class="win"><i><b></b><b></b><b></b></i><img src="/${src}" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy"></div>`;
+const phone = (src, alt) => `<div class="phone"><img src="/${src}" alt="${esc(alt)}" width="560" height="1212" loading="lazy"></div>`;
+const cap = (s) => `<p class="cap">${s}</p>`;
+const row = (label, title, text, pics, flip) =>
+  `<section class="sec${flip ? " flip" : ""}"><div class="txt"><p class="lab">${label}</p><h2>${title}</h2><p>${text}</p></div><div class="pics">${pics}</div></section>`;
+
+// opts: { webUrl, origin (the reader's own public address, for the link's picture), google }
+function landingPage({ webUrl, origin = "https://app.chytai.org.ua", google = false }) {
   const font = (f) => `<link rel="stylesheet" href="/node_modules/@fontsource-variable/${f}">`;
-  const video = (name, label) => `<video data-src="/landing-${name}.mp4" poster="/landing-${name}-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="${label}"></video>`;
+  const title = "Отримуй більше від кожної книжки";
+  const lead = "Пояснення складних сцен, історичний контекст, імена і назви – завжди поруч.";
   return `<!doctype html>
 <html lang="uk"><head><meta charset="utf-8"><title>Читалка з AI-поясненнями · Chytai</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Виділіть незрозуміле слово, назву чи складне місце, і AI пояснить його в контексті книжки.">
+<meta name="description" content="${esc(lead)}">
 <meta name="theme-color" content="#f7f4ee">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chytai">
-<meta property="og:title" content="Читалка з AI-поясненнями">
-<meta property="og:description" content="Виділіть незрозуміле слово, назву чи складне місце, і AI пояснить його в контексті книжки.">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(lead)}">
 <meta property="og:url" content="${esc(origin)}/">
 <meta property="og:image" content="${esc(origin)}/landing-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
+<link rel="preload" as="image" href="/landing-hero.jpg">
 ${font("source-serif-4/opsz.css")}${font("onest/wght.css")}
 <style>
-  :root { color-scheme: light; --paper: #f7f4ee; --field: #fffdf9; --ink: #1b1a17; --ink2: #4a463f; --muted: #6b675f; --hint: #8a857b; --accent: #9a6418; --accent-h: #7f5212; --frame: #d6d0c4; --under: #c9bfae;
+  :root { color-scheme: light; --paper: #f7f4ee; --card: #fbf9f5; --ink: #1b1a17; --ink2: #3a3732; --muted: #6b675f; --hint: #8a857b; --rule: #e4dfd5; --line: #d9d2c4; --ochre: #9a6418; --ochre-h: #7f5212; --red: #b3261e;
     --serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; --ui: "Onest Variable", Onest, -apple-system, BlinkMacSystemFont, sans-serif; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--ui); -webkit-text-size-adjust: 100%; }
-  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-  a { color: inherit; text-decoration: none; } a:hover { color: var(--accent); }
-  h1, p { margin: 0; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--ui); -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+  a { color: var(--ochre); } a:hover { color: var(--ochre-h); }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -.01em; }
   input, button { font: inherit; color: inherit; }
-  input::placeholder { color: var(--hint); }
-  .wm { font-family: var(--serif); font-weight: 600; color: var(--ink); }
+  input::placeholder { color: var(--muted); }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 40px; }
 
-  header { display: flex; align-items: baseline; gap: 8px; padding: calc(20px + env(safe-area-inset-top)) 48px 0; }
-  header .wm { font-size: 24px; }
-  header span { flex: 1; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
-  header a { font-size: 14px; color: var(--ink2); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: calc(28px + env(safe-area-inset-top)); padding-bottom: 28px; }
+  .logo { display: flex; align-items: baseline; gap: 10px; }
+  .logo b { font: 400 26px var(--serif); }
+  .logo span { font-size: 12px; letter-spacing: .12em; color: var(--ochre); font-weight: 500; }
+  .btn-line { font-size: 15px; color: var(--ink); text-decoration: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 18px; background: var(--card); }
+  .btn-line:hover { color: var(--ink); border-color: var(--line); }
 
-  main { flex: 1; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 56px; align-items: center; padding: 24px 48px; max-width: 1360px; width: 100%; margin: 0 auto; }
-  .side { display: flex; flex-direction: column; gap: 26px; }
-  h1 { font-family: var(--serif); font-weight: 600; font-size: 50px; line-height: 1.04; letter-spacing: -.01em; text-wrap: balance; }
-  .lead { margin-top: 14px; font-size: 17px; line-height: 1.6; color: var(--ink2); text-wrap: pretty; }
+  .hero { display: flex; flex-wrap: wrap; gap: 56px; align-items: center; padding-top: 40px; padding-bottom: 88px; }
+  .hero .txt { flex: 1 1 380px; min-width: 0; max-width: 500px; }
+  .hero h1 { font-size: 56px; line-height: 1.08; margin-bottom: 22px; text-wrap: balance; }
+  .hero .lead { font-size: 20px; line-height: 1.55; color: var(--ink2); margin-bottom: 32px; text-wrap: pretty; }
+  .hero .shot { flex: 1 1 520px; min-width: 0; }
 
-  form { display: flex; flex-direction: column; gap: 10px; }
-  form[hidden], .done[hidden] { display: none; }
-  .lab { font-size: 13px; color: var(--muted); } .lab b { font-weight: 500; color: var(--ink); }
-  .row { display: flex; gap: 10px; }
-  .row input { flex: 1; min-width: 0; height: 48px; padding: 0 18px; border: 1px solid var(--ink); border-radius: 999px; background: var(--field); font-size: 16px; outline: none; }
-  .row input:focus-visible { box-shadow: 0 0 0 3px rgba(154,100,24,.25); }
-  .row input.code { font-size: 20px; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
-  .row button { height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 500; cursor: pointer; white-space: nowrap; }
-  .row button:hover { background: var(--accent-h); } .row button:disabled { opacity: .6; cursor: default; }
-  .note { font-size: 13px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
-  .note a, .done { color: var(--accent); }
-  .err { font-size: 14px; color: #b3261e; } .err:empty { display: none; }
-  .g { display: inline-flex; align-self: flex-start; align-items: center; gap: 10px; height: 44px; padding: 0 20px; border: 1px solid var(--ink); border-radius: 999px; font-weight: 500; }
-  .g:hover { color: var(--ink); background: var(--field); }
-  .done { font-size: 15px; }
+  /* The e-mail field: one pill with a round ochre button inside */
+  form[hidden], [hidden] { display: none !important; }
+  .pill { display: flex; align-items: center; max-width: 460px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 6px 6px 24px; }
+  .pill:focus-within { border-color: var(--ochre); box-shadow: 0 0 0 3px rgba(154,100,24,.18); }
+  .pill input { flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: none; font-size: 17px; padding: 10px 0; }
+  .pill input.code { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+  .go { flex: 0 0 auto; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--ochre); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; cursor: pointer; }
+  .go:hover { background: var(--ochre-h); } .go:disabled { opacity: .55; cursor: default; }
+  .step-lab { font-size: 15px; color: var(--muted); margin-bottom: 10px; } .step-lab b { font-weight: 500; color: var(--ink); }
+  .err { font-size: 14px; color: var(--red); margin-top: 10px; } .err:empty { display: none; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 12px; } .note a { color: var(--ochre); }
+  .or { display: flex; align-items: center; gap: 12px; margin-top: 20px; font-size: 14px; color: var(--muted); }
+  .g { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; border: 1px solid var(--rule); background: #fff; border-radius: 999px; padding: 9px 18px 9px 14px; font-size: 15px; }
+  .g:hover { color: var(--ink); border-color: var(--line); }
+  .done { font-size: 16px; color: var(--ochre); }
 
-  .more { display: flex; flex-direction: column; gap: 18px; }
-  .own { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink2); text-wrap: pretty; }
-  .apps { display: flex; gap: 20px; font-size: 14px; }
-  .apps a { color: var(--ink2); border-bottom: 1px solid var(--under); padding-bottom: 2px; }
-  figure { margin: 0; padding-left: 14px; border-left: 2px solid var(--under); }
-  blockquote { margin: 0; font-family: var(--serif); font-size: 16px; line-height: 1.45; color: var(--ink2); text-wrap: pretty; }
-  figcaption { margin-top: 4px; font-size: 13px; color: var(--hint); }
+  .win { border-radius: 12px; border: 1px solid var(--rule); overflow: hidden; box-shadow: 0 18px 40px rgba(27,26,23,.12); background: var(--card); }
+  .win i { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; background: #ece7dd; }
+  .win i b { width: 9px; height: 9px; border-radius: 50%; background: #d6cfc2; }
+  .win img { width: 100%; }
+  .phone { width: 250px; border-radius: 30px; border: 8px solid var(--ink); overflow: hidden; background: var(--ink); box-shadow: 0 18px 40px rgba(27,26,23,.18); }
+  .phone img { width: 100%; border-radius: 22px; }
+  .cap { font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: 14px; }
 
-  /* The reader at work: the computer window, the phone in front of it */
-  .stage { position: relative; padding: 0 0 36px; }
-  .win { margin-left: 110px; border: 1px solid var(--frame); border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 0 30px 70px -34px rgba(27,26,23,.5); }
-  .win i { display: flex; gap: 6px; height: 26px; align-items: center; padding: 0 12px; border-bottom: 1px solid #e4dfd5; background: #efeae1; }
-  .win i b { width: 9px; height: 9px; border-radius: 50%; background: #d6d0c4; }
-  .win video, .win img { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; }
-  .phone { position: absolute; left: 0; bottom: 0; width: 200px; padding: 7px; border-radius: 34px; background: #1b1a17; box-shadow: 0 30px 60px -24px rgba(27,26,23,.6); }
-  .phone video { display: block; width: 100%; aspect-ratio: 390 / 844; object-fit: cover; border-radius: 27px; background: var(--paper); }
+  .sec { display: flex; flex-wrap: wrap; align-items: center; gap: 56px; padding-top: 72px; padding-bottom: 72px; border-top: 1px solid var(--rule); }
+  .sec.flip { flex-direction: row-reverse; }
+  .sec .txt { flex: 1 1 340px; min-width: 0; max-width: 440px; }
+  .lab { font-size: 12px; letter-spacing: .12em; color: var(--ochre); font-weight: 500; margin-bottom: 14px; text-transform: uppercase; }
+  .sec h2 { font-size: 36px; line-height: 1.15; margin-bottom: 16px; text-wrap: balance; }
+  .sec .txt > p:not(.lab), .stack .txt > p:not(.lab) { font-size: 18px; line-height: 1.55; color: var(--ink2); text-wrap: pretty; }
+  .pics { flex: 1 1 480px; min-width: 0; display: flex; gap: 28px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .pics > figure { margin: 0; }
+  .pics .cap { max-width: 250px; }
+  .wide { width: 100%; } .wide .cap { max-width: none; }
+  .narrow { width: 100%; max-width: 300px; } .narrow .cap { max-width: none; }
 
-  footer { display: flex; gap: 24px; padding: 14px 48px calc(14px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--muted); }
-  footer > span { flex: 1; } footer > span a { color: var(--ink); }
+  /* «Згадані книжки»: the words on top, the phone and the topics side by side under them */
+  .stack { padding-top: 72px; padding-bottom: 72px; border-top: 1px solid var(--rule); }
+  .stack .txt { max-width: 720px; margin-bottom: 48px; }
+  .stack h2 { font-size: 36px; line-height: 1.15; margin-bottom: 16px; }
+  .stack .pics { gap: 48px; align-items: center; }
+  .stack .phone { width: 260px; } .stack .pics .cap { max-width: 260px; }
+  .stack .topics { flex: 1 1 480px; max-width: 700px; min-width: 0; } .stack .topics .cap { max-width: none; }
+  .stack .topics .win { background: var(--paper); }
 
-  @media (max-width: 1100px) and (min-width: 761px) { main { grid-template-columns: 340px minmax(0, 1fr); gap: 36px; } h1 { font-size: 42px; } .phone { width: 160px; } .win { margin-left: 90px; } }
-  @media (max-height: 760px) and (min-width: 761px) { h1 { font-size: 42px; } .side { gap: 20px; } }
+  .more { display: flex; flex-wrap: wrap; gap: 40px; padding-top: 56px; padding-bottom: 72px; border-top: 1px solid var(--rule); }
+  .more > div { flex: 1 1 260px; min-width: 0; border-top: 2px solid var(--ink); padding-top: 18px; }
+  .more h3 { font-size: 22px; margin-bottom: 8px; }
+  .more p { font-size: 16px; line-height: 1.55; color: var(--ink2); }
 
-  /* Phone */
+  .app { background: var(--ink); color: var(--paper); margin-top: 24px; }
+  .app .wrap { padding-top: 72px; padding-bottom: 72px; display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: space-between; }
+  .app .txt { flex: 1 1 360px; min-width: 0; max-width: 480px; }
+  .app h2 { font-size: 36px; line-height: 1.15; margin-bottom: 14px; }
+  .app .txt p { font-size: 18px; line-height: 1.55; color: #cfc9bd; }
+  .app form, .app .sent { flex: 1 1 420px; min-width: 0; max-width: 520px; }
+  .app .fields { display: flex; gap: 10px; flex-wrap: wrap; }
+  .app input { flex: 1 1 220px; min-width: 0; border: 1px solid #4a4740; background: #26241f; border-radius: 999px; padding: 15px 22px; font-size: 16px; color: var(--paper); outline: none; }
+  .app input::placeholder { color: #9a958a; }
+  .app input:focus { border-color: #b5803a; }
+  .app button { flex: 0 0 auto; border: 0; background: var(--ochre); color: #fff; border-radius: 999px; padding: 15px 26px; font-size: 16px; font-weight: 500; cursor: pointer; }
+  .app button:hover { background: var(--ochre-h); } .app button:disabled { opacity: .6; cursor: default; }
+  .app .err { color: #f0a597; }
+  .app .sent { border: 1px solid #4a4740; background: #26241f; border-radius: 16px; padding: 16px 20px; font-size: 16px; line-height: 1.5; color: var(--paper); }
+
+  footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding-top: 28px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--muted); }
+  footer nav { display: flex; gap: 20px; } footer a { color: var(--muted); }
+
+  @media (max-width: 1100px) { .hero h1 { font-size: 48px; } }
+  /* Phone: one column, words before pictures */
   @media (max-width: 760px) {
-    header { padding: calc(14px + env(safe-area-inset-top)) 20px 0; } header .wm { font-size: 22px; } header a { font-size: 13px; }
-    main { display: flex; flex-direction: column; align-items: stretch; gap: 28px; padding: 22px 20px 8px; }
-    .side { display: contents; }
-    .intro { order: 1; } #signin { order: 2; } .stage { order: 3; } .more { order: 4; }
-    h1 { font-size: 34px; line-height: 1.06; }
-    .lead { margin-top: 10px; font-size: 16px; line-height: 1.55; }
-    .row { flex-direction: column; }
-    .row input, .row button { flex: none; height: 50px; } .row button { font-size: 16px; }
-    .row input.code { text-align: center; }
-    .stage { padding: 0; display: flex; justify-content: center; }
-    .win { display: none; }
-    .phone { position: static; width: min(280px, 78vw); }
-    footer { flex-wrap: wrap; gap: 8px 18px; padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); }
-    footer > span { flex-basis: 100%; }
+    .wrap { padding: 0 20px; }
+    header { padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: 8px; }
+    .logo b { font-size: 22px; }
+    .hero { gap: 36px; padding-top: 20px; padding-bottom: 56px; }
+    .hero h1 { font-size: 38px; margin-bottom: 14px; }
+    .hero .lead { font-size: 17px; margin-bottom: 24px; }
+    .hero .txt, .hero .shot { flex-basis: 100%; }
+    .sec, .sec.flip { flex-direction: column; align-items: stretch; gap: 32px; padding-top: 48px; padding-bottom: 48px; }
+    .sec .txt { flex: none; max-width: none; }
+    .sec h2, .stack h2, .app h2 { font-size: 28px; }
+    .sec .txt > p:not(.lab), .stack .txt > p:not(.lab), .app .txt p { font-size: 17px; }
+    .pics { flex: none; gap: 16px; flex-wrap: nowrap; }
+    .pics > figure { flex: 0 1 250px; min-width: 0; }
+    .pics > figure.wide { flex: 1 1 100%; } .pics > figure.narrow { flex: 0 1 300px; }
+    .phone, .stack .phone { width: 100%; border-width: 6px; border-radius: 26px; } .phone img { border-radius: 20px; }
+    .stack { padding-top: 48px; padding-bottom: 48px; } .stack .txt { margin-bottom: 32px; }
+    .stack .pics { flex-direction: column; gap: 32px; }
+    .stack .pics > figure { flex: none; width: min(260px, 80%); }
+    .stack .topics { flex: none; width: 100%; }
+    .more { gap: 28px; padding-top: 40px; padding-bottom: 48px; }
+    .app .wrap { padding-top: 48px; padding-bottom: 48px; gap: 24px; }
+    .app button { flex: 1 1 100%; }
   }
 </style></head>
 <body>
-<header>${mark}<span>Читалка</span><a href="${esc(webUrl)}">Chytai.org.ua ↗</a></header>
+<header class="wrap">
+  <div class="logo"><b>Chytai</b><span>читай більше</span></div>
+  <a class="btn-line" href="#signin" id="top-in">Увійти</a>
+</header>
 <main>
-  <div class="side">
-    <div class="intro">
-      <h1>Читалка з AI‑поясненнями</h1>
-      <p class="lead">Виділіть незрозуміле слово, назву чи складне місце, і AI пояснить його в контексті книжки.</p>
-    </div>
+<div class="wrap hero">
+  <div class="txt">
+    <h1>${esc(title)}.</h1>
+    <p class="lead">${esc(lead)}</p>
     <div id="signin" data-web="${esc(webUrl)}">
       <form id="f-email" novalidate>
-        <div class="row"><input type="email" name="email" enterkeyhint="send" required autocomplete="email" inputmode="email" autocapitalize="off" placeholder="Ваша пошта" aria-label="Пошта"><button type="submit">Отримати код</button></div>
+        <div class="pill"><input type="email" name="email" enterkeyhint="send" required autocomplete="email" inputmode="email" autocapitalize="off" placeholder="Ваша пошта" aria-label="Пошта"><button class="go" type="submit" aria-label="Отримати код">→</button></div>
         <p class="err" role="alert"></p>${google ? `
-        <a class="g" id="g-in" href="${esc(webUrl)}/login/google">${G}Увійти через Google</a>` : ""}
-        <p class="note">Пароля немає: код для входу прийде на пошту. Акаунт спільний з ${mark}.org.ua.</p>
+        <div class="or"><span>або</span><a class="g" id="g-in" href="${esc(webUrl)}/login/google">${G}Увійти через Google</a></div>` : ""}
       </form>
       <form id="f-code" hidden>
-        <p class="lab">Код надіслали на <b class="shown"></b></p>
-        <div class="row"><input class="code" name="code" enterkeyhint="go" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" placeholder="······" aria-label="Код"><button type="submit">Увійти</button></div>
+        <p class="step-lab">Код надіслали на <b class="shown"></b></p>
+        <div class="pill"><input class="code" name="code" enterkeyhint="go" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" placeholder="······" aria-label="Код"><button class="go" type="submit" aria-label="Увійти">→</button></div>
         <p class="err" role="alert"></p>
         <p class="note">Лист іде до хвилини, перевірте й «Спам». <a href="#" data-back>Інша пошта</a></p>
       </form>
       <form id="f-name" hidden>
-        <p class="lab">Ви тут уперше. Як вас звати?</p>
-        <div class="row"><input name="name" enterkeyhint="done" required maxlength="60" autocomplete="name" placeholder="Ім'я" aria-label="Ім'я"><button type="submit">Готово</button></div>
+        <p class="step-lab">Ви тут уперше. Як вас звати?</p>
+        <div class="pill"><input name="name" enterkeyhint="done" required maxlength="60" autocomplete="name" placeholder="Ім'я" aria-label="Ім'я"><button class="go" type="submit" aria-label="Готово">→</button></div>
         <p class="err" role="alert"></p>
       </form>
       <p class="done" id="f-done" hidden>Відкриваю ваші книжки…</p>
     </div>
-    <div class="more">
-      ${q ? `<figure><blockquote>«${esc(q.text)}»</blockquote>${q.author ? `<figcaption>— ${esc(q.author)}</figcaption>` : ""}</figure>` : ""}
-      <p class="own">Завантажуйте вже куплені книжки в форматах EPUB, PDF, MOBI або читайте безкоштовні з Вільної полиці.</p>
-      ${apps.length ? `<div class="apps">${apps.join("")}</div>` : ""}
-    </div>
   </div>
-  <div class="stage">
-    <div class="win"><i><b></b><b></b><b></b></i><img src="/landing-desk-poster.jpg" alt="Читалка на комп'ютері: виділене слово, пояснення, нотатка" /></div>
-    <div class="phone">${video("phone", "Читалка на телефоні: виділене слово, пояснення, нотатка")}</div>
+  <figure class="shot" style="margin:0">${win("landing-hero.jpg", "Читалка на комп'ютері: виділене речення і пояснення до нього", 1400, 875).replace(' loading="lazy"', ' fetchpriority="high"')}${cap("Володимир Куліш, «Слово про будинок «Слово»")}</figure>
+</div>
+<div class="wrap">
+${row("Пояснити", "Читайте книжки англійською або українською", "Читалка допоможе з перекладом, поясненням ідіом або незрозумілих місць, імен, подій.", `<figure class="wide">${win("landing-desk-poster.jpg", "Пояснення до рядка «Одіссеї» англійською", 1600, 1000)}${cap("Гомер, «Одіссея» в перекладі Емілі Вілсон.")}</figure>`, true)}
+${row("Імена й поняття", "Не блукайте в іменах", "Люди, місця й події книжки, зі сторінкою, де вони з’являються вперше. Без спойлерів. :) Працює в тексті так само.", `<figure>${phone("landing-index.jpg", "Імена й поняття книжки зі сторінками")}</figure><figure>${phone("landing-name.jpg", "Картка імені, виділеного в тексті")}${cap("Іван Багряний, «Сад Гетсиманський».")}</figure>`)}
+${row("Паперові книжки", "Нотатки і пояснення для паперових книжок", "Сфотографуйте сторінку, обведіть місце ручкою і спитайте. Питання й нотатки лишаються при книжці, зі сторінкою.", `<figure>${phone("landing-paper.jpg", "Питання до сторінки паперової книжки")}${cap("Вільям Ширер, «Берлінський щоденник».")}</figure>`, true)}
+<section class="stack">
+  <div class="txt"><p class="lab">Згадані книжки</p><h2>Збираєте книжки по темах</h2><p>Читалка автоматично зберігає всі книжки, на які посилається автор книги або згадуються в поясненнях. Класний спосіб знайти книжку, щоб взяти наступною.</p></div>
+  <div class="pics"><figure>${phone("landing-mentions.jpg", "Книжки, згадані в книжці та поясненнях")}${cap("Вільям Ширер, «Злет і падіння Третього Райху».")}</figure><figure class="topics"><div class="win"><img src="/landing-topics.jpg" alt="Книжкові теми" width="1200" height="899" loading="lazy"></div>${cap("Книжкові теми, щоб знайти додаткові матеріали по темі.")}</figure></div>
+</section>
+${row("Пошук", "Пошук по книжках, нотатках і поясненнях", "Ім’я чи подія в усіх поясненнях і нотатках, з усіх ваших книжок, електронних і паперових.", `<figure class="narrow">${win("landing-search.jpg", "Пошук по поясненнях і нотатках", 520, 840)}${cap("Мирослав Влеклий, «Ґарет Джонс»: усі питання про Голодомор.")}</figure>`, true)}
+<div class="more">
+  <div><h3>Ваші книжки</h3><p>EPUB, PDF, MOBI і паперові. Класика з «Вільної полиці».</p></div>
+  <div><h3>Телефон і комп’ютер</h3><p>Те саме місце в книжці, ті самі пояснення й нотатки.</p></div>
+</div>
+</div>
+<section class="app" id="app">
+  <div class="wrap">
+    <div class="txt"><h2>Застосунок для телефона</h2><p>Поки в бета: версія для Android та iPhone.</p></div>
+    <form id="f-app" novalidate>
+      <div class="fields"><input type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="off" placeholder="Ваша пошта" aria-label="Пошта"><button type="submit">Надіслати посилання</button></div>
+      <p class="err" role="alert"></p>
+    </form>
+    <p class="sent" id="app-sent" hidden></p>
   </div>
+</section>
 </main>
-<footer>
-  <span>Частина <a href="${esc(webUrl)}">${mark}.org.ua</a></span>
-  <a href="${esc(webUrl)}/privacy">Приватність</a>
-  <a href="mailto:ischenko@gmail.com">Написати нам</a>
+<footer class="wrap">
+  <span>Chytai · проєкт для тих, хто любить книжки</span>
+  <nav><a href="${esc(webUrl)}/privacy">Приватність</a><a href="${esc(webUrl)}">chytai.org.ua</a></nav>
 </footer>
 <script>
 (function () {
-  // The recordings: only the one that shows (no computer window on a phone); a still picture for reduced motion.
-  var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  [].forEach.call(document.querySelectorAll("video[data-src]"), function (v) {
-    if (still || !v.offsetParent) return;
-    v.src = v.dataset.src;
-  });
   var web = document.getElementById("signin").dataset.web;
   // Where this person first came from (kept 30 days from the first visit), sent with the sign-up so the site
   // knows it was dev.ua and not «Напряму» (Max, 2026-11-04).
@@ -173,22 +234,19 @@ ${font("source-serif-4/opsz.css")}${font("onest/wght.css")}
     if (kept && kept.day && Date.now() - Date.parse(kept.day) < 30 * 864e5) came = kept;
     else if (came.ref || /[?&]utm_source=/.test(location.search)) { came.day = new Date().toISOString().slice(0, 10); localStorage.setItem("chytai_came", JSON.stringify(came)); }
   } catch (e) {}
-  // «Увійти через Google» (site only until 2026-11-09, then here too): the site's Google sign-in, which ends at its
-  // /reader-login and comes back with a ticket; came rides along so the sign-up still knows the source.
+  // «Увійти через Google»: the site's Google sign-in, which ends at its /reader-login and comes back with a ticket;
+  // came rides along so the sign-up still knows the source.
   var g = document.getElementById("g-in");
   if (g) g.href = web + "/login/google?next=" + encodeURIComponent("/reader-login?back=" + location.origin) + "&came=" + encodeURIComponent(JSON.stringify(came));
   var forms = { email: document.getElementById("f-email"), code: document.getElementById("f-code"), name: document.getElementById("f-name") };
   var done = document.getElementById("f-done");
   var email = "", signup = "";
-  // Enter sends the step, whatever the browser does by itself (a reader on an iPhone, 2026-11-04: Enter after the
-  // e-mail did nothing). While a step is on its way the button is off, and Enter waits too.
-  Object.keys(forms).forEach(function (k) {
-    var f = forms[k];
-    f.querySelector("input").addEventListener("keydown", function (e) {
-      if (e.key !== "Enter" || e.isComposing) return;
-      e.preventDefault();
-      if (!f.querySelector("button").disabled) f.dispatchEvent(new Event("submit", { cancelable: true }));
-    });
+  // «Увійти» in the header: to the field, ready to type.
+  document.getElementById("top-in").addEventListener("click", function (e) {
+    e.preventDefault();
+    var f = [forms.email, forms.code, forms.name].filter(function (x) { return !x.hidden; })[0] || forms.email;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    f.querySelector("input").focus({ preventScroll: true });
   });
   var DOWN = "Сайт chytai.org.ua зараз не відповідає. Спробуйте ще раз за хвилину.";
   function show(step) {
@@ -196,13 +254,17 @@ ${font("source-serif-4/opsz.css")}${font("onest/wght.css")}
     done.hidden = step !== "in";
     if (forms[step]) setTimeout(function () { forms[step].querySelector("input").focus(); }, 0);
   }
+  function post(what, body) {
+    return fetch(web + what, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (d) { if (!res.ok || d.error) throw new Error(d.error || DOWN); return d; }); });
+  }
+  // While a step is on its way its button is off (and Enter waits too).
   function call(form, what, body) {
     var err = form.querySelector(".err"), btn = form.querySelector("button");
-    err.textContent = ""; btn.disabled = true; var label = btn.textContent; btn.textContent = "Хвилинку…";
-    return fetch(web + "/api/reader-login/" + what, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (d) { if (!res.ok || d.error) throw new Error(d.error || DOWN); return d; }); })
+    err.textContent = ""; btn.disabled = true;
+    return post("/api/reader-login/" + what, body)
       .catch(function (e) { err.textContent = e instanceof TypeError ? DOWN : e.message; return null; })
-      .then(function (d) { btn.disabled = false; btn.textContent = label; return d; });
+      .then(function (d) { btn.disabled = false; return d; });
   }
   function enter(ticket) { show("in"); location.href = "/auth?ticket=" + encodeURIComponent(ticket); }
   forms.email.addEventListener("submit", function (e) {
@@ -232,22 +294,34 @@ ${font("source-serif-4/opsz.css")}${font("onest/wght.css")}
       if (r && r.welcome) { show("in"); location.href = r.welcome; } else if (r && r.ticket) enter(r.ticket);
     });
   });
-  // The sixth digit sends the code, no button (Max 2026-11-16): typing, paste and autofill alike. A wrong code
-  // shows its error and waits for a changed one.
+  // The sixth digit sends the code, no button press needed (Max 2026-11-16): typing, paste and autofill alike.
   (function (i) {
     var sent = "";
-    function go() {
+    i.addEventListener("input", function () {
       var d = i.value.replace(/[^0-9]/g, "");
-      if (d.length !== 6 || d === sent || forms.code.querySelector("button[type=submit]").disabled) return;
+      if (d.length !== 6 || d === sent || forms.code.querySelector("button").disabled) return;
       sent = d;
       forms.code.requestSubmit ? forms.code.requestSubmit() : forms.code.dispatchEvent(new Event("submit", { cancelable: true }));
-    }
-    i.addEventListener("input", go);
+    });
   })(forms.code.elements.code);
   forms.code.querySelector("[data-back]").addEventListener("click", function (e) { e.preventDefault(); show("email"); });
+
+  // The phone app: a letter with the links (the site's /api/reader-applink).
+  var app = document.getElementById("f-app"), sent = document.getElementById("app-sent");
+  app.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = app.elements.email, err = app.querySelector(".err"), btn = app.querySelector("button");
+    err.textContent = "";
+    if (!input.value.trim() || !input.checkValidity()) { err.textContent = "Перевірте адресу."; return; }
+    btn.disabled = true;
+    post("/api/reader-applink", { email: input.value, came: came })
+      .then(function (r) { sent.textContent = "Надіслали на " + (r.email || input.value.trim()) + ". Перевірте пошту."; app.hidden = true; sent.hidden = false; })
+      .catch(function (e) { err.textContent = e instanceof TypeError ? DOWN : e.message; })
+      .then(function () { btn.disabled = false; });
+  });
 })();
 </script>
 </body></html>`;
 }
 
-module.exports = { landingPage };
+module.exports = { landingPage, PICTURES };

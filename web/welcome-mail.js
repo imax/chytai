@@ -12,6 +12,33 @@ const pages = require("./pages");
 const FILE = path.join(__dirname, "welcome-mail.md");
 const esc = pages.esc;
 
+// A letter written in a Markdown file (Max's own words): the first line is «Тема: …», then paragraphs; {name},
+// {username}, {site} and any other key of vars are filled in. A paragraph «Кнопка: [Текст](адреса)» is a button.
+// Also the phone-app letter (applink-mail.md). `tag` marks its links in the site's click counts.
+function renderLetter(file, vars, site, tag) {
+  vars = { site, ...vars };
+  const fill = (s, html) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? (html && k !== "site" ? esc(vars[k]) : vars[k]) : m));
+  const src = fs.readFileSync(file, "utf8").trim();
+  const [first, ...rest] = src.split("\n");
+  const subject = fill(first.replace(/^Тема:\s*/, ""), false);
+  const paras = rest.join("\n").trim().split(/\n\s*\n/);
+  // Plain text: links as «text (url)», unless the text is the address itself.
+  const text = paras.map((p) => fill(p, false).replace(/^Кнопка:\s*\[([^\]]+)\]\(([^)]+)\)\s*$/, "$1: $2").replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => (u.replace(/^https?:\/\//, "").startsWith(t) ? u : `${t} (${u})`)).replace(/\*\*(.+?)\*\*/g, "$1")).join("\n\n");
+  // A paragraph «Кнопка: [Текст](адреса)» is a green button (Max, 2026-10-22: «кнопку Додати книжки в welcome email»).
+  const BUTTON = /^Кнопка:\s*\[([^\]]+)\]\(([^)]+)\)\s*$/;
+  const body = paras
+    .map((p) => {
+      const b = BUTTON.exec(p.trim());
+      if (b) return `<p style="margin:6px 0 22px"><a href="${esc(fill(b[2], false))}" style="display:inline-block;background:#24613f;color:#fff;text-decoration:none;font-size:15px;font-weight:500;padding:12px 24px;border-radius:999px">${esc(fill(b[1], false))}</a></p>`;
+      return `<p style="font-size:16px;line-height:1.55;color:#3d3a33;margin:0 0 16px">${marked.parseInline(fill(p, true)).replace(/<a /g, '<a style="color:#1b1a17" ').replace(/\n/g, "<br>")}</p>`;
+    })
+    .join("\n  ");
+  // The site's letter shell (mailhtml.js), as every other letter.
+  const html = require("./mailhtml").letter({ site, title: subject, body: `<div style="margin-top:26px">${body}</div>`, footer: "", motto: ": читай більше" });
+  const { mailLinks } = require("./admin");
+  return { subject, text: mailLinks(text, site, tag), html: mailLinks(html, site, tag, true) };
+}
+
 class WelcomeMail {
   constructor({ store, auth, site, ownerId = "owner", log = console.log }) {
     Object.assign(this, { store, auth, site, ownerId, log });
@@ -34,27 +61,7 @@ class WelcomeMail {
 
   // The letter for a reader: { subject, text, html }.
   render(reader) {
-    const vars = { name: reader.name, username: reader.username, site: this.site };
-    const fill = (s, html) => s.replace(/\{(name|username|site)\}/g, (_, k) => (html && (k === "name" || k === "username") ? esc(vars[k]) : vars[k]));
-    const src = fs.readFileSync(FILE, "utf8").trim();
-    const [first, ...rest] = src.split("\n");
-    const subject = fill(first.replace(/^Тема:\s*/, ""), false);
-    const paras = rest.join("\n").trim().split(/\n\s*\n/);
-    // Plain text: links as «text (url)», unless the text is the address itself.
-    const text = paras.map((p) => fill(p, false).replace(/^Кнопка:\s*\[([^\]]+)\]\(([^)]+)\)\s*$/, "$1: $2").replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => (u.replace(/^https?:\/\//, "").startsWith(t) ? u : `${t} (${u})`))).join("\n\n");
-    // A paragraph «Кнопка: [Текст](адреса)» is a green button (Max, 2026-10-22: «кнопку Додати книжки в welcome email»).
-    const BUTTON = /^Кнопка:\s*\[([^\]]+)\]\(([^)]+)\)\s*$/;
-    const body = paras
-      .map((p) => {
-        const b = BUTTON.exec(p.trim());
-        if (b) return `<p style="margin:6px 0 22px"><a href="${esc(fill(b[2], false))}" style="display:inline-block;background:#24613f;color:#fff;text-decoration:none;font-size:15px;font-weight:500;padding:12px 24px;border-radius:999px">${esc(fill(b[1], false))}</a></p>`;
-        return `<p style="font-size:16px;line-height:1.55;color:#3d3a33;margin:0 0 16px">${marked.parseInline(fill(p, true)).replace(/<a /g, '<a style="color:#1b1a17" ').replace(/\n/g, "<br>")}</p>`;
-      })
-      .join("\n  ");
-    // The site's letter shell (mailhtml.js), as every other letter.
-    const html = require("./mailhtml").letter({ site: this.site, title: subject, body: `<div style="margin-top:26px">${body}</div>`, footer: "", motto: ": читай більше" });
-    const { mailLinks } = require("./admin");
-    return { subject, text: mailLinks(text, this.site, "welcome"), html: mailLinks(html, this.site, "welcome", true) };
+    return renderLetter(FILE, { name: reader.name, username: reader.username, site: this.site }, this.site, "welcome");
   }
 
   async sendTo(reader, { record = false } = {}) {
@@ -93,4 +100,4 @@ class WelcomeMail {
   }
 }
 
-module.exports = { WelcomeMail };
+module.exports = { WelcomeMail, renderLetter };

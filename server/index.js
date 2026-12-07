@@ -25,7 +25,7 @@ const { createProtected } = require("./protected");
 const paper = require("./paper");
 const storage = require("./storage");
 const { searchReader } = require("./search");
-const { landingPage: renderLanding } = require("./landing");
+const { landingPage: renderLanding, PICTURES: LANDING_PICTURES } = require("./landing");
 
 const ROOT = path.join(__dirname, "..");
 loadDotEnv(path.join(ROOT, ".env"));
@@ -1296,21 +1296,15 @@ function appSignInPage() {
 </script>`);
 }
 
-// Readers' words on the landing (Max, 2026-10-23). Add one more { text, author } to show it; author may be left out.
-const TESTIMONIALS = [
-  { text: "AI нотатки і пояснення — афігенна фіча, і навіть елементарний зміст по книжці значно зручніше чим ті читалки що я дивився", author: "Микола Я" },
-];
-
-// The first thing someone not signed in sees (Max, 2026-11-04): one screen, signing in right there (server/landing.js).
-// The Mac link is not shown inside the apps. Android is hidden for now: the app is still raw (Max, 2026-11-04);
-// /android on the site still works.
+// The first thing someone not signed in sees (Max, 2026-11-04; the nonfiction page since 2026-12-07): signing in
+// right there, the features, the phone app by e-mail (server/landing.js).
 function landingPage(req) {
   const ua = req.get("user-agent") || "";
   const inside = /Chytai(Mac|App)\//.test(ua);
   // Google refuses sign-in inside an app's embedded browser, so the button is for real browsers only, and for the
   // Mac app from 2.0 (Swift), which opens it in the browser and gets the ticket back by chytai:// (mac/Chytai.swift).
   const google = (!inside || /ChytaiMac\/([2-9]|\d\d)/.test(ua)) && !/; wv\)/.test(ua);
-  return renderLanding({ webUrl: WEB_URL, origin: publicOrigin(req), mac: !inside, android: false, google, testimonials: TESTIMONIALS });
+  return renderLanding({ webUrl: WEB_URL, origin: publicOrigin(req), google });
 }
 
 // ---------- App ----------
@@ -1525,7 +1519,7 @@ app.post("/api/sw-state", express.json({ limit: "2kb", type: () => true }), (req
 
 // Public: icon and manifest, so the phone can show them before login.
 app.get("/icon.png", (_req, res) => res.sendFile(path.join(ROOT, "build", "icon.png")));
-for (const f of ["landing-desk.mp4", "landing-phone.mp4", "landing-desk-poster.jpg", "landing-phone-poster.jpg", "landing-og.jpg"]) app.get(`/${f}`, (_req, res) => res.sendFile(path.join(ROOT, "build", f), { maxAge: "7d" }));
+for (const f of LANDING_PICTURES) app.get(`/${f}`, (_req, res) => res.sendFile(path.join(ROOT, "build", f), { maxAge: "7d" }));
 app.get("/manifest.webmanifest", (_req, res) => {
   res.type("application/manifest+json").json({
     name: "Chytai",

@@ -873,6 +873,30 @@ app.post("/api/reader-login/signup", readerCors, (req, res) => {
   const welcome = !known && origin && READER_ORIGINS.includes(origin) && !app ? `${SITE}/login/once/${onceTicket(reader.id, `/welcome?next=${encodeURIComponent(`/reader-login?back=${origin}`)}`)}` : undefined;
   res.json({ ticket: readerTicket(reader.id), welcome });
 });
+// The phone app from the reader's landing (Max 2026-12-07): an address gets one letter (web/applink-mail.md, Max's
+// text) with the Android link and how to get into TestFlight; no account is made. An address gets it once a day (a
+// second ask answers the same, nothing sent), a visitor's network address 5 an hour. Max hears of each (Telegram +
+// mail), since he adds iPhones to TestFlight by hand.
+const APPLINK_FILE = path.join(__dirname, "applink-mail.md");
+app.options("/api/reader-applink", readerCors);
+app.post("/api/reader-applink", readerCors, async (req, res) => {
+  const { email: to, error } = auth.checkEmail(req.body?.email);
+  if (error) return res.status(400).json({ error: "Перевірте адресу." });
+  const day = 24 * 3600 * 1000;
+  if (auth.tooMany(`applink:${to}`, 1, day, { add: false })) return res.json({ ok: true, email: to });
+  if (auth.tooMany(`applink-ip:${req.ip}`, 5)) return res.status(429).json({ error: "Забагато спроб. Спробуйте за годину." });
+  const letter = require("./welcome-mail").renderLetter(APPLINK_FILE, {}, SITE, "applink");
+  try {
+    await auth.send(to, letter.subject, letter.text, { html: letter.html, kind: "applink" });
+  } catch (e) {
+    console.error(`applink mail failed: ${e.message}`);
+    return res.status(502).json({ error: "Не вдалося надіслати лист. Спробуйте ще раз трохи згодом." });
+  }
+  auth.tooMany(`applink:${to}`, 1, day);
+  admin.event(req, null, "login", "applink");
+  notifyOwner(`Хоче застосунок: ${to}`, `Попросили посилання на застосунок з лендінгу Читалки: ${to}. Лист «${letter.subject}» надіслано. iPhone: додати в TestFlight, коли відповість з Apple ID.`);
+  res.json({ ok: true, email: to });
+});
 // One-time site sign-in for a reader who just signed up in the reader (/api/reader-login/signup): a minute, once.
 const onceTickets = new Map(); // ticket -> { id, next, expires }
 function onceTicket(id, next) {
