@@ -1084,7 +1084,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   `look-home-read-on`…), and in «Папки» the folders themselves (`Folders.inline`). Taps in it keep it open. The header
   counts what shows («Мої книжки · 58», `mineLook`); cards carry `g-done` / `g-away` and the switches only hide them. No
   tabs. A folder's page has its own switch (`chytai-folder-view`).
-  «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; flag `folders`, `src/renderer/folders.js`,
+  «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; for every signed-in reader since 2026-12-07, no flag; `src/renderer/folders.js`,
   `server/folders.js`): the third view (from 6 books, `Folders.can`; Max 2026-12-06): folder tiles (three covers fanned and the name, no counts
   under it, Max 2026-12-03) holding only what the switches let through (`mineLook().keep`), an empty one not drawn; no folders that fill
   themselves and no «Прочитані» tile (Max 2026-12-06); Claude sorts the shelf the first time the view is picked; a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
