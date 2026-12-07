@@ -316,12 +316,68 @@
     if (Object.keys(part).length) saveLook({ ...(deviceLook() || {}), ...part });
   }
 
-  async function rememberPosition(path, cfi) {
+  async function rememberPosition(path, cfi, at = Date.now()) {
     const s = (await localSettings()) || {};
     await patchLocalSettings({ positions: { ...(s.positions || {}), [path]: cfi } });
     // Also apart from the settings, which the server's copy replaces on every load.
     await kvSet("here", { ...((await kvGet("here")) || {}), [path]: cfi });
+    await kvSet("hereAt", { ...((await kvGet("hereAt")) || {}), [path]: at });
   }
+
+  // ---------- The place read on another device (Max 2026-12-07, bot №37, variant А) ----------
+  // Read on the iPhone, opened on Android: the book opened at Android's old place. The server now knows each place's
+  // time and device (PUT /api/position `at`, `dev`; X-Book-Position-From, GET /api/position), and a book goes to the
+  // newest place by itself, with «Продовжуєте з iPhone» and the usual «← Назад» to this device's place (renderer.js
+  // `placeFromOther`). Two cases opened at the old place before: a book opened from the device's copy when the
+  // server woke too slowly (SLOW; the reader's machine sleeps and takes 5–9 s), and a book left open while the app
+  // was away. Both ask the place afterwards (`laterPlace`); while it is asked, the place opened at is not sent
+  // (`holding`), else it would overwrite the newer one before the answer came.
+  const DEV = (() => {
+    try {
+      let d = localStorage.getItem("chytai-dev");
+      if (!d) localStorage.setItem("chytai-dev", (d = Math.random().toString(36).slice(2, 12)));
+      return d;
+    } catch {
+      return "";
+    }
+  })();
+  const holding = new Set();
+  // Another device's place, newer than this one's own: { from, back } (back = this device's place, or null).
+  async function otherPlace(name, dev, from, at, cfi) {
+    if (!dev || !DEV || dev === DEV || !cfi || cfi.startsWith("pdf:")) return null;
+    const here = (await kvGet("here").catch(() => null))?.[name] || null;
+    const hereAt = (await kvGet("hereAt").catch(() => null))?.[name] || 0;
+    if (here === cfi || hereAt > at) return null;
+    return { from, back: here };
+  }
+  // back: the place on screen when it was asked; the page moves only if the reader is still there.
+  async function laterPlace(name, back, hold) {
+    if (hold) holding.add(name);
+    let found = null;
+    try {
+      const ask = api("GET", `/api/position?path=${encodeURIComponent(name)}`).then((r) => r.json());
+      const p = await Promise.race([ask, new Promise((_, no) => setTimeout(() => no(new TypeError("late")), 30000))]);
+      found = await otherPlace(name, p.dev, p.from, p.at, p.cfi);
+      if (found) {
+        // The place opened at goes nowhere: the jump's own place follows.
+        pendingPositions.delete(name);
+        editQueued((positions) => (positions[name] ? delete positions[name] : false));
+        emit("book:place", { path: name, cfi: p.cfi, from: found.from, back, here: found.back });
+      }
+    } catch {
+    } finally {
+      if (hold) holding.delete(name), found || flushPositions(false);
+    }
+  }
+  // Back to a book left open: another device may have read on meanwhile.
+  let hiddenSince = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") return void (hiddenSince = Date.now());
+    const away = hiddenSince && Date.now() - hiddenSince > 15000;
+    hiddenSince = 0;
+    const b = away && !document.body.classList.contains("library-open") && window.readerNow?.();
+    if (b && !b.pdf && !holding.has(b.path)) laterPlace(b.path, window.readerPlace?.() || null, false);
+  });
 
   // Positions waiting for the server (see flushPositions), edited one at a time.
   let queueChain = Promise.resolve();
@@ -343,7 +399,8 @@
       try {
         const positions = (await kvGet("positions")) || {};
         for (const [path, pos] of Object.entries(positions)) {
-          await api("PUT", "/api/position", typeof pos === "string" ? { path, cfi: pos } : { path, ...pos });
+          if (holding.has(path)) continue;
+          await api("PUT", "/api/position", typeof pos === "string" ? { path, cfi: pos, dev: DEV } : { path, ...pos, dev: DEV });
           await unqueuePosition(path, pos);
         }
         for (;;) {
@@ -882,11 +939,13 @@
   function flushPositions(keepalive) {
     clearTimeout(positionTimer);
     for (const [path, pos] of pendingPositions) {
-      rememberPosition(path, pos.cfi);
+      if (holding.has(path)) continue;
+      pendingPositions.delete(path);
+      rememberPosition(path, pos.cfi, pos.at);
       fetch("/api/position", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path, ...pos }),
+        body: JSON.stringify({ path, ...pos, dev: DEV }),
         credentials: "same-origin",
         keepalive,
       })
@@ -897,7 +956,6 @@
         // No network: the position waits for the next sync.
         .catch(() => setOffline(true));
     }
-    pendingPositions.clear();
   }
   window.addEventListener("pagehide", () => flushPositions(true));
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flushPositions(true));
@@ -950,6 +1008,8 @@
       // kept on this device carries on.
       const kept = position || reflowPosition ? null : (await kvGet("here").catch(() => null)) || {};
       payload = { path: name, name, data, position: position || kept?.[name] || null, reflowPosition: reflowPosition || kept?.[`${name}#reflow`] || null };
+      const [dev, from, at] = (res.headers.get("X-Book-Position-From") || "").split(" ");
+      payload.from = position && (await otherPlace(name, dev, from, +at || 0, position));
       // A copy taken now: the PDF viewer takes the buffer itself, and the database is written a moment later.
       if (fresh) {
         const copy = { data: data.slice(0), savedAt: Date.now(), etag: res.headers.get("ETag") || "" };
@@ -964,6 +1024,11 @@
       if (!saved) return emit("book:error", "Немає з'єднання, а цієї книжки ще немає на пристрої. Книжка зберігається на пристрій, коли її відкривають онлайн.");
       const positions = (await localSettings())?.positions || {};
       payload = { path: name, name, data: saved.data, position: positions[name] || null, reflowPosition: positions[`${name}#reflow`] || null };
+      // The server did not answer in time (asleep) or at all: its place may still be newer, ask on.
+      holding.add(name);
+      patchLocalSettings({ lastBook: name });
+      emit("book:open", payload);
+      return laterPlace(name, payload.position, true);
     }
     patchLocalSettings({ lastBook: name });
     emit("book:open", payload);
@@ -1158,8 +1223,9 @@
     // progress: { pct, chapter } when the reader knows them, for the home screen.
     savePosition: (bookPath, cfi, progress) => {
       window.ReadingTime?.poke(); // a page turned
-      pendingPositions.set(bookPath, { cfi, ...progress });
-      editQueued((positions) => void (positions[bookPath] = { cfi, ...progress }));
+      const at = Date.now();
+      pendingPositions.set(bookPath, { cfi, ...progress, at });
+      editQueued((positions) => void (positions[bookPath] = { cfi, ...progress, at }));
       clearTimeout(positionTimer);
       positionTimer = setTimeout(() => flushPositions(false), 600);
     },
@@ -1665,6 +1731,7 @@
     },
     abort: (id) => streams.get(id)?.abort(),
     onBookOpen: on("book:open"),
+    onBookPlace: on("book:place"),
     onBookConverting: on("book:converting"),
     onBookError: on("book:error"),
     onAiEvent: on("ai:event"),

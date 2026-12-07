@@ -369,7 +369,7 @@ function readerFlags(acct) {
 
 function settingsFor(req) {
   // Notes and kept explanations come by their own calls; they would make every settings answer heavy.
-  const { notes, chats, paperChats, ...u } = req.guest ? guestState(req.guest) : userState(req.acct);
+  const { notes, chats, paperChats, posAt, ...u } = req.guest ? guestState(req.guest) : userState(req.acct);
   const demo = req.guest ? guestBooks(req) : null;
   return {
     ...SHARED_DEFAULTS,
@@ -2636,13 +2636,43 @@ function coverage(p) {
 }
 // The last page marks a book read by itself only when the reader has been on this much of it.
 const AUTO_DONE_COVERAGE = 0.6;
+// Which device a place came from (Max 2026-12-07, bot №37: read on the iPhone, opened on Android at Android's old
+// place). `posAt[path]` = { at, dev, from }: when the place was taken, the page's own device id (web-bridge.js `DEV`)
+// and the kind of device for the reader's words («Продовжуєте з iPhone»). A place sent late (the offline queue, a
+// page woken after hours) carries its own `at`, and one older than another device's newer place is dropped, else the
+// old phone's queue would take the reader back.
+const LATE_MS = 2 * 60 * 1000;
+function placeFrom(ua = "") {
+  if (/iPad/.test(ua)) return "ipad";
+  if (/iPhone|iPod/.test(ua)) return "iphone";
+  if (/Android/.test(ua)) return "android";
+  if (/ChytaiMac|Macintosh/.test(ua)) return "mac";
+  return "computer";
+}
+function placeOf(u, bookPath) {
+  const p = u.posAt?.[bookPath];
+  return { cfi: u.positions?.[bookPath] || "", at: p?.at || 0, dev: p?.dev || "", from: p?.from || "" };
+}
+api.get("/position", (req, res) => {
+  const bookPath = String(req.query.path || "");
+  if (!bookPath) return res.status(400).json({ error: "bad request" });
+  const u = req.guest ? guestState(req.guest) : userState(req.acct);
+  res.json({ ...placeOf(u, bookPath), pct: u.progress?.[bookPath.replace(/#reflow$/, "")]?.pct ?? null });
+});
 api.put("/position", (req, res) => {
   const { path: bookPath, cfi, pct, chapter, part, parts, snip } = req.body || {};
   if (typeof bookPath !== "string" || typeof cfi !== "string") return res.status(400).json({ error: "bad request" });
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
   const name = bookPath.replace(/#reflow$/, "");
+  const now = Date.now();
+  const dev = typeof req.body.dev === "string" ? req.body.dev.slice(0, 40) : "";
+  const sent = Number(req.body.at);
+  const at = Number.isFinite(sent) && sent < now - LATE_MS && sent > now - 30 * 86400000 ? sent : now;
+  const had = u.posAt?.[bookPath];
+  if (at < now && had && had.at > at && had.dev !== dev) return res.json({ ok: true, older: true });
   u.positions ??= {};
   u.positions[bookPath] = cfi;
+  if (!req.guest) (u.posAt ??= {})[bookPath] = { at, dev, from: placeFrom(req.get("user-agent")) };
   (u.opened ??= {})[name] = Date.now();
   if (!req.guest && !req.share) noteReadingNow(req.acct, name);
   if (u.setAside) delete u.setAside[name];
@@ -3073,6 +3103,9 @@ api.get("/book", (req, res) => {
   if (req.acct && !req.guest && !file.startsWith(prot.dir + path.sep)) indexOnOpen(req.acct, req.lib, name);
   res.setHeader("X-Book-Position", encodeURIComponent(u.positions?.[name] || ""));
   res.setHeader("X-Book-Reflow-Position", encodeURIComponent(u.positions?.[`${name}#reflow`] || ""));
+  // Where the place came from (posAt above): the page says «Продовжуєте з iPhone» when it is another device's.
+  const place = placeOf(u, name);
+  if (place.dev) res.setHeader("X-Book-Position-From", `${place.dev} ${place.from} ${place.at}`);
   // A publisher's book: never the file, only where to read it from.
   if (file.startsWith(prot.dir + path.sep)) return res.json({ ...prot.info(inApp(req)), base: `/api/pbook/${encodeURIComponent(name)}/` });
   res.sendFile(file);
@@ -4749,6 +4782,7 @@ api.post("/books/:name/epub", uploadGuard, uploadBody, (req, res) => {
   const u = userState(req.acct);
   const from = `${name}#reflow`;
   if (u.positions?.[from]) u.positions[epub] = u.positions[from];
+  if (u.posAt?.[from]) u.posAt[epub] = u.posAt[from];
   for (const key of ["progress", "opened", "finished", "unfinished", "abandoned", "seen", "fontSizes"]) if (u[key]?.[name] !== undefined) u[key][epub] = u[key][name];
   for (const kind of ["notes", "chats"]) {
     const list = bookItems(req, kind, name);
@@ -4854,7 +4888,7 @@ function forgetBook(lib, acct, name) {
   for (const key of ["added", "bookMeta", "trash"]) delete lib.meta[key]?.[name];
   const u = state.users[acct];
   if (u) {
-    for (const key of ["positions", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned"]) {
+    for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned"]) {
       delete u[key]?.[name];
       delete u[key]?.[`${name}#reflow`];
     }
@@ -5138,7 +5172,7 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   dropPaperImgs(req.acct, name, bookItems(req, "paperChats", name));
   fs.rmSync(paperReadFile(req.acct, name), { force: true });
   for (const kind of ["notes", "paperChats"]) store.items.dropBook(req.acct, kind, name);
-  for (const key of ["positions", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned"]) delete u[key]?.[name];
+  for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned"]) delete u[key]?.[name];
   saveState();
   tellQuotes(req.acct, name);
   res.json({ ok: true });

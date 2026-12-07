@@ -720,6 +720,7 @@ async function openEpub(payload, { posKey, source }) {
   loadChats();
   watchFirstPage();
   jumpIfPending();
+  if (payload.from && rendition === mine) placeFromOther(payload.from.from, payload.from.back);
 
   const meta = await book.loaded.metadata;
   current.title = meta.title || current.title;
@@ -886,6 +887,7 @@ function closeBook() {
   bookShown = false;
   syncAppProtection();
   returnCfi = null;
+  returnPlace = false;
   $("#btn-back").classList.add("hidden");
   hideIntro();
   introAt = null;
@@ -1167,11 +1169,12 @@ let returnCfi = null;
 // The button goes by itself after a while or a few pages read on from the jump (Max 2026-11-27, bot №81: it stayed
 // over the text).
 let returnTimer = null, returnTurns = 0;
+let returnPlace = false; // the way back is from another device's place (placeFromOther)
 const BACK_SHOWN_MS = 30 * 1000;
 
-function rememberReturn() {
+function rememberReturn(at) {
   // Still the page with the link: epub.js only starts moving after this event.
-  const cfi = rendition?.currentLocation()?.start?.cfi;
+  const cfi = at || rendition?.currentLocation()?.start?.cfi;
   if (!cfi) return;
   returnCfi = cfi;
   returnTurns = 0;
@@ -1182,6 +1185,7 @@ function rememberReturn() {
 function forgetReturn() {
   clearTimeout(returnTimer);
   returnCfi = null;
+  returnPlace = false;
   $("#btn-back").classList.add("hidden");
 }
 // Each «relocated» while it shows: the jump itself is the first, then pages turned.
@@ -1189,7 +1193,42 @@ function returnTurned() {
   if (returnCfi && ++returnTurns > 3) forgetReturn();
 }
 
+// The place read on another device (Max 2026-12-07, bot №37, variant А; web-bridge.js «The place read on another
+// device»): the book goes there by itself, a notice says from where, and «← Назад» (Max: «вона для будь якої
+// навігації, тут теж») returns to this device's own place. Asked again after the book opened (a sleeping server, a book
+// left open): it moves only when the reader is still on the page it was asked from.
+const PLACE_FROM = { iphone: "iPhone", ipad: "iPad", android: "Android", mac: "Mac", computer: "комп'ютера" };
+window.readerPlace = () => rendition?.currentLocation()?.start?.cfi || null;
+function onPage(cfi) {
+  const loc = rendition?.currentLocation();
+  if (!loc?.start || !cfi) return !loc?.start;
+  try {
+    const c = new ePub.CFI();
+    return c.compare(cfi, loc.start.cfi) >= 0 && c.compare(cfi, loc.end.cfi) <= 0;
+  } catch {
+    return cfi === loc.start.cfi;
+  }
+}
+async function placeFromOther(from, back) {
+  if (back) rememberReturn(back), (returnPlace = true);
+  const forBook = current;
+  // The page number once the book's pages are counted (a second or two after it opens).
+  for (let i = 0; i < 12 && !book?.locationsReady && current === forBook; i++) await new Promise((r) => setTimeout(r, 250));
+  if (current !== forBook) return;
+  const page = window.PhoneRead?.pageOf(rendition?.currentLocation()?.start?.cfi)?.page;
+  showNotice(`Продовжуєте з ${PLACE_FROM[from] || "іншого пристрою"}${page ? `: стор. ${page}` : ""}.`, false);
+  window.ReadingTime?.count("place-other");
+}
+window.reader.onBookPlace?.((p) => {
+  if (!rendition || current?.path !== p.path || current.pdf || !onPage(p.back)) return;
+  // Already there (the settings brought the newer place before the book's own answer): back = this device's place.
+  const here = rendition.currentLocation()?.start?.cfi;
+  const back = here && !onPage(p.cfi) ? here : p.here;
+  rendition.display(p.cfi).then(() => placeFromOther(p.from, back));
+});
+
 $("#btn-back").onclick = () => {
+  if (returnPlace) window.ReadingTime?.count("place-back"), $("#notice").classList.add("hidden");
   if (returnCfi) rendition?.display(returnCfi);
   forgetReturn();
 };

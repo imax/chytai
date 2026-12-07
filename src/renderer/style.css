@@ -777,6 +777,8 @@ body[data-theme="dark"] .r-pill { font-weight: 600; }
 #notice { background: var(--r-toast); color: var(--r-toast-fg); border: none; border-radius: 999px; padding: 14px 24px; font-family: var(--r-sans); align-items: center; }
 #notice .notice-link, #notice button.notice-link { color: var(--r-toast-btn) !important; font-weight: 500; margin-left: 28px; }
 #notice .spinner { border-color: var(--r-toast-fg); border-right-color: transparent; }
+/* «← Назад» over a notice (the place from another device comes with both): lifted above it, never under it. */
+body.reading:has(#notice:not(.hidden)) #btn-back { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Нещодавно видалені */
 #trash-dialog { background: var(--r-paper); color: var(--r-ink); font-family: var(--r-sans); border: none; border-radius: 8px; width: min(620px, calc(100vw - 32px)); padding: 28px 32px; }

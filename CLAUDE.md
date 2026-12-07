@@ -986,6 +986,14 @@ A flag only when Max asks for one, or when the change could break what readers u
   own 60 days, others the last 150; `settings.me` changes = another account, its copies and calls go. A new part:
   its GET through `viewed`, its changes through `write` with an `apply`, a page listener for both events. Try:
   Playwright `launchPersistentContext` + `setOffline(true)`, a browser UA (a headless one gets /t/ redirects).
+- Reader: the place in a book follows the newest device (Max 2026-12-07, bot №37, variant А): `u.posAt[path]` = {at,
+  dev, from} next to `u.positions` (PUT /api/position takes `at` and `dev`, the page's id in localStorage `chytai-dev`;
+  a place sent 2 min+ late that is older than another device's is dropped); `GET /api/position?path`, `/api/book`'s
+  `X-Book-Position-From`. Opening at another device's newer place says «Продовжуєте з iPhone: стор. N.» and «← Назад»
+  goes to this device's own (kv `here` / `hereAt`; renderer.js `placeFromOther`). A book opened from the device's copy
+  because the server slept, or left open while the app was away 15 s+, asks `laterPlace` (web-bridge.js) and moves
+  only if the reader is still on that page; meanwhile its place is held (`holding`), not sent. Taps `place-other`,
+  `place-back`. A new per-book key goes into posAt's rename / delete lists too.
 - Reader: how the text looks (theme, font, sizes, spacing, margins, column, page turns) is kept per device
   (`LOOK_KEYS` in `src/renderer/web-bridge.js`); the account's copy only starts a new device (counted `look-new` in
   «Що натискають»: a device that lost its own, bot №35). A new look setting goes into that list.
