@@ -1401,10 +1401,9 @@ function libraryPage({ og = "", yours = null, ask = null, part = "", clubTopics 
       const search = [r.series?.name, ...vols.flatMap((v) => [v.book.title, v.book.altTitle, stripMd(v.note || "")]), b.author, b.authorOrig].join(" ").toLowerCase();
       const data = ` data-status="${r.status || ""}" data-copy="${r.copy || ""}" data-common="${vols.some((v) => common.includes(v)) ? 1 : ""}" data-kids="${r.kids ? 1 : ""}" data-tags="${attr((b.tags || []).join("|"))}" data-fam="${famsOf(b).join("|")}" data-uk="${isUk(b) ? 1 : ""}" data-rating="${r.rating ?? ""}" data-title="${attr((r.volumes ? r.series.name : b.title).toLowerCase())}" data-search="${attr(search)}" data-order="${i}"${r.volumes ? ` data-books="${vols.length}"` : ""}`;
       const edit = b.href ? `/me${b.href}` : `/me/book/${encodeURIComponent(r.id)}`;
-      const y = !r.volumes && yours?.get(r.id);
-      const yoursLine = y ? `<p class="small yours">${[...y.shops.map((s) => `<b><a href="${attr(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a></b>${s.price ? ` <span class="muted">${esc(s.price)}</span>` : ""}`), ...y.libs.map((l) => `<b><a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.branch.replace(/^бібліотека\s+/i, ""))}</a></b> ${l.state === "on" ? `<span class="ok">на полиці</span>` : `<span class="muted">є</span>`}`)].join(` <span class="muted">·</span> `)}</p>` : "";
+      const y = !r.volumes && yours?.get(r.id); // only for the chip «Є у ваших»: no line of shops under the book (Max 2026-12-07, «тут зайве»)
       const action = own ? `<a class="text-link small" href="${attr(edit)}">змінити</a>` : user && mineIds ? (mineIds.has(r.id) ? (rateable(mineIds.get(r.id), r.id) ? rateLine(r.id) : myStatus(mineIds.get(r.id))) : markButtons(b, user)) : "";
-      return [head + (r.volumes ? seriesRow(r, { action, data }) : bookRow(b, { entry: r, action, id: r.id, data: y ? `${data} data-yours="1"` : data, extra: yoursLine })), !r.kids];
+      return [head + (r.volumes ? seriesRow(r, { action, data }) : bookRow(b, { entry: r, action, id: r.id, data: y ? `${data} data-yours="1"` : data })), !r.kids];
     });
   const parts = twoParts(list, FIRST.rows, part);
   if (part === "rest") return parts;
