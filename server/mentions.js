@@ -41,6 +41,16 @@ const strip = (text) => String(text || "").replace(LINK, "$1");
 
 const norm = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/ё/g, "е").replace(/ґ/g, "г").replace(/['’ʼ`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const surname = (a) => norm(a).split(" ").filter((w) => w.length > 1).pop() || "";
+// A catalog book for a title `t` by an author whose surname is `sn`: the same title, its head before «.»/«:»/«(»,
+// or (with an author named) a title that starts with ours. With no author only the whole title: «Біблія» is not
+// «Біблія комедії» (bot №38, 2026-12-06).
+function fitsTitle(b, t, sn) {
+  const bt = norm(b.title);
+  const head = norm(String(b.title || "").split(/[.:(]/)[0]);
+  const nt = norm(t);
+  if (!nt || !(bt === nt || head === nt || (sn && nt.length >= 6 && bt.startsWith(nt)))) return false;
+  return !sn || norm(b.author).split(" ").some((w) => w === sn || (sn.length > 4 && w.startsWith(sn.slice(0, -2))));
+}
 // One title by one author: «Улісс» by Джойс and «Улісс» of Joyce's are one; the same title by two authors two.
 const keyOf = (title, author) => crypto.createHash("sha1").update(`${norm(title)}|${surname(author)}`).digest("hex").slice(0, 16);
 
@@ -150,6 +160,12 @@ class Mentions {
       this.recover(title, author);
       return { ...c.book, cover: "" };
     }
+    // Matched by a title's start with no author before 2026-12-07: «біблію» was «Біблія комедії» (bot №38).
+    if (c.book && !surname(author) && !fitsTitle(c.book, title, "")) {
+      delete this.cat[keyOf(title, author)];
+      this.saveCat();
+      return undefined;
+    }
     return c.book || null;
   }
   // The same search again for a book kept with an original cover: its /t/ copy when found, else no cover.
@@ -172,13 +188,7 @@ class Mentions {
     if (this.asking.has(k)) return this.asking.get(k);
     const work = (async () => {
       const sn = surname(author);
-      const fits = (b, t) => {
-        const bt = norm(b.title);
-        const head = norm(String(b.title || "").split(/[.:(]/)[0]);
-        const nt = norm(t);
-        if (!nt || !(bt === nt || head === nt || (nt.length >= 6 && bt.startsWith(nt)))) return false;
-        return !sn || norm(b.author).split(" ").some((w) => w === sn || (sn.length > 4 && w.startsWith(sn.slice(0, -2))));
-      };
+      const fits = (b, t) => fitsTitle(b, t, sn);
       let book = null;
       for (const t of [title, orig].filter(Boolean)) {
         for (const q of [`${t} ${sn}`.trim(), t]) {

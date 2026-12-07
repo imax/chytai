@@ -104,7 +104,7 @@
   // differed); a column's heading on a computer sorts it until the page is left.
   let foldSort = "";
   const rowCols = (b) => `<span class="r-lc r-lc-o">${b.openedAt ? when(b.openedAt) : "—"}</span><span class="r-lc r-lc-f">${esc(fmt(b))}</span>`;
-  const rowStatus = (b, done = true) => `<span class="r-st${b.finished && done ? " done" : ""}">${b.finished ? (done ? "Прочитана" : "") : b.abandoned ? "Покинута" : b.paper ? "Паперова" : b.pct > 0 ? `${b.pct}%` : ""}</span>`;
+  const rowStatus = (b, done = true) => `<span class="r-st${b.finished && done ? " done" : !b.finished && !b.abandoned && b.paper ? " paper" : ""}">${b.finished ? (done ? "Прочитана" : "") : b.abandoned ? "Покинута" : b.paper ? "Паперова" : b.pct > 0 ? `${b.pct}%` : ""}</span>`;
   // A folder's books (folders.js): covers or the list, as «Мої книжки» draws them, the same switch.
   // `done` false = «Прочитані»: no «Прочитана» on every row there either (bot №17, 2026-12-02).
   const bookGrid = (bs, foot = mark, done = true) => {
