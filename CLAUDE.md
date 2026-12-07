@@ -1265,7 +1265,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   place «Українською немає» (want.js `none`) = books with no Ukrainian version that no other place shows (English
   books of the shelf were shown nowhere before). A card's failure is said in the card (`mn-err`): `showNotice` sits
   under an open `<dialog>`. Every `Paper.card` from elsewhere (want, «Нотатки»,
-  «Згадані книжки») keeps «Про книжку» folded and asks the guide only once it is unfolded (Max 2026-11-26). The other language too (Max 2026-11-24: «іноді я свідомо хочу читати в
+  «Згадані книжки») keeps «Про книжку» folded and asks the guide only once it is unfolded (Max 2026-11-26), but opens it
+  by itself when the guide is made already (Max 2026-12-07; paper.js `peekGuide`, `GET /api/guide?paper=1&peek=1` makes nothing). The other language too (Max 2026-11-24: «іноді я свідомо хочу читати в
   оригіналі»): `abroad` (the book page's Amazon, Google Books, Gutenberg links and a Kobo search for a book not in Ukrainian; no Open
   Library, Max: «це якийсь фейк») and `other`, up to 3
   `twins` (original / Ukrainian translation, never Russian) with their own `get`, `rent`, `abroad`; a translation
