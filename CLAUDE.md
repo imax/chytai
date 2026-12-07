@@ -1086,6 +1086,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   the real «+» (a computer: the top bar's «+ Додати книжку»); any end = `"done"` (never back), so the other device doesn't
   repeat it; a tap on the ring ends it and presses the control. `?tour` shows it anyway. A new hint for newcomers is a
   step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»).
+  «Прибрати з «Читаю зараз»» (Max 2026-12-07; `#bm-nowoff`, home.js `nowOff`): the book menu's first row for a book the
+  block shows (`nowPaths`; the phone's hero has a «⋯» in its header, `.r-now-more`, the computer's row a hover «⋯»).
+  Settings `nowOff` {path: when} (account, 200 newest); `inNow` = `isReading` and not opened since; opening it brings
+  it back. No mark, no site status (Max 2026-12-01: «Покинути це статус на сайті»). Taps `bm-nowoff`, `act-nowoff-undo`.
   «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
   with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
   folding. A guest keeps the one page.
@@ -1094,7 +1098,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   variant А: no filters, «Вигляд» / «Показати» gone) holds Обкладинки · Список · Папки (localStorage `chytai-home-view` grid /
   list / fold; taps `look-home-*`), two switches «Сховати прочитані» and «Лише завантажені» · «Відкриються без інтернету»
   (`chytai-home-hide-read`, `chytai-home-only-here` = "1"; a file on this device, `onDevice`, paper books out; taps
-  `look-home-read-on`…), and in «Папки» the folders themselves (`Folders.inline`). Taps in it keep it open. The header
+  `look-home-read-on`…), and in «Папки» the folders themselves (`Folders.inline`). A view closes it (Max 2026-12-07), switches and folder taps keep it open. The header
   counts what shows («Мої книжки · 58», `mineLook`); cards carry `g-done` / `g-away` and the switches only hide them. No
   tabs. A folder's page has its own switch (`chytai-folder-view`).
   «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; for every signed-in reader since 2026-12-07, no flag; `src/renderer/folders.js`,
@@ -1248,7 +1252,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   covers (Max's design B, canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (own files) / «Вільна полиця» (was «Можна читати зараз»,
   bot №95) / «Купити або напрокат» / «Бібліотеки» /
   «Поки немає» (open, Max 2026-11-25), under a cover «Читати» (opens it) or the lowest price; a tap = `Paper.card(b, {top, foot, noAdd})` with
-  «Читати», «Де взяти», the book's page and «Прибрати з «Хочу прочитати»» (`/api/mentions/want {off}` → the site's
+  «Читати», the book's page and «Прибрати з «Хочу прочитати»» (no «Де взяти» in any reader card since 2026-12-07, Max:
+  «йому місце на сайті, а лінк туди вже у нас є»; the catalog card in «Додати книжку» neither) (`/api/mentions/want {off}` → the site's
   `/api/reader-wantit {off}`: only a book that is only wanted). A mentioned book the catalog lacks gets «Хочу прочитати»
   too, at once (Max 2026-12-02, variant Б of canvas RbrSYKq2KAEpawHYPtWU9c, bot report id 116): `/api/mentions/wantnew`
   keeps it in the account's own list (`userState.wantNew`, ≤100) and in the background asks the site's
@@ -1276,7 +1281,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   `libs.unchecked`; `libraries.fill` asks the catalogs about missing or old books in the background, one at a time,
   at most half a library's `perHour` (Kyiv 60 of 120; the budget is counted in table `library_budget`, shared with
   the book page's lookups). The page asks again every 30 s while books are unchecked. `library_cache` rows older than
-  60 days go once a day (`sweep`). Card: «Бібліотека» after the book's shops in «Де взяти» (Max 2026-11-30, as on the site).
+  60 days go once a day (`sweep`). The card's «Бібліотека» row went with its «Де взяти» (2026-12-07).
   Kyiv's central library (Max 2026-11-30, «Ми тебе не чекали» at Коніського): only the lending desk («Loan Dep.») counts;
   the stacks' copy («Stock usage Dep.», Книгосховище ВВФ) is a reserve copy and is left out. A copy with readers waiting
   isn't free: the X-server says only `requested` Y/N, the count is the copies page's «В черзі» (`alephQueue`, asked only
@@ -1307,8 +1312,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   publisher, each with «N з вашого списку»; settings `shops`, names). `/api/reader-want` gives every book and every
   `other` version `stock` = {shop name: [price, url, format]} for each shop row in stock now (withShops: Megogo, Сенс,
   Book.ua, Абук, publishers' own shops), and `shops` = {name: {kind, formats}}; the page picks the reader's itself
-  (no extra call). Tile = the lowest price in a picked shop (+ its name when 2+ picked); the card puts those shops
-  first in «Де взяти», bold. Yakaboo, «Є», Readeat give no stock. Feeds = online stock, not a shop's own shelf.
+  (no extra call). Tile = the lowest price in a picked shop (+ its name when 2+ picked). Yakaboo, «Є», Readeat give no stock. Feeds = online stock, not a shop's own shelf.
 - Yakaboo and «Є» (Max 2026-12-02): both behind Cloudflare to servers, so a row «Шукати» links to their own search
   (title before «:»/«(» + author's surname, Ukrainian books only, no price): `pages.shopSearch`, the site's `where`,
   `/api/reader-want` → `search`, want.js `lines`. Feed requests sent by Max (project files `chytai-yakaboo-ye/`).
@@ -1331,8 +1335,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   library to followers, Russian paragraphs left out, `shelfAbout`; a reader's new words mail + Telegram Max), who
   follows with «Прибрати», «Нове посилання» (drops the old key and `old`). A friend's «Стежити» puts it in their
   «Хочу прочитати» → their block (page `shelves`, «Домашня бібліотека · Макс», their wanted books first); `/api/want` gives
-  each book `shelves` (by catalog page, else title head + surname, `shelves.index`), the cover's caption «Макс» and
-  «У друзів» first in the card's «Де взяти». No messages, no contacts: they write each other themselves. Max hears of
+  each book `shelves` (by catalog page, else title head + surname, `shelves.index`), the cover's caption «Макс». No messages, no contacts: they write each other themselves. Max hears of
   a library's first books and of every follow (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in
   `#shelf-dialog` (styled with `#libs-dialog`); one filled button a sheet («Готово»); «Копіювати» is an icon
   (`.sh-copy`, a tick once copied). A library book's card has no buttons (Max 2026-11-30): «Про книжку», the book's page,

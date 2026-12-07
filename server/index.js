@@ -102,7 +102,7 @@ function loadDotEnv(file) {
 
 // Explanations on Opus, «Переклад» (translation only) on the cheaper model (Max, 2026-10-26).
 const SHARED_DEFAULTS = { model: "claude-opus-5-5", translateModel: "claude-sonnet-5-5", language: "українська" };
-const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, folders: null, lastBook: null, positions: {} };
+const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, folders: null, nowOff: {}, lastBook: null, positions: {} };
 const SHARED_KEYS = new Set(Object.keys(SHARED_DEFAULTS));
 const USER_KEYS = new Set(Object.keys(USER_DEFAULTS));
 
@@ -2089,6 +2089,8 @@ api.patch("/settings", (req, res) => {
     }
     // «Папки» in «Мої книжки» (folders.js): the reader's renames, order and moves; a book in one folder only.
     else if (k === "folders") u[k] = v ? folders.tidy(v) : null;
+    // «Прибрати з «Читаю зараз»» (home.js `nowOff`, Max 2026-12-07): book -> when; the book is back once opened after it.
+    else if (k === "nowOff") u[k] = Object.fromEntries(Object.entries(v && typeof v === "object" ? v : {}).filter(([p, t]) => typeof p === "string" && p.length < 400 && Number.isFinite(t)).sort((a, b) => b[1] - a[1]).slice(0, 200));
     else if (USER_KEYS.has(k) && k !== "positions") u[k] = v;
   }
   // The shops and branches are the site's (Max 2026-11-28: one choice for the site and the reader): sent there at once.
@@ -4873,7 +4875,7 @@ api.post("/books/:name/epub", uploadGuard, uploadBody, (req, res) => {
   const from = `${name}#reflow`;
   if (u.positions?.[from]) u.positions[epub] = u.positions[from];
   if (u.posAt?.[from]) u.posAt[epub] = u.posAt[from];
-  for (const key of ["progress", "opened", "finished", "unfinished", "abandoned", "seen", "fontSizes"]) if (u[key]?.[name] !== undefined) u[key][epub] = u[key][name];
+  for (const key of ["progress", "opened", "finished", "unfinished", "abandoned", "nowOff", "seen", "fontSizes"]) if (u[key]?.[name] !== undefined) u[key][epub] = u[key][name];
   for (const kind of ["notes", "chats"]) {
     const list = bookItems(req, kind, name);
     const moved = list.filter((n) => n.posKey === from);
@@ -4978,7 +4980,7 @@ function forgetBook(lib, acct, name) {
   for (const key of ["added", "bookMeta", "trash"]) delete lib.meta[key]?.[name];
   const u = state.users[acct];
   if (u) {
-    for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned"]) {
+    for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned", "nowOff"]) {
       delete u[key]?.[name];
       delete u[key]?.[`${name}#reflow`];
     }
@@ -5263,7 +5265,7 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   dropPaperImgs(req.acct, name, bookItems(req, "paperChats", name));
   fs.rmSync(paperReadFile(req.acct, name), { force: true });
   for (const kind of ["notes", "paperChats"]) store.items.dropBook(req.acct, kind, name);
-  for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned"]) delete u[key]?.[name];
+  for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned", "nowOff"]) delete u[key]?.[name];
   saveState();
   tellQuotes(req.acct, name);
   res.json({ ok: true });

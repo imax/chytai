@@ -832,7 +832,6 @@ body.reading:has(#notice:not(.hidden)) #btn-back { bottom: calc(84px + env(safe-
 :is(#libs-dialog, #shelf-dialog, #r-sheet) .lb-note { margin: 4px 0 0; font-size: 13px; color: var(--r-ink2); }
 :is(#libs-dialog, #shelf-dialog, #r-sheet) .spinner, .r-want .spinner { display: inline-block; vertical-align: -2px; margin-right: 8px; width: 12px; height: 12px; border: 2px solid var(--r-sline); border-top-color: var(--r-ochre); border-radius: 50%; animation: spin 0.8s linear infinite; }
 .r-want-lib { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--r-ink2); }
-.r-want-mine { font-weight: 600; }
 /* «Формати» (variant Б): the format under a «Мої книгарні» price; Kindle-only and app-only in the warning colour. */
 .r-want-f { margin-top: -3px; font-size: 12px; color: var(--r-ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .r-want-f.warn { color: var(--r-red); }
@@ -1408,12 +1407,10 @@ button.nx-th { flex-direction: column; gap: 0; }
 }
 /* The book's card (paper.js `Paper.card`): «Читати», «Де взяти», the book's page. */
 .pf-go { width: 100%; margin-top: 16px; }
-.pf-wh { margin: 18px 0 6px; font: 500 12px var(--r-sans); text-transform: uppercase; letter-spacing: .14em; color: var(--r-ochre); }
 .r-want-where { display: grid; grid-template-columns: auto 1fr; font-size: 15px; line-height: 1.4; }
 .r-want-where > div { display: contents; }
 .r-want-where > div > span { padding: 9px 0; border-top: 1px solid var(--r-rule); }
 .r-want-k { color: var(--r-ink2); padding-right: 16px !important; }
-.r-want-v > span { grid-column: 1 / -1; padding-top: 18px !important; font-weight: 500; }
 .r-want-where a, .pf-page a, .r-want-none a { color: var(--r-ochre); text-decoration: none; }
 .r-want-none { margin: 14px 0 0; font-size: 14px; color: var(--r-ink2); }
 .pf-page { margin: 14px 0 0; font-size: 15px; }
@@ -2771,8 +2768,6 @@ button.rs-row { cursor: pointer; }
 #shelf-dialog .sh-who label { cursor: default; }
 #shelf-dialog .sh-who small { margin-left: 0; padding-left: 0; }
 #shelf-dialog .sh-who .r-link { margin-left: auto; font-size: 13px; color: var(--r-ink2); }
-.r-want-where .sh-to { padding: 0; font: inherit; text-align: left; }
-.sh-ask { font-size: 13px; }
 #shelf-dialog h2 + #sd-sub[hidden] + #sd-body { margin-top: 16px; }
 /* The top of one's own shelf (Max 2026-11-28, variant A with his changes): name and a pencil, one grey line, «+ Додати
    книжки» and «Поділитися» in one row, the search like «Хочу прочитати»'s. */
@@ -2946,6 +2941,7 @@ button.rs-row { cursor: pointer; }
 .r-mine .r-sec-head { align-items: center; }
 .r-look-btn { margin-left: auto; width: 36px; height: 32px; margin-top: -6px; margin-bottom: -6px; padding: 0; border: none; border-radius: 8px; background: none; color: var(--r-ink2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .r-look-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.r-now-more svg { fill: currentColor; stroke: none; }
 @media (hover: hover) { .r-look-btn:hover { color: var(--r-ink); background: var(--r-rule); } }
 .hv-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 6px 0 8px; }
 .hv-seg button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border: 1px solid var(--r-rule); border-radius: 10px; background: none; color: var(--r-ink2); font: 500 14px var(--r-sans); cursor: pointer; }

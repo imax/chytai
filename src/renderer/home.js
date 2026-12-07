@@ -123,6 +123,11 @@
   // A paper book has no percentage (v2: no «Я на сторінці»): opened and not finished is being read.
   // A book made unread again (`again`, «Зробити непрочитаною») stays «Читаю» at its last page too.
   const isReading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct != null && b.pct >= 1 && (b.pct < 99 || b.again));
+  // «Прибрати з «Читаю зараз»» (Max 2026-12-07): the book leaves the block only, nothing else changes (no mark, no
+  // site status: «Покинути» is a status on the site, Max 2026-12-01); opening it again brings it back.
+  const offNow = (b) => (settings.nowOff?.[b.path] || 0) >= (b.openedAt || 1);
+  const inNow = (b) => isReading(b) && !offNow(b);
+  let nowPaths = new Set(); // what «Читаю зараз» shows now: the book menu's row
   const isNewBook = (b) => !b.finished && !b.abandoned && !b.started && !(b.pct > 0);
   // Progress sits on the cover itself: a thin bar while reading, a small mark when finished. A line of text
   // under each cover took height and said little (Max).
@@ -147,9 +152,9 @@
   // The book you are reading now: the one opened last, if it is between 1% and 99%.
   function nowBook(books) {
     const last = books.find((b) => b.path === lib.lastBook);
-    const paperNow = books.filter((b) => b.paper && b.openedAt && isReading(b)).sort((x, y) => y.openedAt - x.openedAt)[0];
-    if (last && isReading(last) && !(paperNow && paperNow.openedAt > (last.openedAt || 0))) return last;
-    return books.filter((b) => b.openedAt && isReading(b)).sort((x, y) => y.openedAt - x.openedAt)[0] || null;
+    const paperNow = books.filter((b) => b.paper && b.openedAt && inNow(b)).sort((x, y) => y.openedAt - x.openedAt)[0];
+    if (last && inNow(last) && !(paperNow && paperNow.openedAt > (last.openedAt || 0))) return last;
+    return books.filter((b) => b.openedAt && inNow(b)).sort((x, y) => y.openedAt - x.openedAt)[0] || null;
   }
 
   // ---------- Design v2 (Claude Design turns 7 and 8, Max 2026-11-02): a panel and two pages ----------
@@ -447,13 +452,14 @@
   // Every book being read, the last opened first (the one opened last has «Продовжити»).
   function nowRowHtml(books, cur) {
     // Opened in the last month: a book started long ago and left is in «Мої книжки», not here.
-    const list = books.filter((b) => isReading(b) && Date.now() - (b.openedAt || 0) < 30 * DAY).sort((x, y) => (y.openedAt || 0) - (x.openedAt || 0));
+    const list = books.filter((b) => inNow(b) && Date.now() - (b.openedAt || 0) < 30 * DAY).sort((x, y) => (y.openedAt || 0) - (x.openedAt || 0));
     if (cur && !list.includes(cur)) list.unshift(cur);
+    nowPaths = new Set(list.map((b) => b.path));
     if (!list.length) return "";
     const first = cur || list[0];
     const sub = (b) => (b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : `${b.pct || 0}%`);
     const cards = [first, ...list.filter((b) => b !== first)].slice(0, 6).map((b, i) => `<div class="dk-now-b">
-      <button type="button" class="r-card" data-open="${esc(b.path)}">${rcover(b)}${b.paper ? "" : mark(b)}</button>
+      <button type="button" class="r-card" data-open="${esc(b.path)}">${rcover(b)}${b.paper ? "" : mark(b)}${more(b)}</button>
       <span class="dk-now-t">${esc(b.title)}</span><span class="dk-now-s">${esc(sub(b))}</span>
       ${i === 0 ? `<button type="button" class="r-pill dk-go" data-open="${esc(b.path)}">Продовжити</button>` : ""}</div>`).join("");
     return `<section class="r-now dk-now">${head("Читаю зараз", "", true)}<div class="dk-now-row">${cards}</div></section>`;
@@ -586,8 +592,8 @@
       el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "false");
       return srcSave();
     }
-    // «Мої книжки»' sheet stays open: a view drawn behind it, a switch, the folders under them.
-    if (el.dataset.act === "hv-view") return setLook(el.dataset.v), lookSheet();
+    // «Мої книжки»' sheet: a view closes it (Max 2026-12-07), a switch and the folders under them keep it open.
+    if (el.dataset.act === "hv-view") return $("#r-sheet").close(), setLook(el.dataset.v);
     if (el.dataset.act === "hv-sw") return setSw(el);
     $("#r-sheet").close();
     if (el.dataset.act === "src-pick-shops") return window.Want.pickShops("shop");
@@ -631,10 +637,14 @@
     grip.addEventListener("pointercancel", up);
   });
   // The book being read, on top of «Мої книжки».
+  const DOTS = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>`;
+  // The block's «⋯» opens the book's menu, whose first row is «Прибрати з «Читаю зараз»».
+  const nowMenu = (b) => (settings.guest ? "" : `<button type="button" class="r-look-btn r-now-more" data-menu="${esc(b.path)}" data-act="now-more" title="Ще" aria-label="Ще">${DOTS}</button>`);
   function nowHtml(cur) {
+    nowPaths = new Set(cur ? [cur.path] : []);
     if (cur?.paper) {
       const meta = [esc(author(cur)), cur.page ? `стор. ${cur.page}` : ""].filter(Boolean).join(" · ");
-      return `<section class="r-now">${head("Читаю зараз", "", true)}
+      return `<section class="r-now">${head("Читаю зараз", nowMenu(cur), true)}
         <div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
           <div class="r-now-text"><span class="pp-tag">Паперова</span><h3 class="r-now-t">${esc(cur.title)}</h3>
             <p class="r-now-meta">${meta}</p>
@@ -643,7 +653,7 @@
     }
     if (!cur) return "";
     const where = [cur.chapter || (cur.parts ? `розділ ${cur.part} з ${cur.parts}` : "")].filter(Boolean).map(esc).join("");
-    return `<section class="r-now">${head("Читаю зараз", "", true)}
+    return `<section class="r-now">${head("Читаю зараз", nowMenu(cur), true)}
         <div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
           <div class="r-now-text"><h3 class="r-now-t">${esc(cur.title)}</h3>
             <div class="r-progress"><span style="width:${cur.pct}%"></span></div>
@@ -660,7 +670,7 @@
   }
   const look = (books) => (homeView === "fold" && !(window.Folders?.can(books)) ? "grid" : homeView);
   // The sheet behind the one button: the three views, the two switches, and in «Папки» the folders (folders.js
-  // `inline`: rows, «+ Нова папка», «Розкласти заново», «Скільки папок»). Taps here keep it open.
+  // `inline`: rows, «+ Нова папка», «Розкласти заново», «Скільки папок»). A view closes it, the rest keeps it open.
   function lookSheet() {
     const books = myBooks();
     const cur = look(books);
@@ -1020,8 +1030,8 @@
   const wantSaid = new Map(); // book page -> what the row says now
   const WANT_WAS = { read: "Уже прочитано", reading: "Читаєте", abandoned: "Кинули читати" };
   const wantLabel = (href) => wantSaid.get(href) || ((window.Want?.books?.() || []).some((w) => w.href === href) ? "✓ У вашому «Хочу прочитати»" : "");
-  // A catalog book's card (Max 2026-12-01): «Хочу прочитати» (or where it is on one's shelf), «Де взяти» as on a
-  // wanted book's card (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
+  // A catalog book's card (Max 2026-12-01): «Хочу прочитати» (or where it is on one's shelf), «Читати» for a book one
+  // has (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
   // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
   async function catalogCard(i) {
     const b = found.get(norm(addQuery))?.books?.[i];
@@ -1032,7 +1042,7 @@
     const draw = (top) => window.Paper.card(book, { top, noAdd: true, foot: page });
     const d = $("#paper-found");
     d.searchHref = b.href;
-    draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span>Дивлюся, де її взяти…</p>${paperRow}`);
+    draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
     if (settings.guest) return;
     let data = null;
     try {
@@ -1041,7 +1051,8 @@
     if (!d.open || d.searchHref !== b.href) return;
     const st = data?.book?.status || "";
     const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="search-want">Хочу прочитати</button>`;
-    // The second action under the main one is text (docs/reader-design.md §3).
+    // The second action under the main one is text (docs/reader-design.md §3). No «Де взяти» (Max 2026-12-07): the book's
+    // page on the site has it; `Want.where` gives only «Читати» for a book one has.
     draw(want + paperRow + (data?.book && window.Want?.where ? window.Want.where({ ...data.book, href: b.href, title: b.title, author: b.author }) : ""));
   }
   // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
@@ -1499,6 +1510,7 @@
     $("#bm-abandon").textContent = "Повернути в «Читаю»";
     // «Зробити непрочитаною» (Max 2026-12-06): a read book, in the book's «⋯» and in «Мої книжки» and a folder's menu.
     $("#bm-unread").hidden = !b.finished || !window.reader.libraryFinished;
+    $("#bm-nowoff").hidden = !!menuIn || page !== "home" || !nowPaths.has(b.path);
     // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js), only in the book's own menu and
     // only when the book has them (Max 2026-12-02: in «⋯», not in «Про книжку»).
     const parts = () => {
@@ -1680,6 +1692,27 @@
   };
   // «Зробити непрочитаною» (Max 2026-12-06): the reader's mark only, the place is kept and the book is «Читаю» again; the
   // site's shelf stays as it is (it changes only by «Опублікувати»). The notice gives a way back.
+  // «Прибрати з «Читаю зараз»»: kept in the account (settings `nowOff`, both devices), «Повернути» in the notice.
+  function nowOff(b, on) {
+    const off = { ...(settings.nowOff || {}) };
+    if (on) off[b.path] = Math.max(Date.now(), b.openedAt || 0);
+    else delete off[b.path];
+    settings.nowOff = off;
+    homeHtml = "";
+    render();
+    window.reader.setSettings({ nowOff: off }).catch(() => {});
+    if (!on) return;
+    showNotice("Прибрано з «Читаю зараз»", false);
+    const undo = document.createElement("button");
+    undo.className = "link notice-link";
+    undo.textContent = "Повернути";
+    undo.dataset.act = "nowoff-undo";
+    undo.onclick = () => {
+      $("#notice").classList.add("hidden");
+      nowOff(b, false);
+    };
+    $("#notice .notice-text").append(" ", undo);
+  }
   async function unread(b, on) {
     b = lib.books.find((x) => x.path === b.path) || b;
     const redraw = () => ((homeHtml = ""), render());
@@ -1849,6 +1882,7 @@
     if (act === "abandon") return abandon(b, !b.abandoned);
     if (act === "finished") return markRead(b);
     if (act === "unread") return unread(b, true);
+    if (act === "nowoff") return nowOff(b, true);
     if (act === "edit") return window.Library.editBook(b.path);
     if (act === "cover") return showCovers(b);
     if (act === "aside") return setAside(b.path);

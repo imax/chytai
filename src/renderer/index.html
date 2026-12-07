@@ -391,6 +391,7 @@
       <div class="bm-head"><span id="bm-cover"></span><div><h2 tabindex="-1" autofocus id="bm-title"></h2>
       <p id="bm-author" class="share-book"></p></div></div>
       <div class="bm-list">
+        <button value="nowoff" id="bm-nowoff" hidden>Прибрати з «Читаю зараз»</button>
         <button value="about" id="bm-about">Про книжку</button>
         <button value="index" id="bm-index" hidden>Імена й поняття</button>
         <button value="moreread" id="bm-moreread" hidden>Ще почитати</button>
@@ -442,7 +443,7 @@
   <!-- A sheet for short lists (home.js `sheet`): «Налаштувати пошук» on «Хочу прочитати». -->
   <dialog id="r-sheet">
     <form method="dialog">
-      <div class="hs-head"><h2 id="rs-title"></h2><button value="close" class="r-link">Готово</button></div>
+      <div class="hs-head"><h2 id="rs-title" tabindex="-1" autofocus></h2><button value="close" class="r-link">Готово</button></div>
       <div id="rs-body"></div>
     </form>
   </dialog>
