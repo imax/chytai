@@ -1311,6 +1311,11 @@ async function fetchSource(src, { fetchImpl = fetch, log = () => {} } = {}) {
   return out;
 }
 
+// A shop's stand-in for a cover not made yet is no cover (Max 2026-12-07, Lobster's announced books): Lobster's
+// «imortaly-N» is the original edition's cover blurred under «Обкладинка готується», Лабораторія's «Book cover
+// coming soon». The book shows its title tile until the real cover comes with a later refresh.
+const placeholderCover = (url) => /(?:^|[\/_-])(?:imortaly-\d+|bookcover-?coming-?soon|coming-?soon|placeholder|no-?image)[^\/]*$/i.test(String(url).split("?")[0]);
+
 // Shelves from the normalised catalogs: { sourceId: [products] } -> { fetched, shelves }.
 // `seen` (item id -> first seen date) makes «нове» mean "appeared since the shelf was first built":
 // a source's own "new" tag counts too, and an item stops being new after 30 days.
@@ -1321,6 +1326,7 @@ function buildShelves(raw, { seen = {}, today = new Date().toISOString().slice(0
     const products = raw[src.id];
     if (!products) continue;
     let items = products.filter(src.keep).map(src.toItem);
+    for (const it of items) if (it.cover && placeholderCover(it.cover)) it.cover = "";
     if (src.finish) items = src.finish(items);
     // A source added today is not all «нове»: its first catalog counts as already seen.
     const firstTime = !items.some((it) => it.id in seen);
@@ -1396,4 +1402,4 @@ async function bookuaSearch(q, { fetchImpl = fetch, limit = 10, timeout = 10000 
   });
 }
 
-module.exports = { bookuaSearch, bookuaFiles, fileFormats, isPromo, isLangAid, isBundle, isAdult, bookuaTiles, bookuaProducts, SOURCES, fetchSource, buildShelves, refresh, volumeOf, ent, about, pageProducts, ldBookPage };
+module.exports = { placeholderCover, bookuaSearch, bookuaFiles, fileFormats, isPromo, isLangAid, isBundle, isAdult, bookuaTiles, bookuaProducts, SOURCES, fetchSource, buildShelves, refresh, volumeOf, ent, about, pageProducts, ldBookPage };

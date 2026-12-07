@@ -836,6 +836,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   the shops that refuse us (ask for a feed): Claude Doc https://claude.ai/artifact/EFuvuj3A23Pb58SHVPAKbz. Never a
   browser's User-Agent or a bot check passed by script.
 
+## Placeholder covers (`catalogs.placeholderCover`)
+
+- A shop's stand-in for a cover not made yet (Lobster's «imortaly-N»: the original's cover blurred under «Обкладинка
+  готується»; Лабораторія's «Book cover coming soon») is dropped when the shelf is built, so the book shows its title
+  tile until a later refresh brings the real one (Max 2026-12-07). A new shop's stand-in goes into that regex.
+
 ## The publisher over a book's title (`store.publisherOf`)
 
 - A book page names the publisher, never a format's shop (Max 2026-12-06: Абук, Book.ua sell what others publish): a
