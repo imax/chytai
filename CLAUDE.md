@@ -924,7 +924,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   the first book's cover or the day as a tile; `pages.eventOg`), the homepage (ABOUT's words, the first screen's
   covers; `pages.homeOg`), /market (titles a year), /libraries (the count and first covers), a book only with readers' ratings or notes and not noindex
   (`bookOg`; the rest keep their cover). Lists and stats keep their own routes; the reader's landing has a static
-  `build/landing-og.jpg` (made once from the same look; a new text = draw it again).
+  `build/landing-og.jpg` (its H1 and lead, a piece of the hero shot with the explanation panel; drawn with Playwright
+  from project files `chytai-nonfiction-landing/og/landing-og.html`; a new text = draw it again and bump `?v=` in
+  landing.js, since Telegram and Facebook keep a picture by its address).
+- Every landing gets its own link picture (Max 2026-12-07: «треба робити для всіх лендінгів, не забувати»): a new
+  landing or a landing's new first screen ships with one, the page's own title and words, never an icon alone.
 - A page calls `ogUrl(kind, card)` → `/og/c/<letter + hash of the card>.jpg` and passes it as `og` to `layout()`; the
   card waits in memory (3,000) until a network asks, then the file is drawn (calendar, home and market ahead).
   Files in `<covers>/og`: 30 days unused, 200 MB in all, 400 new cards a day (then the page's old picture). A change to

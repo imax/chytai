@@ -33,7 +33,7 @@ function landingPage({ webUrl, origin = "https://app.chytai.org.ua", google = fa
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(lead)}">
 <meta property="og:url" content="${esc(origin)}/">
-<meta property="og:image" content="${esc(origin)}/landing-og.jpg">
+<meta property="og:image" content="${esc(origin)}/landing-og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
