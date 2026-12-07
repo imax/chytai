@@ -1072,23 +1072,26 @@ A flag only when Max asks for one, or when the change could break what readers u
   with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
   folding. A guest keeps the one page.
   The header (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ, «одну іконку або лінк замість 8»): «Мої книжки · N»
-  and one sliders button (`.r-look-btn`, `mine-look`) whose sheet (home.js `lookSheet`) holds «Вигляд» Обкладинки · Список ·
-  Папки (localStorage `chytai-home-view` grid / list / fold; taps `look-home-*`) and «Показати» Усі · Читаю · Не початі ·
-  Прочитані · Покинуті · Паперові (`chytai-home-show`, `showGroups`; «Читаю» = started, `isReading`; taps `show-home-*`);
-  a pick other than «Усі» names the header («Прочитані · 15», `mineLook`). No tabs. A folder's page has its own switch (`chytai-folder-view`).
+  and one sliders button (`.r-look-btn`, `mine-look`) whose sheet «Мої книжки» (home.js `lookSheet`; Max 2026-12-07, board Г
+  variant А: no filters, «Вигляд» / «Показати» gone) holds Обкладинки · Список · Папки (localStorage `chytai-home-view` grid /
+  list / fold; taps `look-home-*`), two switches «Сховати прочитані» and «Лише завантажені» · «Відкриються без інтернету»
+  (`chytai-home-hide-read`, `chytai-home-only-here` = "1"; a file on this device, `onDevice`, paper books out; taps
+  `look-home-read-on`…), and in «Папки» the folders themselves (`Folders.inline`). Taps in it keep it open. The header
+  counts what shows («Мої книжки · 58», `mineLook`); cards carry `g-done` / `g-away` and the switches only hide them. No
+  tabs. A folder's page has its own switch (`chytai-folder-view`).
   «Папки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; flag `folders`, `src/renderer/folders.js`,
   `server/folders.js`): the third view (from 6 books, `Folders.can`; Max 2026-12-06): folder tiles (three covers fanned and the name, no counts
-  under it, Max 2026-12-03) holding only what «Показати» lets through (`mineLook().keep`), an empty one not drawn; no folders that fill
+  under it, Max 2026-12-03) holding only what the switches let through (`mineLook().keep`), an empty one not drawn; no folders that fill
   themselves and no «Прочитані» tile (Max 2026-12-06); Claude sorts the shelf the first time the view is picked; a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
   `{mode, books: [{p,t,a}], name}`: `sort` = Sonnet puts the shelf into `n` folders (3–8, first 5, the count in the user message; more than asked =
   a second call «merge them»; no folders yet or «Розкласти заново»), `place` =
   Haiku puts books in no folder into the ones there are, `pick` = Haiku's books for «+ Нова папка»'s words (nothing
   kept); 30 calls a reader a day, 600 for all, Max none; stats day `folders`. Kept as settings `folders` {list: [{id,
-  name, books: [paths]}], at, n} (`folders.tidy`: a book in one folder only, 12 folders). «Змінити папки» (in the view's sheet) = `#r-sheet` «Папки»
-  (≡ drag as «Налаштування», pencil renames, the bin beside it deletes, «Скасувати» under the list: the notice sits under a dialog), «+ Нова папка», «Налаштування» (Max
-  2026-12-02, in place of «Розкласти заново»: how folders work in five lines, the slider «Скільки папок» Менше–Більше,
-  «Розкласти заново» with undo in the notice; other ways to sort go there later). A folder's page: «N%» on an
-  e-book's cover (Max: no blocks «Читаю» / «Решта»), «Прочитана» on read ones, «13 з 19 книжок» under a «Показати» pick, and the covers / list switch of «Мої книжки» (`Shell.bookGrid`, `viewSwitch`). The book menu's «Перенести в папку» (`#bm-folder`). Taps `act-fd-*`, `fd-move`, `bm-folder`.
+  name, books: [paths]}], at, n} (`folders.tidy`: a book in one folder only, 12 folders). In «Папки» the sheet «Мої книжки»
+  lists the folders (Max 2026-12-07: «не треба створювати ще одну панель»; `Folders.inline`): ≡ drag, pencil renames, the bin
+  deletes («Скасувати» under the list: the notice sits under a dialog), «+ Нова папка» (its own sheet, back to this one),
+  «Розкласти заново» (undo in the notice) and «Скільки папок» Менше–Більше (3–8) for it. A folder's page: «N%» on an
+  e-book's cover (Max: no blocks «Читаю» / «Решта»), «Прочитана» on read ones, «13 з 19 книжок» when a switch hides some, and the covers / list switch of «Мої книжки» (`Shell.bookGrid`, `viewSwitch`). The book menu's «Перенести в папку» (`#bm-folder`). Taps `act-fd-*`, `fd-move`, `bm-folder`.
   «Домашня бібліотека» (page `lib`, `libPageHtml` → `libHtml`: only `Shelves.lib()`'s books, no statuses; separate from
   «Мої книжки», Max 2026-11-30): «N книжок», «Шукати в бібліотеці» (`libQ`, 13+ books, only hides cards), the whole grid,
   «+ Додати книжки», the link with «Копіювати» (an icon, `Shelves.link()` makes the key once) and a grey line with

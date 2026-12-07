@@ -78,11 +78,13 @@
   // ---------- Мої книжки: design «3a» from Claude Design (Max, 2026-11-01) ----------
   // One page: «Читаю зараз» (that book is in the list too), your books with filters and a «+» tile, what others read now, the free shelf.
   // A query in the search field replaces it with results from your books and the free shelf.
-  // «Мої книжки» (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ: «одну іконку або лінк замість 8»): one
-  // button by the title opens «Вигляд» (Обкладинки · Список · Папки) and «Показати» (Усі · Читаю · Не початі · Прочитані
-  // · Покинуті · Паперові), both kept on the device. No tabs, no switch in the header.
-  const SHOWS = ["every", "reading", "new", "done", "left", "paper"];
-  let homeFilter = (() => { try { return SHOWS.find((k) => k === localStorage.getItem("chytai-home-show")) || "every"; } catch { return "every"; } })();
+  // «Мої книжки» (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ: «одну іконку або лінк замість 8»; 2026-12-07
+  // board Г, variant А: no filters): one button by the title opens a sheet with Обкладинки · Список · Папки, two switches
+  // «Сховати прочитані» and «Лише завантажені», and in «Папки» the folders themselves. All kept on the device.
+  const flagOf = (k) => { try { return localStorage.getItem(k) === "1"; } catch { return false; } };
+  let hideRead = flagOf("chytai-home-hide-read");
+  let onlyHere = flagOf("chytai-home-only-here");
+  const onHere = (b) => !!b.onDevice && !b.paper; // the file is on this device: opens without a network
   let libQ = ""; // the search in «Домашня бібліотека»
   // Мої книжки as covers or as a list (Max 2026-11-04: a label on the cover hides part of the title).
   // «Папки» (folders.js) is a third look, there while the reader has the flag `folders`.
@@ -499,9 +501,10 @@
       el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "false");
       return srcSave();
     }
+    // «Мої книжки»' sheet stays open: a view drawn behind it, a switch, the folders under them.
+    if (el.dataset.act === "hv-view") return setLook(el.dataset.v), lookSheet();
+    if (el.dataset.act === "hv-sw") return setSw(el);
     $("#r-sheet").close();
-    if (el.dataset.act === "hv-view") return setLook(el.dataset.v);
-    if (el.dataset.act === "hv-show") return setShow(el.dataset.f);
     if (el.dataset.act === "src-pick-shops") return window.Want.pickShops("shop");
     if (el.dataset.act === "src-pick-formats") return window.Want.pickShops("format");
     if (el.dataset.act === "src-pick-libs") return window.Want.pickLibs();
@@ -563,31 +566,23 @@
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
         <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
   }
-  // The groups «Показати» picks from. «Читаю» = being read now (1% and on), not every book not finished as the old tab.
-  const showGroups = (books) => ({ every: books, reading: books.filter(isReading), new: books.filter(isNewBook), done: books.filter((b) => b.finished), left: books.filter((b) => b.abandoned && !b.finished), paper: books.filter((b) => b.paper) });
-  const SHOW_NAMES = { every: "Усі", reading: "Читаю", new: "Не початі", done: "Прочитані", left: "Покинуті", paper: "Паперові" };
-  // A group gone empty (the last left book read again) falls back to «Усі».
-  const showNow = (g) => (g[homeFilter]?.length || homeFilter === "every" ? homeFilter : "every");
   const SLIDERS = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h9M15.5 6H17M3 14h3M9.5 14H17"/><circle cx="13.75" cy="6" r="1.75"/><circle cx="7.75" cy="14" r="1.75"/></svg>`;
-  const lookBtn = `<button type="button" class="r-look-btn" data-act="mine-look" title="Вигляд" aria-label="Вигляд">${SLIDERS}</button>`;
+  const lookBtn = `<button type="button" class="r-look-btn" data-act="mine-look" title="Мої книжки" aria-label="Як показувати мої книжки">${SLIDERS}</button>`;
   // The header's title, aside and which books show: shared with the folders' tiles (folders.js).
+  const keepBook = (b) => !(hideRead && b.finished) && !(onlyHere && !onHere(b));
   function mineLook(books) {
-    const g = showGroups(books);
-    const k = showNow(g);
-    const keep = new Set(g[k]);
-    return { show: k, keep: (b) => keep.has(b), title: k === "every" ? `Мої книжки · ${books.length}` : `${SHOW_NAMES[k]} · ${g[k].length}`, aside: lookBtn };
+    return { keep: keepBook, title: `Мої книжки · ${books.filter(keepBook).length}`, aside: lookBtn };
   }
   const look = (books) => (homeView === "fold" && !(window.Folders?.can(books)) ? "grid" : homeView);
-  // The sheet behind the one button.
+  // The sheet behind the one button: the three views, the two switches, and in «Папки» the folders (folders.js
+  // `inline`: rows, «+ Нова папка», «Розкласти заново», «Скільки папок»). Taps here keep it open.
   function lookSheet() {
     const books = myBooks();
-    const g = showGroups(books);
-    const k = showNow(g);
     const cur = look(books);
     const views = [["grid", "Обкладинки"], ["list", "Список"], ...(window.Folders?.can(books) ? [["fold", "Папки"]] : [])];
-    const rows = SHOWS.filter((x) => x === "every" || g[x].length).map((x) => `<button type="button" class="rs-row" data-act="hv-show" data-f="${x}"><span><b>${SHOW_NAMES[x]} <em>${g[x].length}</em></b></span><i>${x === k ? "✓" : ""}</i></button>`).join("");
-    sheet("Мої книжки", `<div class="hv-sheet"><p class="rs-cap">Вигляд</p><div class="hv-seg">${views.map(([v, t]) => `<button type="button" class="${v === cur ? "on" : ""}" data-act="hv-view" data-v="${v}">${viewIcon[v]}<span>${t}</span></button>`).join("")}</div>
-      <p class="rs-cap">Показати</p>${rows}${cur === "fold" ? `<p class="fd-tools"><button type="button" class="r-link" data-act="fd-edit">Змінити папки</button></p>` : ""}</div>`);
+    const sw = (k, t, sub, on) => `<div class="hv-sw"><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span><button type="button" class="hs-sw" role="switch" aria-checked="${on}" aria-label="${t}" data-act="hv-sw" data-k="${k}"><i></i></button></div>`;
+    sheet("Мої книжки", `<div class="hv-sheet"><div class="hv-seg">${views.map(([v, t]) => `<button type="button" class="${v === cur ? "on" : ""}" data-act="hv-view" data-v="${v}">${viewIcon[v]}<span>${t}</span></button>`).join("")}</div>
+      ${sw("read", "Сховати прочитані", "", hideRead)}${sw("here", "Лише завантажені", "Відкриються без інтернету", onlyHere)}${cur === "fold" ? window.Folders.inline() : ""}</div>`);
   }
   function setLook(v) {
     window.ReadingTime?.count(`look-home-${v}`);
@@ -596,34 +591,40 @@
     homeHtml = "";
     renderHome();
   }
-  function setShow(k) {
-    window.ReadingTime?.count(`show-home-${k}`);
-    homeFilter = k;
-    try { localStorage.setItem("chytai-home-show", k); } catch {}
+  function setSw(el) {
+    const k = el.dataset.k;
+    const v = el.getAttribute("aria-checked") !== "true";
+    el.setAttribute("aria-checked", v);
+    window.ReadingTime?.count(`look-home-${k}-${v ? "on" : "off"}`);
+    if (k === "read") hideRead = v;
+    else onlyHere = v;
+    try { localStorage.setItem(k === "read" ? "chytai-home-hide-read" : "chytai-home-only-here", v ? "1" : ""); } catch {}
     // Covers and list: only the cards' visibility and the title change, so the covers don't load again (flicker on a
     // slow connection, Max). The folders' tiles are drawn anew.
     const sec = document.querySelector("#home .r-mine:not(.fd-mine)");
     if (!sec || page !== "home") return (homeHtml = ""), renderHome();
-    const m = mineLook(myBooks());
-    sec.querySelector(".r-filtered").dataset.show = m.show;
+    const books = myBooks();
+    const f = sec.querySelector(".r-filtered");
+    f.classList.toggle("hide-read", hideRead);
+    f.classList.toggle("only-here", onlyHere);
     const h = sec.querySelector(".r-sec-head h2");
-    if (h) h.textContent = m.title;
+    if (h) h.textContent = mineLook(books).title;
+    const none = sec.querySelector(".r-mine-none");
+    if (none) none.style.display = books.some(keepBook) ? "none" : "";
     homeHtml = pageHtml();
     drawn.html = homeHtml;
   }
   function mineHtml(books, cur) {
     // The book on top is also the first in «Мої книжки» (Max 2026-11-22, bot report №23): its «⋯» is there, as on every
     // other book, and «Читаю» counts it. The cover on top only opens the book (no long press).
-    // Every book is drawn once and «Показати» only hides cards: drawing the grid anew on each pick reloaded
+    // Every book is drawn once and the two switches only hide cards: drawing the grid anew on each switch reloaded
     // all the covers, which flickered on a slow connection (Max).
-    const groups = showGroups(books);
     const m = mineLook(books);
     const lst = look(books) === "list";
-    const gcls = (b) => ["reading", "new", "done", "left", "paper"].filter((k) => groups[k].includes(b)).map((k) => ` g-${k}`).join("");
-    const empty = (k) => (groups[k].length ? "" : `<p class="r-empty g-${k}">Тут поки порожньо.</p>`);
+    const gcls = (b) => (b.finished ? " g-done" : "") + (onHere(b) ? "" : " g-away");
     return `<section class="r-mine">${head(m.title, books.length ? m.aside : "", !cur)}
-      <div class="r-filtered" data-show="${m.show}"><div class="r-grid${lst ? " r-list" : ""}">${lst && books.length ? listHead() : ""}${(lst ? [...books].sort(sorters[homeSort] || sorters.opened) : books).map((b) => card(b, lst ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div>
-      ${empty("reading")}${empty("new")}${empty("done")}${empty("left")}${empty("paper")}</div></section>`;
+      <div class="r-filtered${hideRead ? " hide-read" : ""}${onlyHere ? " only-here" : ""}"><div class="r-grid${lst ? " r-list" : ""}">${lst && books.length ? listHead() : ""}${(lst ? [...books].sort(sorters[homeSort] || sorters.opened) : books).map((b) => card(b, lst ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div></div>
+      <p class="r-empty r-mine-none"${books.some(keepBook) ? ' style="display:none"' : ""}>Тут поки порожньо.</p></section>`;
   }
 
   // «Статистика» (Max 2026-11-19: «всі книжки що я читав, скільки робив пояснення… почнемо з простого»): a few numbers,
@@ -1038,16 +1039,13 @@
       try { localStorage.setItem("chytai-folder-view", fdView); } catch {}
       return renderHome();
     }
-    const f = e.target.closest("[data-filter]");
     const t = e.target.closest("[data-free-tab]");
-    if (!f && !t) return;
-    if (f) homeFilter = f.dataset.filter;
-    else freeTab = t.dataset.freeTab;
+    if (!t) return;
+    freeTab = t.dataset.freeTab;
     // Only the cards' visibility changes; the page's HTML is remembered as if drawn anew, so the next
     // render with the same books leaves the covers alone.
-    const tab = f || t;
-    for (const b of tab.parentElement.children) b.classList.toggle("on", b === tab);
-    tab.closest("section").querySelector(".r-filtered").dataset.show = f ? homeFilter : freeTab;
+    for (const b of t.parentElement.children) b.classList.toggle("on", b === t);
+    t.closest("section").querySelector(".r-filtered").dataset.show = freeTab;
     homeHtml = pageHtml();
     drawn.html = homeHtml;
   });
@@ -1264,8 +1262,7 @@
     }
     if (el.dataset.act === "add") return window.Library.add();
     if (el.dataset.act === "fd-open") return window.Folders.open(el.dataset.fd);
-    if (el.dataset.act === "fd-edit") return window.Folders.edit();
-    if (el.dataset.act === "mine-look") return lookSheet();
+    if (el.dataset.act === "mine-look") return window.Folders?.fresh(), lookSheet();
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
@@ -1970,7 +1967,7 @@
   };
 
   window.Shell = {
-    show, hide, panelFromBook, refresh, key, when, setAside, rcover, card, mark, head, sheet, bookGrid, viewSwitch, view: () => homeView, showAbout, bookMenu, openPaper, aboutBlock, loadAbout,
+    show, hide, panelFromBook, lookSheet, refresh, key, when, setAside, rcover, card, mark, head, sheet, bookGrid, viewSwitch, view: () => homeView, showAbout, bookMenu, openPaper, aboutBlock, loadAbout,
     open: (path) => (panel(false), openBook(path)),
     book: (path) => lib?.books.find((b) => b.path === path) || null,
     books: () => lib?.books || [],

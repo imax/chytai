@@ -2032,10 +2032,6 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pp-tag { display: inline-block; font: 600 10px/1 var(--r-sans); letter-spacing: .12em; text-transform: uppercase; padding: 4px 6px; border-radius: 3px; background: var(--r-rule); color: var(--r-ochre); }
 .r-now-text .pp-tag { margin-bottom: 8px; }
 .pp-ctag { position: absolute; left: 6px; top: 0; margin-top: calc((100% * 1.5) - 26px); font: 600 9px/1 var(--r-sans); letter-spacing: .1em; text-transform: uppercase; padding: 4px 5px; border-radius: 3px; background: var(--r-paper); color: var(--r-ochre); pointer-events: none; }
-.r-filtered[data-show="paper"] .r-card:not(.g-paper) { display: none; }
-.r-filtered[data-show="paper"] .r-empty.g-paper { display: block; }
-.r-filtered[data-show="left"] .r-card:not(.g-left) { display: none; }
-.r-filtered[data-show="left"] .r-empty.g-left { display: block; }
 #shell[data-page="paper"] .r-head { display: none; }
 #shell[data-page="paper"] #home-body { padding-top: 0; }
 .pp-acts svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: -4px; margin-right: 8px; }
@@ -2854,7 +2850,6 @@ button.rs-row { cursor: pointer; }
 #shell[data-page="folder"] .r-head-f { display: flex; }
 @media (min-width: 761px) { #shell[data-page="folder"] .r-head-f { display: none; } }
 .fd-mine .r-sec-head { justify-content: space-between; }
-.fd-edit { font-size: 14px; color: var(--r-ink2); }
 .fd-wait { margin: 0 0 14px; }
 .fd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 28px; }
 .fd-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 0; border: none; background: none; color: var(--r-ink); font: inherit; text-align: left; cursor: pointer; }
@@ -2888,13 +2883,8 @@ button.rs-row { cursor: pointer; }
 .fd-gone .r-link { font-size: 14px; color: var(--r-ochre); }
 .fd-now { letter-spacing: .06em; }
 .fd-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.fd-h { margin: 0 0 14px; font: 500 12px var(--r-sans); text-transform: uppercase; letter-spacing: .14em; color: var(--r-ochre); }
-.fd-how { margin: 0 0 24px; padding: 0 0 0 18px; font: 15px/1.5 var(--r-sans); color: var(--r-ink); }
-.fd-how li + li { margin-top: 4px; }
 .fd-range { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--r-ink2); }
 .fd-range input { flex: 1; min-width: 0; accent-color: var(--r-ochre); }
-.fd-n-now { margin: 6px 0 0; text-align: center; }
-.fd-set .fd-btns { margin-top: 22px; }
 .fd-row b { min-width: 0; }
 .fd-row b small { display: block; margin-top: 2px; font: 13px/1.35 var(--r-sans); color: var(--r-ink2); }
 .fd-row .lb-q { margin: 0; }
@@ -2952,22 +2942,31 @@ button.rs-row { cursor: pointer; }
 @media (pointer: coarse) { .pv-arr { display: none; } }
 
 /* «Мої книжки» (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ: «одну іконку або лінк замість 8»): the
-   header is «Мої книжки · N» (or what «Показати» picked) and one button; its sheet holds «Вигляд» (Обкладинки ·
-   Список · Папки) and «Показати». */
+   header is «Мої книжки · N» (the books shown) and one button; its sheet holds Обкладинки · Список · Папки. */
 .r-mine .r-sec-head { align-items: center; }
 .r-look-btn { margin-left: auto; width: 36px; height: 32px; margin-top: -6px; margin-bottom: -6px; padding: 0; border: none; border-radius: 8px; background: none; color: var(--r-ink2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .r-look-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 @media (hover: hover) { .r-look-btn:hover { color: var(--r-ink); background: var(--r-rule); } }
-.hv-sheet .rs-cap:first-child { margin-top: 4px; }
-.hv-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.hv-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 6px 0 8px; }
 .hv-seg button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border: 1px solid var(--r-rule); border-radius: 10px; background: none; color: var(--r-ink2); font: 500 14px var(--r-sans); cursor: pointer; }
 .hv-seg button.on { border-color: var(--r-ink); color: var(--r-ink); }
 .hv-seg svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 0; }
 .hv-seg svg path { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.hv-sheet .rs-row em { font-style: normal; font-weight: 400; color: var(--r-ink3); margin-left: 4px; }
-.hv-sheet .rs-row > i { color: var(--r-ochre); }
-.hv-sheet .fd-tools { margin-top: 14px; }
+/* Two switches under the views (Max 2026-12-07, board Г, variant А), the folders under them in «Папки». */
+.r-filtered.hide-read .r-card.g-done, .r-filtered.only-here .r-card.g-away { display: none; }
+.hv-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--r-rule); }
+.hv-sw b { display: block; font: 500 16px/1.25 var(--r-sans); color: var(--r-ink); }
+.hv-sw small { display: block; margin-top: 2px; font: 13px/1.35 var(--r-sans); color: var(--r-ink2); }
+.fd-inline { margin-top: 6px; }
+.fd-inline .fd-tools { margin-top: 16px; }
+.fd-in-wait { margin: 16px 0 0; }
+.fd-count { display: flex; align-items: center; gap: 12px; margin: 18px 0 6px; font: 500 15px var(--r-sans); color: var(--r-ink); }
+.fd-count span { margin-left: auto; color: var(--r-ink2); font-weight: 400; }
 /* No frame on a tapped cover on a phone (Max 2026-12-07): the WebView's tap highlight and a focus ring after a tap. */
-.r-card, .fd-tile, .r-more, .r-look-btn, .hv-seg button, #r-sheet .rs-row { -webkit-tap-highlight-color: transparent; }
+.r-card, .fd-tile, .r-more, .r-look-btn, .hv-seg button, #r-sheet .rs-row, .hs-sw, .fd-pen { -webkit-tap-highlight-color: transparent; }
 .r-card:focus:not(:focus-visible), .fd-tile:focus:not(:focus-visible) { outline: none; }
 @media (hover: none) { .r-card:focus, .fd-tile:focus { outline: none; } }
+@media (max-width: 340px) {
+  .hv-seg button { font-size: 12px; padding-left: 2px; padding-right: 2px; }
+  .fd-inline .fd-tools .r-link { font-size: 14px; white-space: nowrap; }
+}
