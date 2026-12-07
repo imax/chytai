@@ -1680,7 +1680,7 @@
     // `learn`: a paper book's name; its page then goes into what the reader has read (a page photo without a question).
     paperScan: async (kind, blob, learn = "") => (await api("POST", `/api/paper/scan?${new URLSearchParams({ kind, ...(learn ? { learn } : {}) })}`, blob)).json(),
     // «Про книжку» of a paper book before it is added (the cover's card): { before } / { building } / { none }.
-    paperGuide: async (title, author) => (await api("GET", `/api/guide?${new URLSearchParams({ paper: "1", title, author: author || "" })}`)).json(),
+    paperGuide: async (title, author, peek = false) => (await api("GET", `/api/guide?${new URLSearchParams({ paper: "1", title, author: author || "", ...(peek ? { peek: "1" } : {}) })}`)).json(),
     catalogFind: async (q) => (await api("GET", `/api/find?${new URLSearchParams({ q })}`)).json(),
     libraryAbandoned: (name, on) => api("POST", "/api/library/abandoned", { path: name, on }),
     libraryFinished: (name, done, auto) => api("POST", "/api/library/finished", { path: name, done, ...(auto ? { auto: true } : {}) }),

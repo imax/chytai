@@ -456,16 +456,31 @@
     if (cur && !list.includes(cur)) list.unshift(cur);
     if (!list.length) return (nowPaths = new Set()), "";
     const first = cur || list[0];
-    // Five at most (Max 2026-12-07).
-    const shown = [first, ...list.filter((b) => b !== first)].slice(0, 5);
+    // One row, as many as fit (Max 2026-12-07: «щоб був один рядок»): drawn up to 8, `fitNow` hides the rest.
+    const shown = [first, ...list.filter((b) => b !== first)].slice(0, 8);
     nowPaths = new Set(shown.map((b) => b.path));
+    requestAnimationFrame(fitNow);
     const sub = (b) => (b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : `${b.pct || 0}%`);
     const cards = shown.map((b, i) => `<div class="dk-now-b">
       <button type="button" class="r-card" data-open="${esc(b.path)}">${rcover(b)}${b.paper ? "" : mark(b)}${more(b)}</button>
       <span class="dk-now-t">${esc(b.title)}</span><span class="dk-now-s">${esc(sub(b))}</span>
-      ${i === 0 ? `<button type="button" class="r-pill dk-go" data-open="${esc(b.path)}">Продовжити</button>` : ""}</div>`).join("");
+      <button type="button" class="r-pill dk-go${i ? " dk-go-h" : ""}" data-open="${esc(b.path)}">Продовжити</button></div>`).join("");
     return `<section class="r-now dk-now">${head("Читаю зараз", "", true)}<div class="dk-now-row">${cards}</div></section>`;
   }
+  // The row's grid fills its columns by the width (auto-fill): books past its count are hidden, and «Прибрати з «Читаю
+  // зараз»» goes only to those that show.
+  function fitNow() {
+    const row = document.querySelector(".dk-now-row");
+    if (!row) return;
+    const cols = getComputedStyle(row).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+    const kept = [];
+    [...row.children].forEach((c, i) => {
+      c.hidden = i >= cols;
+      if (!c.hidden) kept.push(c.querySelector("[data-open]")?.dataset.open);
+    });
+    nowPaths = new Set(kept.filter(Boolean));
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(fitNow));
   function wantCardHtml() {
     const W = window.Want;
     const bs = W?.books() || [];

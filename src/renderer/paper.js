@@ -148,6 +148,26 @@
       ${!d.found.fixed && (top.length || b) ? `<button type="button" class="r-link pf-asis" data-pf-list>Не та книжка</button>` : ""}`;
     window.ReadingTime?.count("cover-card");
     if (!fold || unfolded) cardGuide(c, fold);
+    else peekGuide(c);
+  }
+  // A folded «Про книжку» whose words are made already opens by itself (Max 2026-12-07: «якщо Про книжку вже є, то
+  // показуй його розгорнутим»); the peek makes nothing, so a card never starts a guide unasked.
+  async function peekGuide(c) {
+    const d = $("#paper-found");
+    let g;
+    try {
+      g = await window.reader.paperGuide?.(c.title, c.author, true);
+    } catch {
+      return;
+    }
+    const f = g?.before;
+    const box = $("#pf-about");
+    if (!(f?.about || f?.why) || !d.open || d.card !== c || !box || box.dataset.asked) return;
+    box.closest(".pf-fold")?.classList.add("open");
+    box.hidden = false;
+    box.dataset.asked = "1";
+    d.aboutFor = `${c.title}|${c.author}`;
+    box.innerHTML = `<p>${esc(f.about || f.why)}</p>` + (f.worth ? `<section class="ab-sec"><h3>Чому варто читати</h3><p>${esc(f.worth)}</p></section>` : "");
   }
   // «Про книжку» on the card, asked again while it is being made (the kept answer comes at once).
   async function cardGuide(c, folded = false) {
