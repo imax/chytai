@@ -54,6 +54,8 @@
     if (sel === undefined && !phone() && list && list !== "fail") sel = list.books[0]?.book ?? (list.free.length ? "" : undefined);
     if (sel !== undefined) loadThread(sel);
     redraw();
+    // Back on the page with a thread kept from before: its end, not its top (Max 2026-12-07).
+    if (sel !== undefined && shown()) setTimeout(toEnd, 0);
   }
   async function loadThread(k, all = false) {
     const t = threads.get(key(k));
@@ -82,10 +84,21 @@
     S().rerender();
     return true;
   }
+  // A thread opens at its last talk (Max 2026-12-07: «гортай вниз»). Photos and covers that load later push the end
+  // down, so it follows them until the reader scrolls.
   const toEnd = () => {
     const fl = $(".tk-flow");
-    if (fl && !phone()) fl.scrollTop = fl.scrollHeight;
-    else $("#tk-end")?.scrollIntoView({ block: "end" });
+    if (!fl) return;
+    const go = () => (phone() ? $("#tk-end")?.scrollIntoView({ block: "end" }) : (fl.scrollTop = fl.scrollHeight));
+    const at = () => (phone() ? (document.scrollingElement?.scrollTop || 0) + ($("#shell-main")?.scrollTop || 0) : fl.scrollTop);
+    go();
+    let mark = at();
+    fl.querySelectorAll("img").forEach((im) => {
+      if (im.complete) return;
+      const after = () => { if (fl.isConnected && at() === mark) go(), (mark = at()); };
+      im.addEventListener("load", after, { once: true });
+      im.addEventListener("error", after, { once: true });
+    });
   };
 
   // ---------- The page ----------
