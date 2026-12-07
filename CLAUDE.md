@@ -960,7 +960,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `newsFresh`; `GET /api/news` reads the file itself). ONE line a day in each file
   (Max 2026-12-02): pull main first, and a change on a day that has a line goes into that line after a comma, never a
   new line. Feature names only, no «how it works», no second sentence (Max 2026-10-22/23, 2026-11-29: «словесне
-  недержання»); a busy day drops the least of it. No small fixes, admin or Max-only experiments. November and before
+  недержання»); a busy day drops the least of it; never cram every change of the day into its line, skip minor ones and name only
+  the few notable features (Max 2026-12-07: «Мінорні зміни можна і треба пропускати»). No small fixes, admin or Max-only experiments. November and before
   stay as they were (a line a feature; the site's November still has the reader's lines).
 - Test on production only under a test account, never Max's. No mail to test domains.
 - «Статті» (web articles and essays) were taken out on 2026-11-10 and went to Max's blog («не ліпляться вони в
