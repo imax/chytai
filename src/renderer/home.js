@@ -87,7 +87,7 @@
   const onHere = (b) => !!b.onDevice && !b.paper; // the file is on this device: opens without a network
   let libQ = ""; // the search in «Домашня бібліотека»
   // Мої книжки as covers or as a list (Max 2026-11-04: a label on the cover hides part of the title).
-  // «Папки» (folders.js) is a third look, there while the reader has the flag `folders`.
+  // «Папки» (folders.js) is a third look, for every signed-in reader with 6+ books.
   let homeView = (() => { try { return ["list", "fold"].find((v) => v === localStorage.getItem("chytai-home-view")) || "grid"; } catch { return "grid"; } })();
   // A folder's page keeps its own covers / list switch.
   let fdView = (() => { try { return localStorage.getItem("chytai-folder-view") || (homeView === "list" ? "list" : "grid"); } catch { return "grid"; } })();
@@ -411,7 +411,7 @@
     const cur = nowBook(books);
     if (settings.guest) return nowHtml(cur) + mineHtml(books, cur);
     if (!newsAsked) (newsAsked = true), setTimeout(loadNews, 4000);
-    // «Папки» (folders.js, flag `folders`): the third look, tiles of folders in place of the grid.
+    // «Папки» (folders.js): the third look, tiles of folders in place of the grid.
     return newsCardHtml() + nowHtml(cur) + (books.length ? (look(books) === "fold" ? window.Folders.html(books, cur, () => mineHtml(books, cur), mineLook(books)) : mineHtml(books, cur)) : "");
   }
   // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo

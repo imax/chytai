@@ -1,6 +1,6 @@
 // «Папки» in «Мої книжки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; since 2026-12-06 one of the
 // three views of canvas Ga1ku1V48jBwT7EPu4WSiQ; 2026-12-07 board Г, variant А: the folders' settings in the same sheet).
-// Flag `folders`. The one button in the header opens «Мої книжки»' sheet: Обкладинки · Список · Папки, the switches
+// For every signed-in reader since 2026-12-07 (Max: «Включай для всіх»; flag `folders` gone). The one button in the header opens «Мої книжки»' sheet: Обкладинки · Список · Папки, the switches
 // «Сховати прочитані» and «Лише завантажені», and in «Папки» the folders (`inline`): ≡ drags, the pencil renames (an
 // empty name takes the folder away too), the bin deletes it (its books go into the others), «+ Нова папка» with a few
 // words picks the books that fit (`pick`), «Розкласти заново» with «Скільки папок» (3–8, `n`) above it. In «Папки» a tile
@@ -28,7 +28,7 @@
   const tried = new Set(); // what failed since the page loaded: not asked again by itself
   let draft = null; // «+ Нова папка»: { name, books: [paths] | null, on: Set, wait }
 
-  const on = () => !!(typeof settings !== "undefined" && !settings.guest && settings.flags?.includes("folders"));
+  const on = () => !!(typeof settings !== "undefined" && !settings.guest && true);
   const list = () => (typeof settings !== "undefined" && settings.folders?.list) || [];
   const touched = (b) => Math.max(b.openedAt || 0, b.addedAt || 0);
   const reading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct >= 1 && (b.pct < 99 || b.again));

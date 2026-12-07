@@ -2383,7 +2383,7 @@ api.post("/shelf/:key/follow", noShelves, (req, res) => {
   res.json({ ok: true, o: hit.o, id: hit.id });
 });
 // «Папки» in «Мої книжки» (Max 2026-12-02, variant Б of canvas 8x6c9DMNExYh492FC9Ys3H; server/folders.js, page
-// src/renderer/folders.js; flag `folders`): POST { mode, books: [{ p, t, a }], name }. `sort` = Claude puts the whole shelf
+// src/renderer/folders.js; for everyone signed in): POST { mode, books: [{ p, t, a }], name }. `sort` = Claude puts the whole shelf
 // into folders (Sonnet, ~2¢), kept as settings `folders`; `place` = books in no folder yet go into the ones there are
 // (Haiku); `pick` = the books that fit a new folder's words (Haiku), nothing kept until the reader saves it.
 // FOLDERS_ACCOUNT calls a reader a day, FOLDERS_DAY for all (Telegram once), Max none; stats day `folders` { n, cost, accts }.
@@ -2398,7 +2398,6 @@ const folderDay = () => {
 const folderId = () => crypto.randomBytes(4).toString("hex");
 api.post("/folders", guestsCannot("Без входу папок немає."), (req, res, next) => aiBudget(req, res, next), async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "Папки зараз не працюють." });
-  if (!(await readerFlags(req.acct)).includes("folders")) return res.status(403).json({ error: "Папки поки не ввімкнені." });
   const mode = String(req.body?.mode || "");
   const books = (Array.isArray(req.body?.books) ? req.body.books : []).map((b) => ({ p: String(b?.p || "").slice(0, 500), t: String(b?.t || "").slice(0, 300), a: String(b?.a || "").slice(0, 200) })).filter((b) => b.p && b.t).slice(0, folders.BOOKS_MAX);
   if (!["sort", "place", "pick"].includes(mode) || !books.length) return res.status(400).json({ error: "Немає книжок." });
