@@ -1072,7 +1072,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   `#r-panel` is a 64 px bar on top by CSS (logo, search, `.r-top-only` «Розмови» `#r-top-talks` and «+ Додати книжку»
   `#r-top-add`, the avatar `.r-pme`); the avatar opens the other rows as a menu (home.js `menu()`, `#shell.menu-open`,
   closes on a tap outside, Esc or a page change); the tour rings `.r-top-add`. Its home is `deskHtml` (761 px+): left
-  `nowRowHtml` (books opened within 30 days, ≤6) and «Мої книжки» as on the phone; right `.dk-side` cards
+  `nowRowHtml` (books opened within 30 days, ≤5, Max 2026-12-07) and «Мої книжки» as on the phone; right `.dk-side` cards
   `wantCardHtml` (Want.books), `mentCardHtml` (`Scratch.recentMentions`), `topicsCardHtml` (`Scratch.topicsBrief`),
   `monthCardHtml` (/api/journey's month + `week`), «Усі» = `data-page`; taps `dk-*`. 761–1060 px stacks them.
   «Розмови» (page `talks`, `src/renderer/talks.js`, both widths; panel row `#r-pnav-talks`): every explanation and

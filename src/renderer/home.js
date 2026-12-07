@@ -454,11 +454,13 @@
     // Opened in the last month: a book started long ago and left is in «Мої книжки», not here.
     const list = books.filter((b) => inNow(b) && Date.now() - (b.openedAt || 0) < 30 * DAY).sort((x, y) => (y.openedAt || 0) - (x.openedAt || 0));
     if (cur && !list.includes(cur)) list.unshift(cur);
-    nowPaths = new Set(list.map((b) => b.path));
-    if (!list.length) return "";
+    if (!list.length) return (nowPaths = new Set()), "";
     const first = cur || list[0];
+    // Five at most (Max 2026-12-07).
+    const shown = [first, ...list.filter((b) => b !== first)].slice(0, 5);
+    nowPaths = new Set(shown.map((b) => b.path));
     const sub = (b) => (b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : `${b.pct || 0}%`);
-    const cards = [first, ...list.filter((b) => b !== first)].slice(0, 6).map((b, i) => `<div class="dk-now-b">
+    const cards = shown.map((b, i) => `<div class="dk-now-b">
       <button type="button" class="r-card" data-open="${esc(b.path)}">${rcover(b)}${b.paper ? "" : mark(b)}${more(b)}</button>
       <span class="dk-now-t">${esc(b.title)}</span><span class="dk-now-s">${esc(sub(b))}</span>
       ${i === 0 ? `<button type="button" class="r-pill dk-go" data-open="${esc(b.path)}">Продовжити</button>` : ""}</div>`).join("");
