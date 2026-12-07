@@ -21,7 +21,7 @@
   // Max 2026-12-02 (the panel and «+» back, no tabs): one step, «+» on a phone, the panel's «Додати книжку» on a computer.
   const STEPS = [
     {
-      el: () => (desk() ? shown($("#r-panel .r-pnav-add")) : shown($("#shell .r-head-home .r-add-btn"))),
+      el: () => (desk() ? shown($("#r-panel .r-top-add")) : shown($("#shell .r-head-home .r-add-btn"))),
       t: "Додати",
       p: "Тут додаєте свої книжки.",
       top: `<div class="tour-ic">${icon("file", "Файл")}${icon("cam", "Паперова")}${icon("book", "Вільна полиця")}${icon("bag", "Куплені")}</div>`,

@@ -2539,7 +2539,13 @@ api.get("/journey", guestsCannot("Без входу статистики нем�
     month(statsDay(at).slice(0, 7)).finished.push(name);
     month(statsDay(at).slice(0, 7)).read.add(name);
   }
-  res.json({ since: first, explains, words, minutes: Math.round(sec / 60), books, months: Object.keys(months).sort().reverse().map((m) => ({ month: m, ...months[m], read: [...months[m].read] })) });
+  // The last seven days (the desktop home's month card): minutes read and explanations each day.
+  const week = [6, 5, 4, 3, 2, 1, 0].map((i) => {
+    const day = statsDay(Date.now() - i * 86400000);
+    const d = state.stats?.days?.[day];
+    return { day, min: Math.round(Object.values(d?.readBooks?.[acct] || {}).reduce((a, x) => a + x, 0) / 60), explains: d?.users?.[acct] || 0 };
+  });
+  res.json({ since: first, explains, words, minutes: Math.round(sec / 60), week, books, months: Object.keys(months).sort().reverse().map((m) => ({ month: m, ...months[m], read: [...months[m].read] })) });
 });
 
 // The phone unloaded the reader's page (web-bridge.js life; Max, 2026-11-11: «сторінку вивантажено (пам'ять)»).
@@ -2764,7 +2770,10 @@ api.get("/chats", (req, res) => {
   res.json({ chats: bookItems(req, "chats", String(req.query.path || "")) });
 });
 api.put("/chats/:id", (req, res) => {
-  const { path: bookPath, cfi, posKey, mode, sel, chapter, turns, messages, model, at } = req.body || {};
+  const { path: bookPath, posKey, mode, sel, chapter, turns, messages, model, at } = req.body || {};
+  let { cfi } = req.body || {};
+  // A question from «Розмови» (talks.js) has no passage: it goes at the reader's place in the book.
+  if (req.body?.talks && !cfi && typeof bookPath === "string" && !req.guest) cfi = userState(req.acct).positions?.[bookPath] || bookItems(req, "chats", bookPath).at(-1)?.cfi || "";
   if (typeof bookPath !== "string" || !bookPath || typeof cfi !== "string" || !cfi || !/^[A-Za-z0-9_-]{4,40}$/.test(req.params.id) || !Array.isArray(turns) || !turns.length) {
     return res.status(400).json({ error: "bad request" });
   }
@@ -3961,6 +3970,64 @@ api.get("/notes/book", noScratch, (req, res) => {
   const book = String(req.query.path || "");
   const slim = (c) => ({ id: String(c.id || ""), cfi: c.cfi || "", posKey: c.posKey || "", chapter: c.chapter || (c.page ? `стор. ${c.page}` : ""), at: c.at || c.createdAt || 0, sel: String(c.sel || c.text || c.selection || "").slice(0, 600), q: String(c.turns?.[0]?.q || c.q || "").slice(0, 300), a: mentionsLib.strip(String(c.turns?.[0]?.a || c.answer || c.a || "")).slice(0, 400), n: Array.isArray(c.turns) ? c.turns.length : 1, mode: c.mode || "" });
   res.json({ notes: bookItems(req, "notes", book), chats: [...bookItems(req, "chats", book), ...bookItems(req, "paperChats", book)].filter((c) => c && typeof c === "object").map(slim) });
+});
+// «Розмови» (Max 2026-12-07, variant Ч1 of canvas GNFn54ZGYofXaGmzaE6yyK; page src/renderer/talks.js): every kept
+// explanation and question, a row a book, newest first, and questions asked with no book at all (items kind `talks`,
+// book ""). Translations stay out: they are no talk. A question asked here about a book is kept as that book's own
+// (PUT /api/chats with `talks`, or the paper book's chats), so the book shows it too.
+const TALKS_MAX = 300; // talks with no book a reader keeps
+const TALK_PAGE = 40; // a book's talks sent at once, the newest
+api.get("/talks", guestsCannot("Без входу розмов немає."), (req, res) => {
+  const books = new Map();
+  const free = [];
+  for (const r of store.items.talks(req.acct)) {
+    if (r.mode === "translate") continue;
+    const q = String(r.q || "").slice(0, 200);
+    if (r.kind === "talks") {
+      free.push({ id: r.id, at: r.at || 0, n: r.turns || 1, q });
+      continue;
+    }
+    const b = books.get(r.book) || { book: r.book, paper: r.kind === "paperChats", n: 0, at: 0, q: "", sel: "" };
+    b.n += r.turns || 1;
+    if ((r.at || 0) >= b.at) Object.assign(b, { at: r.at || 0, q, sel: String(r.sel || "").slice(0, 200) });
+    books.set(r.book, b);
+  }
+  res.json({ books: [...books.values()].sort((a, b) => b.at - a.at), free: free.sort((a, b) => b.at - a.at) });
+});
+// One book's talks (`?path=`), oldest first as a thread reads, the last TALK_PAGE unless `all`; no book = `?free=1`.
+api.get("/talks/book", guestsCannot("Без входу розмов немає."), (req, res) => {
+  const name = String(req.query.path || "");
+  const img = (c) => `/api/paper/${encodeURIComponent(name)}/chats/${c.id}/img`;
+  const out = (kind) => (c) => ({
+    id: String(c.id || ""), kind, at: c.at || c.createdAt || 0, sel: String(c.sel || "").slice(0, 1000), chapter: c.chapter || "",
+    page: c.page || 0, cfi: c.cfi || "", posKey: c.posKey || "", img: c.imgFile ? img(c) : "", go: !!c.messages,
+    turns: (c.turns || []).map((t) => ({ q: String(t?.q || ""), a: String(t?.a || "") })),
+  });
+  const list = req.query.free
+    ? store.items.list(req.acct, "talks", "").map(out("talks"))
+    : [...bookItems(req, "chats", name).filter((c) => c?.mode !== "translate").map(out("chats")), ...bookItems(req, "paperChats", name).map(out("paperChats"))];
+  list.sort((a, b) => a.at - b.at);
+  const all = !!req.query.all || list.length <= TALK_PAGE;
+  res.json({ talks: all ? list : list.slice(-TALK_PAGE), earlier: all ? 0 : list.length - TALK_PAGE });
+});
+// A question with no book (and its follow-ups), kept as the page asked it.
+api.put("/talks/:id", guestsCannot("Без входу розмов немає."), (req, res) => {
+  const { turns, messages, at } = req.body || {};
+  if (!/^[a-z0-9]{4,40}$/.test(req.params.id) || !Array.isArray(turns) || !turns.length) return res.status(400).json({ error: "bad request" });
+  const talk = {
+    id: req.params.id,
+    mode: "explain",
+    turns: turns.slice(-50).map((t) => ({ q: String(t?.q || "").slice(0, 4000), a: String(t?.a || "").slice(0, 20000) })),
+    messages: Array.isArray(messages) ? messages : null,
+    at: Number.isFinite(at) ? at : Date.now(),
+  };
+  if (JSON.stringify(talk.messages || "").length > CHAT_BYTES) talk.messages = null;
+  store.items.put(req.acct, "talks", "", talk, TALKS_MAX);
+  res.json({ ok: true });
+});
+api.delete("/talks/:id", guestsCannot("Без входу розмов немає."), (req, res) => {
+  store.items.save(req.acct, "talks", "", store.items.list(req.acct, "talks", "").filter((t) => t.id !== req.params.id));
+  res.json({ ok: true });
 });
 // «Згадані книжки» (Max 2026-11-26, variants А + 1; server/mentions.js, page src/renderer/mentions.js): the books named
 // in explanations (Opus's links) and in the book's text (Haiku, a chapter once for every reader of the same file),

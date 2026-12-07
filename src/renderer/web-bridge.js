@@ -1341,6 +1341,11 @@
     wantLibraries: () => viewed("/api/want/libraries").catch(() => null),
     // «Статистика» (GET /api/journey): explanations, notes and finished books by book and by month; null when there is none.
     journey: () => viewed("/api/journey").catch(() => null),
+    // «Розмови» (talks.js): the books with kept talks and the talks with no book; one book's talks, or `free`.
+    talks: () => viewed("/api/talks"),
+    talksOf: (book, all = false) => viewed(`/api/talks/book?${book ? `path=${encodeURIComponent(book)}` : "free=1"}${all ? "&all=1" : ""}`),
+    talkSave: (id, talk) => ok(api("PUT", `/api/talks/${encodeURIComponent(id)}`, talk)),
+    talkDelete: (id) => ok(api("DELETE", `/api/talks/${encodeURIComponent(id)}`)),
     // «Що нового» (GET /api/news): the reader's lines of the site's «Що нового», newest first; null when there is none.
     news: () => viewed("/api/news").catch(() => null),
     // «Нотатки» (scratch.js, server/scratch.js): topics with thoughts and books; an error's words come as the Error's.

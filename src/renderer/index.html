@@ -239,6 +239,10 @@
             <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <h1 id="r-fold-t"></h1>
           </header>
+          <header class="r-head r-head-t">
+            <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <h1>Розмови</h1>
+          </header>
           <header class="r-head r-head-j">
             <button class="r-back" type="button" data-page="home" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <h1>Статистика</h1>
@@ -266,11 +270,14 @@
       </div>
     </div>
     <aside id="r-panel" aria-label="Панель">
-      <div class="r-logo r-panel-logo">Chytai<span>читай більше</span></div>
+      <div class="r-logo r-panel-logo" data-page="home">Chytai<span>читай більше</span></div>
       <button type="button" id="update-go-panel" class="r-upd" title="Оновити Читалку"><i></i>Є нова версія</button>
       <label class="r-psearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
         <input id="r-pq" type="search" placeholder="Пошук" autocomplete="off" /><button id="r-pq-clear" type="button" aria-label="Стерти">×</button><kbd>/</kbd></label>
       <div id="r-pfound" class="hidden"></div>
+      <!-- A computer (Max 2026-12-07, variant Б): the panel is a bar on top; these two sit in it, the rest under the avatar. -->
+      <button type="button" class="r-top-only r-top-talks" id="r-top-talks" data-page="talks">Розмови</button>
+      <button type="button" class="r-top-only r-pill-line r-top-add" id="r-top-add" data-page="add">+ Додати книжку</button>
       <nav class="r-pnav">
         <button type="button" data-page="home">Мої книжки<i id="r-n-books"></i></button>
         <button type="button" data-page="want" id="r-pnav-want" class="family-only">Хочу прочитати<i id="r-n-want"></i></button>
@@ -278,10 +285,12 @@
         <button type="button" data-page="lib" id="r-pnav-lib" class="family-only">Домашня бібліотека<i id="r-n-lib"></i></button>
         <button type="button" data-page="mentions" id="r-pnav-mentions" class="family-only">Згадані книжки<i id="r-n-mentions"></i></button>
         <button type="button" data-page="scratch" id="r-pnav-scratch" class="family-only">Книжкові теми</button>
+        <button type="button" data-page="talks" id="r-pnav-talks" class="family-only">Розмови</button>
         <button type="button" data-page="journey" id="r-pnav-journey" class="family-only">Статистика</button>
         <button type="button" data-page="news" id="r-pnav-news" class="family-only">Що нового</button>
         <button type="button" data-page="admin" id="r-pnav-admin" class="family-only">Адмінка</button>
         <button type="button" data-page="add" class="r-pnav-add">Додати книжку<i>+</i></button>
+        <button type="button" data-act="settings" class="r-top-only r-pnav-set">Налаштування</button>
         <button type="button" data-act="trash" id="r-pnav-trash" hidden><span class="r-pnav-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Кошик</span><i id="r-n-trash"></i></button>
       </nav>
       <div class="r-pspace"></div>
@@ -539,6 +548,7 @@
   <script src="home.js"></script>
   <script src="paper.js"></script>
   <script src="scratch.js"></script>
+  <script src="talks.js"></script>
   <script src="want.js"></script>
   <script src="shelves.js"></script>
   <script src="folders.js"></script>

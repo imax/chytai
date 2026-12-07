@@ -89,6 +89,8 @@ function open(dataDir) {
     fileAdd: db.prepare("INSERT INTO files (sha, path, ino, size) VALUES (?, ?, ?, ?) ON CONFLICT (sha, path) DO UPDATE SET ino = excluded.ino, size = excluded.size"),
     fileDel: db.prepare("DELETE FROM files WHERE sha = ? AND path = ?"),
     noteTimes: db.prepare("SELECT acct, json_extract(value, '$.createdAt') AS at FROM items WHERE kind = 'notes'"),
+    // «Розмови»: every kept talk of a reader without its text, the last question only.
+    talks: db.prepare("SELECT kind, book, id, coalesce(json_extract(value, '$.at'), json_extract(value, '$.createdAt')) AS at, json_array_length(value, '$.turns') AS turns, json_extract(value, '$.turns[#-1].q') AS q, json_extract(value, '$.sel') AS sel, json_extract(value, '$.mode') AS mode FROM items WHERE acct = ? AND kind IN ('chats', 'paperChats', 'talks')"),
     chatCounts: db.prepare("SELECT acct, kind, book, count(*) AS n FROM items WHERE kind IN ('chats', 'paperChats') GROUP BY acct, kind, book"),
   };
   const tx = (fn) => {
@@ -197,6 +199,10 @@ function open(dataDir) {
     },
     noteTimes() {
       return q.noteTimes.all();
+    },
+    // «Розмови» (GET /api/talks): one small row per talk, the last question and no answers.
+    talks(acct) {
+      return q.talks.all(acct);
     },
     // Every reader's kept explanations counted per book, without their text (readers.js: which books have enough).
     chatCounts() {

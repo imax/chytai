@@ -127,12 +127,20 @@ function bookQuestion(ctx) {
   if (ctx.chapter) parts.push(`<chapter>${ctx.chapter}</chapter>`);
   if (ctx.before) parts.push(`<context_before>\n${ctx.before}\n</context_before>`);
   if (ctx.page) parts.push(`<on_screen>\n${ctx.page}\n</on_screen>`);
+  // From «Розмови» (talks.js): no page on screen, only how far the reader is.
+  if (!ctx.page && ctx.pct > 0) parts.push(`The reader asks from the app's list of conversations, not from a page. They have read about ${Math.round(ctx.pct)}% of the book.`);
   parts.push(`The reader is reading this book in the app${ctx.page ? "; the text on their screen right now is in <on_screen>, and what comes just before it in <context_before>" : ""}. They ask a question about the book, not about a selected passage. Answer it from this place in the book and from what you know of the book. Never reveal plot, twists or conclusions that come after this point; if the question can't be answered without them, say so and offer to answer once they've read on.`);
   parts.push(`The reader's question: ${ctx.question || "What should I keep in mind at this point of the book?"}`);
   return { role: "user", content: parts.join("\n\n") };
 }
 
+// A question with no book (2026-12-07, «Розмови»): the reader asks the app itself.
+function freeQuestion(ctx) {
+  return { role: "user", content: `The reader asks a question in the reading app, outside any book (from its page of conversations). Answer it like a well-read friend: plainly and to the point. When a book would help them go further, name it.\n\nThe reader's question: ${ctx.question || ""}` };
+}
+
 function firstMessage(ctx, mode) {
+  if (ctx.free) return freeQuestion(ctx);
   if (ctx.paper) return paperMessage(ctx, mode);
   if (!ctx.selection && mode !== "translate") return bookQuestion(ctx);
   const parts = [];

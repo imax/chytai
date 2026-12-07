@@ -777,5 +777,26 @@
     else newTopic();
   });
 
-  window.Scratch = { html, enter, back, load, typing };
+  // The computer's home (home.js `deskHtml`): its cards «Згадані нещодавно» and «Книжкові теми» from the same lists,
+  // asked once when the home is first drawn.
+  let warming = false;
+  async function warm() {
+    if (warming || document.body.classList.contains("guest")) return;
+    warming = true;
+    await load();
+    warming = false;
+    if (!shown()) window.Shell.render();
+  }
+  function recentMentions(n) {
+    if (!ment) return null;
+    const seen = new Set();
+    return mentBooks()
+      .flatMap(([p, l]) => l.map((e) => ({ p, e })))
+      .sort((a, b) => lastOf(b.e) - lastOf(a.e))
+      .filter(({ e }) => !seen.has(e.cat?.href || e.id) && seen.add(e.cat?.href || e.id))
+      .slice(0, n);
+  }
+  const topicsBrief = () => (items ? topics().map((it) => ({ id: it.id, title: title(it), sub: sub(it) })) : null);
+
+  window.Scratch = { html, enter, back, load, typing, warm, recentMentions, topicsBrief, openMention, showTopic };
 })();

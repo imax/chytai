@@ -54,6 +54,7 @@
     const n = document.querySelector("#r-n-want");
     if (n && books) n.textContent = books.length || "";
     if (shown()) redraw();
+    else if (document.querySelector("#shell")?.dataset.page === "home") window.Shell?.render(); // the computer's home card
     // The site is still asking the libraries: look again in half a minute, for about half an hour at most.
     clearTimeout(again);
     if (libs?.unchecked && tries < 60) again = setTimeout(() => shown() && (tries++, load(true)), 30000);
@@ -512,5 +513,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { blocks, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, enter, where, books: () => books || [], refresh: () => load() };
+  window.Want = { blocks, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, books: () => books || [], refresh: () => load() };
 })();

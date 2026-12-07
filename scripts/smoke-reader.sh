@@ -39,6 +39,8 @@ check /login 200
 check /sw.js 200
 check /api/library 401
 check /api/journey 401
+check /api/talks 401
+check "/api/talks/book?free=1" 401
 check /api/news 401
 check /api/scratch 401
 check /api/want 401
