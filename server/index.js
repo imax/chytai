@@ -3545,6 +3545,7 @@ api.post("/library/take", (req, res) => {
   if (u.setAside) delete u.setAside[name];
   saveState();
   res.json({ ok: true });
+  guideOnAdd(req, name);
 });
 
 // «Позначити прочитаною» (Max, 2026-11-01): the book shows as read on Головна. Since 2026-11-20 the site's shelf is
@@ -3769,6 +3770,34 @@ api.get("/guide/intro", async (req, res) => {
     res.json({ error: err.message });
   }
 });
+// «Про книжку» ready before it is asked (Max 2026-12-07, «коли додаємо книжку… зразу шукати Про книжку»): a book
+// just added (an upload, a paper book, one taken from the free shelf) has its guide made in the background, with the
+// same caps as GET /api/guide; one kept already (same text, or same paper title + author) costs nothing.
+async function guideOnAdd(req, name) {
+  try {
+    if (req.guest || !name) return;
+    const { allow, spend } = guideCaps(req);
+    const pb = paper.NAME.test(name) ? userState(req.acct).paper?.[name] : null;
+    let title = "";
+    let authors = [];
+    if (pb) (title = pb.title || ""), (authors = pb.author ? [pb.author] : []);
+    else {
+      const file = guideFile(req.lib, name);
+      if (!file) return;
+      const m = req.lib?.meta?.bookMeta?.[name];
+      const b = m?.title ? m : isFree(name) ? bookInfo(req.acct, name) : (await scanLibrary(req.lib)).find((x) => path.basename(x.path) === name) || {};
+      title = clean(b.title, 300);
+      authors = (b.authors || []).map((a) => clean(a, 300)).filter(Boolean).slice(0, 1);
+      const blurb = () => (title ? siteAbout(title, authors[0] || "").then((a) => (a?.found && a.blurb) || "") : Promise.resolve(""));
+      return void (await guide.get(file, { title, authors, blurb, allow, spend }));
+    }
+    if (!title) return;
+    const blurb = () => siteAbout(title, authors[0] || "").then((a) => (a?.found && a.blurb) || "");
+    await guide.paper({ title, authors, blurb, allow, spend });
+  } catch (err) {
+    console.error(`guide on add ${name}: ${err.message}`);
+  }
+}
 // «Про книжку»: «Перед читанням» (why, how, how hard), made the first time anyone asks.
 api.get("/guide", async (req, res) => {
   const name = safeBookName(req.query.book);
@@ -4726,6 +4755,7 @@ api.put("/books/:name", uploadGuard, uploadBody, async (req, res) => {
   res.json({ path: name });
   titleFromPages(req, name).finally(() => {
     tellSite(req.acct);
+    guideOnAdd(req, name);
     if (lang === "uk" && !GLOSS_OFF) glossUpload(req.lib, name).catch((err) => console.error("glossary upload:", name, err.message));
   });
 });
@@ -4966,6 +4996,7 @@ api.post("/paper", guestsCannot("Без входу не можна додава�
   (u.opened ??= {})[name] = Date.now();
   saveState();
   res.json({ path: name });
+  guideOnAdd(req, name);
 });
 api.patch("/paper/:name", guestsCannot("Без входу паперових книжок немає."), (req, res) => {
   const u = userState(req.acct);

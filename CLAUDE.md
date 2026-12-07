@@ -647,7 +647,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   book gets the same from its title, author and the site's description (`guide.paper`, kept by title + author as
   `p<hash>`, made when its panel opens; a book the model doesn't know is kept as `none`), in the dialog and in the
   panel's inline «Про книжку» (home.js `aboutBlock` / `loadGuide`); the description shows only for a PDF or when the guide can't be made. Kept by the text's hash (`DATA_DIR/guide/<key>.json`, same file = one guide for all), unused
-  180 days → gone. EPUBs only, no publishers' books. Caps $5 a day for all (`GUIDE_DAY_USD`, Telegram once), $1 a reader
+  180 days → gone. Made also as soon as a book is added (Max 2026-12-07: an upload after `titleFromPages`, a paper book, a
+  free-shelf take; `guideOnAdd` in server/index.js, same caps), so the panel has it at once. EPUBs only, no publishers' books. Caps $5 a day for all (`GUIDE_DAY_USD`, Telegram once), $1 a reader
   (guests together), Max none; stats day `guide`. Opens from the home book menu, the book's «⋯» (no panel block since 2026-12-05, Max) and the title in the
   book's top bar, e-book and paper alike (`act-title-about`; gone 2026-12-01 by bot №106, back 2026-12-02 by Max). No «Перевірте себе», no change to «Зміст» (Max).
   The recap of a started book («Де ви зупинилися / Що було досі / Хто тут хто») was taken out on 2026-11-19 (Max: it
