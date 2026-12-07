@@ -2003,24 +2003,18 @@ ${parts.first}
 // so it names its book unless that is the one being read (Max, 2026-10-23).
 const noteAbout = (r) => (!r.noteBook || r.now?.books.some((n) => n.id === r.noteBook.id) ? "" : `<span class="note-book">${esc(r.noteBook.title)}:</span> `);
 
-function readersPage({ user, feed, readers, totals, followed = new Set(), club = [], similar = [] }) {
-  // «Схожий смак» (server.js similarReaders): above the feed on a phone, at the top of the side column on a computer.
-  const simBlock = (cls) => (similar.length ? `<div class="${cls}">${label("Схожий смак")}<div class="people">${similar
-    .map((s) => `<div class="person"><div class="person-head"><a href="${attr(s.reader.href)}">${esc(s.reader.name)}</a>${followButton(s.reader, false, user, true)}</div><p class="sub">${count(s.common, "спільна прочитана", "спільні прочитані", "спільних прочитаних")}</p>${s.books.length ? `<div class="sim-covers">${s.books.map((b) => `<a href="${attr(b.href)}" title="${attr(b.title)}">${cover(b, "sm")}</a>`).join("")}</div>` : ""}</div>`)
-    .join("")}</div></div>` : "");
+function readersPage({ user, feed, readers, totals, followed = new Set(), club = [] }) {
   // A reader who follows someone gets a fourth filter: only those readers.
   const tabs =[["", "усе"], ...(followed.size ? [["followed", "за ким стежу"]] : []), ["notes", "з нотатками"], ["top", "оцінки 4,5+"]];
   const body = `
 ${pageHead({ kicker: "Спільнота", title: "Що читають інші", sub: `${count(totals.readers, "читач", "читачі", "читачів")} · ${books(totals.books)} на полицях · ${count(totals.notes, "нотатка", "нотатки", "нотаток")}`, action: user ? "" : `<a class="btn primary" href="/login">Завести полицю</a>` })}
 <div class="split wide-aside">
   <section>
-    ${simBlock("sim-top")}
     ${label("Стрічка", `<span class="tabs" data-feed-filter>${tabs.map(([v, t]) => `<button type="button" class="tab${v ? "" : " on"}" data-v="${v}">${t}</button>`).join("")}</span>`)}
     ${feedList(feed, { wide: true, followed })}
     ${club.length ? `<section class="block" data-block="club">${label("Обговорюють", `<a href="/club">усі теми</a> · <a rel="nofollow" href="/club/new">+ нова тема</a>`)}<div class="club-topics">${club.map((t) => clubRow(t)).join("")}</div></section>` : ""}
   </section>
   <aside>
-    ${simBlock("sim-side")}
     ${label("Читачі")}
     <div class="people">${readers
       .map((r) => `<div class="person"><p class="person-head"><a href="${attr(r.reader.href)}">${esc(r.reader.name)}</a>${followed.has(r.reader.id) ? `<span>стежу</span>` : r.thisYear ? `<span>${r.thisYear} цього року</span>` : ""}</p><p class="sub">${books(r.count)}, ${count(r.read, "прочитана", "прочитані", "прочитаних")}</p>${nowLine(r.now)}${r.note ? `<p class="note">${noteAbout(r)}${r.note}</p>` : ""}</div>`)

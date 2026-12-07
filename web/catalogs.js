@@ -1313,7 +1313,8 @@ async function fetchSource(src, { fetchImpl = fetch, log = () => {} } = {}) {
 
 // A shop's stand-in for a cover not made yet is no cover (Max 2026-12-07, Lobster's announced books): Lobster's
 // «imortaly-N» is the original edition's cover blurred under «Обкладинка готується», Лабораторія's «Book cover
-// coming soon». The book shows its title tile until the real cover comes with a later refresh.
+// coming soon». The book shows its title tile until the real cover comes with a later refresh; an announcement
+// with one is left out (buildShelves).
 const placeholderCover = (url) => /(?:^|[\/_-])(?:imortaly-\d+|bookcover-?coming-?soon|coming-?soon|placeholder|no-?image)[^\/]*$/i.test(String(url).split("?")[0]);
 
 // Shelves from the normalised catalogs: { sourceId: [products] } -> { fetched, shelves }.
@@ -1326,6 +1327,9 @@ function buildShelves(raw, { seen = {}, today = new Date().toISOString().slice(0
     const products = raw[src.id];
     if (!products) continue;
     let items = products.filter(src.keep).map(src.toItem);
+    // An announcement with only a stand-in cover is not added at all (Max 2026-12-07: Lobster's are due as late as
+    // «липень 2027»); it comes in once the shop puts up the real cover.
+    items = items.filter((it) => !(it.status === "анонс" && it.cover && placeholderCover(it.cover)));
     for (const it of items) if (it.cover && placeholderCover(it.cover)) it.cover = "";
     if (src.finish) items = src.finish(items);
     // A source added today is not all «нове»: its first catalog counts as already seen.

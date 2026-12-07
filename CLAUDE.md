@@ -840,7 +840,9 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 - A shop's stand-in for a cover not made yet (Lobster's «imortaly-N»: the original's cover blurred under «Обкладинка
   готується»; Лабораторія's «Book cover coming soon») is dropped when the shelf is built, so the book shows its title
-  tile until a later refresh brings the real one (Max 2026-12-07). A new shop's stand-in goes into that regex.
+  tile until a later refresh brings the real one (Max 2026-12-07). An announcement (status «анонс») with one is not
+  added at all until its real cover comes (Max: «може тоді не додавати такі?», some due «липень 2027»). A new
+  shop's stand-in goes into that regex.
 
 ## The publisher over a book's title (`store.publisherOf`)
 
@@ -880,7 +882,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   A pick names one edition; `authorStart` widens it to the original and its translations (`p.ids`), so hiding or
   re-pairing an edition doesn't drop the book from the block.
 
-## A reader's months and «Схожий смак» (Max 2026-11-24, canvas AU9dirwZUmhH8iYbCmkPjM)
+## A reader's months (Max 2026-11-24, canvas AU9dirwZUmhH8iYbCmkPjM)
 
 - `entries.read_on` (`readOn`, `YYYY-MM-DD`): Goodreads' «Date Read» on import, today (Kyiv) when a book is newly marked
   read in the current year (`setEntry`); `writeEntry` drops it when it doesn't fall in the entry's `year`. Old rows got
@@ -900,9 +902,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   The profile /@nick shows the same picture.
 - Shelf quick picks (`.shelf-picks`, app.js `filters.pick`): «4,5+», «Українською», the reader's 3 biggest families;
   rows carry `data-fam` and `data-uk`.
-- /community «Схожий смак» (`similarReaders` in server.js): up to 3 readers with the most read books in common (a work
-  and its translations count as one; 3+, the viewer needs 5+ read; not those they follow), covers of books both rated
-  4+. At the top on a phone, in the side column on a computer. ~0.2 s on the test DB; precompute it if readers grow.
+- /community «Схожий смак» (readers with most read books in common) was taken out on 2026-12-07 (Max: «давай цей блок
+  приберем»): don't bring it back unasked.
 
 ## Link pictures (og:image, Max 2026-12-02, canvas QEW2EPy5j66JnzJmPNiU27)
 

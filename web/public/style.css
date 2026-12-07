@@ -1721,11 +1721,5 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
   .stats-stream { margin-top: 48px; }
 }
 
-/* «Схожий смак» on /community: in the side column on a computer, above the feed on a phone. */
-.sim-top { display: none; margin-bottom: 28px; }
-.sim-top > .label { margin-top: 0; }
-.sim-side { margin-bottom: 40px; }
-.sim-covers { display: flex; gap: 8px; margin-top: 12px; }
-.sim-top .person-head, .sim-side .person-head { align-items: center; }
+/* A person's head on /community: the follow button keeps its size. */
 .person-head .inline { flex: none; }
-@media (max-width: 960px) { .sim-top { display: block; } .sim-side { display: none; } }
