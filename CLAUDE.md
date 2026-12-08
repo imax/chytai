@@ -365,6 +365,28 @@ A flag only when Max asks for one, or when the change could break what readers u
   the book page's overview), then the whole answer (Max 2026-11-13: not the books one by one). A missed request or a
   search taken for one: add or drop a cue, try with `node -e 'console.log(require("./web/intent").intent("…"))'`.
 
+## Квізи (`web/quiz.js`, /quiz)
+
+- Max 2026-12-08 (variant А of canvas NfALgj7KcLBd6zMXyDc9bj): a few questions about a topic, a book or a list; the end is
+  books from the catalog, never a score. Nonfiction first (`forBook`: genres in `QUIZ_TAGS`, none in `FICTION_TAGS`).
+  Behind the flag `quiz` (owner while Max looks; the pages, the book page's «Квіз:» line and a list's button).
+- A quiz is made once and kept (`quizzes`, one per book / list / topic key): Opus names 20 books, `Ask.match()` keeps
+  the catalog's (two halves of 10: match caps at 10), the book or the list's books first, under 4 = `none`; Opus writes
+  8 questions (one asks what interests the reader, `right` -1); Sonnet with web search checks them, a doubtful one is
+  dropped (`dropped`), no check = `fail`. ~$0.3–0.5 a quiz. A restart reruns the last 15 minutes' `wait` (`resume`).
+- A run (`quiz_runs`): the page posts the answers (`sig` right / wrong / dunno / skip / pick, `more`) to
+  `POST /api/quiz/<id>/run`; Sonnet picks 3–5 books BY NUMBER from the quiz's pool minus the reader's read / reading /
+  left ones, and writes two sentences; the result is `/quiz/<id>/r/<run>`. Its «Хочу прочитати» carries `quiz=<run>`
+  to `/api/entry`, which marks the run's `wants` (the brief's metric: runs that led to a wanted book). Guests' clicks
+  go through /login and lose it.
+- Limits: readers 2 new quizzes a day, 6 for all (owner none; guests make none); runs 30 a reader or address, 200 for
+  all. Runs and readers' quizzes unopened 180 days go (`cleanup`). A reader's new quiz mails + Telegrams Max.
+- Make Chytai's own on production: `curl -s https://chytai.org.ua/agent/quiz -H "$H" -H 'content-type: application/json'
+  -d '{"text":"…"}'` (or `{"kind":"book","ref":"<id>"}`), then `GET /agent/quiz` (all: status, cost, error) and
+  `GET /agent/quiz?id=<id>` (questions, dropped ones with why, pool). Max deletes one under the quiz («Для вас»).
+- Locally without a key: a fake SDK that answers by the system prompt's first words (`node -r mock.js`); run the site
+  with `web/main.js` (with `NODE_OPTIONS=-r mock.js`) so «Хочу прочитати» has the jobs process.
+
 ## «Мої фаворити» (`web/lists.js`, `syncFav`)
 
 - A reader with 3+ books rated 5 sees «Зібрати «Мої фаворити»?» in «Мої списки» on their own shelf. «Зібрати» makes

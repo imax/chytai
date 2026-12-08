@@ -2086,6 +2086,106 @@ const withCovers = (l) => ({ ...l, covers: lists.covers(l.id) });
 // «Клуб Chytai» (club.js): the forum at /club; the comments under lists are part of it.
 const { Club, mentionsIn, bookTagsIn, REACT_KINDS } = require("./club");
 const club = new Club(store, (id) => pub(auth.reader(id)), lists);
+// ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj): /quiz lists them and takes a topic;
+// /quiz/<id> plays one, its end gives books from the catalog (/quiz/<id>/r/<run>). Behind the flag `quiz` (owner for now).
+const { Quiz, forBook: quizForBook } = require("./quiz");
+const quizzer = new Quiz(store, {
+  apiKey: process.env.ANTHROPIC_API_KEY || "",
+  asker,
+  lists,
+  owner: OWNER_ID,
+  log: console.log,
+  // A reader's own quiz is a new kind of thing readers make: the owner hears of each.
+  notify: (q) => {
+    const who = q.reader ? auth.reader(q.reader) : null;
+    const by = who ? `${who.name || who.username} (${SITE}/@${who.username})` : "Гість";
+    notifyOwner(`Квіз: ${q.title}`, [`${by} зробив(ла) квіз на /quiz:`, "", `«${q.text.slice(0, 300)}»`, "", `${q.questions.length} запитань`, `${SITE}/quiz/${q.id}`].join("\n"));
+  },
+});
+if (bg.ROLE !== "jobs") setInterval(() => quizzer.cleanup(), 24 * 3600 * 1000).unref();
+if (bg.ROLE !== "jobs") setTimeout(() => quizzer.resume(), 3000).unref();
+const quizOn = (req) => flags.on("quiz", req.user);
+const quizRows = () => quizzer.list(60).map((q) => ({ ...q, covers: (quizzer.get(q.id)?.pool || []).slice(0, 3).map((p) => store.book(p.id)).filter(Boolean) }));
+// The line on a nonfiction book's page and the button on a list: the kept quiz, or (signed in) a form that makes one.
+const quizLink = (req, kind, ref) => {
+  if (!quizOn(req)) return null;
+  if (kind === "book" && !quizForBook(store.book(ref))) return null;
+  const q = quizzer.of(kind, kind === "book" ? store.canonical(ref) : ref);
+  if (q) return { href: `/quiz/${q.id}`, title: q.title };
+  return req.user ? { make: true, kind, ref: kind === "book" ? store.canonical(ref) : ref } : null;
+};
+app.get("/quiz", (req, res, next) => {
+  if (!quizOn(req)) return next();
+  admin.log(req.user?.id || "", "view", "/quiz");
+  res.send(pages.quizListPage({ user: req.user, quizzes: quizRows(), text: String(req.query.text || "").slice(0, 300) }));
+});
+app.post("/quiz", (req, res, next) => {
+  if (!quizOn(req)) return next();
+  if (!req.user) return res.redirect(303, `/login?next=${encodeURIComponent("/quiz")}`);
+  const kind = ["book", "list"].includes(req.body?.kind) ? req.body.kind : "topic";
+  const ref = kind === "topic" ? String(req.body?.text || "") : kind === "book" ? store.canonical(String(req.body?.ref || "")) : String(req.body?.ref || "");
+  const r = quizzer.make({ kind, ref, reader: req.user.id, owner: !!req.owner });
+  if (r.error && kind === "topic") return res.status(400).send(pages.quizListPage({ user: req.user, quizzes: quizRows(), text: ref, error: r.error }));
+  if (r.error) return res.status(400).send(pages.messagePage({ title: "Квізу не буде", text: r.error, user: req.user }));
+  res.redirect(303, `/quiz/${r.id}`);
+});
+// The quiz's books, as the page shows them under a question («Про це в книжці»).
+const quizBook = (req, id) => {
+  const b = id && store.book(id);
+  return b ? workFor(req, b) : null;
+};
+app.get("/quiz/:id", (req, res, next) => {
+  if (!quizOn(req)) return next();
+  const q = quizzer.get(req.params.id);
+  if (!q || q.status === "off") return res.status(404).send(pages.messagePage({ title: "Немає такого квізу", text: "", user: req.user }));
+  if (q.status === "wait" && Date.now() - Date.parse(q.created) > 10 * 60000) q.status = "fail";
+  if (!req.owner) quizzer.opened(q.id);
+  const books = {};
+  for (const x of q.questions) if (x.book && !books[x.book]) books[x.book] = quizBook(req, x.book);
+  res.send(pages.quizPage({ user: req.user, quiz: q, books, owner: !!req.owner, stats: req.owner ? quizzer.stats(q.id) : null, about: q.kind === "book" ? quizBook(req, q.ref) : q.kind === "list" ? lists.get(q.ref) : null }));
+});
+app.get("/api/quiz/:id", (req, res) => res.set("Cache-Control", "no-store").json({ status: quizOn(req) ? quizzer.get(req.params.id)?.status || "" : "" }));
+// The end of a quiz: the answers in, the run's address out (its page has the books).
+app.post("/api/quiz/:id/run", async (req, res) => {
+  if (!quizOn(req)) return res.status(404).json({ error: "Немає такого квізу." });
+  try {
+    const r = await quizzer.run(req.params.id, { answers: Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 20) : [], reader: req.user?.id || "", ip: req.ip || "", owner: !!req.owner });
+    if (r.error) return res.status(400).json(r);
+    admin.log(req.user?.id || "", "quiz", req.params.id);
+    res.json({ url: `/quiz/${req.params.id}/r/${r.id}` });
+  } catch (e) {
+    console.error(`quiz ${req.params.id} run: ${e.message}`);
+    res.status(500).json({ error: "Не вдалося дібрати книжки. Спробуйте ще раз." });
+  }
+});
+app.get("/quiz/:id/r/:run", (req, res, next) => {
+  if (!quizOn(req)) return next();
+  const q = quizzer.get(req.params.id);
+  const run = q && quizzer.runOf(req.params.run);
+  if (!run || run.quiz !== q.id) return res.status(404).send(pages.messagePage({ title: "Немає такого квізу", text: "", user: req.user }));
+  const items = run.books.map((x) => ({ ...x, book: quizBook(req, x.id), mine: req.user ? store.entry(req.user.id, x.id)?.status || "" : "" })).filter((x) => x.book);
+  res.send(pages.quizResultPage({ user: req.user, quiz: q, run, items, mineRun: !!req.user && run.reader === req.user.id }));
+});
+app.post("/quiz/:id/delete", owner, (req, res) => {
+  quizzer.remove(req.params.id);
+  res.redirect(303, "/quiz");
+});
+// Threads make Chytai's own quizzes on production (as the owner) and look at them: POST /agent/quiz {"text": "…"} or
+// {"kind": "book"|"list", "ref": "<id>"} -> { id } (built in the background, ~1–2 min); GET /agent/quiz = all with
+// status, cost and errors, ?id=<id> = one whole (questions, dropped ones, pool) with its runs' stats.
+app.get("/agent/quiz", agentOk, (req, res) => {
+  if (req.query.id) {
+    const q = quizzer.get(String(req.query.id));
+    if (!q) return res.status(404).json({ error: "no such quiz" });
+    return res.json({ ...q, pool: q.pool.map((p) => ({ ...p, title: store.book(p.id)?.title, author: store.book(p.id)?.author })), stats: quizzer.stats(q.id) });
+  }
+  res.json(store.db.prepare("SELECT id, kind, ref, text, status, title, cost, ms, error, created, plays, finishes FROM quizzes ORDER BY created DESC LIMIT 100").all());
+});
+app.post("/agent/quiz", agentOk, (req, res) => {
+  const kind = ["book", "list"].includes(req.body?.kind) ? req.body.kind : "topic";
+  const ref = kind === "topic" ? String(req.body?.text || "") : kind === "book" ? store.canonical(String(req.body?.ref || "")) : String(req.body?.ref || "");
+  res.json(quizzer.make({ kind, ref, reader: OWNER_ID, owner: true }));
+});
 // A wanted book the free-shelf workflow put on «Вільна полиця» mails the owner once (Max, 2026-11-01: «додавати і
 // слати мені імейл»), after the deploy that brought it.
 function mailFreeAdded() {
@@ -3081,7 +3181,7 @@ app.get("/@:username/list/:slug", (req, res) => {
   const more = lists.of(reader.id).filter((l) => l.id !== list.id && (own || (l.count && !l.draft)) && (own || l.editorial === list.editorial)).slice(0, 5);
   const comments = lists.comments(list.id);
   const og = list.image ? list.image : ogCovers(items).length ? `/og/list/${encodeURIComponent(list.id)}.jpg?v=${listImage.name(ogCovers(items)).slice(0, 8)}` : "";
-  res.send(pages.listPage({ list: { ...list, count: items.length }, items, progress: !!mine && !(own && list.fav), user: req.user, own, owner: req.owner, saved: lists.saved(req.user?.id, list.id), more, similar: lists.similar(list), find, og, comments, commentLinks: mentioned(...comments.map((c) => c.text)), commentError: String(req.query.comment_error || "").slice(0, 200) }));
+  res.send(pages.listPage({ list: { ...list, count: items.length }, items, progress: !!mine && !(own && list.fav), user: req.user, own, owner: req.owner, saved: lists.saved(req.user?.id, list.id), more, similar: lists.similar(list), find, og, comments, commentLinks: mentioned(...comments.map((c) => c.text)), commentError: String(req.query.comment_error || "").slice(0, 200), quiz: list.draft ? null : quizLink(req, "list", list.id) }));
 });
 const ogCovers = (items) => fanBooks(items, 5).map((b) => b.cover);
 // The picture a list's link shows in Telegram, Facebook and the rest: made of its first covers once, then kept.
@@ -4549,7 +4649,7 @@ app.get("/book/:id", (req, res) => {
   const alsoBooks = alsoFor(req, book.id);
   const myLists = req.user ? lists.of(req.user.id).map((l) => ({ id: l.id, title: l.title, count: l.count, has: lists.has(l.id, book.id) })) : null;
   const thin = !store.withReaders().has(store.canonical(book.id));
-  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, publisher: ((p) => (p?.shelf && !req.owner && isDraft(p.shelf.id) ? null : p))(store.publisherOf(book)), inLibrary: inLibraryMap(req), readers: readersOf(book.id), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), moreRead: SHOW_MORE_READ ? moreRead(book) : null, event: bookEvent(book) }));
+  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, publisher: ((p) => (p?.shelf && !req.owner && isDraft(p.shelf.id) ? null : p))(store.publisherOf(book)), inLibrary: inLibraryMap(req), readers: readersOf(book.id), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), moreRead: SHOW_MORE_READ ? moreRead(book) : null, event: bookEvent(book), quiz: quizLink(req, "book", book.id) }));
 });
 
 // A translation and its original in one list are one card (Max, 2026-10-25: two rows «трохи плутає»; 2026-10-26: the same
@@ -4795,6 +4895,8 @@ app.post("/api/entry/:id", signed, (req, res) => {
     if (["read", "want", "abandoned"].includes(patch.status)) for (const v of store.cycleOf(req.params.id)?.items || []) if (v.id) dropNow(req.user.id, v.id);
   }
   if (["read", "want", "abandoned"].includes(patch.status)) dropNow(req.user.id, req.params.id);
+  // «Хочу прочитати» from a quiz's books (the brief's first metric): the run keeps which.
+  if (patch.status === "want" && b.quiz) quizzer.wanted(String(b.quiz), store.canonical(req.params.id));
   // A rating, a note, or «Хочу прочитати» (Max, 2026-10-23) gets the book its overview.
   if (e.status === "want" || (e.status !== "abandoned" && (e.rating != null || e.note))) advice.want(req.params.id);
   back(req, res, store.href(req.params.id));

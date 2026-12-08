@@ -29,6 +29,7 @@ const DAY = 86400000;
 const LABELS = {
   "site:advice": "Відгуки в інтернеті",
   "site:ask": "Порадити книжки (/ask)",
+  "site:quiz": "Квізи (/quiz)",
   "site:aipass": "AI-проходи по каталогу",
   "site:catalogpasses": "AI-проходи по каталогу",
   "site:newbooks": "Перевірка нових книжок",
