@@ -2189,6 +2189,13 @@ app.post("/agent/quiz", agentOk, async (req, res) => {
     quizzer.remove(id);
     return res.json({ removed: id });
   }
+  // {"id": "<id>", "title": "…"}: a new title Max agreed to in the thread.
+  if (req.body?.id && typeof req.body.title === "string") {
+    const id = String(req.body.id), title = req.body.title.trim().slice(0, 120);
+    if (!title || !quizzer.get(id)) return res.status(404).json({ error: "no such quiz or empty title" });
+    store.db.prepare("UPDATE quizzes SET title = ? WHERE id = ?").run(title, id);
+    return res.json({ id, title });
+  }
   // {"run": "<id>", "answers": [...]}: a real run with no reader, to see what books the picker gives (its page is
   // /quiz/<id>/r/<run>).
   if (req.body?.run) {

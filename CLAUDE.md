@@ -385,8 +385,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   make their own). Make one on production: `curl -s https://chytai.org.ua/agent/quiz -H "$H" -H 'content-type: application/json'
   -d '{"text":"…"}'` (or `{"kind":"book","ref":"<id>"}`), then `GET /agent/quiz` (all: status, cost, error) and
   `GET /agent/quiz?id=<id>` (questions, dropped ones with why, pool); a real run without a reader: `POST {"run":"<id>",
-  "answers":[{"pick":1,"sig":"right","more":true}, …]}` → its books and text. `POST {"remove":"<id>"}` deletes a quiz and its runs (only
-  with Max's OK in the thread). Max deletes one under the quiz («Для вас»).
+  "answers":[{"pick":1,"sig":"right","more":true}, …]}` → its books and text. `POST {"remove":"<id>"}` deletes a quiz and its runs, `{"id":"<id>","title":"…"}`
+  renames one (both only with Max's OK in the thread). Titles are the topic's plain name, not a question (Max
+  2026-12-08: «брр ну шо це назва»). Max deletes one under the quiz («Для вас»).
 - Locally without a key: a fake SDK that answers by the system prompt's first words (`node -r mock.js`); run the site
   with `web/main.js` (with `NODE_OPTIONS=-r mock.js`) so «Хочу прочитати» has the jobs process.
 
