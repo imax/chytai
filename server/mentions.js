@@ -168,6 +168,15 @@ class Mentions {
     }
     return c.book || null;
   }
+  // A title from the book's text is shown (underlined, kept in the reader's list) only when the catalog has that book
+  // by its author (Max 2026-12-08, bot report id 148, variant Б of canvas Y2UfYySqW1pEcahyhDbfL3: «читають
+  // «Апостолів»» in a church was a book; scriptures, a word used loosely and books the catalog lacks were most of the
+  // misses). true / false, or undefined while the catalog wasn't asked yet (`match` asks it).
+  textShown(m) {
+    if (!surname(m.author)) return false;
+    const k = this.known(m.title, m.author);
+    return k === undefined ? undefined : !!k?.href;
+  }
   // The same search again for a book kept with an original cover: its /t/ copy when found, else no cover.
   recover(title, author) {
     const k = keyOf(title, author);

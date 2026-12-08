@@ -1185,7 +1185,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   explanation (`PUT /chats`, paper chats too) without links goes to Haiku (`CHATS_PROMPT`) for `{q, title, author}`;
   `q` = the words as written, linked on the page at render, the stored text never changes. The book's text: Haiku
   reads each «Перед главою» piece once for all readers (`TEXT_PROMPT`, `DATA_DIR/mentions/text/<guide key>.json`,
-  180 days unused); `GET /api/mentions/text?book&href&c` when a chapter opens; the page underlines the first `q` of each
+  180 days unused); a title from the text is underlined and kept only when the catalog has that book by its author
+  (`mentions.textShown`; Max 2026-12-08, bot id 148, variant Б of canvas Y2UfYySqW1pEcahyhDbfL3: «читають «Апостолів»»
+  in a church was a book; `/api/mentions/text` answers `building` while it asks the catalog; older text-only titles that
+  fail stay stored, unshown: `mentionShown`); `GET /api/mentions/text?book&href&c` when a chapter opens; the page underlines the first `q` of each
   book with CSS Highlight `bk` (never the DOM), «Аа» → «Згадані книжки» Підкреслювати / Ні (`mentions`, per device). The
   catalog match (`catalogFind`, title start + surname; a title with no author only whole, `fitsTitle`: «біблію» was «Біблія комедії», bot №38) is kept for all in `DATA_DIR/mentions/cat.json` (20k, not found
   asked again after 30 days). A reader's list = items kind `mentions` per book (`{id, title, author, chats, text, gone}`,

@@ -2704,7 +2704,7 @@ api.get("/search", (req, res) => {
   const q = String(req.query.q || "").slice(0, 200);
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
   const mine = Object.fromEntries(store.KINDS.map((k) => [k, allBookItems(req, k)]));
-  if (!req.guest) mine.mentions = Object.fromEntries(Object.entries(store.items.books(req.acct, "mentions")).map(([b, l]) => [b, l.filter((e) => !e.gone).map(mentionOut)]));
+  if (!req.guest) mine.mentions = Object.fromEntries(Object.entries(store.items.books(req.acct, "mentions")).map(([b, l]) => [b, l.filter(mentionShown).map(mentionOut)]));
   res.json({ hits: searchReader({ ...u, ...mine }, q) });
 });
 
@@ -4090,6 +4090,9 @@ function unchatMentions(req, book, chatId) {
   }
   if (changed) store.items.save(req.acct, "mentions", book, list);
 }
+// A title in a reader's list: from an explanation, added by hand, or from the text when the catalog has it by its author
+// (mentions.textShown; text-only titles kept before 2026-12-08 that don't pass stay stored, unshown).
+const mentionShown = (e) => !e.gone && (e.chats?.length > 0 || !!e.hand || mentions.textShown(e) === true);
 const mentionOut = (e) => ({ id: e.id, title: e.title, author: e.author, orig: e.orig || "", why: e.why || "", at: e.at, last: e.last || e.at, chats: e.chats, text: e.text, cat: mentions.known(e.title, e.author) });
 // A why for each title of a book's list (Max 2026-12-03: «Згадані книжки» as the book's «Ще почитати», one a row with
 // why it is there). The book's «Ще почитати» (server/readers.js) gives it when it has the same title; else Opus, once
@@ -4099,7 +4102,7 @@ const whyQueue = new Map(); // "acct\0book" → when it may run
 let whyBusy = false;
 const WHY_WAIT_MS = 20000;
 const WHY_RETRY_MS = 7 * 86400000;
-const whyTodo = (e) => !e.gone && !e.why && !(e.whyTried > Date.now() - WHY_RETRY_MS);
+const whyTodo = (e) => mentionShown(e) && !e.why && !(e.whyTried > Date.now() - WHY_RETRY_MS);
 function mentionWhysLater(acct, book, ms = WHY_WAIT_MS) {
   if (!acct || !book || !process.env.ANTHROPIC_API_KEY) return;
   const k = `${acct}\0${book}`;
@@ -4432,11 +4435,11 @@ api.get("/mentions", (req, res) => {
   let asked = 0;
   let whys = false;
   for (const [b, list] of Object.entries(all)) {
-    const shown = list.filter((e) => !e.gone);
+    for (const e of list) if (!e.gone && asked < 20 && mentions.known(e.title, e.author) === undefined) asked++, mentions.match(e.title, e.author, e.orig).catch(() => {});
+    const shown = list.filter(mentionShown);
     if (!shown.length) continue;
     books[b] = shown.map(mentionOut);
     if (shown.some(whyTodo)) whys = true, mentionWhysLater(req.acct, b, 0);
-    for (const e of shown) if (asked < 20 && mentions.known(e.title, e.author) === undefined) asked++, mentions.match(e.title, e.author, e.orig).catch(() => {});
   }
   res.json({ books, wait: asked > 0 || (whys && !!process.env.ANTHROPIC_API_KEY), whys });
 });
@@ -4496,7 +4499,17 @@ api.get("/mentions/text", async (req, res) => {
   if (!file || !href) return res.json({ none: true });
   try {
     const r = await mentions.chapter(file, href, { title: req.guest ? "" : bookInfo(req.acct, name).title || "", ...mentionCaps(req) });
-    if (r.books && !req.guest) keepMentions(req.acct, name, r.books, { h: href, c: clean(req.query.c, 200) });
+    if (r.books) {
+      // Only a catalog book by its author (mentions.textShown); titles the catalog wasn't asked about yet are asked,
+      // a few at a time, while the page waits as for Haiku.
+      const ask = r.books.filter((b) => mentions.textShown(b) === undefined);
+      if (ask.length) {
+        for (const b of ask.slice(0, 8)) mentions.match(b.title, b.author, b.orig).catch(() => {});
+        return res.json({ building: true });
+      }
+      r.books = r.books.filter((b) => mentions.textShown(b));
+      if (!req.guest) keepMentions(req.acct, name, r.books, { h: href, c: clean(req.query.c, 200) });
+    }
     res.json(r);
   } catch (err) {
     res.json({ error: err.message });
