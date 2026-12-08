@@ -372,11 +372,18 @@ A flag only when Max asks for one, or when the change could break what readers u
   Behind the flag `quiz` (owner while Max looks; the pages, the book page's «Квіз:» line and a list's button).
 - A quiz is made once and kept (`quizzes`, one per book / list / topic key): Opus names 20 books, `Ask.match()` keeps
   the catalog's (two halves of 10: match caps at 10), the book or the list's books first, under 4 = `none`; Opus writes
-  8 questions (one asks what interests the reader, `right` -1); Sonnet with web search checks them, a doubtful one is
+  16 questions: 5 a level (`level` 1 easy, 2 for one who read a little, 3 for one who knows it well) and one that asks
+  what interests the reader (`right` -1, level 0); Sonnet with web search checks them, a doubtful one is
   dropped (`dropped`), no check = `fail`. ~$0.3–0.5 a quiz. A restart reruns the last 15 minutes' `wait` (`resume`).
-- A run (`quiz_runs`): the page posts the answers (`sig` right / wrong / dunno / skip / pick, `more`) to
-  `POST /api/quiz/<id>/run`; Sonnet picks 3–5 books BY NUMBER from the quiz's pool minus the reader's read / reading /
-  left ones, and writes two sentences; the result is `/quiz/<id>/r/<run>`. Its «Хочу прочитати» carries `quiz=<run>`
+- The page follows the reader's level (Max 2026-12-08, variant А): it starts at 2, a right answer takes the next
+  question a level up, a wrong one or «Не знаю» a level down; the interest question comes third. 8 shown
+  (`QUIZ_SHOWN`), then «Ще питання» adds 5 while unasked ones are left (Max: «keep going»). Quizzes made before levels
+  go in order. The start page shows the pool's covers fanned (`coverFan`, as a list's top).
+- A run (`quiz_runs`): the page posts the answers (`i` = the question's index, `sig` right / wrong / dunno / skip /
+  pick, `more`) to `POST /api/quiz/<id>/run`; Sonnet picks 3–5 books BY NUMBER from the quiz's pool minus the reader's
+  read / reading / left ones (deeper books after right answers at level 3, starters after misses); the result is
+  `/quiz/<id>/r/<run>`: «N з M правильно», «Де помилилися» (each missed question with its right answer, `quizScore`)
+  and the books under «Ще почитати». Sonnet's two-sentence `text` is kept but not shown (Max: «звучить як слоп»). Its «Хочу прочитати» carries `quiz=<run>`
   to `/api/entry`, which marks the run's `wants` (the brief's metric: runs that led to a wanted book). Guests' clicks
   go through /login and lose it.
 - Limits: readers 2 new quizzes a day, 6 for all (owner none; guests make none); runs 30 a reader or address, 200 for

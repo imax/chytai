@@ -3736,7 +3736,10 @@ const firstWords = (t, n) => ((t = t.split(/\n\s*\n/)[0].replace(/\s+/g, " ").tr
 // its picture for social networks, listimage.js). Nothing for a list of fewer than three books with covers.
 function listHero(list, items) {
   if (list.image) return `<div class="lhero photo"><img src="${attr(list.image)}" alt="" fetchpriority="high"></div>`;
-  const books = require("./lists").fanBooks(items, 5);
+  return coverFan(require("./lists").fanBooks(items, 5));
+}
+// Covers fanned out on green (a list's top, a quiz's start); nothing under three.
+function coverFan(books) {
   if (books.length < 3) return "";
   const n = books.length;
   const order = [...books.keys()].sort((a, b) => Math.abs(b - (n - 1) / 2) - Math.abs(a - (n - 1) / 2));
@@ -4378,15 +4381,17 @@ ${wait ? `<script>(() => { const steps = ${JSON.stringify(ASK_STEPS)}; const lin
 // ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj) ----
 // The way in: a link under a quiz's question, the book page's line and a list's button go to a quiz; a made quiz is
 // one question a screen (script below), its end is its own page with the books.
+const QUIZ_SHOWN = 8; // questions in one go (quiz.js QUESTIONS)
+const QUIZ_MORE = 5; // «Ще питання» adds this many
 const QUIZ_STEPS = ["Добираю книжки з каталогу…", "Пишу запитання…", "Перевіряю факти…", "Перевіряю факти…", "Ще трохи…"];
 const quizSub = (q) => (q.kind === "book" ? `За книжкою «${esc(nest(q.text))}»` : q.kind === "list" ? `За добіркою «${esc(nest(q.text))}»` : esc(q.about || ""));
 // The book page's line and the list's button: the kept quiz, or a form that makes one (`make`).
 function quizEntry(quiz, { line = true } = {}) {
   if (!quiz) return "";
   const go = quiz.make
-    ? `<form method="post" action="/quiz" class="quiz-make"><input type="hidden" name="kind" value="${attr(quiz.kind)}"><input type="hidden" name="ref" value="${attr(quiz.ref)}"><button class="${line ? "text-link" : "btn"}">${line ? "зробити за темою книжки" : "Зробити квіз"}</button></form>`
-    : `<a class="${line ? "text-link" : "btn"}" href="${attr(quiz.href)}" data-ev="quiz-entry">${line ? esc(quiz.title || "за темою книжки") : "Пройти квіз"}</a>`;
-  return line ? `<div class="quiz-line" data-block="book-quiz"><b>Квіз:</b> ${go}<span class="muted"> · читати книжку не треба</span></div>` : go;
+    ? `<form method="post" action="/quiz" class="quiz-make"><input type="hidden" name="kind" value="${attr(quiz.kind)}"><input type="hidden" name="ref" value="${attr(quiz.ref)}"><button class="${line ? "text-link" : "btn"}">${line ? "створити" : "Створити квіз"}</button></form>`
+    : `<a class="${line ? "text-link" : "btn"}" href="${attr(quiz.href)}" data-ev="quiz-entry">${line ? esc(quiz.title || "за книжкою") : "Пройти квіз"}</a>`;
+  return line ? `<div class="quiz-line" data-block="book-quiz"><b>Квіз:</b> ${go}</div>` : go;
 }
 function quizListPage({ og = "", user, quizzes = [], text = "", error = "" }) {
   const body = `<section class="list-head ask-head">
@@ -4396,16 +4401,16 @@ function quizListPage({ og = "", user, quizzes = [], text = "", error = "" }) {
 ${user ? `<form method="post" action="/quiz" class="form ask-form quiz-form" id="quiz-form">
   ${error ? `<p class="error">${esc(error)}</p>` : ""}
   <label>Про що квіз<input name="text" value="${attr(text)}" minlength="4" maxlength="300" required placeholder="Тема, книжка або добірка"></label>
-  <div class="actions"><button class="btn primary">Зробити квіз</button><span class="hint">Квіз побачать інші.</span></div>
+  <div class="actions"><button class="btn primary">Створити квіз</button><span class="hint">Квіз побачать інші.</span></div>
 </form>
-<script>document.getElementById("quiz-form").addEventListener("submit", (e) => { const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Роблю квіз…"; });</script>` : ""}
+<script>document.getElementById("quiz-form").addEventListener("submit", (e) => { const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Створюю квіз…"; });</script>` : ""}
 ${quizzes.length ? `<section class="quiz-list">${label("Квізи Chytai")}${quizzes.map((q) => `<a class="quiz-row" href="/quiz/${attr(q.id)}"><span class="t">${esc(q.title)}</span><span class="s">${quizSub(q)}</span></a>`).join("")}</section>` : `<p class="muted">Квізів поки немає.</p>`}`;
   return layout({ title: "Квізи", body, user, path: "/quiz", canonical: "/quiz", og, description: "Кілька запитань про тему. Наприкінці книжки, які можуть зацікавити." });
 }
 // quiz: quiz.js get(); books: { id: book } under the questions; about: the quiz's book or list.
-function quizPage({ og = "", user, quiz, books = {}, owner = false, stats = null }) {
+function quizPage({ og = "", user, quiz, books = {}, fan = [], owner = false, stats = null }) {
   const href = `/quiz/${quiz.id}`;
-  const say = { fail: "Не вдалося зробити квіз. Спробуйте ще раз.", none: "У каталозі замало книжок на цю тему, тож квізу не буде." }[quiz.status];
+  const say = { fail: "Не вдалося створити квіз. Спробуйте ще раз.", none: "У каталозі замало книжок на цю тему, тож квізу не буде." }[quiz.status];
   const wait = quiz.status === "wait";
   const ownerLine =
     owner && !wait
@@ -4421,12 +4426,12 @@ ${wait ? `<script>(() => { const steps = ${JSON.stringify(QUIZ_STEPS)}; const li
     return layout({ title: quiz.text, body, user, path: "/quiz", canonical: href, noindex: true });
   }
   const card = (b) => (b ? `<a class="quiz-book" href="${attr(b.href)}">${cover(b, "xs")}<span><span class="k">Про це в книжці</span><b>${esc(b.title)}</b>${b.author ? `<span class="by">${esc(byline(b.author))}</span>` : ""}</span></a>` : "");
-  const data = quiz.questions.map((x) => ({ q: x.q, options: x.options, right: x.right, explain: x.explain, book: card(books[x.book]) }));
+  const data = quiz.questions.map((x) => ({ q: x.q, options: x.options, right: x.right, explain: x.explain, level: x.level || 0, book: card(books[x.book]) }));
   const body = `<section class="quiz" id="quiz" data-block="quiz" data-run="/api${attr(href)}/run">
+  ${coverFan(fan)}
   <p class="kicker"><a href="/quiz">Квізи</a></p>
   <h1 class="quiz-title">${esc(quiz.title)}</h1>
   ${quiz.about ? `<p class="lead">${esc(quiz.about)}</p>` : ""}
-  <p class="small muted">${quiz.questions.length} запитань. Наприкінці книжки, які можуть зацікавити.</p>
   <div class="actions"><button type="button" class="btn primary" id="quiz-start" data-ev="quiz-start">Почати</button><button type="button" class="btn" data-share="${attr(ORIGIN + href)}" data-title="${attr(quiz.title)}">Поділитися</button></div>
   <noscript><p class="muted">Для квізу потрібен JavaScript.</p></noscript>
 </section>
@@ -4436,33 +4441,64 @@ ${ownerLine}
   const Q = ${JSON.stringify(data).replace(/</g, "\\u003c")};
   const title = ${JSON.stringify(quiz.title)};
   const box = document.getElementById("quiz");
-  const answers = Q.map(() => ({ pick: -1, sig: "", more: false }));
+  // The quiz follows the reader's level (Max 2026-12-08, variant А): it starts at level 2, a right answer takes the
+  // next question a level up, a wrong one or «Не знаю» a level down; the interest question comes third. After ${QUIZ_SHOWN}
+  // questions «Ще питання» goes on while unasked ones are left (Max: «keep going»). Older quizzes have no levels: in order.
+  const answers = [];
+  const used = new Set();
+  const interest = Q.findIndex((x) => x.right === -1);
+  const facts = Q.length - (interest >= 0 ? 1 : 0);
+  let level = 2, total = Math.min(${QUIZ_SHOWN}, Q.length);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const bar = (i) => '<div class="quiz-bar" aria-hidden="true">' + Q.map((_, k) => '<span' + (k <= i ? ' class="on"' : "") + "></span>").join("") + "</div>";
-  const head = (i) => '<p class="kicker">' + esc(title) + ' · <span class="n">' + (i + 1) + " з " + Q.length + "</span></p>" + bar(i);
-  function show(i) {
-    if (i >= Q.length) return finish();
+  const bar = (p) => '<div class="quiz-bar" aria-hidden="true">' + Array.from({ length: total }, (_, k) => '<span' + (k <= p ? ' class="on"' : "") + "></span>").join("") + "</div>";
+  const head = (p) => '<p class="kicker">' + esc(title) + ' · <span class="n">' + (p + 1) + " з " + total + "</span></p>" + bar(p);
+  function next(p) {
+    if (interest >= 0 && !used.has(interest) && (p === 2 || answers.length >= total - 1)) return interest;
+    let best = -1, far = 9;
+    Q.forEach((x, k) => {
+      if (used.has(k) || x.right === -1) return;
+      const d = Math.abs((x.level || 2) - level) + ((x.level || 2) > level ? 0.5 : 0);
+      if (d < far) (far = d), (best = k);
+    });
+    return best;
+  }
+  function step(sig) {
+    if (sig === "right") level = Math.min(3, level + 1);
+    else if (sig === "wrong" || sig === "dunno") level = Math.max(1, level - 1);
+  }
+  function show(p) {
+    const i = p < total ? next(p) : -1;
+    if (i < 0) return p > 0 ? end() : finish();
+    used.add(i);
     const x = Q[i];
     if (x.right === -1) {
-      box.innerHTML = head(i) + '<h1 class="quiz-q">' + esc(x.q) + '</h1><div class="quiz-chips">' + x.options.map((o, k) => '<button type="button" data-ev="quiz-chip" data-k="' + k + '">' + esc(o) + "</button>").join("") + "</div>";
-      box.querySelectorAll(".quiz-chips button").forEach((b) => (b.onclick = () => { answers[i] = { pick: +b.dataset.k, sig: "pick", more: false }; show(i + 1); }));
+      box.innerHTML = head(p) + '<h1 class="quiz-q">' + esc(x.q) + '</h1><div class="quiz-chips">' + x.options.map((o, k) => '<button type="button" data-ev="quiz-chip" data-k="' + k + '">' + esc(o) + "</button>").join("") + "</div>";
+      box.querySelectorAll(".quiz-chips button").forEach((b) => (b.onclick = () => { answers.push({ i, pick: +b.dataset.k, sig: "pick", more: false }); show(p + 1); }));
     } else {
-      box.innerHTML = head(i) + '<h1 class="quiz-q">' + esc(x.q) + '</h1><div class="quiz-opts">' + x.options.map((o, k) => '<button type="button" data-ev="quiz-opt" data-k="' + k + '">' + esc(o) + "</button>").join("") + '</div><p class="quiz-skip"><button type="button" class="text-link" data-ev="quiz-dunno" data-s="dunno">Не знаю</button><button type="button" class="text-link" data-ev="quiz-skip" data-s="skip">Не цікаво</button></p>';
-      box.querySelectorAll(".quiz-opts button").forEach((b) => (b.onclick = () => reveal(i, +b.dataset.k)));
-      box.querySelector('[data-s="dunno"]').onclick = () => reveal(i, -1);
-      box.querySelector('[data-s="skip"]').onclick = () => { answers[i] = { pick: -1, sig: "skip", more: false }; show(i + 1); };
+      box.innerHTML = head(p) + '<h1 class="quiz-q">' + esc(x.q) + '</h1><div class="quiz-opts">' + x.options.map((o, k) => '<button type="button" data-ev="quiz-opt" data-k="' + k + '">' + esc(o) + "</button>").join("") + '</div><p class="quiz-skip"><button type="button" class="text-link" data-ev="quiz-dunno" data-s="dunno">Не знаю</button><button type="button" class="text-link" data-ev="quiz-skip" data-s="skip">Не цікаво</button></p>';
+      box.querySelectorAll(".quiz-opts button").forEach((b) => (b.onclick = () => reveal(p, i, +b.dataset.k)));
+      box.querySelector('[data-s="dunno"]').onclick = () => reveal(p, i, -1);
+      box.querySelector('[data-s="skip"]').onclick = () => { answers.push({ i, pick: -1, sig: "skip", more: false }); show(p + 1); };
     }
     box.scrollIntoView({ block: "start" });
   }
-  function reveal(i, pick) {
+  function reveal(p, i, pick) {
     const x = Q[i];
-    answers[i] = { pick, sig: pick === -1 ? "dunno" : pick === x.right ? "right" : "wrong", more: false };
+    const a = { i, pick, sig: pick === -1 ? "dunno" : pick === x.right ? "right" : "wrong", more: false };
+    answers.push(a);
+    step(a.sig);
+    const last = p + 1 >= total;
+    const left = facts - answers.filter((y) => Q[y.i].right !== -1).length;
     const opt = (o, k) => k === x.right ? '<div class="quiz-opt right"><span>' + esc(o) + '</span><span class="m">✓</span></div>' : k === pick ? '<div class="quiz-opt wrong"><span>' + esc(o) + '</span><span class="m">ваша відповідь</span></div>' : "";
-    box.innerHTML = head(i) + '<h1 class="quiz-q small">' + esc(x.q) + '</h1><div class="quiz-opts">' + x.options.map(opt).join("") + "</div>" + (x.explain ? '<p class="quiz-explain">' + esc(x.explain) + "</p>" : "") + x.book + '<div class="quiz-next"><button type="button" class="btn" id="quiz-more" data-ev="quiz-more">Цікаво, хочу ще</button><button type="button" class="btn primary" id="quiz-go" data-ev="quiz-next">Далі</button></div>';
+    const go = last ? (left > 0 ? '<button type="button" class="btn" id="quiz-on" data-ev="quiz-on">Ще питання</button>' : "") + '<button type="button" class="btn primary" id="quiz-go" data-ev="quiz-next">До книжок</button>' : '<button type="button" class="btn primary" id="quiz-go" data-ev="quiz-next">Далі</button>';
+    box.innerHTML = head(p) + '<h1 class="quiz-q small">' + esc(x.q) + '</h1><div class="quiz-opts">' + x.options.map(opt).join("") + "</div>" + (x.explain ? '<p class="quiz-explain">' + esc(x.explain) + "</p>" : "") + x.book + '<div class="quiz-next"><button type="button" class="btn" id="quiz-more" data-ev="quiz-more">Цікаво, хочу ще</button>' + go + "</div>";
     const more = document.getElementById("quiz-more");
-    more.onclick = () => { answers[i].more = !answers[i].more; more.textContent = answers[i].more ? "✓ Цікаво" : "Цікаво, хочу ще"; more.classList.toggle("on", answers[i].more); };
-    document.getElementById("quiz-go").onclick = () => show(i + 1);
+    more.onclick = () => { a.more = !a.more; more.textContent = a.more ? "✓ Цікаво" : "Цікаво, хочу ще"; more.classList.toggle("on", a.more); };
+    document.getElementById("quiz-go").onclick = () => (last ? finish() : show(p + 1));
+    const on = document.getElementById("quiz-on");
+    if (on) on.onclick = () => { total = Math.min(total + ${QUIZ_MORE}, answers.length + left); show(p + 1); };
   }
+  const end = () => finish();
   async function finish() {
     box.innerHTML = '<p class="kicker">' + esc(title) + '</p><p class="ask-wait advice-wait">Добираю книжки…</p>';
     const r = await fetch(box.dataset.run, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answers }), credentials: "same-origin" }).then((x) => x.json()).catch(() => ({}));
@@ -4475,6 +4511,26 @@ ${ownerLine}
   return layout({ title: quiz.title, body, user, path: "/quiz", canonical: href, noindex: true, description: quiz.about || quiz.title, og, image: og ? "" : abs(Object.values(books).find((b) => b?.cover)?.cover || "") });
 }
 // The end of a run: what drew the reader, and the books (run.books from quiz.js, items with the book and the reader's status).
+// The run's answers in place of the picker's two sentences (Max 2026-12-08: «звучить як слоп», show the right ones and
+// where one went wrong): «5 з 7 правильно», then each missed question with its right answer. Older runs kept answers
+// in the questions' order (no `i`).
+function quizScore(quiz, run) {
+  const got = (run.answers || []).map((a, k) => ({ ...a, i: Number.isInteger(a.i) ? a.i : k })).filter((a) => quiz.questions[a.i] && quiz.questions[a.i].right >= 0);
+  const asked = got.filter((a) => a.sig === "right" || a.sig === "wrong" || a.sig === "dunno");
+  if (!asked.length) return "";
+  const right = asked.filter((a) => a.sig === "right").length;
+  const missed = asked.filter((a) => a.sig !== "right");
+  return `<p class="lead">${right} з ${asked.length} правильно</p>${
+    missed.length
+      ? `<details class="quiz-missed"${missed.length <= 3 ? " open" : ""}><summary>Де помилилися · ${missed.length}</summary><ul>${missed
+          .map((a) => {
+            const x = quiz.questions[a.i];
+            return `<li><span class="q">${esc(x.q)}</span><span class="a">${esc(x.options[x.right] || "")}</span></li>`;
+          })
+          .join("")}</ul></details>`
+      : ""
+  }`;
+}
 function quizResultPage({ og = "", user, quiz, run, items, mineRun = false }) {
   const rows = items
     .map(
@@ -4487,11 +4543,11 @@ function quizResultPage({ og = "", user, quiz, run, items, mineRun = false }) {
     )
     .join("\n");
   const body = `<section class="list-head ask-head quiz-head">
-  <p class="kicker"><a href="/quiz/${attr(quiz.id)}">${esc(quiz.title)}</a></p>
-  <h1>Що вас зачепило</h1>
-  ${run.text ? `<p class="lead">${esc(run.text)}</p>` : ""}
+  <p class="kicker"><a href="/quiz">Квізи</a></p>
+  <h1><a href="/quiz/${attr(quiz.id)}">${esc(quiz.title)}</a></h1>
+  ${quizScore(quiz, run)}
 </section>
-${items.length ? `<section class="quiz-picks" data-block="quiz-result">${label("Що почитати")}<section class="lrows">${rows}</section></section>` : `<p class="muted">Книжок для вас тут не знайшлося.</p>`}
+${items.length ? `<section class="quiz-picks" data-block="quiz-result">${label("Ще почитати")}<section class="lrows">${rows}</section></section>` : `<p class="muted">Книжок для вас тут не знайшлося.</p>`}
 <div class="acts ask-acts"><button type="button" class="btn small" data-share="${attr(`${ORIGIN}/quiz/${quiz.id}`)}" data-title="${attr(quiz.title)}">Поділитися квізом</button><a class="btn small" href="/quiz">Ще квізи</a></div>
 <p class="small muted ask-note">Запитання й поради від Claude (AI). Книжки лише з каталогу Chytai.</p>`;
   return layout({ title: quiz.title, body, user, path: "/quiz", canonical: `/quiz/${quiz.id}`, og, noindex: true, description: quiz.about || quiz.title });

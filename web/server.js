@@ -2152,7 +2152,8 @@ app.get("/quiz/:id", (req, res, next) => {
   if (!req.owner) quizzer.opened(q.id);
   const books = {};
   for (const x of q.questions) if (x.book && !books[x.book]) books[x.book] = quizBook(req, x.book);
-  res.send(pages.quizPage({ og: q.status === "done" ? quizOg(q) : "", user: req.user, quiz: q, books, owner: !!req.owner, stats: req.owner ? quizzer.stats(q.id) : null, about: q.kind === "book" ? quizBook(req, q.ref) : q.kind === "list" ? lists.get(q.ref) : null }));
+  const fan = q.status === "done" ? (q.pool || []).map((p) => quizBook(req, p.id)).filter((b) => b?.cover).slice(0, 5) : [];
+  res.send(pages.quizPage({ og: q.status === "done" ? quizOg(q) : "", user: req.user, quiz: q, books, fan, owner: !!req.owner, stats: req.owner ? quizzer.stats(q.id) : null, about: q.kind === "book" ? quizBook(req, q.ref) : q.kind === "list" ? lists.get(q.ref) : null }));
 });
 app.get("/api/quiz/:id", (req, res) => res.set("Cache-Control", "no-store").json({ status: quizOn(req) ? quizzer.get(req.params.id)?.status || "" : "" }));
 // The end of a quiz: the answers in, the run's address out (its page has the books).

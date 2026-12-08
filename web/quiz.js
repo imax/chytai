@@ -19,7 +19,8 @@ const CHECKER = "claude-sonnet-5-5";
 const PICKER = "claude-sonnet-5-5";
 const PRICE = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] };
 const SEARCH_USD = 0.01; // one web search
-const QUESTIONS = 8;
+const QUESTIONS = 8; // shown in one go; then «Ще питання» while there are more
+const LEVEL_EACH = 5; // fact questions made per level (Max 2026-12-08, variant А: the quiz follows the reader's level)
 const POOL_MIN = 4;
 const POOL_MAX = 20;
 const TEXT_MIN = 4;
@@ -71,7 +72,7 @@ const POOL_SCHEMA = {
 // 2. The questions.
 const MAKE = `You write a short quiz for Chytai, a Ukrainian site about books. The quiz is a way for a curious adult to discover a topic and find the next book to read. It is not school and not an exam: nobody is graded, and a wrong answer is as good a start as a right one. Every question should leave the person knowing something they find worth retelling.
 
-You get the topic and a numbered list of books from our catalog on it. Write ${QUESTIONS} questions in Ukrainian.
+You get the topic and a numbered list of books from our catalog on it. Write ${LEVEL_EACH * 3 + 1} questions in Ukrainian: ${LEVEL_EACH} at each of three levels, plus one about interests. The page starts at level 2, goes up a level after a right answer and down after a wrong one or «не знаю», so a beginner and someone who has read a shelf on the topic both get questions that fit.
 
 Answer with one JSON object:
 {"title": "...", "about": "...", "angles": ["..."], "questions": [{"q": "...", "options": ["...", "...", "...", "..."], "right": 0, "explain": "...", "angle": "...", "book": 0}]}
@@ -79,7 +80,8 @@ Answer with one JSON object:
 - title: the topic's plain name, at most 5 words, never a question and no hook («Розстріляне відродження», «Козацька доба», «Друга світова», «Міфи Давньої Греції»). For a book: its title and the author's surname («Колгосп тварин» Орвелла). No «Квіз», no «Тест».
 - about: one sentence, at most 16 words, what the quiz is about. No praise words.
 - angles: 3 to 5 sides of the topic, each 1 to 3 plain words, as a reader would choose them («Люди при владі», «Гроші й торгівля», «Війни», «Ідеї й віра», «Повсякдення»).
-- questions: ${QUESTIONS - 1} ask about facts, ideas, causes or people; exactly one (put it third or fourth) asks what the reader finds most interesting: its options are the angles in plain words (2 to 4 of them), "right" is -1, "explain" is "" and "angle" is "".
+- questions: ${LEVEL_EACH * 3} ask about facts, ideas, causes or people; exactly one asks what the reader finds most interesting: its options are the angles in plain words (2 to 4 of them), "right" is -1, "explain" is "", "angle" is "" and "level" is 0.
+- level: 1 = someone who never read on the topic can reason it out (the best-known people, events and ideas, asked from a fresh side); 2 = a curious reader who knows the outline; 3 = someone who has read a few books on it (specific people, causes, turns and numbers a general overview leaves out), still fair and not trivia. Spread each level over the angles; no two questions ask the same thing.
 - A good question: about something surprising, a cause, a consequence, a person's choice, a number that changes how one sees things, a link between two things. Not trivia for its own sake, not a bare date, not what a school textbook drills, not «which of these is NOT…». A curious adult can reason towards the answer.
 - options: 4 short options (at most 8 words each), all plausible, one clearly right. Vary which one is right. right: its index, 0 to 3.
 - explain: 1 to 3 sentences, at most 45 words, in plain Ukrainian: the answer and one more fact or the why behind it, so even a wrong guess teaches something. Do not start with «Правильно» or «Правильна відповідь».
@@ -95,7 +97,7 @@ const MAKE_SCHEMA = {
     title: { type: "string" },
     about: { type: "string" },
     angles: { type: "array", items: { type: "string" } },
-    questions: { type: "array", items: { type: "object", properties: { q: { type: "string" }, options: { type: "array", items: { type: "string" } }, right: { type: "integer" }, explain: { type: "string" }, angle: { type: "string" }, book: { type: "integer" } }, required: ["q", "options", "right", "explain", "angle", "book"], additionalProperties: false } },
+    questions: { type: "array", items: { type: "object", properties: { q: { type: "string" }, options: { type: "array", items: { type: "string" } }, right: { type: "integer" }, explain: { type: "string" }, angle: { type: "string" }, book: { type: "integer" }, level: { type: "integer" } }, required: ["q", "options", "right", "explain", "angle", "book", "level"], additionalProperties: false } },
   },
   required: ["title", "about", "angles", "questions"],
   additionalProperties: false,
@@ -117,6 +119,7 @@ How to read the answers:
 - «хоче знати більше» and their choice in the question about interests say most about what they like. «не цікаво» says the angle is not for them.
 - A wrong answer or «не знає» alone says nothing about interest: someone who knows nothing of war economics may not care about it. Never pick a book only because they got something wrong.
 - Right answers show what they already know: a book there should take them further, not repeat basics.
+- Each question has a level (1 basics, 3 for someone who has read on the topic). Right answers at level 3: pick deeper, more specialised books. Mostly misses or «не знає» at levels 1–2: clear books to start with. Never mention levels in the text.
 - One «не цікаво» is a weak signal: say what is not for them only when several answers agree.
 
 Answer with one JSON object:
@@ -272,7 +275,7 @@ class Quiz {
       const made = await this.json(MAKER, MAKE, `${this.subject(q)}\n\nBooks in our catalog:\n${list.join("\n")}`, MAKE_SCHEMA, "medium", 16000);
       cost += made.cost;
       let questions = (made.j.questions || [])
-        .map((x) => ({ q: clean(x.q, 300), options: (x.options || []).map((o) => clean(o, 120)).filter(Boolean).slice(0, 4), right: Number.isInteger(x.right) ? x.right : 0, explain: clean(x.explain, 500), angle: clean(x.angle, 40), book: x.book > 0 && x.book <= ids.length ? ids[x.book - 1] : "" }))
+        .map((x) => ({ q: clean(x.q, 300), options: (x.options || []).map((o) => clean(o, 120)).filter(Boolean).slice(0, 4), right: Number.isInteger(x.right) ? x.right : 0, explain: clean(x.explain, 500), angle: clean(x.angle, 40), level: x.right === -1 ? 0 : Math.min(3, Math.max(1, Number(x.level) || 2)), book: x.book > 0 && x.book <= ids.length ? ids[x.book - 1] : "" }))
         .filter((x) => x.q && x.options.length >= 2 && (x.right === -1 || (x.right >= 0 && x.right < x.options.length)));
       // 3. The check: a doubtful fact takes its question out.
       const facts = questions.map((x, i) => ({ x, i })).filter(({ x }) => x.right >= 0);
@@ -292,7 +295,7 @@ class Quiz {
         return this.fail(id, "fail", `check: ${e.message}`, cost, t);
       }
       questions = questions.filter((x) => !x.drop);
-      if (questions.filter((x) => x.right >= 0).length < 4) return this.fail(id, "fail", `only ${questions.length} questions passed`, cost, t, dropped);
+      if (questions.filter((x) => x.right >= 0).length < QUESTIONS - 1) return this.fail(id, "fail", `only ${questions.length} questions passed`, cost, t, dropped);
       this.db
         .prepare("UPDATE quizzes SET status = 'done', title = ?, about = ?, angles = ?, questions = ?, pool = ?, dropped = ?, cost = ?, ms = ? WHERE id = ?")
         .run(clean(made.j.title, 80).replace(/[.]+$/, ""), clean(made.j.about, 200), JSON.stringify((made.j.angles || []).map((a) => clean(a, 40)).filter(Boolean).slice(0, 5)), JSON.stringify(questions), JSON.stringify(ids.map((bid) => ({ id: bid, why: why[bid] || "" }))), JSON.stringify(dropped), cost, Date.now() - t, id);
@@ -365,11 +368,12 @@ class Quiz {
     // Books this reader read, is reading or left: not offered again. A wanted one may come, marked as theirs.
     const gone = (bid) => ["read", "reading", "abandoned"].includes(reader ? this.store.entry(reader, bid)?.status : "");
     const pool = q.pool.map((p) => p.id).filter((bid) => this.store.book(bid) && !gone(bid));
-    const lines = q.questions.map((x, i) => {
-      const a = (answers || [])[i] || {};
-      if (x.right === -1) return `${i + 1}. (питання про інтереси) ${x.q} → вибрав: «${x.options[a.pick] || "нічого"}»`;
+    const given = (answers || []).map((a, k) => ({ ...(a || {}), i: Number.isInteger(a?.i) ? a.i : k })).filter((a) => q.questions[a.i]);
+    const lines = given.map((a, k) => {
+      const x = q.questions[a.i];
+      if (x.right === -1) return `${k + 1}. (питання про інтереси) ${x.q} → вибрав: «${x.options[a.pick] || "нічого"}»`;
       const sig = SAY[a.sig] || "пропустив";
-      return `${i + 1}. [${x.angle}] ${x.q} → ${sig}${a.more ? "; хоче знати більше" : ""}`;
+      return `${k + 1}. [${x.angle}${x.level ? `, рівень ${x.level}` : ""}] ${x.q} → ${sig}${a.more ? "; хоче знати більше" : ""}`;
     });
     const list = pool.map((bid, i) => {
       const b = this.store.book(bid);
@@ -386,7 +390,7 @@ class Quiz {
       if (bid && !books.some((x) => x.id === bid)) books.push({ id: bid, why: clean(b.why, 200) });
     }
     const id = crypto.randomBytes(5).toString("hex");
-    const kept = (answers || []).slice(0, q.questions.length).map((a) => ({ pick: Number.isInteger(a?.pick) ? a.pick : -1, sig: (SAY[a?.sig] || a?.sig === "pick") ? a.sig : "", more: !!a?.more }));
+    const kept = given.slice(0, q.questions.length).map((a) => ({ i: a.i, pick: Number.isInteger(a?.pick) ? a.pick : -1, sig: (SAY[a?.sig] || a?.sig === "pick") ? a.sig : "", more: !!a?.more }));
     this.db
       .prepare("INSERT INTO quiz_runs (id, quiz, reader, ip, created, answers, text, books, cost, ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .run(id, q.id, reader, reader ? "" : ipKey, now(), JSON.stringify(kept), clean(out.j.text, 400), JSON.stringify(books.slice(0, 5)), out.cost, Date.now() - t);
