@@ -352,7 +352,7 @@
     const html = pb ? window.Paper.pageHtml(pb) : pageHtml();
     // The library comes twice (the saved copy, then the server's) and again when the app comes back to the
     // front: drawing the same covers anew made them flicker, so an unchanged screen is left alone.
-    if (html === homeHtml) return tourLater();
+    if (html === homeHtml) return page === "home" && nowSync(true), tourLater();
     homeHtml = html;
     // Going to «Додати книжку» and back drew every cover anew: each one showed its typographic stand-in for a
     // moment before the picture came (Max 2026-11-05, «подьоргування»). The page left is kept as it was and put
@@ -369,6 +369,7 @@
     else body.innerHTML = html;
     kept.delete(page);
     drawn = { page, html };
+    if (page === "home") nowSync(true);
     tourLater();
   }
 
@@ -433,7 +434,7 @@
     // «Папки» (folders.js): the third look, tiles of folders in place of the grid.
     const mine = books.length ? (look(books) === "fold" ? window.Folders.html(books, cur, () => mineHtml(books, cur), mineLook(books)) : mineHtml(books, cur)) : "";
     if (!phone()) return deskHtml(books, cur, mine);
-    return newsCardHtml() + nowHtml(cur) + mine;
+    return newsCardHtml() + nowHtml(cur, nowList(books, cur).slice(0, 8)) + mine;
   }
   // The computer's home (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK; «десктоп це інша
   // платформа»): no panel (a bar on top, style.css), «Читаю зараз» as a row of every book being read and «Мої книжки» on
@@ -450,14 +451,17 @@
   const dkAll = (to, label = "Усі") => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="dk-all-${to}">${label}</button>`;
   const dkRow = (cover, t, sub, attrs) => `<button type="button" class="dk-row" ${attrs}>${cover}<span><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
   // Every book being read, the last opened first (the one opened last has «Продовжити»).
-  function nowRowHtml(books, cur) {
-    // Opened in the last month: a book started long ago and left is in «Мої книжки», not here.
+  // Every book being read: opened in the last month (a book started long ago and left is in «Мої книжки», not here),
+  // the one «Читаю зараз» shows first, then the last opened. The computer's row and the phone's swipe.
+  function nowList(books, cur) {
     const list = books.filter((b) => inNow(b) && Date.now() - (b.openedAt || 0) < 30 * DAY).sort((x, y) => (y.openedAt || 0) - (x.openedAt || 0));
-    if (cur && !list.includes(cur)) list.unshift(cur);
-    if (!list.length) return (nowPaths = new Set()), "";
     const first = cur || list[0];
+    return first ? [first, ...list.filter((b) => b !== first)] : [];
+  }
+  function nowRowHtml(books, cur) {
     // One row, as many as fit (Max 2026-12-07: «щоб був один рядок»): drawn up to 8, `fitNow` hides the rest.
-    const shown = [first, ...list.filter((b) => b !== first)].slice(0, 8);
+    const shown = nowList(books, cur).slice(0, 8);
+    if (!shown.length) return (nowPaths = new Set()), "";
     nowPaths = new Set(shown.map((b) => b.path));
     requestAnimationFrame(fitNow);
     const sub = (b) => (b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : `${b.pct || 0}%`);
@@ -657,27 +661,60 @@
   const DOTS = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>`;
   // The block's «⋯» opens the book's menu, whose first row is «Прибрати з «Читаю зараз»».
   const nowMenu = (b) => (settings.guest ? "" : `<button type="button" class="r-look-btn r-now-more" data-menu="${esc(b.path)}" data-act="now-more" title="Ще" aria-label="Ще">${DOTS}</button>`);
-  function nowHtml(cur) {
-    nowPaths = new Set(cur ? [cur.path] : []);
-    if (cur?.paper) {
+  // One book of «Читаю зараз»: the cover, title and place, «Продовжити читання».
+  function nowSlide(cur) {
+    if (cur.paper) {
       const meta = [esc(author(cur)), cur.page ? `стор. ${cur.page}` : ""].filter(Boolean).join(" · ");
-      return `<section class="r-now">${head("Читаю зараз", nowMenu(cur), true)}
-        <div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
+      return `<div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
           <div class="r-now-text"><span class="pp-tag">Паперова</span><h3 class="r-now-t">${esc(cur.title)}</h3>
             <p class="r-now-meta">${meta}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
-        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
+        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>`;
     }
-    if (!cur) return "";
     const where = [cur.chapter || (cur.parts ? `розділ ${cur.part} з ${cur.parts}` : "")].filter(Boolean).map(esc).join("");
-    return `<section class="r-now">${head("Читаю зараз", nowMenu(cur), true)}
-        <div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
+    return `<div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
           <div class="r-now-text"><h3 class="r-now-t">${esc(cur.title)}</h3>
             <div class="r-progress"><span style="width:${cur.pct}%"></span></div>
             <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
-        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button></section>`;
+        <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>`;
   }
+  // The phone (Max 2026-12-08, variant Р2 of canvas EMY9vPRnQ1xgSKsB143XQU, «не показуємо край наступної книжки»): with
+  // several books being read the block swipes sideways, one whole book at a time, dots under it; the head's «⋯» is the
+  // book on screen's (`nowSync`). The page's html doesn't depend on which book shows, so a swipe redraws nothing.
+  let nowAt = { path: null, i: 0 };
+  function nowHtml(cur, list = cur ? [cur] : []) {
+    if (!cur) return (nowPaths = new Set()), "";
+    if (list.length < 2) return (nowPaths = new Set([cur.path])), `<section class="r-now">${head("Читаю зараз", nowMenu(cur), true)}${nowSlide(cur)}</section>`;
+    nowPaths = new Set(list.map((b) => b.path));
+    return `<section class="r-now r-now-swipe">${head("Читаю зараз", nowMenu(list[0]), true)}
+      <div class="r-now-car">${list.map((b) => `<div class="r-now-slide" data-path="${esc(b.path)}">${nowSlide(b)}</div>`).join("")}</div>
+      <div class="r-now-pips" aria-hidden="true">${list.map((_, i) => `<i${i ? "" : ` class="on"`}></i>`).join("")}</div></section>`;
+  }
+  // The book on screen: its dot, the head's «⋯»; `put` scrolls back to the one shown before a redraw.
+  function nowSync(put) {
+    const car = document.querySelector("#home-body .r-now-car");
+    if (!car || !car.clientWidth) return;
+    const slides = [...car.children];
+    if (put) {
+      let i = slides.findIndex((s) => s.dataset.path === nowAt.path);
+      if (i < 0) i = Math.min(nowAt.i, slides.length - 1);
+      if (Math.round(car.scrollLeft / slideStep(car)) !== i) car.scrollTo({ left: i * slideStep(car), behavior: "instant" });
+    }
+    const i = Math.max(0, Math.min(slides.length - 1, Math.round(car.scrollLeft / slideStep(car))));
+    const path = slides[i]?.dataset.path;
+    if (!put && path !== nowAt.path && nowAt.path) window.ReadingTime?.count("now-swipe");
+    nowAt = { path, i };
+    car.parentElement.querySelectorAll(".r-now-pips i").forEach((d, k) => d.classList.toggle("on", k === i));
+    const dots = car.parentElement.querySelector(".r-now-more");
+    if (dots && path) dots.dataset.menu = path;
+  }
+  const slideStep = (car) => car.children[1] ? car.children[1].offsetLeft - car.children[0].offsetLeft : car.clientWidth;
+  let nowFrame = 0;
+  document.addEventListener("scroll", (e) => {
+    if (!e.target?.classList?.contains("r-now-car") || nowFrame) return;
+    nowFrame = requestAnimationFrame(() => ((nowFrame = 0), nowSync(false)));
+  }, true);
   const SLIDERS = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h9M15.5 6H17M3 14h3M9.5 14H17"/><circle cx="13.75" cy="6" r="1.75"/><circle cx="7.75" cy="14" r="1.75"/></svg>`;
   const lookBtn = `<button type="button" class="r-look-btn" data-act="mine-look" title="Мої книжки" aria-label="Як показувати мої книжки">${SLIDERS}</button>`;
   // The header's title, aside and which books show: shared with the folders' tiles (folders.js).

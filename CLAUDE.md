@@ -1103,6 +1103,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   block shows (`nowPaths`; the phone's hero has a «⋯» in its header, `.r-now-more`, the computer's row a hover «⋯»).
   Settings `nowOff` {path: when} (account, 200 newest); `inNow` = `isReading` and not opened since; opening it brings
   it back. No mark, no site status (Max 2026-12-01: «Покинути це статус на сайті»). Taps `bm-nowoff`, `act-nowoff-undo`.
+  The phone's «Читаю зараз» with several books (Max 2026-12-08, variant Р2 of canvas EMY9vPRnQ1xgSKsB143XQU): `nowList`
+  (the computer's row too: opened within 30 days, the current one first), up to 8 slides in `.r-now-car`, one whole book a
+  swipe (scroll-snap, `scroll-snap-stop: always`, a 40 px gap hides the next one's edge, Max: «не показуємо край»), dots
+  `.r-now-pips`. The page's html doesn't depend on the slide shown: `nowSync` (a captured scroll listener, and after each
+  `renderHome`) moves the dot and the head «⋯»'s `data-menu`, and scrolls back to the book shown before a redraw (`nowAt`).
+  Taps `now-swipe`.
   «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
   with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
   folding. A guest keeps the one page.

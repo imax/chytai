@@ -3119,3 +3119,12 @@ button.rs-row { cursor: pointer; }
   .hv-seg button { font-size: 12px; padding-left: 2px; padding-right: 2px; }
   .fd-inline .fd-tools .r-link { font-size: 14px; white-space: nowrap; }
 }
+
+/* «Читаю зараз» on a phone with several books (Max 2026-12-08, variant Р2): one whole book at a time, sideways, no edge
+   of the next one showing; the padding keeps the cover's shadow and the gap hides the neighbour (home.js `nowHtml`). */
+.r-now-car { display: flex; gap: 40px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: -6px -20px -14px; padding: 6px 20px 14px; scroll-padding-inline: 20px; }
+.r-now-car::-webkit-scrollbar { display: none; }
+.r-now-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.r-now-pips { display: flex; justify-content: center; gap: 7px; margin-top: 16px; }
+.r-now-pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--r-sline); transition: background-color .2s; }
+.r-now-pips i.on { background: var(--r-ochre); }
