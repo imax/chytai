@@ -12,7 +12,7 @@
 // pool: a book that is not in the catalog can't come out (Max's brief: «вигадані книжки в рекомендаціях»).
 // Nothing of a protected book's text goes to the model: titles, authors, the shop's blurb.
 const crypto = require("crypto");
-const { isRussian } = require("./store");
+const { isRussian, sameAuthor } = require("./store");
 
 const MAKER = "claude-opus-5-5";
 const CHECKER = "claude-sonnet-5-5";
@@ -54,7 +54,7 @@ const POOL = `You help Chytai, a Ukrainian site about books, make a short quiz t
 Answer with one JSON object:
 {"off": false, "books": [{"title_uk": "...", "author_uk": "...", "title": "...", "author": "...", "lang": "en", "series": "", "why": "..."}]}
 
-- books: as many real, published books as this topic truly has worth reading, from 3 to 50, the best first: a narrow topic may have 3 that say it all, a wide one needs 30 to 50. Besides the best-known ones, name excellent books fewer people know, so that someone who has read the classics of the topic still finds something new. Never pad the list. Name the Ukrainian edition when there is one: title_uk and author_uk exactly as the Ukrainian edition prints them; empty strings when you are not sure one exists. title and author: the original title and author's name in the original language; lang: the original language, two letters.
+- books: as many real, published books as this topic truly has worth reading, from 3 to 50, the best first: a narrow topic may have 3 that say it all, a wide one (a country's history, an era, a regime) needs 30 to 50. Besides the best-known ones, name excellent books fewer people know, so that someone who has read the classics of the topic still finds something new. Never pad the list. Name the Ukrainian edition when there is one: title_uk and author_uk exactly as the Ukrainian edition prints them; empty strings when you are not sure one exists. title and author: the original title and author's name in the original language; lang: the original language, two letters.
 - Prefer books published in Ukrainian; Ukrainian authors where they truly fit. Never a Russian author, never a book that exists only in Russian, never a book that tells history from the Russian imperial point of view.
 - At most one book by any one author. Different angles: people and their choices, money and trade, war, ideas and belief, everyday life, science.
 - why: what this book adds to the topic, in Ukrainian, at most 14 words.
@@ -248,7 +248,7 @@ class Quiz {
     try {
       // 1. The pool: the book itself or the list's books first, then Opus's books on the topic that we have.
       const seed = q.kind === "book" ? [q.ref] : q.kind === "list" ? this.lists.items(q.ref).map((x) => x.id) : [];
-      const named = await this.json(MAKER, POOL, this.subject(q), POOL_SCHEMA, "low");
+      const named = await this.json(MAKER, POOL, this.subject(q), POOL_SCHEMA, "medium", 12000);
       cost += named.cost;
       if (named.j.off && !seed.length) return this.fail(id, "off", "", cost, t);
       const books = named.j.books || [];
@@ -264,6 +264,7 @@ class Quiz {
       // The books the topic needs, not only the ones we have (Max 2026-12-08: «треба брати релевантні а не каталог …
       // і потім додавати якщо немає»): a missing one becomes a catalog book when book.ua, Google Books or Open Library
       // know it (Ask.lookup: a Ukrainian edition, else an English original); one nobody knows stays out.
+      const had = found.length;
       if (missed.length && this.asker.addMissed) {
         const add = await this.asker.addMissed(missed).catch((e) => (this.log(`quiz ${id}: add books: ${e.message}`), { found: [], made: [] }));
         found.push(...add.found.map((x) => ({ id: x.id, why: x.m.why || "", at: x.m.at })));
@@ -272,13 +273,19 @@ class Quiz {
       found.sort((a, b) => a.at - b.at);
       const ids = [];
       const why = {};
-      for (const x of [...seed.map((id) => ({ id, why: "" })), ...found]) {
+      // One book an author across the pieces and the added books (dc3d58bb had Applebaum three times); the book or the
+      // list's own books may share one.
+      const authors = [];
+      for (const x of [...seed.map((id) => ({ id, why: "", seed: true })), ...found]) {
         const b = this.store.book(x.id);
         if (!b || isRussian(b) || ids.includes(x.id)) continue;
+        if (!x.seed && b.author && authors.some((a) => sameAuthor(a, b.author))) continue;
+        if (b.author) authors.push(b.author);
         ids.push(x.id);
         why[x.id] = x.why;
         if (ids.length >= POOL_MAX) break;
       }
+      this.log(`quiz ${id}: named ${books.length}, in the catalog ${had}, missed ${missed.length}, pool ${ids.length}`);
       if (ids.length < POOL_MIN) return this.fail(id, "none", `pool ${ids.length}`, cost, t);
       const list = ids.map((bid, i) => {
         const b = this.store.book(bid);
