@@ -1203,7 +1203,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`mentions.textShown`; Max 2026-12-08, bot id 148, variant Б of canvas Y2UfYySqW1pEcahyhDbfL3: «читають «Апостолів»»
   in a church was a book; `/api/mentions/text` answers `building` while it asks the catalog; older text-only titles that
   fail stay stored, unshown: `mentionShown`); `GET /api/mentions/text?book&href&c` when a chapter opens; the page underlines the first `q` of each
-  book with CSS Highlight `bk` (never the DOM), «Аа» → «Згадані книжки» Підкреслювати / Ні (`mentions`, per device). The
+  book with CSS Highlight `bk` (never the DOM), «Налаштування» → «Згадані книжки» Підкреслювати / Ні (`#set-mentions`, `mentions`, per device; out of «Аа» since Max 2026-12-08: «Аа» is only how the text looks). The
   catalog match (`catalogFind`, title start + surname; a title with no author only whole, `fitsTitle`: «біблію» was «Біблія комедії», bot №38) is kept for all in `DATA_DIR/mentions/cat.json` (20k, not found
   asked again after 30 days). A reader's list = items kind `mentions` per book (`{id, title, author, chats, text, gone}`,
   not in `tally`); `GET /api/mentions[?book]`, the card `GET /api/mentions/card` («Де взяти» from the site's

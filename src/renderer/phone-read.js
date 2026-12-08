@@ -471,7 +471,6 @@
           <div><div class="m-grp">Гортання</div>${seg("mode", [["scroll", "Прокрутка"], ["pages", "Сторінки"]], settings.pageTaps ? "pages" : "scroll")}</div>`
         }
         </div>
-        ${window.Mentions?.has() ? `<div class="m-grp">Згадані книжки</div>${seg("mentions", [["on", "Підкреслювати"], ["off", "Ні"]], settings.mentions === "off" ? "off" : "on")}` : ""}
       </div>`;
     const box = lookBox();
     for (const b of box.querySelectorAll("[data-size]")) b.onclick = async () => (window.ReadingTime?.count("look-size"), await setFont(Number(b.dataset.size)), renderLook());
