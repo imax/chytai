@@ -2182,6 +2182,13 @@ app.get("/agent/quiz", agentOk, (req, res) => {
   res.json(store.db.prepare("SELECT id, kind, ref, text, status, title, cost, ms, error, created, plays, finishes FROM quizzes ORDER BY created DESC LIMIT 100").all());
 });
 app.post("/agent/quiz", agentOk, async (req, res) => {
+  // {"remove": "<id>"}: deletes a quiz and its runs (only when Max asked for it in the thread).
+  if (req.body?.remove) {
+    const id = String(req.body.remove);
+    if (!quizzer.get(id)) return res.status(404).json({ error: "no such quiz" });
+    quizzer.remove(id);
+    return res.json({ removed: id });
+  }
   // {"run": "<id>", "answers": [...]}: a real run with no reader, to see what books the picker gives (its page is
   // /quiz/<id>/r/<run>).
   if (req.body?.run) {

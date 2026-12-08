@@ -381,10 +381,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   go through /login and lose it.
 - Limits: readers 2 new quizzes a day, 6 for all (owner none; guests make none); runs 30 a reader or address, 200 for
   all. Runs and readers' quizzes unopened 180 days go (`cleanup`). A reader's new quiz mails + Telegrams Max.
-- Make Chytai's own on production: `curl -s https://chytai.org.ua/agent/quiz -H "$H" -H 'content-type: application/json'
+- Chytai's own quizzes follow the topics of Max's reading (Max 2026-12-08: no general science or economics; readers
+  make their own). Make one on production: `curl -s https://chytai.org.ua/agent/quiz -H "$H" -H 'content-type: application/json'
   -d '{"text":"…"}'` (or `{"kind":"book","ref":"<id>"}`), then `GET /agent/quiz` (all: status, cost, error) and
   `GET /agent/quiz?id=<id>` (questions, dropped ones with why, pool); a real run without a reader: `POST {"run":"<id>",
-  "answers":[{"pick":1,"sig":"right","more":true}, …]}` → its books and text. Max deletes one under the quiz («Для вас»).
+  "answers":[{"pick":1,"sig":"right","more":true}, …]}` → its books and text. `POST {"remove":"<id>"}` deletes a quiz and its runs (only
+  with Max's OK in the thread). Max deletes one under the quiz («Для вас»).
 - Locally without a key: a fake SDK that answers by the system prompt's first words (`node -r mock.js`); run the site
   with `web/main.js` (with `NODE_OPTIONS=-r mock.js`) so «Хочу прочитати» has the jobs process.
 
