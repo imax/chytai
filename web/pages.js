@@ -4462,7 +4462,7 @@ ${ownerLine}
   const bar = (p) => '<div class="quiz-bar" aria-hidden="true">' + Array.from({ length: total }, (_, k) => '<span' + (k <= p ? ' class="on"' : "") + "></span>").join("") + "</div>";
   const head = (p) => '<p class="kicker">' + esc(title) + ' · <span class="n">' + (p + 1) + " з " + total + "</span></p>" + bar(p);
   function next(p) {
-    if (interest >= 0 && !used.has(interest) && (p === 2 || answers.length >= total - 1)) return interest;
+    // No question about interests (Max 2026-12-08: «воно збиває ритм»): older quizzes keep one, never shown.
     let best = -1, far = 9;
     Q.forEach((x, k) => {
       if (used.has(k) || x.right === -1) return;

@@ -377,15 +377,15 @@ A flag only when Max asks for one, or when the change could break what readers u
   path as /ask's fill: a Ukrainian edition, else an English original; source `quiz`, 100 a day, meta `quizbooks:count`;
   Max hears of them, «Книжки з квізу»; Max: «треба брати релевантні а не каталог … і потім додавати»), in Opus's order,
   the book or the list's books first, under 3 = `none`; Opus writes
-  16 questions, each fact question from its own pool book (no book gives two, «та сама книжка» is dropped, except a
+  16 questions, each fact question from its own pool book, about the world the book shows, never what its author argues (Max 2026-12-08: «за Корнаї… якщо не читав то немає шансів») (no book gives two, «та сама книжка» is dropped, except a
   book's own quiz; fewer known books = fewer questions, under 5 = `fail`) (`book` required: what that book tells, shows or argues; one
   without a book is dropped as «без книжки»; Max 2026-12-08, variant А of canvas page «Питання v2»: a question that
-  leads to no book is useless; questions don't depend on the number of books): 5 a level (`level` 1 easy, 2 for one who read a little, 3 for one who knows it well) and one that asks
-  what interests the reader (`right` -1, level 0); Sonnet with web search checks them and that the named book holds
+  leads to no book is useless; questions don't depend on the number of books): 5 a level (`level` 1 easy, 2 for one who read a little, 3 for one who knows it well); no question about the reader's
+  interests (Max 2026-12-08: «воно збиває ритм»; older quizzes' one, `right` -1, is never shown); Sonnet with web search checks them and that the named book holds
   it, a doubtful one is
   dropped (`dropped`), no check = `fail`. ~$0.3–0.5 a quiz. A restart reruns the last 15 minutes' `wait` (`resume`).
 - The page follows the reader's level (Max 2026-12-08, variant А): it starts at 2, a right answer takes the next
-  question a level up, a wrong one or «Не знаю» a level down; the interest question comes third. 8 shown
+  question a level up, a wrong one or «Не знаю» a level down. 8 shown
   (`QUIZ_SHOWN`), then «Ще питання» adds 5 while unasked ones are left (Max: «keep going»). Quizzes made before levels
   go in order. The start page has no covers (Max 2026-12-08: only its og card does). Over each question its book
   («Питання з книжки», `quiz-src`), after the answer «Про це в книжці» with «Хочу прочитати» (a signed-in reader's

@@ -73,7 +73,7 @@ const POOL_SCHEMA = {
 // 2. The questions.
 const MAKE = `You write a short quiz for Chytai, a Ukrainian site about books. The quiz is a way for a curious adult to discover a topic and find the next book to read. It is not school and not an exam: nobody is graded, and a wrong answer is as good a start as a right one. Every question should leave the person knowing something they find worth retelling.
 
-You get the topic and a numbered list of books from our catalog on it. Write ${LEVEL_EACH * 3 + 1} questions in Ukrainian: ${LEVEL_EACH} at each of three levels, plus one about interests. The page starts at level 2, goes up a level after a right answer and down after a wrong one or «не знаю», so a beginner and someone who has read a shelf on the topic both get questions that fit.
+You get the topic and a numbered list of books from our catalog on it. Write ${LEVEL_EACH * 3} questions in Ukrainian: ${LEVEL_EACH} at each of three levels. The page starts at level 2, goes up a level after a right answer and down after a wrong one or «не знаю», so a beginner and someone who has read a shelf on the topic both get questions that fit.
 
 Answer with one JSON object:
 {"title": "...", "about": "...", "angles": ["..."], "questions": [{"q": "...", "options": ["...", "...", "...", "..."], "right": 0, "explain": "...", "angle": "...", "book": 0}]}
@@ -81,8 +81,9 @@ Answer with one JSON object:
 - title: the topic's plain name, at most 5 words, never a question and no hook («Розстріляне відродження», «Козацька доба», «Друга світова», «Міфи Давньої Греції»). For a book: its title and the author's surname («Колгосп тварин» Орвелла). No «Квіз», no «Тест».
 - about: one sentence, at most 16 words, what the quiz is about. No praise words.
 - angles: 3 to 5 sides of the topic, each 1 to 3 plain words, as a reader would choose them («Люди при владі», «Гроші й торгівля», «Війни», «Ідеї й віра», «Повсякдення»).
-- questions: ${LEVEL_EACH * 3} ask about facts, ideas, causes or people; exactly one asks what the reader finds most interesting: its options are the angles in plain words (2 to 4 of them), "right" is -1, "explain" is "", "angle" is "" and "level" is 0.
+- questions: about facts, ideas, causes or people. No question about the reader's interests (Max 2026-12-08: «воно збиває ритм»).
 - level: 1 = someone who never read on the topic can reason it out (the best-known people, events and ideas, asked from a fresh side); 2 = a curious reader who knows the outline; 3 = someone who has read a few books on it (specific people, causes, turns and numbers a general overview leaves out), still fair and not trivia. Spread each level over the angles; no two questions ask the same thing.
+- Never ask what an author thinks, argues, calls or explains: no «за Арендт», «на думку Корнаї», «як пише автор», «чому, за…» (Max 2026-12-08: «якщо не читав то немає шансів», «я навіть хз хто такий цей Корнаї»). Ask about the world the book shows: a person, an event, a decision, a place, a number, an everyday detail. Someone who never read the book and never heard of its author can reason towards the answer or make a fun guess, and the answer makes them want the book. A theory or academic book (economics, philosophy) gives a question only through a concrete story or fact it tells, else none; prefer books that tell stories.
 - A good question: about something surprising, a cause, a consequence, a person's choice, a number that changes how one sees things, a link between two things. Not trivia for its own sake, not a bare date, not what a school textbook drills, not «which of these is NOT…». A curious adult can reason towards the answer.
 - options: 4 short options (at most 8 words each), all plausible, one clearly right. Vary which one is right. right: its index, 0 to 3.
 - explain: 1 to 3 sentences, at most 45 words, in plain Ukrainian: the answer and one more thing the book tells around it, so even a wrong guess teaches something and makes one want the book. Do not start with «Правильно» or «Правильна відповідь».
@@ -92,7 +93,7 @@ Answer with one JSON object:
 - A single book: every question is from that book, see its line above; there the one-book rule does not apply.
 - Ukrainian names and a Ukrainian point of view: Київ, not Kiev; the Russian Empire and the USSR are empires, not «our» state. No Russian sources.
 - angle: the angle (from angles) the question belongs to.
-- book: the number of the listed book the question comes from. Never 0 for a fact question; 0 only for the interest question. A quiz about one book: always 1.`;
+- book: the number of the listed book the question comes from. Never 0. A quiz about one book: always 1.`;
 
 const MAKE_SCHEMA = {
   type: "object",
@@ -230,7 +231,7 @@ class Quiz {
   subject(q) {
     if (q.kind === "book") {
       const b = this.store.book(q.ref);
-      return `A quiz about this book itself (Max 2026-12-08: «якщо квіз про книжку то він має бути про книжку»). Every question except the interest one is about what is inside the book: its people or characters, events, ideas, arguments, scenes, symbols, what it shows and how. Never about the author's life, how the book was written, published, received, banned or translated. Only what the book really holds; if unsure of a detail, leave it out:\n«${b.title}»${b.author ? `, ${b.author}` : ""}${b.published ? `, ${b.published}` : ""}\n${clean(b.blurb, 1200)}`;
+      return `A quiz about this book itself (Max 2026-12-08: «якщо квіз про книжку то він має бути про книжку»). Every question is about what is inside the book: its people or characters, events, ideas, arguments, scenes, symbols, what it shows and how. Never about the author's life, how the book was written, published, received, banned or translated. Only what the book really holds; if unsure of a detail, leave it out:\n«${b.title}»${b.author ? `, ${b.author}` : ""}${b.published ? `, ${b.published}` : ""}\n${clean(b.blurb, 1200)}`;
     }
     if (q.kind === "list") {
       const l = this.lists.get(q.ref);
