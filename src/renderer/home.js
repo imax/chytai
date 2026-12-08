@@ -673,7 +673,8 @@
     }
     const where = [cur.chapter || (cur.parts ? `розділ ${cur.part} з ${cur.parts}` : "")].filter(Boolean).map(esc).join("");
     return `<div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
-          <div class="r-now-text"><h3 class="r-now-t">${esc(cur.title)}</h3>
+          <div class="r-now-text"><h3 class="r-now-t">${esc(cur.title)}</h3>${cur.authors?.length ? `
+            <p class="r-now-a">${esc(author(cur))}</p>` : ""}
             <div class="r-progress"><span style="width:${cur.pct}%"></span></div>
             <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>

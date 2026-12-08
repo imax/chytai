@@ -886,7 +886,7 @@ body[data-theme="dark"] #settings menu button.primary, body[data-theme="dark"] #
   .r-tabs::-webkit-scrollbar { display: none; }
   .r-now-row { grid-template-columns: 84px 1fr; gap: 16px; }
   .r-now-t { font-size: 24px; }
-  .r-now-a { display: none; }
+  .r-now-a { margin-top: 4px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .r-progress { margin-top: 10px; }
   .r-now-meta { margin-bottom: 0; }
   .r-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
