@@ -4778,6 +4778,7 @@ app.post("/api/entry/:id", signed, (req, res) => {
   if ("year" in b) patch.year = b.year ? Number(b.year) : null;
   if ("copy" in b) patch.copy = ["paper", "ebook"].includes(b.copy) ? b.copy : "";
   if ("note" in b) patch.note = String(b.note).trim();
+  if ("memo" in b) patch.memo = String(b.memo).trim().slice(0, 2000); // «Для себе», private
   // The «⋯» menu: kids=1 puts the book on «Дитяча полиця» (no other status), kids=0 takes it back.
   if ("kids" in b) {
     patch.kids = b.kids === "1";

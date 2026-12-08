@@ -144,10 +144,12 @@ const publicNote = (note) => {
   return out;
 };
 // The entry with its note as others see it (the same object when nothing is left out).
+// The private note («Для себе», `memo`) is the reader's alone and never goes out.
 const publicEntry = (e) => {
-  if (!e?.note) return e;
-  const note = publicNote(e.note);
-  return note === e.note ? e : { ...e, note };
+  if (!e?.note && !e?.memo) return e;
+  const { memo, ...rest } = e;
+  const note = publicNote(e.note || "");
+  return note === e.note && !memo ? e : { ...rest, note };
 };
 // Which original Haiku named is worth naming: not a Russian one (Max 2026-10-23: «не додаємо оригінал якщо він
 // рос»), and not one in an ancient language or a script a reader here can't read or search («Πολιτεία», Max:
@@ -409,7 +411,7 @@ function sameAuthor(a, b) {
 const RANK = { read: 3, abandoned: 2.5, reading: 2, want: 1, "": 0 };
 function mergeEntries(a, b) {
   const pick = (x, y) => (x !== "" && x != null ? x : y);
-  return { ...b, ...a, status: (RANK[a.status] ?? 0) >= (RANK[b.status] ?? 0) ? a.status : b.status, rating: Math.max(a.rating ?? -1, b.rating ?? -1) < 0 ? null : Math.max(a.rating ?? 0, b.rating ?? 0), year: pick(a.year, b.year), note: (a.note || "").length >= (b.note || "").length ? a.note || "" : b.note, copy: pick(a.copy, b.copy), order: Math.min(a.order ?? 1e9, b.order ?? 1e9), ...(a.kids || b.kids ? { kids: true } : {}) };
+  return { ...b, ...a, status: (RANK[a.status] ?? 0) >= (RANK[b.status] ?? 0) ? a.status : b.status, rating: Math.max(a.rating ?? -1, b.rating ?? -1) < 0 ? null : Math.max(a.rating ?? 0, b.rating ?? 0), year: pick(a.year, b.year), note: (a.note || "").length >= (b.note || "").length ? a.note || "" : b.note, memo: [...new Set([a.memo, b.memo].filter(Boolean))].join("\n"), copy: pick(a.copy, b.copy), order: Math.min(a.order ?? 1e9, b.order ?? 1e9), ...(a.kids || b.kids ? { kids: true } : {}) };
 }
 
 // One series inside another of the same name (Wikidata's «Foundation Trilogy» inside «Foundation», a
@@ -956,7 +958,7 @@ class Store {
     if (!c) return [];
     const author = this.book(id)?.author || "";
     const added = [];
-    const { note, ...rest } = patch;
+    const { note, memo, ...rest } = patch;
     const entries = this.entriesOf(reader);
     for (const v of c.items) {
       // The reader may have the volume as the original where we'd show the translation: their entry wins.
@@ -2356,7 +2358,7 @@ class Store {
       }
       this.lib.books[r.id] = JSON.parse(r.data);
     }
-    for (const r of db.prepare("SELECT * FROM entries").all()) this.entriesOf(r.reader)[r.book] = { status: r.status, year: r.year, rating: r.rating, note: r.note, copy: r.copy, order: r.ord, ...(r.added ? { added: r.added } : {}), ...(r.updated ? { updated: r.updated } : {}), ...(r.read_on ? { readOn: r.read_on } : {}), ...(r.kids ? { kids: true } : {}) };
+    for (const r of db.prepare("SELECT * FROM entries").all()) this.entriesOf(r.reader)[r.book] = { status: r.status, year: r.year, rating: r.rating, note: r.note, ...(r.memo ? { memo: r.memo } : {}), copy: r.copy, order: r.ord, ...(r.added ? { added: r.added } : {}), ...(r.updated ? { updated: r.updated } : {}), ...(r.read_on ? { readOn: r.read_on } : {}), ...(r.kids ? { kids: true } : {}) };
     for (const r of db.prepare("SELECT reader, shelf FROM subscriptions").all()) this.subscriptions(r.reader).push(r.shelf);
   }
 
@@ -2386,8 +2388,8 @@ class Store {
     // The day it was read holds only while the book is read in that year (a year changed by hand drops it).
     if (e.readOn && !(e.status === "read" && e.year && e.readOn.startsWith(`${e.year}-`))) delete e.readOn;
     this.db
-      .prepare("INSERT INTO entries (reader, book, status, rating, year, note, copy, ord, added, updated, kids, read_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (reader, book) DO UPDATE SET status = excluded.status, rating = excluded.rating, year = excluded.year, note = excluded.note, copy = excluded.copy, ord = excluded.ord, added = excluded.added, updated = excluded.updated, kids = excluded.kids, read_on = excluded.read_on")
-      .run(reader, id, e.status || "", e.rating ?? null, e.year ?? null, e.note || "", e.copy || "", e.order ?? null, e.added || null, e.updated || null, e.kids ? 1 : 0, e.readOn || null);
+      .prepare("INSERT INTO entries (reader, book, status, rating, year, note, copy, ord, added, updated, kids, read_on, memo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (reader, book) DO UPDATE SET status = excluded.status, rating = excluded.rating, year = excluded.year, note = excluded.note, memo = excluded.memo, copy = excluded.copy, ord = excluded.ord, added = excluded.added, updated = excluded.updated, kids = excluded.kids, read_on = excluded.read_on")
+      .run(reader, id, e.status || "", e.rating ?? null, e.year ?? null, e.note || "", e.copy || "", e.order ?? null, e.added || null, e.updated || null, e.kids ? 1 : 0, e.readOn || null, e.memo || "");
   }
 
   // A book another process made (the site, while this is the jobs process): read its row.
@@ -2939,7 +2941,7 @@ class Store {
         // An import is history, not news: the entry is dated when the book was read (or added) on Goodreads,
         // so a hundred old books don't fill the feed as «сьогодні» (Max, 2026-10-20). An entry the reader
         // already had keeps its own date.
-        const imported = { status: r.status || "", year: r.year && !this.publishedYear(id, r.year) ? r.year : null, rating: r.rating ?? null, note: r.note || "", copy: r.copy || "", order: order++, added: r.added || now.slice(0, 10), updated: r.read || r.touched || r.added || now, ...(/^\d{4}-\d\d-\d\d/.test(r.read || "") ? { readOn: r.read.slice(0, 10) } : {}), ...(r.kids ? { kids: true } : {}) };
+        const imported = { status: r.status || "", year: r.year && !this.publishedYear(id, r.year) ? r.year : null, rating: r.rating ?? null, note: r.note || "", ...(r.memo ? { memo: r.memo } : {}), copy: r.copy || "", order: order++, added: r.added || now.slice(0, 10), updated: r.read || r.touched || r.added || now, ...(/^\d{4}-\d\d-\d\d/.test(r.read || "") ? { readOn: r.read.slice(0, 10) } : {}), ...(r.kids ? { kids: true } : {}) };
         const cur = entries[id];
         entries[id] = cur ? { ...mergeEntries(cur, imported), updated: cur.updated || cur.added || imported.updated } : imported;
         this.writeEntry(reader, id, entries[id]);
@@ -3035,6 +3037,7 @@ class Store {
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
     if (next.status === "read" && cur.status !== "read" && !patch.readOn && String(next.year) === today.slice(0, 4)) next.readOn = today;
     if (!next.kids) delete next.kids;
+    if (!next.memo) delete next.memo;
     entries[id] = next;
     this.writeEntry(reader, id, next);
     if (next.rating != null && next.rating !== (cur.rating ?? null)) this.logRating(reader, id, next.rating, next.updated, "site");

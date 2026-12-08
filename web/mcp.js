@@ -32,11 +32,16 @@ const BOOKS_A_CALL = 100;
 // A note is the reader's own words, shown to everyone under the book (feed, shelf, book page). A chat that
 // labelled 15 wished books «Recommended by AI» (@cooluck, 2026-11-29) put that line in the feed under each of
 // them (Max 2026-11-30): such a label is never saved (store.aiNote), and the tools say so.
-const NOTE_HELP = "Only words the reader dictated for this book; it is public under the book. Leave it out otherwise. Never a label of where the book came from (e.g. «Recommended by AI»).";
+const NOTE_HELP = "Public: only the reader's own words about the book (a review), shown to everyone under it. Leave it out otherwise. Never a label of where the book came from (e.g. «Recommended by AI»). The reader's reasons, reminders and plans («хочу в перекладі», «порадив Андрій») go in private_note.";
 const cleanNote = (v) => {
   const t = String(v || "").trim().slice(0, 2000);
   return aiNote(t) ? "" : t;
 };
+// «Для себе» (Max 2026-12-08, from ChatGPT: «хочу переклад, або ще щось, чому я хочу»): a private note only the reader
+// sees (store entry `memo`), any status. Max said it to the chat himself, so no label check, but a label alone is no
+// reason either.
+const PRIVATE_HELP = "Private, seen only by the reader: why they want the book or anything to remember about it, in the reader's words (e.g. «хочу прочитати в перекладі Х», «порадила Оля», «для курсу»). Use it when the reader says why. Max 2000 characters.";
+const cleanMemo = (v) => cleanNote(v).replace(/\r/g, "");
 const QUIET_FROM = 4; // this many new books or more in one call are history, not news, and skip the feed
 const STATUSES = ["read", "reading", "want", "abandoned"];
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -259,14 +264,14 @@ class Mcp {
       {
         name: "list_my_books",
         title: "Моя полиця",
-        description: "The signed-in reader's own shelf on Chytai: every book with its status, rating, year read and note. Check it before adding books so nothing is added twice.",
+        description: "The signed-in reader's own shelf on Chytai: every book with its status, rating, year read, public note and private_note. Check it before adding books so nothing is added twice.",
         inputSchema: { type: "object", properties: { status: { ...status, description: `Only books with this status. ${status.description}` }, limit: { type: "integer", minimum: 1, maximum: 2000, default: 500 } } },
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
       {
         name: "add_books",
         title: "Додати книжки",
-        description: `Add books to the reader's shelf, one or many (up to ${BOOKS_A_CALL} per call). Give each book an id from search_books, or a title and author: we look it up in the catalog. A book we cannot find comes back as not_found with candidates; call again with the right id, or with create_if_missing: true when the book is really missing from the catalog. A book already on the shelf is left as it is (use update_book to change it). Give the reader shelf_url from the answer, so they can see the books there.`,
+        description: `Add books to the reader's shelf, one or many (up to ${BOOKS_A_CALL} per call). Give each book an id from search_books, or a title and author: we look it up in the catalog. A book we cannot find comes back as not_found with candidates; call again with the right id, or with create_if_missing: true when the book is really missing from the catalog. A book already on the shelf is left as it is (use update_book to change it), except that a private_note given for it is added to the one it has. Give the reader shelf_url from the answer, so they can see the books there.`,
         inputSchema: {
           type: "object",
           properties: {
@@ -284,6 +289,7 @@ class Mcp {
                   rating,
                   year,
                   note: { type: "string", maxLength: 2000, description: NOTE_HELP },
+                  private_note: { type: "string", maxLength: 2000, description: PRIVATE_HELP },
                   now,
                   create_if_missing: { type: "boolean", default: false, description: "Add the book to the catalog if it is not there" },
                 },
@@ -298,8 +304,8 @@ class Mcp {
       {
         name: "update_book",
         title: "Змінити книжку на полиці",
-        description: "Change the status, rating, year or note of a book on the reader's shelf (a book not yet there is added). Books cannot be removed this way; the reader does that on the site.",
-        inputSchema: { type: "object", properties: { id: { type: "string", description: "Book id from list_my_books or search_books" }, status, now, rating: { ...rating, minimum: 0, description: "1 to 5 stars, halves allowed; 0 clears the rating" }, year, note: { type: "string", maxLength: 2000, description: NOTE_HELP } }, required: ["id"] },
+        description: "Change the status, rating, year, note or private_note of a book on the reader's shelf (a book not yet there is added). private_note replaces the one there is (an empty string clears it). Books cannot be removed this way; the reader does that on the site.",
+        inputSchema: { type: "object", properties: { id: { type: "string", description: "Book id from list_my_books or search_books" }, status, now, rating: { ...rating, minimum: 0, description: "1 to 5 stars, halves allowed; 0 clears the rating" }, year, note: { type: "string", maxLength: 2000, description: NOTE_HELP }, private_note: { type: "string", maxLength: 2000, description: PRIVATE_HELP } }, required: ["id"] },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
     ];
@@ -314,7 +320,7 @@ class Mcp {
       ...(b.altTitle ? { original_title: b.altTitle } : {}),
       ...(b.published ? { published: b.published } : {}),
       url: `${this.origin}${b.href || this.store.href(b.id)}`,
-      ...(e ? { on_my_shelf: { status: e.status || null, reading_now: this.isNow(reader, b.id), rating: e.rating ?? null, year: e.year ?? null, ...(full && e.note ? { note: e.note } : {}) } } : {}),
+      ...(e ? { on_my_shelf: { status: e.status || null, reading_now: this.isNow(reader, b.id), rating: e.rating ?? null, year: e.year ?? null, ...(full && e.note ? { note: e.note } : {}), ...(full && e.memo ? { private_note: e.memo } : {}) } } : {}),
     };
   }
 
@@ -332,7 +338,7 @@ class Mcp {
     rows = rows.slice(0, Math.max(1, Math.min(2000, Number(limit) || 500)));
     return {
       total,
-      books: rows.map((r) => ({ id: r.id, title: r.book.title, author: r.book.author || "", status: r.status || null, rating: r.rating ?? null, year: r.year ?? null, ...(r.note ? { note: r.note } : {}), ...(r.kids ? { kids_shelf: true } : {}) })),
+      books: rows.map((r) => ({ id: r.id, title: r.book.title, author: r.book.author || "", status: r.status || null, rating: r.rating ?? null, year: r.year ?? null, ...(r.note ? { note: r.note } : {}), ...(r.memo ? { private_note: r.memo } : {}), ...(r.kids ? { kids_shelf: true } : {}) })),
       shelf_url: `${this.origin}/@${reader.username}`,
     };
   }
@@ -372,7 +378,11 @@ class Mcp {
       }
       if (id && this.store.entry(reader.id, id)) {
         if (x.now === true && !this.isNow(reader.id, id)) this.update_book(reader, { id, now: true });
-        results.push({ ...out, result: "already_on_shelf", book: this.bookOut(this.store.book(id), reader.id) });
+        // The reader said why they want a book they already have: kept with what was there, never in its place.
+        const memo = cleanMemo(x.private_note);
+        const had = this.store.entry(reader.id, id).memo || "";
+        if (memo && !had.includes(memo)) this.store.setEntry(reader.id, id, { memo: (had ? `${had}\n${memo}` : memo).slice(0, 2000) });
+        results.push({ ...out, result: "already_on_shelf", ...(memo ? { private_note_saved: true } : {}), book: this.bookOut(this.store.book(id), reader.id, { full: !!memo }) });
         continue;
       }
       if (!id && !x.create_if_missing) {
@@ -391,7 +401,7 @@ class Mcp {
       // A book with no id yet is the one to make (importEntries makes it; findWork found nothing).
       if (id) taken.add(id);
       // As in update_book: a new «Читаю» book is the one the reader is on now, unless now: false.
-      rows.push({ i, out, now: x.now === true || (x.now === undefined && status === "reading"), row: { id, title, author, status, rating, year, note: cleanNote(x.note) } });
+      rows.push({ i, out, now: x.now === true || (x.now === undefined && status === "reading"), row: { id, title, author, status, rating, year, note: cleanNote(x.note), memo: cleanMemo(x.private_note) } });
       results.push(null);
     }
     // A few books are news (the reader just finished one); a long list is the past and goes in quietly, dated
@@ -406,7 +416,7 @@ class Mcp {
       if (b && ["read", "want", "abandoned"].includes(row.status)) this.dropNow(reader.id, b.id);
       if (b && put && (!quiet || books[i].now === true)) this.putNow(reader.id, b.id);
       // Said plainly, so the chat doesn't tell the reader it worked when it didn't.
-      results[i] = b ? { ...out, result: row.id ? "added" : "added_new_to_catalog", book: this.bookOut(b, reader.id) } : { ...out, result: "error", error: "the book could not be added; nothing changed" };
+      results[i] = b ? { ...out, result: row.id ? "added" : "added_new_to_catalog", book: this.bookOut(b, reader.id, { full: !!row.memo }) } : { ...out, result: "error", error: "the book could not be added; nothing changed" };
     }
     this.used(reader.id, "books", rows.length);
     // Books from a shop's catalog that came without a picture: looked up now, not in the nightly pass.
@@ -424,7 +434,7 @@ class Mcp {
     return { added: results.filter((r) => r?.result?.startsWith("added")).length, results, shelf_url: `${this.origin}/@${reader.username}${want}` };
   }
 
-  update_book(reader, { id, status, now, rating, year, note }) {
+  update_book(reader, { id, status, now, rating, year, note, private_note }) {
     const bookId = id && this.store.resolve(String(id));
     if (!bookId || !this.store.book(bookId)) throw new Error("unknown id; find it with search_books or list_my_books");
     const patch = {};
@@ -441,6 +451,7 @@ class Mcp {
     }
     if (year !== undefined && year !== null) patch.year = Number(year) || null;
     if (note !== undefined && note !== null && !aiNote(String(note).trim())) patch.note = cleanNote(note);
+    if (private_note !== undefined && private_note !== null) patch.memo = cleanMemo(private_note);
     if (!Object.keys(patch).length && now === undefined) throw new Error("nothing to change");
     if (!this.store.entry(reader.id, bookId)) {
       if (this.used(reader.id, "books") >= BOOKS_A_DAY) throw new Error(`daily limit of ${BOOKS_A_DAY} new books reached; try tomorrow`);
@@ -471,7 +482,7 @@ class Mcp {
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: "chytai", title: "Chytai", version: "1.0.0", websiteUrl: this.origin },
           instructions:
-            "Chytai (chytai.org.ua) is a Ukrainian site where readers keep a public shelf of the books they read, are reading, want to read or abandoned, with ratings and notes. These tools act on the signed-in reader's own shelf. Before adding many books, call list_my_books to skip what is already there. Prefer the Ukrainian edition when the catalog has one. Only add books the reader actually confirmed, never guessed ratings, and tell the reader what was added and what was not found. Answer the reader in their language (usually Ukrainian).",
+            "Chytai (chytai.org.ua) is a Ukrainian site where readers keep a public shelf of the books they read, are reading, want to read or abandoned, with ratings and notes, and a private note per book that only the reader sees (private_note: why they want it, what to remember). These tools act on the signed-in reader's own shelf. Before adding many books, call list_my_books to skip what is already there. Prefer the Ukrainian edition when the catalog has one. Only add books the reader actually confirmed, never guessed ratings, and tell the reader what was added and what was not found. Answer the reader in their language (usually Ukrainian).",
         });
       case "ping":
         return reply({});
