@@ -193,6 +193,18 @@ class Quiz {
       .prepare("SELECT id, kind, ref, text, title, about, reader, plays FROM quizzes WHERE status = 'done' ORDER BY (reader = ?) DESC, created DESC LIMIT ?")
       .all(this.owner, n);
   }
+  // A book's page shows a topic or list quiz whose books hold it (Max 2026-12-08: «якщо у нас є тематичний квіз давай
+  // показувати»). Map canonical book id -> quiz id over all done quizzes, the owner's first; a minute's cache.
+  withBook(bookId, canon = (x) => x) {
+    if (!this.poolMap || Date.now() - this.poolMap.at > 60 * 1000) {
+      const map = new Map();
+      const rows = this.db.prepare("SELECT id, pool FROM quizzes WHERE status = 'done' AND kind != 'book' ORDER BY (reader = ?) DESC, plays DESC, created DESC").all(this.owner);
+      for (const r of rows) for (const p of json(r.pool, [])) if (p?.id) { const k = canon(p.id); if (!map.has(k)) map.set(k, r.id); }
+      this.poolMap = { at: Date.now(), map };
+    }
+    const id = this.poolMap.map.get(canon(bookId));
+    return id ? this.get(id) : null;
+  }
   // The homepage's quiz (Max 2026-12-08): one of the last n quizzes someone answered, by their newest run.
   played(n = 5) {
     return this.db

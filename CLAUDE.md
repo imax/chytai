@@ -369,7 +369,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 - Max 2026-12-08 (variant А of canvas NfALgj7KcLBd6zMXyDc9bj): a few questions about a topic, a book or a list; the end is
   books from the catalog, never a score. Nonfiction first (`forBook`: genres in `QUIZ_TAGS`, none in `FICTION_TAGS`).
-  Behind the flag `quiz` (on for all; the pages, the book page's «Квіз:» line and a list's button). Quizzes are made only on /quiz (Max 2026-12-08: no «Квіз: створити» on book pages or lists; those show only a kept quiz). The homepage shows one quiz after «Події», at random from the last 5 someone answered (`quizzer.played`, a minute's cache; block `quiz`).
+  Behind the flag `quiz` (on for all; the pages, the book page's «Квіз:» line and a list's button). Quizzes are made only on /quiz (Max 2026-12-08: no «Квіз: створити» on book pages or lists; those show only a kept quiz: the book's own, else a topic or list quiz whose books hold it or its translation, `quizzer.withBook`, Max 2026-12-08). The homepage shows one quiz after «Події», at random from the last 5 someone answered (`quizzer.played`, a minute's cache; block `quiz`).
 - A quiz is made once and kept (`quizzes`, one per book / list / topic key): Opus names as many books as the topic
   has worth reading, 3 to 50, well-known and less-known (Max 2026-12-08: «по деяких темах … три, по інших і 30 мало»;
   «книжок значно більше ніж питань»), `Ask.match()` keeps the catalog's (pieces of 10: match caps at 10), the rest

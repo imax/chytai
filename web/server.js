@@ -2108,11 +2108,17 @@ if (bg.ROLE !== "jobs") setInterval(() => quizzer.cleanup(), 24 * 3600 * 1000).u
 if (bg.ROLE !== "jobs") setTimeout(() => quizzer.resume(), 3000).unref();
 const quizOn = (req) => flags.on("quiz", req.user);
 const quizRows = () => quizzer.list(60).map((q) => ({ ...q, covers: (quizzer.get(q.id)?.pool || []).slice(0, 3).map((p) => store.book(p.id)).filter(Boolean) }));
+// A topic quiz with this book (or its original / translation) among its books.
+const quizInPool = (ref) => {
+  const canon = (x) => store.canonical(x);
+  for (const id of [ref, ...store.translationsOf(ref).map((t) => t.id)]) { const q = id && quizzer.withBook(id, canon); if (q) return q; }
+  return null;
+};
 // The line on a book's page and the button on a list: only a kept quiz. Quizzes are made only on /quiz (Max 2026-12-08:
 // «Квіз: створити … поки не треба ніде, тільки в /quiz»).
 const quizLink = (req, kind, ref) => {
   if (!quizOn(req)) return null;
-  const q = quizzer.of(kind, kind === "book" ? store.canonical(ref) : ref);
+  const q = quizzer.of(kind, kind === "book" ? store.canonical(ref) : ref) || (kind === "book" ? quizInPool(ref) : null);
   return q ? { href: `/quiz/${q.id}`, title: q.title } : null;
 };
 // The link's picture (Max 2026-12-08: every landing has one): a quiz's title, its about and its books' covers; /quiz
