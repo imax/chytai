@@ -1366,17 +1366,22 @@
 
   // ---------- Clicks ----------
 
+  // Back from a book is your books, not «Додати книжку» it was added on (Max 2026-12-08: a book added there opens at
+  // once, by «Відкрити» in the notice or a file shared to the app, past openBook; back from it came to «Додати книжку»).
+  function leaveAdd() {
+    if (page !== "add" && page !== "how") return;
+    page = "home";
+    $("#shell").dataset.page = page;
+    homeHtml = "";
+    if (history.state?.rp === "add" || history.state?.rp === "how") history.replaceState(null, "");
+    setTimeout(renderHome, 400);
+  }
+
   function openBook(path, { at = false } = {}) {
     if (page === "home") newsLeft();
     const b = lib?.books.find((x) => x.path === path) || lib?.free?.find((x) => x.path === path);
     if (b) b.seen = true;
-    // Back from the book is your books, not the page it was found on.
-    if (page === "add") {
-      page = "home";
-      homeHtml = "";
-      if (history.state?.rp === "add") history.replaceState(null, "");
-      setTimeout(renderHome, 400);
-    }
+    leaveAdd();
     if (b?.paper) return openPaper(path, at);
     // The book already on screen just comes back; any other one opens.
     if (current?.path === path) return hide();
@@ -2098,7 +2103,7 @@
     $("#keys").showModal();
   };
   window.reader.onShowLibrary(() => $("#btn-library").click()); // ⌘L: Мої книжки, as «←» in the book
-  window.reader.onBookOpen(() => hide());
+  window.reader.onBookOpen(() => (leaveAdd(), hide()));
   // A note saved or removed in the book shows up here next time.
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && isOpen() && load());
   // The server answered late, after the home screen was drawn from the device's copy (web-bridge.js inTime).
