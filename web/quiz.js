@@ -76,7 +76,7 @@ You get the topic and a numbered list of books from our catalog on it. Write ${Q
 Answer with one JSON object:
 {"title": "...", "about": "...", "angles": ["..."], "questions": [{"q": "...", "options": ["...", "...", "...", "..."], "right": 0, "explain": "...", "angle": "...", "book": 0}]}
 
-- title: the quiz's name as a short question or phrase a person would want to click, at most 8 words («Чому розпадаються імперії?», «Як Китай став наддержавою»). No «Квіз», no «Тест».
+- title: the topic's plain name, at most 5 words, never a question and no hook («Розстріляне відродження», «Козацька доба», «Друга світова», «Міфи Давньої Греції»). For a book: its title and the author's surname («Колгосп тварин» Орвелла). No «Квіз», no «Тест».
 - about: one sentence, at most 16 words, what the quiz is about. No praise words.
 - angles: 3 to 5 sides of the topic, each 1 to 3 plain words, as a reader would choose them («Люди при владі», «Гроші й торгівля», «Війни», «Ідеї й віра», «Повсякдення»).
 - questions: ${QUESTIONS - 1} ask about facts, ideas, causes or people; exactly one (put it third or fourth) asks what the reader finds most interesting: its options are the angles in plain words (2 to 4 of them), "right" is -1, "explain" is "" and "angle" is "".
@@ -199,7 +199,10 @@ class Quiz {
     ref = kind === "topic" ? clean(ref, TEXT_MAX + 1) : kind === "book" ? this.store.canonical(String(ref || "")) : String(ref || "");
     if (kind === "topic" && ref.length < TEXT_MIN) return { error: "Напишіть тему: кілька слів." };
     if (kind === "topic" && ref.length > TEXT_MAX) return { error: `Задовго: до ${TEXT_MAX} знаків.` };
-    if (kind === "book" && !forBook(this.store.book(ref))) return { error: "Для цієї книжки квізу не буде." };
+    // Readers make quizzes for nonfiction only; Chytai's own (owner) may take any book, a novel too (Max 2026-12-08:
+    // «Колгосп тварин» Орвелла).
+    const book = kind === "book" ? this.store.book(ref) : null;
+    if (kind === "book" && !(owner ? book && !isRussian(book) : forBook(book))) return { error: "Для цієї книжки квізу не буде." };
     if (kind === "list" && !this.lists?.get(ref)) return { error: "Немає такої добірки." };
     if (!["topic", "book", "list"].includes(kind)) return { error: "Не той квіз." };
     const kept = this.of(kind, ref);

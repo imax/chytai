@@ -2109,9 +2109,9 @@ const quizRows = () => quizzer.list(60).map((q) => ({ ...q, covers: (quizzer.get
 // The line on a nonfiction book's page and the button on a list: the kept quiz, or (signed in) a form that makes one.
 const quizLink = (req, kind, ref) => {
   if (!quizOn(req)) return null;
-  if (kind === "book" && !quizForBook(store.book(ref))) return null;
   const q = quizzer.of(kind, kind === "book" ? store.canonical(ref) : ref);
   if (q) return { href: `/quiz/${q.id}`, title: q.title };
+  if (kind === "book" && !quizForBook(store.book(ref))) return null;
   return req.user ? { make: true, kind, ref: kind === "book" ? store.canonical(ref) : ref } : null;
 };
 app.get("/quiz", (req, res, next) => {
