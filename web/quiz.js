@@ -84,7 +84,7 @@ Answer with one JSON object:
 - options: 4 short options (at most 8 words each), all plausible, one clearly right. Vary which one is right. right: its index, 0 to 3.
 - explain: 1 to 3 sentences, at most 45 words, in plain Ukrainian: the answer and one more fact or the why behind it, so even a wrong guess teaches something. Do not start with «Правильно» or «Правильна відповідь».
 - Only well-established facts that historians or scientists agree on. No disputed numbers, no legends told as facts. If unsure of a detail, leave it out.
-- About the world the books describe, never about a book's own text: no quotes, no «what does the author write in chapter…», nothing about the plot of a novel.
+- A topic or a list: about the world the books describe, never about a book's own text: no quotes, no «what does the author write in chapter…», nothing about the plot of a novel. A single book: the other way round, see its line above.
 - Ukrainian names and a Ukrainian point of view: Київ, not Kiev; the Russian Empire and the USSR are empires, not «our» state. No Russian sources.
 - angle: the angle (from angles) the question belongs to.
 - book: the number of a listed book that goes deeper into exactly this question, or 0. Only when the book truly covers it; at most twice the same book.`;
@@ -224,7 +224,7 @@ class Quiz {
   subject(q) {
     if (q.kind === "book") {
       const b = this.store.book(q.ref);
-      return `A quiz on the topic of this book (the reader need not have read it; ask about its subject, not its text):\n«${b.title}»${b.author ? `, ${b.author}` : ""}${b.published ? `, ${b.published}` : ""}\n${clean(b.blurb, 1200)}`;
+      return `A quiz about this book itself (Max 2026-12-08: «якщо квіз про книжку то він має бути про книжку»). Every question except the interest one is about what is inside the book: its people or characters, events, ideas, arguments, scenes, symbols, what it shows and how. Never about the author's life, how the book was written, published, received, banned or translated. Only what the book really holds; if unsure of a detail, leave it out:\n«${b.title}»${b.author ? `, ${b.author}` : ""}${b.published ? `, ${b.published}` : ""}\n${clean(b.blurb, 1200)}`;
     }
     if (q.kind === "list") {
       const l = this.lists.get(q.ref);

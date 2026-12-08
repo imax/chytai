@@ -383,7 +383,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   all. Runs and readers' quizzes unopened 180 days go (`cleanup`). A reader's new quiz mails + Telegrams Max.
 - Chytai's own quizzes: only the few Max names (2026-12-08: Розстріляне відродження, Міфи Древньої Греції, Тоталітаризм
   в СРСР, Друга світова, «Колгосп тварин» Орвелла; «далі хай читачі»). An owner's book quiz may be a novel; readers'
-  stay nonfiction. A book that has a quiz shows its «Квіз:» line whatever its genre. Make one on production: `curl -s https://chytai.org.ua/agent/quiz -H "$H" -H 'content-type: application/json'
+  stay nonfiction. A book's quiz asks about what is inside the book (people, events, ideas, scenes), never the author's
+  life or how it was published or banned (Max 2026-12-08: «якщо квіз про книжку то він має бути про книжку»; `subject`). A book that has a quiz shows its «Квіз:» line whatever its genre. Make one on production: `curl -s https://chytai.org.ua/agent/quiz -H "$H" -H 'content-type: application/json'
   -d '{"text":"…"}'` (or `{"kind":"book","ref":"<id>"}`), then `GET /agent/quiz` (all: status, cost, error) and
   `GET /agent/quiz?id=<id>` (questions, dropped ones with why, pool); a real run without a reader: `POST {"run":"<id>",
   "answers":[{"pick":1,"sig":"right","more":true}, …]}` → its books and text. `POST {"remove":"<id>"}` deletes a quiz and its runs, `{"id":"<id>","title":"…"}`
