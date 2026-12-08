@@ -363,7 +363,7 @@ const CARDS = {
       kicker(k) +
       texts(lines, 78, y0, step, `font-family="${SERIF}" font-size="${size}" fill="${INK}"`) +
       (line ? texts(wrap(line, 28, 3), 80, y0 + (lines.length - 1) * step + 76, 40, `font-family="${SANS}" font-size="28" fill="${MUTED}"`) : "") +
-      fan(covers, { cx: 960, cw: 150, ch: 225, step: 60, top: 190, shadow: "p" }) +
+      (covers.length === 1 ? fan(covers, { cx: 980, cw: 220, ch: 330, step: 0, top: 140, shadow: "p" }) : fan(covers, { cx: 960, cw: 150, ch: 225, step: 60, top: 190, shadow: "p" })) +
       foot("chytai.org.ua/quiz")
     );
   },

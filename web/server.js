@@ -2118,8 +2118,9 @@ const quizLink = (req, kind, ref) => {
 // the page's head and the first books of its quizzes. A result page shares its quiz's picture.
 const quizCovers = (ids) => ids.map((id) => store.book(id)?.cover).filter(Boolean).slice(0, 5);
 const quizOg = (q) => {
-  const covers = quizCovers((q.pool || []).map((p) => p.id));
-  return covers.length >= 3 ? ogUrl("quiz", { kicker: "Квіз", title: q.title, line: q.about || "", covers }) : "";
+  // A book's quiz shows that book alone, never a stack of others (Max 2026-12-08).
+  const covers = q.kind === "book" ? quizCovers([q.ref]) : quizCovers((q.pool || []).map((p) => p.id));
+  return covers.length >= (q.kind === "book" ? 1 : 3) ? ogUrl("quiz", { kicker: "Квіз", title: q.title, line: q.about || "", covers }) : "";
 };
 app.get("/quiz", (req, res, next) => {
   if (!quizOn(req)) return next();
@@ -2152,7 +2153,7 @@ app.get("/quiz/:id", (req, res, next) => {
   if (!req.owner) quizzer.opened(q.id);
   const books = {};
   for (const x of q.questions) if (x.book && !books[x.book]) books[x.book] = quizBook(req, x.book);
-  const fan = q.status === "done" ? (q.pool || []).map((p) => quizBook(req, p.id)).filter((b) => b?.cover).slice(0, 5) : [];
+  const fan = q.status !== "done" ? [] : (q.kind === "book" ? [q.ref] : (q.pool || []).map((p) => p.id)).map((id) => quizBook(req, id)).filter((b) => b?.cover).slice(0, 5);
   res.send(pages.quizPage({ og: q.status === "done" ? quizOg(q) : "", user: req.user, quiz: q, books, fan, owner: !!req.owner, stats: req.owner ? quizzer.stats(q.id) : null, about: q.kind === "book" ? quizBook(req, q.ref) : q.kind === "list" ? lists.get(q.ref) : null }));
 });
 app.get("/api/quiz/:id", (req, res) => res.set("Cache-Control", "no-store").json({ status: quizOn(req) ? quizzer.get(req.params.id)?.status || "" : "" }));

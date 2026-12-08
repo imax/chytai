@@ -3739,11 +3739,11 @@ function listHero(list, items) {
   return coverFan(require("./lists").fanBooks(items, 5));
 }
 // Covers fanned out on green (a list's top, a quiz's start); nothing under three.
-function coverFan(books) {
-  if (books.length < 3) return "";
+function coverFan(books, min = 3) {
+  if (!books.length || books.length < min) return "";
   const n = books.length;
   const order = [...books.keys()].sort((a, b) => Math.abs(b - (n - 1) / 2) - Math.abs(a - (n - 1) / 2));
-  return `<div class="lhero" aria-hidden="true"><div class="fan">${order.map((i) => { const off = i - (n - 1) / 2; return `<span class="fc" style="--off:${off};--abs:${Math.abs(off)};order:${i}">${cover(books[i], "lg")}</span>`; }).join("")}</div></div>`;
+  return `<div class="lhero${n === 1 ? " one" : ""}" aria-hidden="true"><div class="fan">${order.map((i) => { const off = i - (n - 1) / 2; return `<span class="fc" style="--off:${off};--abs:${Math.abs(off)};order:${i}">${cover(books[i], "lg")}</span>`; }).join("")}</div></div>`;
 }
 // An intro of a few paragraphs: Markdown inside each, a single line break kept.
 const paragraphs = (md) => md.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${ugc.parseInline(p).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http').replace(/\n/g, "<br>")}</p>`).join("");
@@ -4384,7 +4384,9 @@ ${wait ? `<script>(() => { const steps = ${JSON.stringify(ASK_STEPS)}; const lin
 const QUIZ_SHOWN = 8; // questions in one go (quiz.js QUESTIONS)
 const QUIZ_MORE = 5; // «Ще питання» adds this many
 const QUIZ_STEPS = ["Добираю книжки з каталогу…", "Пишу запитання…", "Перевіряю факти…", "Перевіряю факти…", "Ще трохи…"];
-const quizSub = (q) => (q.kind === "book" ? `За книжкою «${esc(nest(q.text))}»` : q.kind === "list" ? `За добіркою «${esc(nest(q.text))}»` : esc(q.about || ""));
+// «1930-х» never breaks at its hyphen (Max 2026-12-08: «х» alone on the next line). Text already escaped.
+const keepDash = (html) => html.replace(/(\d+-\p{L}+)/gu, '<span class="nw">$1</span>');
+const quizSub = (q) => (q.kind === "book" ? `За книжкою «${esc(nest(q.text))}»` : q.kind === "list" ? `За добіркою «${esc(nest(q.text))}»` : keepDash(esc(q.about || "")));
 // The book page's line and the list's button: the kept quiz, or a form that makes one (`make`).
 function quizEntry(quiz, { line = true } = {}) {
   if (!quiz) return "";
@@ -4428,10 +4430,10 @@ ${wait ? `<script>(() => { const steps = ${JSON.stringify(QUIZ_STEPS)}; const li
   const card = (b) => (b ? `<a class="quiz-book" href="${attr(b.href)}">${cover(b, "xs")}<span><span class="k">Про це в книжці</span><b>${esc(b.title)}</b>${b.author ? `<span class="by">${esc(byline(b.author))}</span>` : ""}</span></a>` : "");
   const data = quiz.questions.map((x) => ({ q: x.q, options: x.options, right: x.right, explain: x.explain, level: x.level || 0, book: card(books[x.book]) }));
   const body = `<section class="quiz" id="quiz" data-block="quiz" data-run="/api${attr(href)}/run">
-  ${coverFan(fan)}
+  ${coverFan(fan, quiz.kind === "book" ? 1 : 3)}
   <p class="kicker"><a href="/quiz">Квізи</a></p>
   <h1 class="quiz-title">${esc(quiz.title)}</h1>
-  ${quiz.about ? `<p class="lead">${esc(quiz.about)}</p>` : ""}
+  ${quiz.about ? `<p class="lead">${keepDash(esc(quiz.about))}</p>` : ""}
   <div class="actions"><button type="button" class="btn primary" id="quiz-start" data-ev="quiz-start">Почати</button><button type="button" class="btn" data-share="${attr(ORIGIN + href)}" data-title="${attr(quiz.title)}">Поділитися</button></div>
   <noscript><p class="muted">Для квізу потрібен JavaScript.</p></noscript>
 </section>
@@ -4449,7 +4451,7 @@ ${ownerLine}
   const interest = Q.findIndex((x) => x.right === -1);
   const facts = Q.length - (interest >= 0 ? 1 : 0);
   let level = 2, total = Math.min(${QUIZ_SHOWN}, Q.length);
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/(\\d+-\\p{L}+)/gu, '<span class="nw">$1</span>');
   const bar = (p) => '<div class="quiz-bar" aria-hidden="true">' + Array.from({ length: total }, (_, k) => '<span' + (k <= p ? ' class="on"' : "") + "></span>").join("") + "</div>";
   const head = (p) => '<p class="kicker">' + esc(title) + ' · <span class="n">' + (p + 1) + " з " + total + "</span></p>" + bar(p);
   function next(p) {
@@ -4519,17 +4521,16 @@ function quizScore(quiz, run) {
   const asked = got.filter((a) => a.sig === "right" || a.sig === "wrong" || a.sig === "dunno");
   if (!asked.length) return "";
   const right = asked.filter((a) => a.sig === "right").length;
-  const missed = asked.filter((a) => a.sig !== "right");
-  return `<p class="lead">${right} з ${asked.length} правильно</p>${
-    missed.length
-      ? `<details class="quiz-missed"${missed.length <= 3 ? " open" : ""}><summary>Де помилилися · ${missed.length}</summary><ul>${missed
-          .map((a) => {
-            const x = quiz.questions[a.i];
-            return `<li><span class="q">${esc(x.q)}</span><span class="a">${esc(x.options[x.right] || "")}</span></li>`;
-          })
-          .join("")}</ul></details>`
-      : ""
-  }`;
+  // Every question the reader got, in order (Max 2026-12-08: «і правильні і неправильні … всі питання»):
+  // a right one shows its answer, a wrong one the reader's answer struck and the right one, «Не знаю» / «Не цікаво» too.
+  const opt = (x, k) => keepDash(esc(x.options[k] || ""));
+  return `<p class="lead">${right} з ${asked.length} правильно</p><details class="quiz-missed" open><summary>Відповіді · ${got.length}</summary><ul>${got
+    .map((a) => {
+      const x = quiz.questions[a.i];
+      const mine = a.sig === "right" ? "" : a.sig === "wrong" ? `<span class="w">${opt(x, a.pick)}</span>` : `<span class="s">${a.sig === "dunno" ? "Не знаю" : "Не цікаво"}</span>`;
+      return `<li class="${a.sig === "right" ? "ok" : "no"}"><span class="q">${keepDash(esc(x.q))}</span>${mine}<span class="a">${opt(x, x.right)}</span></li>`;
+    })
+    .join("")}</ul></details>`;
 }
 function quizResultPage({ og = "", user, quiz, run, items, mineRun = false }) {
   const rows = items
