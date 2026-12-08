@@ -129,7 +129,7 @@ ${title}${cells}
   }
   // The file if it was made already (a crawler asking long after the page), else null.
   cardKept(name) {
-    if (!/^[ghklmp][0-9a-f]{19}\.jpg$/.test(name)) return null;
+    if (!/^[ghklmpq][0-9a-f]{19}\.jpg$/.test(name)) return null;
     const out = path.join(this.dir, name);
     return fs.existsSync(out) ? (this.used(out), out) : null;
   }
@@ -227,7 +227,7 @@ ${title}${cells}
 }
 
 // ---- The cards' drawings (cardFile): SVG on 1200×630, the site's paper and fonts, as the stats card ----
-const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p", libraries: "l" };
+const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p", libraries: "l", quiz: "q" };
 const CARD_LOOK = "2"; // a change to a drawing below takes a new number: every card gets a new name and is drawn again
 const PAPER = "#f7f4ee";
 const INK = "#1b1a17";
@@ -351,6 +351,22 @@ const CARDS = {
     texts([`${total} ${plural(total, "сучасна книжка", "сучасні книжки", "сучасних книжок")}`, "зараз на полиці в бібліотеці"], 80, 374, 42, `font-family="${SANS}" font-size="30" fill="${MUTED}"`) +
     fan(covers, { cx: 850, cw: 170, ch: 255, step: 78, top: 175, shadow: "p" }) +
     foot("chytai.org.ua/libraries"),
+  // /quiz and a quiz (Max 2026-12-08: «для маркетинг сторінок це маст хев»): { kicker, title, line, covers } (the quiz's
+  // books; /quiz: the quizzes' first books).
+  quiz: ({ kicker: k, title, line, covers }) => {
+    // Left of the fan (from x 760): 12 letters a line at 72, else 17 at 54.
+    const big = wrap(title, 12, 3);
+    const [size, step, lines] = big.length <= 2 ? [72, 78, big] : [54, 60, wrap(title, 17, 3)];
+    const y0 = 226;
+    return (
+      rule() +
+      kicker(k) +
+      texts(lines, 78, y0, step, `font-family="${SERIF}" font-size="${size}" fill="${INK}"`) +
+      (line ? texts(wrap(line, 28, 3), 80, y0 + (lines.length - 1) * step + 76, 40, `font-family="${SANS}" font-size="28" fill="${MUTED}"`) : "") +
+      fan(covers, { cx: 960, cw: 150, ch: 225, step: 60, top: 190, shadow: "p" }) +
+      foot("chytai.org.ua/quiz")
+    );
+  },
   // A book: { cover, kicker, title, author, year, avg ("4,7"), rated, notes }: cover, title, author, readers' stars.
   book: ({ cover, kicker: k, title, author, year, avg, rated, notes }) => {
     // The biggest size the title fits in (letters a line at ~0.5 em over 680 px).

@@ -2114,10 +2114,20 @@ const quizLink = (req, kind, ref) => {
   if (kind === "book" && !quizForBook(store.book(ref))) return null;
   return req.user ? { make: true, kind, ref: kind === "book" ? store.canonical(ref) : ref } : null;
 };
+// The link's picture (Max 2026-12-08: every landing has one): a quiz's title, its about and its books' covers; /quiz
+// the page's head and the first books of its quizzes. A result page shares its quiz's picture.
+const quizCovers = (ids) => ids.map((id) => store.book(id)?.cover).filter(Boolean).slice(0, 5);
+const quizOg = (q) => {
+  const covers = quizCovers((q.pool || []).map((p) => p.id));
+  return covers.length >= 3 ? ogUrl("quiz", { kicker: "Квіз", title: q.title, line: q.about || "", covers }) : "";
+};
 app.get("/quiz", (req, res, next) => {
   if (!quizOn(req)) return next();
   admin.log(req.user?.id || "", "view", "/quiz");
-  res.send(pages.quizListPage({ user: req.user, quizzes: quizRows(), text: String(req.query.text || "").slice(0, 300) }));
+  const quizzes = quizRows();
+  const covers = quizCovers(quizzes.map((q) => quizzer.get(q.id)?.pool?.[0]?.id).filter(Boolean));
+  const og = covers.length >= 3 ? ogUrl("quiz", { kicker: "Chytai", title: "Квізи", line: "Кілька запитань про тему. Наприкінці книжки, які можуть зацікавити.", covers }) : "";
+  res.send(pages.quizListPage({ og, user: req.user, quizzes, text: String(req.query.text || "").slice(0, 300) }));
 });
 app.post("/quiz", (req, res, next) => {
   if (!quizOn(req)) return next();
@@ -2142,7 +2152,7 @@ app.get("/quiz/:id", (req, res, next) => {
   if (!req.owner) quizzer.opened(q.id);
   const books = {};
   for (const x of q.questions) if (x.book && !books[x.book]) books[x.book] = quizBook(req, x.book);
-  res.send(pages.quizPage({ user: req.user, quiz: q, books, owner: !!req.owner, stats: req.owner ? quizzer.stats(q.id) : null, about: q.kind === "book" ? quizBook(req, q.ref) : q.kind === "list" ? lists.get(q.ref) : null }));
+  res.send(pages.quizPage({ og: q.status === "done" ? quizOg(q) : "", user: req.user, quiz: q, books, owner: !!req.owner, stats: req.owner ? quizzer.stats(q.id) : null, about: q.kind === "book" ? quizBook(req, q.ref) : q.kind === "list" ? lists.get(q.ref) : null }));
 });
 app.get("/api/quiz/:id", (req, res) => res.set("Cache-Control", "no-store").json({ status: quizOn(req) ? quizzer.get(req.params.id)?.status || "" : "" }));
 // The end of a quiz: the answers in, the run's address out (its page has the books).
@@ -2164,7 +2174,7 @@ app.get("/quiz/:id/r/:run", (req, res, next) => {
   const run = q && quizzer.runOf(req.params.run);
   if (!run || run.quiz !== q.id) return res.status(404).send(pages.messagePage({ title: "Немає такого квізу", text: "", user: req.user }));
   const items = run.books.map((x) => ({ ...x, book: quizBook(req, x.id), mine: req.user ? store.entry(req.user.id, x.id)?.status || "" : "" })).filter((x) => x.book);
-  res.send(pages.quizResultPage({ user: req.user, quiz: q, run, items, mineRun: !!req.user && run.reader === req.user.id }));
+  res.send(pages.quizResultPage({ og: quizOg(q), user: req.user, quiz: q, run, items, mineRun: !!req.user && run.reader === req.user.id }));
 });
 app.post("/quiz/:id/delete", owner, (req, res) => {
   quizzer.remove(req.params.id);
@@ -2206,7 +2216,7 @@ app.post("/agent/quiz", agentOk, async (req, res) => {
     }
   }
   const kind = ["book", "list"].includes(req.body?.kind) ? req.body.kind : "topic";
-  const ref = kind === "topic" ? String(req.body?.text || "") : kind === "book" ? store.canonical(String(req.body?.ref || "")) : String(req.body?.ref || "");
+  const ref = kind === "topic" ? String(req.body?.text || "") : kind === "book" ? store.resolve(String(req.body?.ref || "")) || store.canonical(String(req.body?.ref || "")) : String(req.body?.ref || "");
   res.json(quizzer.make({ kind, ref, reader: OWNER_ID, owner: true }));
 });
 // A wanted book the free-shelf workflow put on «Вільна полиця» mails the owner once (Max, 2026-11-01: «додавати і

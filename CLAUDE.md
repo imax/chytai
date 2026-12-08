@@ -952,7 +952,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 - 1200×630 cards drawn by libvips like a list's (`listimage.js` `CARDS`): /calendar (variant В: «Книжкові події», the
   count of events and cities, the clubs' books fanned on the lists' green; `calendarOg`, 10 min), an event (its head,
   the first book's cover or the day as a tile; `pages.eventOg`), the homepage (ABOUT's words, the first screen's
-  covers; `pages.homeOg`), /market (titles a year), /libraries (the count and first covers), a book only with readers' ratings or notes and not noindex
+  covers; `pages.homeOg`), /market (titles a year), /libraries (the count and first covers), /quiz and each quiz and its result (`quizOg` in server.js: the title, `about` and the pool's covers, 3+ covers or none), a book only with readers' ratings or notes and not noindex
   (`bookOg`; the rest keep their cover). Lists and stats keep their own routes; the reader's landing has a static
   `build/landing-og.jpg` (its H1 and lead, a piece of the hero shot with the explanation panel; drawn with Playwright
   from project files `chytai-nonfiction-landing/og/landing-og.html`; a new text = draw it again and bump `?v=` in

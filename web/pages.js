@@ -4388,7 +4388,7 @@ function quizEntry(quiz, { line = true } = {}) {
     : `<a class="${line ? "text-link" : "btn"}" href="${attr(quiz.href)}" data-ev="quiz-entry">${line ? esc(quiz.title || "за темою книжки") : "Пройти квіз"}</a>`;
   return line ? `<div class="quiz-line" data-block="book-quiz"><b>Квіз:</b> ${go}<span class="muted"> · читати книжку не треба</span></div>` : go;
 }
-function quizListPage({ user, quizzes = [], text = "", error = "" }) {
+function quizListPage({ og = "", user, quizzes = [], text = "", error = "" }) {
   const body = `<section class="list-head ask-head">
   <h1>Квізи</h1>
   <p class="lead">Кілька запитань про тему. Наприкінці книжки, які можуть зацікавити.</p>
@@ -4400,10 +4400,10 @@ ${user ? `<form method="post" action="/quiz" class="form ask-form quiz-form" id=
 </form>
 <script>document.getElementById("quiz-form").addEventListener("submit", (e) => { const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Роблю квіз…"; });</script>` : ""}
 ${quizzes.length ? `<section class="quiz-list">${label("Квізи Chytai")}${quizzes.map((q) => `<a class="quiz-row" href="/quiz/${attr(q.id)}"><span class="t">${esc(q.title)}</span><span class="s">${quizSub(q)}</span></a>`).join("")}</section>` : `<p class="muted">Квізів поки немає.</p>`}`;
-  return layout({ title: "Квізи", body, user, path: "/quiz", canonical: "/quiz", description: "Кілька запитань про тему. Наприкінці книжки, які можуть зацікавити." });
+  return layout({ title: "Квізи", body, user, path: "/quiz", canonical: "/quiz", og, description: "Кілька запитань про тему. Наприкінці книжки, які можуть зацікавити." });
 }
 // quiz: quiz.js get(); books: { id: book } under the questions; about: the quiz's book or list.
-function quizPage({ user, quiz, books = {}, owner = false, stats = null }) {
+function quizPage({ og = "", user, quiz, books = {}, owner = false, stats = null }) {
   const href = `/quiz/${quiz.id}`;
   const say = { fail: "Не вдалося зробити квіз. Спробуйте ще раз.", none: "У каталозі замало книжок на цю тему, тож квізу не буде." }[quiz.status];
   const wait = quiz.status === "wait";
@@ -4472,10 +4472,10 @@ ${ownerLine}
   }
   document.getElementById("quiz-start").onclick = () => show(0);
 })();</script>`;
-  return layout({ title: quiz.title, body, user, path: "/quiz", canonical: href, noindex: true, description: quiz.about || quiz.title, image: abs(Object.values(books).find((b) => b?.cover)?.cover || "") });
+  return layout({ title: quiz.title, body, user, path: "/quiz", canonical: href, noindex: true, description: quiz.about || quiz.title, og, image: og ? "" : abs(Object.values(books).find((b) => b?.cover)?.cover || "") });
 }
 // The end of a run: what drew the reader, and the books (run.books from quiz.js, items with the book and the reader's status).
-function quizResultPage({ user, quiz, run, items, mineRun = false }) {
+function quizResultPage({ og = "", user, quiz, run, items, mineRun = false }) {
   const rows = items
     .map(
       (x, i) => `<article class="lrow${x.mine === "read" ? " done" : ""}"><span class="n">${i + 1}</span><a class="cover-link" href="${attr(x.book.href)}">${cover(x.book, "md")}</a><div class="row-body">
@@ -4494,7 +4494,7 @@ function quizResultPage({ user, quiz, run, items, mineRun = false }) {
 ${items.length ? `<section class="quiz-picks" data-block="quiz-result">${label("Що почитати")}<section class="lrows">${rows}</section></section>` : `<p class="muted">Книжок для вас тут не знайшлося.</p>`}
 <div class="acts ask-acts"><button type="button" class="btn small" data-share="${attr(`${ORIGIN}/quiz/${quiz.id}`)}" data-title="${attr(quiz.title)}">Поділитися квізом</button><a class="btn small" href="/quiz">Ще квізи</a></div>
 <p class="small muted ask-note">Запитання й поради від Claude (AI). Книжки лише з каталогу Chytai.</p>`;
-  return layout({ title: quiz.title, body, user, path: "/quiz", canonical: `/quiz/${quiz.id}`, noindex: true });
+  return layout({ title: quiz.title, body, user, path: "/quiz", canonical: `/quiz/${quiz.id}`, og, noindex: true, description: quiz.about || quiz.title });
 }
 
 module.exports = {
