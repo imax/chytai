@@ -252,6 +252,9 @@ function entryMeta(e) {
   return `${stars(e.rating)}${bits.length ? `<span>${e.rating != null ? " · " : ""}${esc(bits.join(" · "))}</span>` : ""}`;
 }
 
+// «Для себе» (Max 2026-12-08): the reader's private note, only ever in their own views; the server leaves it out of others'.
+const memoLine = (m) => `<p class="memo" title="Бачите лише ви"><span>Для себе:</span> ${esc(m)}</p>`;
+
 // A book in a list (shelves, search): cover, title, author, stars and the note, an action on the right.
 function bookRow(book, { entry = null, meta = "", action = "", id = "", data = "", others = [], sub = "", extra = "" } = {}) {
   const alt = others.length ? others.map((o) => ` · ${twinLabel(book, o).toLowerCase()}: <a class="text-link" href="${attr(o.href)}">${esc(o.title)}</a>`).join("") : book.altTitle ? ` · ${esc(book.altTitle)}` : "";
@@ -266,6 +269,7 @@ function bookRow(book, { entry = null, meta = "", action = "", id = "", data = "
     <p class="by">${book.author ? authorLinks(book.author) : ""}${alt}</p>
     ${meta || entry ? `<p class="meta">${meta || entryMeta(entry)}</p>` : ""}
     ${entry?.note ? `<p class="note">${noteOf(entry, book.id)}</p>` : ""}
+    ${entry?.memo ? memoLine(entry.memo) : ""}
     ${sub ? `<p class="small muted">${sub}</p>` : ""}${extra}
   </div>
   ${action ? `<div class="row-act">${action}</div>` : ""}
@@ -804,7 +808,8 @@ function mine(book, entry, user, now = false, readUrl = "") {
   const line = entry.status === "read" && !entry.kids
     ? `<div class="mine-line rate" data-id="${attr(book.id)}" data-rating="${entry.rating ?? ""}"><span class="rate-stars" role="group" aria-label="Оцінка">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-r="${n}" title="${n} з 5"${n <= r ? ' class="on"' : n - 0.5 === r ? ' class="half"' : ""}>★</button>`).join("")}</span><select class="rate-year" aria-label="Рік"><option value="">рік?</option>${years.map((y) => `<option${y === entry.year ? " selected" : ""}>${y}</option>`).join("")}</select><a class="text-link" href="${attr(edit)}">${entry.note ? "нотатка" : "+ нотатка"}</a></div>`
     : "";
-  return `<div class="acts" data-block="acts">${drop(` title="Змінити" data-ev="status">✓ ${esc(what)} <span class="caret">▾</span>`, "btn have", items)}${read}</div>${line}`;
+  const memo = entry.memo ? `<p class="memo mine-memo" title="Бачите лише ви"><span>Для себе:</span> ${esc(entry.memo)} <a class="text-link" href="${attr(edit)}">змінити</a></p>` : "";
+  return `<div class="acts" data-block="acts">${drop(` title="Змінити" data-ev="status">✓ ${esc(what)} <span class="caret">▾</span>`, "btn have", items)}${read}</div>${line}${memo}`;
 }
 
 // «Де взяти»: every edition's shop (with its format, price and stock, the one place prices are shown),
@@ -1271,7 +1276,8 @@ function entryForm(book, entry, series = null) {
     <option value="paper" ${e.copy === "paper" ? "selected" : ""}>На папері</option>
     <option value="ebook" ${e.copy === "ebook" ? "selected" : ""}>E-book</option>
   </select></label>
-  <label>Нотатка <textarea name="note" rows="5" placeholder="${e.status === "abandoned" ? WHY : "Кілька слів про книжку"}" data-why="${WHY}">${esc(e.note || "")}</textarea></label>
+  <label>Нотатка <textarea name="note" rows="5" placeholder="${e.status === "abandoned" ? WHY : "Кілька слів про книжку"}" data-why="${WHY}">${esc(e.note || "")}</textarea><span class="hint">Її бачать усі під книжкою.</span></label>
+  <label>Для себе <textarea name="memo" rows="2" maxlength="2000" placeholder="Чому хочу прочитати, що не забути">${esc(e.memo || "")}</textarea><span class="hint">Бачите лише ви.</span></label>
   <div class="actions">
     ${entry ? `<button type="submit" class="btn danger" formaction="/api/entry/${encodeURIComponent(book.id)}/remove" formnovalidate>Прибрати з полиці</button>` : ""}
     <span class="grow"></span>
@@ -1326,6 +1332,7 @@ function seriesRow(r, { action = "", data = "" } = {}) {
     <p class="by">${b.author ? authorLinks(b.author) : ""}</p>
     <p class="meta">${entryMeta(r)}</p>
     ${r.note ? `<p class="note">${noteOf(r, b.id)}</p>` : ""}
+    ${r.memo ? memoLine(r.memo) : ""}
     ${vols.filter((v) => v.id !== r.id).map((v) => `<span id="${attr(v.id)}"></span>`).join("")}
   </div>
   ${action ? `<div class="row-act">${action}</div>` : ""}

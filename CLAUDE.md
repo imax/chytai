@@ -944,7 +944,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   it; a new place that shows someone's entry to others goes through publicEntry. No letter to Max for it (private).
   MCP: `private_note` on add_books (a book already on the shelf gets it added after its own) and update_book (replaces;
   "" clears), list_my_books gives it back; `note` stays the public one. The site's form takes `memo` on
-  `POST /api/entry/:id`; where it shows in the site and the reader is Max's choice (not built yet).
+  `POST /api/entry/:id`. Shown only to its writer (Max 2026-12-08, «Так, усюди»): «Для себе: …» under one's own shelf row
+  (`memoLine`, the shelf route strips `memo` for any other viewer and for `?public`), under the status button on the
+  book page («змінити» → /me/book), the form's field «Для себе» («Бачите лише ви.»), and in the reader's «Хочу
+  прочитати» card (`/api/reader-want` → `memo`, want.js `.r-want-memo`, read-only).
 - Chats on /mcp (`web/mcp.js`): Claude.ai and ChatGPT name themselves by their metadata document's URL. When their
   site refuses our server (claude.ai's Cloudflare 403'd Fly from 2026-11-28: «Цей чат не зареєстрований у Chytai»),
   the last good copy, else `KNOWN_CLIENTS`, stands in; a failed fetch is tried again after a minute. Log line

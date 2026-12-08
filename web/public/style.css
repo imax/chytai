@@ -223,6 +223,9 @@ a.tab { text-decoration: none; }
 .row.big .orig a:hover { color: var(--ink); }
 .row.big .meta { font-size: 13px; }
 .row.big .meta .stars { font-size: 15px; }
+.memo { font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.memo > span { font-weight: 600; }
+.mine-memo { margin-top: 10px; }
 .row.big .note { font-size: 18px; -webkit-line-clamp: 4; margin-top: 14px; }
 .row.big .acts { margin-top: 14px; }
 .said { font-size: 13px; color: var(--muted); margin-top: 6px; }

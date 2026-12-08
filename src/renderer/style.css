@@ -1413,6 +1413,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 .r-want-k { color: var(--r-ink2); padding-right: 16px !important; }
 .r-want-where a, .pf-page a, .r-want-none a { color: var(--r-ochre); text-decoration: none; }
 .r-want-none { margin: 14px 0 0; font-size: 14px; color: var(--r-ink2); }
+.r-want-memo { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--r-ink2); white-space: pre-line; user-select: text; -webkit-user-select: text; }
+.r-want-memo b { font-weight: 600; color: var(--r-ink); }
 .pf-page { margin: 14px 0 0; font-size: 15px; }
 #paper-found .pf-add + .pf-page { margin-top: 16px; }
 #paper-found .pf-want, #paper-found .pf-add + .mn-on { margin-top: 10px; text-align: center; }
