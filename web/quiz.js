@@ -117,11 +117,12 @@ How to read the answers:
 - «хоче знати більше» and their choice in the question about interests say most about what they like. «не цікаво» says the angle is not for them.
 - A wrong answer or «не знає» alone says nothing about interest: someone who knows nothing of war economics may not care about it. Never pick a book only because they got something wrong.
 - Right answers show what they already know: a book there should take them further, not repeat basics.
+- One «не цікаво» is a weak signal: say what is not for them only when several answers agree.
 
 Answer with one JSON object:
 {"text": "...", "books": [{"n": 1, "why": "..."}]}
 - text: in Ukrainian, addressing the reader as «ви», two sentences, at most 40 words: what they are drawn to (and, if clear, what not). Warm and plain, no score, no praise words, no «чудово», no exclamation marks. If the answers show no clear interest, say so simply.
-- books: 3 to 5 numbers from the list, the best fit first, never a number that is not listed. why: at most 16 words in Ukrainian, how this book meets what they showed in this quiz.`;
+- books: 3 to 5 numbers from the list, the best fit first, never a number that is not listed. why: at most 16 words in Ukrainian, what in this book meets the interest they showed. About the book and the interest, never about their answers being right, wrong or unknown.`;
 
 const PICK_SCHEMA = {
   type: "object",
@@ -182,7 +183,7 @@ class Quiz {
   // The list on /quiz: the owner's (Chytai's) first, then readers', newest first.
   list(n = 40) {
     return this.db
-      .prepare("SELECT id, kind, ref, title, about, reader, plays FROM quizzes WHERE status = 'done' ORDER BY (reader = ?) DESC, created DESC LIMIT ?")
+      .prepare("SELECT id, kind, ref, text, title, about, reader, plays FROM quizzes WHERE status = 'done' ORDER BY (reader = ?) DESC, created DESC LIMIT ?")
       .all(this.owner, n);
   }
   remove(id) {
