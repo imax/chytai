@@ -3131,14 +3131,3 @@ button.rs-row { cursor: pointer; }
 .r-now-pips { display: flex; justify-content: center; gap: 7px; margin-top: 16px; }
 .r-now-pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--r-sline); transition: background-color .2s; }
 .r-now-pips i.on { background: var(--r-ochre); }
-/* Swiping keeps the words in place (Max 2026-12-08: «стрибає тайтл»): the title at the cover's top, the place at its
-   foot, a paper book's tag above the place, so nothing moves from book to book. */
-.r-now-swipe .r-now-row { align-items: stretch; }
-.r-now-swipe .r-now-text { display: flex; flex-direction: column; }
-.r-now-swipe .r-now-t { order: 1; margin-bottom: auto; }
-.r-now-swipe .r-now-text:has(.pp-tag) .r-now-t { -webkit-line-clamp: 2; }
-.r-now-swipe .r-now-text .pp-tag { order: 2; align-self: flex-start; margin: 10px 0 8px; }
-.r-now-swipe .r-progress { order: 3; }
-.r-now-swipe .r-now-meta { order: 4; }
-.r-now-swipe .r-wide { order: 5; }
-.r-now-slide { display: flex; flex-direction: column; justify-content: space-between; }

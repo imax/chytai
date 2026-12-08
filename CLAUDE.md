@@ -1113,8 +1113,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   swipe (scroll-snap, `scroll-snap-stop: always`, a 40 px gap hides the next one's edge, Max: «не показуємо край»), dots
   `.r-now-pips`. The page's html doesn't depend on the slide shown: `nowSync` (a captured scroll listener, and after each
   `renderHome`) moves the dot and the head «⋯»'s `data-menu`, and scrolls back to the book shown before a redraw (`nowAt`).
-  Taps `now-swipe`. Nothing moves from book to book (Max 2026-12-08, «стрибає тайтл»): the title at the cover's top, the
-  place at its foot, a paper book's tag above the place (its title 2 lines), slides one height, the button at their foot.
+  Taps `now-swipe`.
   «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
   with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
   folding. A guest keeps the one page.
