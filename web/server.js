@@ -2152,7 +2152,13 @@ app.get("/quiz/:id", (req, res, next) => {
   if (q.status === "wait" && Date.now() - Date.parse(q.created) > 10 * 60000) q.status = "fail";
   if (!req.owner) quizzer.opened(q.id);
   const books = {};
-  for (const x of q.questions) if (x.book && !books[x.book]) books[x.book] = quizBook(req, x.book);
+  // With the reader's shelf status: a book already on the shelf shows «На полиці», never «Хочу прочитати» (that would
+  // turn a read book back into a wanted one).
+  for (const x of q.questions) {
+    if (!x.book || books[x.book]) continue;
+    const b = quizBook(req, x.book);
+    if (b) books[x.book] = { ...b, mine: req.user ? store.entry(req.user.id, x.book)?.status || "" : "" };
+  }
   res.send(pages.quizPage({ og: q.status === "done" ? quizOg(q) : "", user: req.user, quiz: q, books, owner: !!req.owner, stats: req.owner ? quizzer.stats(q.id) : null, about: q.kind === "book" ? quizBook(req, q.ref) : q.kind === "list" ? lists.get(q.ref) : null }));
 });
 app.get("/api/quiz/:id", (req, res) => res.set("Cache-Control", "no-store").json({ status: quizOn(req) ? quizzer.get(req.params.id)?.status || "" : "" }));

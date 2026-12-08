@@ -21,8 +21,8 @@ const PRICE = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claud
 const SEARCH_USD = 0.01; // one web search
 const QUESTIONS = 8; // shown in one go; then «Ще питання» while there are more
 const LEVEL_EACH = 5; // fact questions made per level (Max 2026-12-08, variant А: the quiz follows the reader's level)
-const POOL_MIN = 4;
-const POOL_MAX = 20;
+const POOL_MIN = 3;
+const POOL_MAX = 30; // as many books as the topic has worth reading, 3 to 30 (Max 2026-12-08: «по деяких темах може бути три вичерпних книги, по інших і 30 мало»)
 const TEXT_MIN = 4;
 const TEXT_MAX = 300;
 const MAKE_READER_DAY = 2; // new quizzes a day from one reader (the owner: no limit)
@@ -53,7 +53,7 @@ const POOL = `You help Chytai, a Ukrainian site about books, make a short quiz t
 Answer with one JSON object:
 {"off": false, "books": [{"title_uk": "...", "author_uk": "...", "title": "...", "author": "...", "lang": "en", "series": "", "why": "..."}]}
 
-- books: 20 real, published books, the best first. Name the Ukrainian edition when there is one: title_uk and author_uk exactly as the Ukrainian edition prints them; empty strings when you are not sure one exists. title and author: the original title and author's name in the original language; lang: the original language, two letters.
+- books: as many real, published books as this topic truly has worth reading, from 3 to 30, the best first: a narrow topic may have 3 that say it all, a wide one needs 30. Never pad the list. Name the Ukrainian edition when there is one: title_uk and author_uk exactly as the Ukrainian edition prints them; empty strings when you are not sure one exists. title and author: the original title and author's name in the original language; lang: the original language, two letters.
 - Prefer books published in Ukrainian; Ukrainian authors where they truly fit. Never a Russian author, never a book that exists only in Russian, never a book that tells history from the Russian imperial point of view.
 - At most one book by any one author. Different angles: people and their choices, money and trade, war, ideas and belief, everyday life, science.
 - why: what this book adds to the topic, in Ukrainian, at most 14 words.
@@ -84,12 +84,14 @@ Answer with one JSON object:
 - level: 1 = someone who never read on the topic can reason it out (the best-known people, events and ideas, asked from a fresh side); 2 = a curious reader who knows the outline; 3 = someone who has read a few books on it (specific people, causes, turns and numbers a general overview leaves out), still fair and not trivia. Spread each level over the angles; no two questions ask the same thing.
 - A good question: about something surprising, a cause, a consequence, a person's choice, a number that changes how one sees things, a link between two things. Not trivia for its own sake, not a bare date, not what a school textbook drills, not «which of these is NOT…». A curious adult can reason towards the answer.
 - options: 4 short options (at most 8 words each), all plausible, one clearly right. Vary which one is right. right: its index, 0 to 3.
-- explain: 1 to 3 sentences, at most 45 words, in plain Ukrainian: the answer and one more fact or the why behind it, so even a wrong guess teaches something. Do not start with «Правильно» or «Правильна відповідь».
+- explain: 1 to 3 sentences, at most 45 words, in plain Ukrainian: the answer and one more thing the book tells around it, so even a wrong guess teaches something and makes one want the book. Do not start with «Правильно» or «Правильна відповідь».
 - Only well-established facts that historians or scientists agree on. No disputed numbers, no legends told as facts. If unsure of a detail, leave it out.
-- A topic or a list: about the world the books describe, never about a book's own text: no quotes, no «what does the author write in chapter…», nothing about the plot of a novel. A single book: the other way round, see its line above.
+- Every fact question comes from one listed book (Max 2026-12-08: a question that leads to no book is useless): something that book tells, shows or argues, such as a person, an event, a scene, a turn, an idea or a number it gives. The page shows the book above the question and, after the answer, «Про це в книжці» with «Хочу прочитати»: the question is a way into that book. Take questions only from books whose contents you know well; a book you are not sure about gives none. One book may give several questions, a book with little on the topic none; the number of questions does not depend on the number of books.
+- The question does not name the book or its author (the page shows them); it may name a person or a character in it. A novel may give a question about what happens in it when that shows the topic (in «1984» Winston rewrites old newspapers at the Ministry of Truth). No quotes, no chapter numbers, nothing a reader of the book would not remember.
+- A single book: every question is from that book, see its line above.
 - Ukrainian names and a Ukrainian point of view: Київ, not Kiev; the Russian Empire and the USSR are empires, not «our» state. No Russian sources.
 - angle: the angle (from angles) the question belongs to.
-- book: the number of a listed book that goes deeper into exactly this question, or 0. Only when the book truly covers it; at most twice the same book.`;
+- book: the number of the listed book the question comes from. Never 0 for a fact question; 0 only for the interest question. A quiz about one book: always 1.`;
 
 const MAKE_SCHEMA = {
   type: "object",
@@ -104,11 +106,11 @@ const MAKE_SCHEMA = {
 };
 
 // 3. The check, with web search.
-const CHECK = `You fact-check a quiz in Ukrainian before it is published. For every numbered question: is the marked answer right and the only right one, are the other options clearly wrong, and is every fact in the explanation true? Use web search for anything you are not certain of. Be strict: a question with a disputed or wrong fact fails.
+const CHECK = `You fact-check a quiz in Ukrainian before it is published. For every numbered question: is the marked answer right and the only right one, are the other options clearly wrong, is every fact in the explanation true, and does the named book really hold it (the book tells this fact, person or scene)? Use web search for anything you are not certain of. Be strict: a question with a disputed or wrong fact fails.
 
 End your answer with one JSON object and nothing after it:
 {"checks": [{"n": 1, "ok": true, "fix": "", "why": ""}]}
-- ok: false when the marked answer is wrong or doubtful, or another option is also right.
+- ok: false when the marked answer is wrong or doubtful, another option is also right, or the named book is not about it or you cannot tell that it is.
 - fix: when the answer is right but the explanation has a wrong or doubtful detail, the explanation rewritten in the same style without it (Ukrainian, at most 45 words); else "".
 - why: a few words on what is wrong, else "".`;
 
@@ -249,8 +251,8 @@ class Quiz {
       cost += named.cost;
       if (named.j.off && !seed.length) return this.fail(id, "off", "", cost, t);
       const books = named.j.books || [];
-      // Ask.match keeps at most 10 and one per author: two halves give the pool more room.
-      const halves = [books.slice(0, 10), books.slice(10, 20)];
+      // Ask.match keeps at most 10 and one per author: pieces of 10 give the pool more room.
+      const halves = [books.slice(0, 10), books.slice(10, 20), books.slice(20, 30)].filter((h) => h.length);
       const found = [];
       for (const h of halves) {
         const m = await this.asker.match(h, { model: MAKER });
@@ -278,10 +280,17 @@ class Quiz {
         .map((x) => ({ q: clean(x.q, 300), options: (x.options || []).map((o) => clean(o, 120)).filter(Boolean).slice(0, 4), right: Number.isInteger(x.right) ? x.right : 0, explain: clean(x.explain, 500), angle: clean(x.angle, 40), level: x.right === -1 ? 0 : Math.min(3, Math.max(1, Number(x.level) || 2)), book: x.book > 0 && x.book <= ids.length ? ids[x.book - 1] : "" }))
         .filter((x) => x.q && x.options.length >= 2 && (x.right === -1 || (x.right >= 0 && x.right < x.options.length)));
       // 3. The check: a doubtful fact takes its question out.
-      const facts = questions.map((x, i) => ({ x, i })).filter(({ x }) => x.right >= 0);
+      // A fact question with no book of the pool leads nowhere (Max 2026-12-08): it goes before the check.
       const dropped = [];
+      for (const x of questions) if (x.right >= 0 && !x.book) dropped.push({ ...x, why: "без книжки" }), (x.drop = true);
+      questions = questions.filter((x) => !x.drop);
+      const facts = questions.map((x, i) => ({ x, i })).filter(({ x }) => x.right >= 0);
+      const bookLine = (bid) => {
+        const b = this.store.book(bid);
+        return b ? `\n   Книжка: «${b.title}»${b.author ? ` — ${b.author}` : ""}` : "";
+      };
       try {
-        const checked = await this.check(facts.map(({ x }, k) => `${k + 1}. ${x.q}\n${x.options.map((o, j) => `   ${j === x.right ? "✓" : "–"} ${o}`).join("\n")}\n   Пояснення: ${x.explain}`).join("\n\n"));
+        const checked = await this.check(facts.map(({ x }, k) => `${k + 1}. ${x.q}\n${x.options.map((o, j) => `   ${j === x.right ? "✓" : "–"} ${o}`).join("\n")}\n   Пояснення: ${x.explain}${bookLine(x.book)}`).join("\n\n"));
         cost += checked.cost;
         for (const c of checked.checks || []) {
           const f = facts[c.n - 1];
@@ -373,7 +382,7 @@ class Quiz {
       const x = q.questions[a.i];
       if (x.right === -1) return `${k + 1}. (питання про інтереси) ${x.q} → вибрав: «${x.options[a.pick] || "нічого"}»`;
       const sig = SAY[a.sig] || "пропустив";
-      return `${k + 1}. [${x.angle}${x.level ? `, рівень ${x.level}` : ""}] ${x.q} → ${sig}${a.more ? "; хоче знати більше" : ""}`;
+      return `${k + 1}. [${x.angle}${x.level ? `, рівень ${x.level}` : ""}] ${x.q} → ${sig}${a.want ? "; хоче прочитати книжку цього питання" : a.more ? "; хоче знати більше" : ""}`;
     });
     const list = pool.map((bid, i) => {
       const b = this.store.book(bid);
@@ -384,19 +393,24 @@ class Quiz {
     if (!pool.length) return { error: "Усі книжки цього квізу ви вже читали." };
     const user = `Квіз: «${q.title}»\nСторони теми: ${q.angles.join(", ")}\n\nВідповіді:\n${lines.join("\n")}\n\nКнижки:\n${list.join("\n")}`;
     const out = await this.json(PICKER, PICK, user, PICK_SCHEMA, "low", 4000);
-    const books = [];
+    // «Хочу прочитати» pressed under a question (Max 2026-12-08, variant А of the second canvas page): those books first.
+    const asked = [...new Set(given.filter((a) => a.want && q.questions[a.i].book).map((a) => q.questions[a.i].book))].filter((bid) => this.store.book(bid));
+    const books = asked.map((bid) => ({ id: bid, why: q.pool.find((x) => x.id === bid)?.why || "" }));
     for (const b of out.j.books || []) {
       const bid = pool[b.n - 1];
       if (bid && !books.some((x) => x.id === bid)) books.push({ id: bid, why: clean(b.why, 200) });
     }
     const id = crypto.randomBytes(5).toString("hex");
-    const kept = given.slice(0, q.questions.length).map((a) => ({ i: a.i, pick: Number.isInteger(a?.pick) ? a.pick : -1, sig: (SAY[a?.sig] || a?.sig === "pick") ? a.sig : "", more: !!a?.more }));
+    const kept = given.slice(0, q.questions.length).map((a) => ({ i: a.i, pick: Number.isInteger(a?.pick) ? a.pick : -1, sig: (SAY[a?.sig] || a?.sig === "pick") ? a.sig : "", more: !!a?.more, ...(a?.want ? { want: true } : {}) }));
+    const top = books.slice(0, Math.min(8, Math.max(5, asked.length)));
+    // A signed-in reader's press put the book on the shelf already (the page posts /api/entry): the run counts it.
+    const wants = reader ? asked.filter((bid) => this.store.entry(reader, bid)?.status === "want") : [];
     this.db
-      .prepare("INSERT INTO quiz_runs (id, quiz, reader, ip, created, answers, text, books, cost, ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(id, q.id, reader, reader ? "" : ipKey, now(), JSON.stringify(kept), clean(out.j.text, 400), JSON.stringify(books.slice(0, 5)), out.cost, Date.now() - t);
+      .prepare("INSERT INTO quiz_runs (id, quiz, reader, ip, created, answers, text, books, wants, cost, ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(id, q.id, reader, reader ? "" : ipKey, now(), JSON.stringify(kept), clean(out.j.text, 400), JSON.stringify(top), JSON.stringify(wants), out.cost, Date.now() - t);
     this.db.prepare("UPDATE quizzes SET finishes = finishes + 1 WHERE id = ?").run(q.id);
     this.log(`quiz ${q.id} run ${id}: ${books.length} books, ${Date.now() - t} ms, $${out.cost.toFixed(4)}`);
-    return { id, text: clean(out.j.text, 400), books: books.slice(0, 5) };
+    return { id, text: clean(out.j.text, 400), books: top };
   }
   runOf(id) {
     const r = /^[a-f0-9]{10}$/.test(id || "") ? this.db.prepare("SELECT * FROM quiz_runs WHERE id = ?").get(id) : null;

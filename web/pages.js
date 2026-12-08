@@ -4428,7 +4428,14 @@ ${wait ? `<script>(() => { const steps = ${JSON.stringify(QUIZ_STEPS)}; const li
     return layout({ title: quiz.text, body, user, path: "/quiz", canonical: href, noindex: true });
   }
   const card = (b) => (b ? `<a class="quiz-book" href="${attr(b.href)}">${cover(b, "xs")}<span><span class="k">Про це в книжці</span><b>${esc(b.title)}</b>${b.author ? `<span class="by">${esc(byline(b.author))}</span>` : ""}</span></a>` : "");
-  const data = quiz.questions.map((x) => ({ q: x.q, options: x.options, right: x.right, explain: x.explain, level: x.level || 0, book: card(books[x.book]) }));
+  // Every question comes from a book (Max 2026-12-08, variant А of the canvas page «Питання v2»): the book over the
+  // question, «Про це в книжці» after the answer with «Хочу прочитати». A book's own quiz shows neither (it is one book).
+  const own = quiz.kind === "book";
+  const src = (b) => (b ? `<p class="quiz-src">${cover(b, "xs")}<span>Питання з книжки<br><b>${esc(b.title)}</b>${b.author ? ` · ${esc(byline(b.author))}` : ""}</span></p>` : "");
+  const data = quiz.questions.map((x) => {
+    const b = own ? null : books[x.book];
+    return { q: x.q, options: x.options, right: x.right, explain: x.explain, level: x.level || 0, book: card(b), src: src(b), bid: b ? x.book : "", mine: b?.mine ? MY_STATUS[b.mine] || "На полиці" : "" };
+  });
   const body = `<section class="quiz" id="quiz" data-block="quiz" data-run="/api${attr(href)}/run">
   <p class="kicker"><a href="/quiz">Квізи</a></p>
   <h1 class="quiz-title">${esc(quiz.title)}</h1>
@@ -4447,6 +4454,7 @@ ${ownerLine}
   // questions «Ще питання» goes on while unasked ones are left (Max: «keep going»). Older quizzes have no levels: in order.
   const answers = [];
   const used = new Set();
+  const wanted = new Set();
   const interest = Q.findIndex((x) => x.right === -1);
   const facts = Q.length - (interest >= 0 ? 1 : 0);
   let level = 2, total = Math.min(${QUIZ_SHOWN}, Q.length);
@@ -4476,7 +4484,7 @@ ${ownerLine}
       box.innerHTML = head(p) + '<h1 class="quiz-q">' + esc(x.q) + '</h1><div class="quiz-chips">' + x.options.map((o, k) => '<button type="button" data-ev="quiz-chip" data-k="' + k + '">' + esc(o) + "</button>").join("") + "</div>";
       box.querySelectorAll(".quiz-chips button").forEach((b) => (b.onclick = () => { answers.push({ i, pick: +b.dataset.k, sig: "pick", more: false }); show(p + 1); }));
     } else {
-      box.innerHTML = head(p) + '<h1 class="quiz-q">' + esc(x.q) + '</h1><div class="quiz-opts">' + x.options.map((o, k) => '<button type="button" data-ev="quiz-opt" data-k="' + k + '">' + esc(o) + "</button>").join("") + '</div><p class="quiz-skip"><button type="button" class="text-link" data-ev="quiz-dunno" data-s="dunno">Не знаю</button><button type="button" class="text-link" data-ev="quiz-skip" data-s="skip">Не цікаво</button></p>';
+      box.innerHTML = head(p) + (x.src || "") + '<h1 class="quiz-q">' + esc(x.q) + '</h1><div class="quiz-opts">' + x.options.map((o, k) => '<button type="button" data-ev="quiz-opt" data-k="' + k + '">' + esc(o) + "</button>").join("") + '</div><p class="quiz-skip"><button type="button" class="text-link" data-ev="quiz-dunno" data-s="dunno">Не знаю</button><button type="button" class="text-link" data-ev="quiz-skip" data-s="skip">Не цікаво</button></p>';
       box.querySelectorAll(".quiz-opts button").forEach((b) => (b.onclick = () => reveal(p, i, +b.dataset.k)));
       box.querySelector('[data-s="dunno"]').onclick = () => reveal(p, i, -1);
       box.querySelector('[data-s="skip"]').onclick = () => { answers.push({ i, pick: -1, sig: "skip", more: false }); show(p + 1); };
@@ -4492,9 +4500,20 @@ ${ownerLine}
     const left = facts - answers.filter((y) => Q[y.i].right !== -1).length;
     const opt = (o, k) => k === x.right ? '<div class="quiz-opt right"><span>' + esc(o) + '</span><span class="m">✓</span></div>' : k === pick ? '<div class="quiz-opt wrong"><span>' + esc(o) + '</span><span class="m">ваша відповідь</span></div>' : "";
     const go = last ? (left > 0 ? '<button type="button" class="btn" id="quiz-on" data-ev="quiz-on">Ще питання</button>' : "") + '<button type="button" class="btn primary" id="quiz-go" data-ev="quiz-next">До книжок</button>' : '<button type="button" class="btn primary" id="quiz-go" data-ev="quiz-next">Далі</button>';
-    box.innerHTML = head(p) + '<h1 class="quiz-q small">' + esc(x.q) + '</h1><div class="quiz-opts">' + x.options.map(opt).join("") + "</div>" + (x.explain ? '<p class="quiz-explain">' + esc(x.explain) + "</p>" : "") + x.book + '<div class="quiz-next"><button type="button" class="btn" id="quiz-more" data-ev="quiz-more">Цікаво, хочу ще</button>' + go + "</div>";
+    box.innerHTML = head(p) + '<h1 class="quiz-q small">' + esc(x.q) + '</h1><div class="quiz-opts">' + x.options.map(opt).join("") + "</div>" + (x.explain ? '<p class="quiz-explain">' + esc(x.explain) + "</p>" : "") + x.book + '<div class="quiz-next">' + (x.bid ? (x.mine ? '<span class="quiz-mine">✓ ' + esc(x.mine) + "</span>" : '<button type="button" class="btn' + (wanted.has(x.bid) ? ' on"' : '"') + ' id="quiz-want" data-ev="quiz-want">' + (wanted.has(x.bid) ? "✓ " : "") + "Хочу прочитати</button>") : '<button type="button" class="btn" id="quiz-more" data-ev="quiz-more">Цікаво, хочу ще</button>') + go + "</div>";
+    if (x.bid && wanted.has(x.bid)) a.want = a.more = true;
     const more = document.getElementById("quiz-more");
-    more.onclick = () => { a.more = !a.more; more.textContent = a.more ? "✓ Цікаво" : "Цікаво, хочу ще"; more.classList.toggle("on", a.more); };
+    if (more) more.onclick = () => { a.more = !a.more; more.textContent = a.more ? "✓ Цікаво" : "Цікаво, хочу ще"; more.classList.toggle("on", a.more); };
+    // «Хочу прочитати» under a question: a signed-in reader's shelf gets it now; the run puts the book first either way.
+    const want = document.getElementById("quiz-want");
+    if (want) want.onclick = () => {
+      if (wanted.has(x.bid)) return;
+      wanted.add(x.bid);
+      a.want = a.more = true;
+      want.textContent = "✓ Хочу прочитати";
+      want.classList.add("on");
+      if (${user ? "true" : "false"}) fetch("/api/entry/" + encodeURIComponent(x.bid), { method: "POST", body: new URLSearchParams({ status: "want", back: "1" }), credentials: "same-origin" }).catch(() => {});
+    };
     document.getElementById("quiz-go").onclick = () => (last ? finish() : show(p + 1));
     const on = document.getElementById("quiz-on");
     if (on) on.onclick = () => { total = Math.min(total + ${QUIZ_MORE}, answers.length + left); show(p + 1); };
