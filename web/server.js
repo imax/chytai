@@ -2088,7 +2088,7 @@ const { Club, mentionsIn, bookTagsIn, REACT_KINDS } = require("./club");
 const club = new Club(store, (id) => pub(auth.reader(id)), lists);
 // ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj): /quiz lists them and takes a topic;
 // /quiz/<id> plays one, its end gives books from the catalog (/quiz/<id>/r/<run>). Behind the flag `quiz` (owner for now).
-const { Quiz, forBook: quizForBook } = require("./quiz");
+const { Quiz } = require("./quiz");
 const quizzer = new Quiz(store, {
   apiKey: process.env.ANTHROPIC_API_KEY || "",
   asker,
@@ -2108,13 +2108,12 @@ if (bg.ROLE !== "jobs") setInterval(() => quizzer.cleanup(), 24 * 3600 * 1000).u
 if (bg.ROLE !== "jobs") setTimeout(() => quizzer.resume(), 3000).unref();
 const quizOn = (req) => flags.on("quiz", req.user);
 const quizRows = () => quizzer.list(60).map((q) => ({ ...q, covers: (quizzer.get(q.id)?.pool || []).slice(0, 3).map((p) => store.book(p.id)).filter(Boolean) }));
-// The line on a nonfiction book's page and the button on a list: the kept quiz, or (signed in) a form that makes one.
+// The line on a book's page and the button on a list: only a kept quiz. Quizzes are made only on /quiz (Max 2026-12-08:
+// «Квіз: створити … поки не треба ніде, тільки в /quiz»).
 const quizLink = (req, kind, ref) => {
   if (!quizOn(req)) return null;
   const q = quizzer.of(kind, kind === "book" ? store.canonical(ref) : ref);
-  if (q) return { href: `/quiz/${q.id}`, title: q.title };
-  if (kind === "book" && !quizForBook(store.book(ref))) return null;
-  return req.user ? { make: true, kind, ref: kind === "book" ? store.canonical(ref) : ref } : null;
+  return q ? { href: `/quiz/${q.id}`, title: q.title } : null;
 };
 // The link's picture (Max 2026-12-08: every landing has one): a quiz's title, its about and its books' covers; /quiz
 // the page's head and the first books of its quizzes. A result page shares its quiz's picture.
@@ -3929,6 +3928,12 @@ const readGenres = () => {
 // «Читають зараз» on the homepage (Max 2026-12-03, bot №13, variant А): the books readers show as «Читаю зараз»,
 // newest first, one per book, the reader's name under each (no noindex readers, no given-up or Russian books, as
 // /api/club-feed). Kept two minutes: a pass over every reader.
+let homeQuizCache = null;
+function homeQuizzes() {
+  if (homeQuizCache && Date.now() - homeQuizCache.at < 60 * 1000) return homeQuizCache.rows;
+  homeQuizCache = { at: Date.now(), rows: quizzer.played(5) };
+  return homeQuizCache.rows;
+}
 let homeNowCache = null;
 function homeNow() {
   if (homeNowCache && Date.now() - homeNowCache.at < 2 * 60 * 1000) return homeNowCache.rows;
@@ -4008,7 +4013,10 @@ app.get("/", (req, res) => {
   const og = !f && ogCovers.length >= 3 ? ogUrl("home", pages.homeOg(ogCovers)) : "";
   // Not the books already above it; three at least, or no block.
   const nowRows = f ? [] : homeNow().filter((n) => !used.has(n.id)).slice(0, 6);
-  res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
+  // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
+  const played = f || !quizOn(req) ? [] : homeQuizzes();
+  const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
+  res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), quiz, smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
 });
 
 // «Не обов'язково купувати» (/libraries/kyiv, Max 2026-12-03: «показати людям, що модні або нові книжки можна знайти в

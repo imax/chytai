@@ -1748,7 +1748,7 @@ function aboutBand(back = "", top = false) {
   <a class="btn primary" rel="nofollow" href="${attr(back ? `/login?next=${encodeURIComponent(back)}` : "/login")}">Доєднатися</a>
 </section>`;
 }
-function readPage({ og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], ask = false, events = null, smart = false, examples = [] }) {
+function readPage({ og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], ask = false, events = null, quiz = null, smart = false, examples = [] }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
   const advice = (p) => `<article class="advice">
@@ -1776,6 +1776,7 @@ ${!user && !f ? aboutBand("", true) : ""}
 ${picks.length ? `<section class="block" data-block="picks">${label("Читачі радять", "оцінка 4,5+ і пару слів чому")}<div class="advices">${picks.map(advice).join("")}</div></section>` : ""}
 ${row("Для вас", forWhy, forYou)}
 ${events ? calHome(events) : ""}
+${quiz ? `<section class="block quiz-home" data-block="quiz">${label("Квіз", `<a href="/quiz">усі квізи</a>`)}<a class="quiz-row" href="/quiz/${attr(quiz.id)}"><span class="t">${esc(quiz.title)}</span><span class="s">${quizSub(quiz)}</span></a></section>` : ""}
 ${row("Читають зараз", `<a href="/community">усі читачі</a>`, reading, (x) => `<a href="${attr(x.reader.href)}">${esc(x.reader.name)}</a>`)}
 ${!f && editorials.length ? `<section class="block editorials" data-block="editorials">${label("Добірки Chytai", `<a href="/lists">усі списки</a>`)}<div class="lgrid">${editorials.map(listCard).join("")}</div></section>` : ""}
 ${row("Дочитують до кінця", "ніхто не покинув", finish, (w) => `дочитали ${w.s.finished}`)}

@@ -369,14 +369,14 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 - Max 2026-12-08 (variant А of canvas NfALgj7KcLBd6zMXyDc9bj): a few questions about a topic, a book or a list; the end is
   books from the catalog, never a score. Nonfiction first (`forBook`: genres in `QUIZ_TAGS`, none in `FICTION_TAGS`).
-  Behind the flag `quiz` (owner while Max looks; the pages, the book page's «Квіз:» line and a list's button).
+  Behind the flag `quiz` (on for all; the pages, the book page's «Квіз:» line and a list's button). Quizzes are made only on /quiz (Max 2026-12-08: no «Квіз: створити» on book pages or lists; those show only a kept quiz). The homepage shows one quiz after «Події», at random from the last 5 someone answered (`quizzer.played`, a minute's cache; block `quiz`).
 - A quiz is made once and kept (`quizzes`, one per book / list / topic key): Opus names as many books as the topic
   has worth reading, 3 to 50, well-known and less-known (Max 2026-12-08: «по деяких темах … три, по інших і 30 мало»;
   «книжок значно більше ніж питань»), `Ask.match()` keeps the catalog's (pieces of 10: match caps at 10), the rest
   become catalog books when book.ua, Google Books or Open Library know them (`Ask.addMissed` → `Ask.lookup`, the same
   path as /ask's fill: a Ukrainian edition, else an English original; source `quiz`, 100 a day, meta `quizbooks:count`;
   Max hears of them, «Книжки з квізу»; Max: «треба брати релевантні а не каталог … і потім додавати»), in Opus's order,
-  the book or the list's books first, under 3 = `none`; Opus writes
+  the book or the list's books first, under 3 = `none`; books one can read in Ukrainian (a translation or a Ukrainian author) come first among equally good ones, in the pool and in the questions (MAKE's list marks them «українською»; Max 2026-12-08: «якщо є достойні варіанти»); Opus writes
   16 questions, each fact question from its own pool book, about the world the book shows, never what its author argues (Max 2026-12-08: «за Корнаї… якщо не читав то немає шансів») (no book gives two, «та сама книжка» is dropped, except a
   book's own quiz; fewer known books = fewer questions, under 5 = `fail`) (`book` required: what that book tells, shows or argues; one
   without a book is dropped as «без книжки»; Max 2026-12-08, variant А of canvas page «Питання v2»: a question that

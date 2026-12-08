@@ -55,7 +55,7 @@ Answer with one JSON object:
 {"off": false, "books": [{"title_uk": "...", "author_uk": "...", "title": "...", "author": "...", "lang": "en", "series": "", "why": "..."}]}
 
 - books: as many real, published books as this topic truly has worth reading, from 3 to 50, the best first: a narrow topic may have 3 that say it all, a wide one (a country's history, an era, a regime) needs 30 to 50. Besides the best-known ones, name excellent books fewer people know, so that someone who has read the classics of the topic still finds something new. Never pad the list. Name the Ukrainian edition when there is one: title_uk and author_uk exactly as the Ukrainian edition prints them; empty strings when you are not sure one exists. title and author: the original title and author's name in the original language; lang: the original language, two letters.
-- Prefer books published in Ukrainian; Ukrainian authors where they truly fit. Never a Russian author, never a book that exists only in Russian, never a book that tells history from the Russian imperial point of view.
+- Books that a Ukrainian reader can read in Ukrainian come first (Max 2026-12-08: «пріоритет книгам які є в перекладі або укр автори, якщо є достойні варіанти»): a Ukrainian translation or a Ukrainian author wins over an untranslated book of about the same worth, and such books go first in the list among equals. Never take a weak book only because it is in Ukrainian. Never a Russian author, never a book that exists only in Russian, never a book that tells history from the Russian imperial point of view.
 - At most one book by any one author. Different angles: people and their choices, money and trade, war, ideas and belief, everyday life, science.
 - why: what this book adds to the topic, in Ukrainian, at most 14 words.
 - If the text is not a topic one can learn about (a greeting, nonsense, a request for something harmful), answer "off": true and no books.`;
@@ -88,7 +88,7 @@ Answer with one JSON object:
 - options: 4 short options (at most 8 words each), all plausible, one clearly right. Vary which one is right. right: its index, 0 to 3.
 - explain: 1 to 3 sentences, at most 45 words, in plain Ukrainian: the answer and one more thing the book tells around it, so even a wrong guess teaches something and makes one want the book. Do not start with «Правильно» or «Правильна відповідь».
 - Only well-established facts that historians or scientists agree on. No disputed numbers, no legends told as facts. If unsure of a detail, leave it out.
-- Every fact question comes from one listed book (Max 2026-12-08: a question that leads to no book is useless): something that book tells, shows or argues, such as a person, an event, a scene, a turn, an idea or a number it gives. The page shows the book above the question and, after the answer, «Про це в книжці» with «Хочу прочитати»: the question is a way into that book. Take questions only from books whose contents you know well; a book you are not sure about gives none. Each fact question comes from a different book: no book gives two questions (Max 2026-12-08: «книжок значно більше ніж питань і вони не повторюються»). Choose the books you know best and spread them over the levels: well-known, readable books at level 1, deeper ones at level 3. Most books of a long list get no question: the reader finds them under the quiz. If fewer listed books are ones you know well, write fewer questions, still one per book.
+- Every fact question comes from one listed book (Max 2026-12-08: a question that leads to no book is useless): something that book tells, shows or argues, such as a person, an event, a scene, a turn, an idea or a number it gives. The page shows the book above the question and, after the answer, «Про це в книжці» with «Хочу прочитати»: the question is a way into that book. Take questions only from books whose contents you know well; a book you are not sure about gives none. Each fact question comes from a different book: no book gives two questions (Max 2026-12-08: «книжок значно більше ніж питань і вони не повторюються»). Among books you know equally well, take those marked «українською» first (a Ukrainian edition or a Ukrainian author; Max 2026-12-08). Choose the books you know best and spread them over the levels: well-known, readable books at level 1, deeper ones at level 3. Most books of a long list get no question: the reader finds them under the quiz. If fewer listed books are ones you know well, write fewer questions, still one per book.
 - The question does not name the book or its author (the page shows them); it may name a person or a character in it. A novel may give a question about what happens in it when that shows the topic (in «1984» Winston rewrites old newspapers at the Ministry of Truth). No quotes, no chapter numbers, nothing a reader of the book would not remember.
 - A single book: every question is from that book, see its line above; there the one-book rule does not apply.
 - Ukrainian names and a Ukrainian point of view: Київ, not Kiev; the Russian Empire and the USSR are empires, not «our» state. No Russian sources.
@@ -193,6 +193,12 @@ class Quiz {
       .prepare("SELECT id, kind, ref, text, title, about, reader, plays FROM quizzes WHERE status = 'done' ORDER BY (reader = ?) DESC, created DESC LIMIT ?")
       .all(this.owner, n);
   }
+  // The homepage's quiz (Max 2026-12-08): one of the last n quizzes someone answered, by their newest run.
+  played(n = 5) {
+    return this.db
+      .prepare("SELECT q.id, q.kind, q.text, q.title, q.about FROM quizzes q JOIN (SELECT quiz, MAX(created) AS at FROM quiz_runs GROUP BY quiz) r ON r.quiz = q.id WHERE q.status = 'done' ORDER BY r.at DESC LIMIT ?")
+      .all(n);
+  }
   remove(id) {
     this.db.prepare("DELETE FROM quiz_runs WHERE quiz = ?").run(String(id));
     return this.db.prepare("DELETE FROM quizzes WHERE id = ?").run(String(id)).changes;
@@ -290,7 +296,7 @@ class Quiz {
       if (ids.length < POOL_MIN) return this.fail(id, "none", `pool ${ids.length}`, cost, t);
       const list = ids.map((bid, i) => {
         const b = this.store.book(bid);
-        return `${i + 1}. «${b.title}»${b.author ? ` — ${b.author}` : ""}${b.published ? ` (${b.published})` : ""}${why[bid] ? `: ${why[bid]}` : ""}`;
+        return `${i + 1}. «${b.title}»${b.author ? ` — ${b.author}` : ""}${b.published ? ` (${b.published})` : ""}${/[а-яіїєґ]/i.test(b.title) ? " · українською" : ""}${why[bid] ? `: ${why[bid]}` : ""}`;
       });
       // 2. The questions.
       const made = await this.json(MAKER, MAKE, `${this.subject(q)}\n\nBooks in our catalog:\n${list.join("\n")}`, MAKE_SCHEMA, "medium", 16000);
