@@ -307,6 +307,70 @@ class Ask {
     return null;
   }
 
+  // One book the catalog lacks, as an answer names it ({ title, author, uk, ua, en, ea, lang }): a Ukrainian
+  // edition by book.ua, else by Google Books / Open Library, else an English original. -> { book, from } (book null:
+  // not found). Nothing kept. Quizzes use it too (Max 2026-12-08: «треба брати релевантні а не каталог … і потім
+  // додавати якщо немає»).
+  async lookup(m) {
+    const head = (t) => norm(String(t || "").split(/[:(]|\.\s|\s[-–—]\s/)[0]);
+    const cyr = /[а-яіїєґ]/i.test(m.title || "");
+    const uk = m.uk ?? (cyr ? m.title : "");
+    const ua = m.ua ?? (cyr ? m.author : "");
+    const en = m.en ?? (cyr ? "" : m.title);
+    const ea = m.ea ?? (cyr ? "" : m.author);
+    let book = null;
+    let from = "";
+    if (uk && (ua || ea) && this.bookua) {
+      const hits = await this.bookua(String(uk).split(/[:(]|\.\s/)[0]).catch((e) => (this.log(`ask fill: book.ua: ${e.message}`), []));
+      const hit = hits.find((h) => head(h.title) === head(uk) && sameAuthor(ua || ea, h.author) && /українськ/i.test(h.language) && h.format !== "Аудіо");
+      if (hit) (book = { title: hit.title.replace(/^«([^»]+)»/, "$1"), author: hit.author, cover: /^https:\/\/i\.book\.ua\//.test(hit.cover) ? hit.cover : "", links: [{ label: "book.ua", url: hit.url }], language: "українська", ...(hit.isbn ? { isbns: [hit.isbn] } : {}), ...(hit.year ? { published: hit.year } : {}) }), (from = "book.ua");
+      else m.ukFound = false;
+    }
+    // A Ukrainian edition book.ua no longer sells (out of print) may still be in Google Books or Open Library.
+    if (!book && uk && (ua || ea) && this.search) {
+      const hit = await confirm({ title: uk, author: ua || ea, language: "українська" }, this.search).catch(() => null);
+      if (hit && /[а-яіїєґ]/i.test(hit.title)) (book = { ...fromHit(hit, uk.split(": ")[0], ua || hit.author), language: "українська" }), (from = hit.from || "Google Books");
+    }
+    // Else the original, only an English one (Max's choice, 2026-11-12: «Англійські + книгарня»): Calvino's
+    // «Le città invisibili» came in labelled English (2026-11-13). Claude names the original's language (`lang`);
+    // an answer from before that counts only with Google's word that the edition is English.
+    if (!book && en && ea && this.search && (m.lang || "en") === "en") {
+      const hit = await confirm({ title: en, author: ea, language: "англійська" }, this.search).catch(() => null);
+      if (hit && (m.lang === "en" || hit.language === "англійська")) (book = { ...fromHit(hit, en.split(": ")[0], ea), language: "англійська" }), (from = hit.from || "Google Books");
+    }
+    return { book: book && !isRussian(book) ? book : null, from };
+  }
+
+  // Books a quiz's pool names that the catalog lacks become books (source `source`), at most `cap` a day under meta
+  // `key`. -> [{ m, id }] for the ones the catalog has now (Ukrainian edition's id).
+  async addMissed(list, { source = "quiz", key = "quizbooks:count", cap = 100 } = {}) {
+    if (!this.search && !this.bookua) return { found: [], made: [] };
+    const s = this.store;
+    const found = [];
+    const made = [];
+    const day = now().slice(0, 10);
+    let c = {};
+    try {
+      c = JSON.parse(this.db.get(key) || "{}");
+    } catch {}
+    if (c.day !== day) c = { day, n: 0 };
+    for (const m of list) {
+      const { book, from } = await this.lookup(m).catch(() => ({}));
+      if (!book) continue;
+      let have = s.findWork({ title: book.title, author: book.author, isbns: book.isbns || [] });
+      if (!have) {
+        if (c.n >= cap) break;
+        have = s.addBook({ ...book, source }).id;
+        c.n++;
+        this.db.set(key, JSON.stringify(c));
+        made.push({ ...s.book(have), from });
+      }
+      const use = this.usable(have);
+      if (use) found.push({ m, id: use });
+    }
+    return { found, made };
+  }
+
   // The books an answer names that the catalog lacks become books when a shop or a library knows them (Max, 2026-11-12:
   // «може додавати в каталог книжки, які згадує ask?»): a Ukrainian title by book.ua (same title before a subtitle,
   // the same author, a Ukrainian edition), else the original by Google Books or Open Library (readerbooks' confirm).
@@ -325,31 +389,7 @@ class Ask {
     const made = [];
     const found = [];
     for (const m of top) {
-      const cyr = /[а-яіїєґ]/i.test(m.title || "");
-      const uk = m.uk ?? (cyr ? m.title : "");
-      const ua = m.ua ?? (cyr ? m.author : "");
-      const en = m.en ?? (cyr ? "" : m.title);
-      const ea = m.ea ?? (cyr ? "" : m.author);
-      let book = null;
-      let from = "";
-      if (uk && (ua || ea) && this.bookua) {
-        const hits = await this.bookua(String(uk).split(/[:(]|\.\s/)[0]).catch((e) => (this.log(`ask fill: book.ua: ${e.message}`), []));
-        const hit = hits.find((h) => head(h.title) === head(uk) && sameAuthor(ua || ea, h.author) && /українськ/i.test(h.language) && h.format !== "Аудіо");
-        if (hit) (book = { title: hit.title.replace(/^«([^»]+)»/, "$1"), author: hit.author, cover: /^https:\/\/i\.book\.ua\//.test(hit.cover) ? hit.cover : "", links: [{ label: "book.ua", url: hit.url }], language: "українська", ...(hit.isbn ? { isbns: [hit.isbn] } : {}), ...(hit.year ? { published: hit.year } : {}) }), (from = "book.ua");
-        else m.ukFound = false;
-      }
-      // A Ukrainian edition book.ua no longer sells (out of print) may still be in Google Books or Open Library.
-      if (!book && uk && (ua || ea) && this.search) {
-        const hit = await confirm({ title: uk, author: ua || ea, language: "українська" }, this.search).catch(() => null);
-        if (hit && /[а-яіїєґ]/i.test(hit.title)) (book = { ...fromHit(hit, uk.split(": ")[0], ua || hit.author), language: "українська" }), (from = hit.from || "Google Books");
-      }
-      // Else the original, only an English one (Max's choice, 2026-11-12: «Англійські + книгарня»): Calvino's
-      // «Le città invisibili» came in labelled English (2026-11-13). Claude names the original's language (`lang`);
-      // an answer from before that counts only with Google's word that the edition is English.
-      if (!book && en && ea && this.search && (m.lang || "en") === "en") {
-        const hit = await confirm({ title: en, author: ea, language: "англійська" }, this.search).catch(() => null);
-        if (hit && (m.lang === "en" || hit.language === "англійська")) (book = { ...fromHit(hit, en.split(": ")[0], ea), language: "англійська" }), (from = hit.from || "Google Books");
-      }
+      const { book, from } = await this.lookup(m);
       if (!book || isRussian(book)) continue;
       let have = s.findWork({ title: book.title, author: book.author, isbns: book.isbns || [] });
       if (!have) {

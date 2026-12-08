@@ -22,7 +22,8 @@ const SEARCH_USD = 0.01; // one web search
 const QUESTIONS = 8; // shown in one go; then «Ще питання» while there are more
 const LEVEL_EACH = 5; // fact questions made per level (Max 2026-12-08, variant А: the quiz follows the reader's level)
 const POOL_MIN = 3;
-const POOL_MAX = 30; // as many books as the topic has worth reading, 3 to 30 (Max 2026-12-08: «по деяких темах може бути три вичерпних книги, по інших і 30 мало»)
+const POOL_MAX = 50; // as many books as the topic has worth reading, 3 to 50 (Max 2026-12-08: «по деяких темах може бути три вичерпних книги, по інших і 30 мало»; «книжок значно більше ніж питань»)
+const FACTS_MIN = 5; // a topic quiz with fewer fact questions (one per book) is not made
 const TEXT_MIN = 4;
 const TEXT_MAX = 300;
 const MAKE_READER_DAY = 2; // new quizzes a day from one reader (the owner: no limit)
@@ -53,7 +54,7 @@ const POOL = `You help Chytai, a Ukrainian site about books, make a short quiz t
 Answer with one JSON object:
 {"off": false, "books": [{"title_uk": "...", "author_uk": "...", "title": "...", "author": "...", "lang": "en", "series": "", "why": "..."}]}
 
-- books: as many real, published books as this topic truly has worth reading, from 3 to 30, the best first: a narrow topic may have 3 that say it all, a wide one needs 30. Never pad the list. Name the Ukrainian edition when there is one: title_uk and author_uk exactly as the Ukrainian edition prints them; empty strings when you are not sure one exists. title and author: the original title and author's name in the original language; lang: the original language, two letters.
+- books: as many real, published books as this topic truly has worth reading, from 3 to 50, the best first: a narrow topic may have 3 that say it all, a wide one needs 30 to 50. Besides the best-known ones, name excellent books fewer people know, so that someone who has read the classics of the topic still finds something new. Never pad the list. Name the Ukrainian edition when there is one: title_uk and author_uk exactly as the Ukrainian edition prints them; empty strings when you are not sure one exists. title and author: the original title and author's name in the original language; lang: the original language, two letters.
 - Prefer books published in Ukrainian; Ukrainian authors where they truly fit. Never a Russian author, never a book that exists only in Russian, never a book that tells history from the Russian imperial point of view.
 - At most one book by any one author. Different angles: people and their choices, money and trade, war, ideas and belief, everyday life, science.
 - why: what this book adds to the topic, in Ukrainian, at most 14 words.
@@ -86,9 +87,9 @@ Answer with one JSON object:
 - options: 4 short options (at most 8 words each), all plausible, one clearly right. Vary which one is right. right: its index, 0 to 3.
 - explain: 1 to 3 sentences, at most 45 words, in plain Ukrainian: the answer and one more thing the book tells around it, so even a wrong guess teaches something and makes one want the book. Do not start with «Правильно» or «Правильна відповідь».
 - Only well-established facts that historians or scientists agree on. No disputed numbers, no legends told as facts. If unsure of a detail, leave it out.
-- Every fact question comes from one listed book (Max 2026-12-08: a question that leads to no book is useless): something that book tells, shows or argues, such as a person, an event, a scene, a turn, an idea or a number it gives. The page shows the book above the question and, after the answer, «Про це в книжці» with «Хочу прочитати»: the question is a way into that book. Take questions only from books whose contents you know well; a book you are not sure about gives none. One book may give several questions, a book with little on the topic none; the number of questions does not depend on the number of books.
+- Every fact question comes from one listed book (Max 2026-12-08: a question that leads to no book is useless): something that book tells, shows or argues, such as a person, an event, a scene, a turn, an idea or a number it gives. The page shows the book above the question and, after the answer, «Про це в книжці» with «Хочу прочитати»: the question is a way into that book. Take questions only from books whose contents you know well; a book you are not sure about gives none. Each fact question comes from a different book: no book gives two questions (Max 2026-12-08: «книжок значно більше ніж питань і вони не повторюються»). Choose the books you know best and spread them over the levels: well-known, readable books at level 1, deeper ones at level 3. Most books of a long list get no question: the reader finds them under the quiz. If fewer listed books are ones you know well, write fewer questions, still one per book.
 - The question does not name the book or its author (the page shows them); it may name a person or a character in it. A novel may give a question about what happens in it when that shows the topic (in «1984» Winston rewrites old newspapers at the Ministry of Truth). No quotes, no chapter numbers, nothing a reader of the book would not remember.
-- A single book: every question is from that book, see its line above.
+- A single book: every question is from that book, see its line above; there the one-book rule does not apply.
 - Ukrainian names and a Ukrainian point of view: Київ, not Kiev; the Russian Empire and the USSR are empires, not «our» state. No Russian sources.
 - angle: the angle (from angles) the question belongs to.
 - book: the number of the listed book the question comes from. Never 0 for a fact question; 0 only for the interest question. A quiz about one book: always 1.`;
@@ -168,8 +169,8 @@ const forBook = (book) => !!book && !isRussian(book) && (book.tags || []).some((
 class Quiz {
   // store; asker: Ask (its match() keeps the catalog's books); lists: Lists; notify(row): a reader's new quiz to the
   // owner; owner: the owner's reader id.
-  constructor(store, { apiKey = "", client = null, asker = null, lists = null, notify = () => {}, log = console.log, owner = "" } = {}) {
-    Object.assign(this, { store, asker, lists, notify, log, owner });
+  constructor(store, { apiKey = "", client = null, asker = null, lists = null, notify = () => {}, made = () => {}, log = console.log, owner = "" } = {}) {
+    Object.assign(this, { store, asker, lists, notify, made, log, owner });
     this.db = store.db;
     this.db.exec(SCHEMA);
     this.client = client || (apiKey ? new (require("@anthropic-ai/sdk"))({ apiKey }) : null);
@@ -252,13 +253,23 @@ class Quiz {
       if (named.j.off && !seed.length) return this.fail(id, "off", "", cost, t);
       const books = named.j.books || [];
       // Ask.match keeps at most 10 and one per author: pieces of 10 give the pool more room.
-      const halves = [books.slice(0, 10), books.slice(10, 20), books.slice(20, 30)].filter((h) => h.length);
       const found = [];
-      for (const h of halves) {
-        const m = await this.asker.match(h, { model: MAKER });
+      const missed = [];
+      for (let k = 0; k < Math.min(books.length, POOL_MAX); k += 10) {
+        const m = await this.asker.match(books.slice(k, k + 10), { model: MAKER });
         cost += m.extra.cost;
-        found.push(...m.items);
+        found.push(...m.items.map((x) => ({ ...x, at: k + x.rank })));
+        missed.push(...m.missed.map((x) => ({ ...x, at: k + x.rank })));
       }
+      // The books the topic needs, not only the ones we have (Max 2026-12-08: «треба брати релевантні а не каталог …
+      // і потім додавати якщо немає»): a missing one becomes a catalog book when book.ua, Google Books or Open Library
+      // know it (Ask.lookup: a Ukrainian edition, else an English original); one nobody knows stays out.
+      if (missed.length && this.asker.addMissed) {
+        const add = await this.asker.addMissed(missed).catch((e) => (this.log(`quiz ${id}: add books: ${e.message}`), { found: [], made: [] }));
+        found.push(...add.found.map((x) => ({ id: x.id, why: x.m.why || "", at: x.m.at })));
+        if (add.made.length) this.log(`quiz ${id}: ${add.made.length} new books: ${add.made.map((b) => b.id).join(", ")}`), this.made(q, add.made);
+      }
+      found.sort((a, b) => a.at - b.at);
       const ids = [];
       const why = {};
       for (const x of [...seed.map((id) => ({ id, why: "" })), ...found]) {
@@ -282,7 +293,14 @@ class Quiz {
       // 3. The check: a doubtful fact takes its question out.
       // A fact question with no book of the pool leads nowhere (Max 2026-12-08): it goes before the check.
       const dropped = [];
-      for (const x of questions) if (x.right >= 0 && !x.book) dropped.push({ ...x, why: "без книжки" }), (x.drop = true);
+      // One question a book (Max 2026-12-08: books «не повторюються»), except a book's own quiz.
+      const asked = new Set();
+      for (const x of questions) {
+        if (x.right < 0) continue;
+        if (!x.book) dropped.push({ ...x, why: "без книжки" }), (x.drop = true);
+        else if (q.kind !== "book" && asked.has(x.book)) dropped.push({ ...x, why: "та сама книжка" }), (x.drop = true);
+        else asked.add(x.book);
+      }
       questions = questions.filter((x) => !x.drop);
       const facts = questions.map((x, i) => ({ x, i })).filter(({ x }) => x.right >= 0);
       const bookLine = (bid) => {
@@ -304,7 +322,7 @@ class Quiz {
         return this.fail(id, "fail", `check: ${e.message}`, cost, t);
       }
       questions = questions.filter((x) => !x.drop);
-      if (questions.filter((x) => x.right >= 0).length < QUESTIONS - 1) return this.fail(id, "fail", `only ${questions.length} questions passed`, cost, t, dropped);
+      if (questions.filter((x) => x.right >= 0).length < (q.kind === "book" ? QUESTIONS - 1 : FACTS_MIN)) return this.fail(id, "fail", `only ${questions.length} questions passed`, cost, t, dropped);
       this.db
         .prepare("UPDATE quizzes SET status = 'done', title = ?, about = ?, angles = ?, questions = ?, pool = ?, dropped = ?, cost = ?, ms = ? WHERE id = ?")
         .run(clean(made.j.title, 80).replace(/[.]+$/, ""), clean(made.j.about, 200), JSON.stringify((made.j.angles || []).map((a) => clean(a, 40)).filter(Boolean).slice(0, 5)), JSON.stringify(questions), JSON.stringify(ids.map((bid) => ({ id: bid, why: why[bid] || "" }))), JSON.stringify(dropped), cost, Date.now() - t, id);

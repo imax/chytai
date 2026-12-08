@@ -4542,15 +4542,18 @@ function quizScore(quiz, run) {
   // Every question the reader got, in order (Max 2026-12-08: «і правильні і неправильні … всі питання»):
   // a right one shows its answer, a wrong one the reader's answer struck and the right one, «Не знаю» / «Не цікаво» too.
   const opt = (x, k) => keepDash(esc(x.options[k] || ""));
-  return `<p class="lead">${right} з ${asked.length} правильно</p><details class="quiz-missed" open><summary>Відповіді · ${got.length}</summary><ul>${got
+  // No fold and no «▶» (Max 2026-12-08: «жахливий дизайн»), and not the page's head («зараз навпаки, як екзамен»):
+  // under the books, the site's section label with the count beside it.
+  return `<section class="quiz-missed">${label("Відповіді", `${right} з ${asked.length} правильно`)}<ul>${got
     .map((a) => {
       const x = quiz.questions[a.i];
       const mine = a.sig === "right" ? "" : a.sig === "wrong" ? `<span class="w">${opt(x, a.pick)}</span>` : `<span class="s">${a.sig === "dunno" ? "Не знаю" : "Не цікаво"}</span>`;
       return `<li class="${a.sig === "right" ? "ok" : "no"}"><span class="q">${keepDash(esc(x.q))}</span>${mine}<span class="a">${opt(x, x.right)}</span></li>`;
     })
-    .join("")}</ul></details>`;
+    .join("")}</ul></section>`;
 }
-function quizResultPage({ og = "", user, quiz, run, items, mineRun = false }) {
+// rest: the topic's other books, as the homepage's cover grid (Max 2026-12-08: «книжок значно більше ніж питань»).
+function quizResultPage({ og = "", user, quiz, run, items, rest = [], mineRun = false }) {
   const rows = items
     .map(
       (x, i) => `<article class="lrow${x.mine === "read" ? " done" : ""}"><span class="n">${i + 1}</span><a class="cover-link" href="${attr(x.book.href)}">${cover(x.book, "md")}</a><div class="row-body">
@@ -4564,9 +4567,10 @@ function quizResultPage({ og = "", user, quiz, run, items, mineRun = false }) {
   const body = `<section class="list-head ask-head quiz-head">
   <p class="kicker"><a href="/quiz">Квізи</a></p>
   <h1><a href="/quiz/${attr(quiz.id)}">${esc(quiz.title)}</a></h1>
-  ${quizScore(quiz, run)}
 </section>
 ${items.length ? `<section class="quiz-picks" data-block="quiz-result">${label("Ще почитати")}<section class="lrows">${rows}</section></section>` : `<p class="muted">Книжок для вас тут не знайшлося.</p>`}
+${rest.length ? `<section class="block read-row" data-block="quiz-rest">${label("Ще на цю тему", String(rest.length))}<div class="grid six">${rest.map((b) => card(b)).join("")}</div></section>` : ""}
+${quizScore(quiz, run)}
 <div class="acts ask-acts"><button type="button" class="btn small" data-share="${attr(`${ORIGIN}/quiz/${quiz.id}`)}" data-title="${attr(quiz.title)}">Поділитися квізом</button><a class="btn small" href="/quiz">Ще квізи</a></div>
 <p class="small muted ask-note">Запитання й поради від Claude (AI). Книжки лише з каталогу Chytai.</p>`;
   return layout({ title: quiz.title, body, user, path: "/quiz", canonical: `/quiz/${quiz.id}`, og, noindex: true, description: quiz.about || quiz.title });

@@ -371,9 +371,14 @@ A flag only when Max asks for one, or when the change could break what readers u
   books from the catalog, never a score. Nonfiction first (`forBook`: genres in `QUIZ_TAGS`, none in `FICTION_TAGS`).
   Behind the flag `quiz` (owner while Max looks; the pages, the book page's «Квіз:» line and a list's button).
 - A quiz is made once and kept (`quizzes`, one per book / list / topic key): Opus names as many books as the topic
-  has worth reading, 3 to 30 (Max 2026-12-08: «по деяких темах … три, по інших і 30 мало»), `Ask.match()` keeps the
-  catalog's (pieces of 10: match caps at 10), the book or the list's books first, under 3 = `none`; Opus writes
-  16 questions, each fact question from one pool book (`book` required: what that book tells, shows or argues; one
+  has worth reading, 3 to 50, well-known and less-known (Max 2026-12-08: «по деяких темах … три, по інших і 30 мало»;
+  «книжок значно більше ніж питань»), `Ask.match()` keeps the catalog's (pieces of 10: match caps at 10), the rest
+  become catalog books when book.ua, Google Books or Open Library know them (`Ask.addMissed` → `Ask.lookup`, the same
+  path as /ask's fill: a Ukrainian edition, else an English original; source `quiz`, 100 a day, meta `quizbooks:count`;
+  Max hears of them, «Книжки з квізу»; Max: «треба брати релевантні а не каталог … і потім додавати»), in Opus's order,
+  the book or the list's books first, under 3 = `none`; Opus writes
+  16 questions, each fact question from its own pool book (no book gives two, «та сама книжка» is dropped, except a
+  book's own quiz; fewer known books = fewer questions, under 5 = `fail`) (`book` required: what that book tells, shows or argues; one
   without a book is dropped as «без книжки»; Max 2026-12-08, variant А of canvas page «Питання v2»: a question that
   leads to no book is useless; questions don't depend on the number of books): 5 a level (`level` 1 easy, 2 for one who read a little, 3 for one who knows it well) and one that asks
   what interests the reader (`right` -1, level 0); Sonnet with web search checks them and that the named book holds
@@ -390,8 +395,10 @@ A flag only when Max asks for one, or when the change could break what readers u
 - A run (`quiz_runs`): the page posts the answers (`i` = the question's index, `sig` right / wrong / dunno / skip /
   pick, `more`) to `POST /api/quiz/<id>/run`; Sonnet picks 3–5 books BY NUMBER from the quiz's pool minus the reader's
   read / reading / left ones (deeper books after right answers at level 3, starters after misses); the result is
-  `/quiz/<id>/r/<run>`: «N з M правильно», «Відповіді» (every question the reader got: the right answer, a wrong one
-  struck, «Не знаю» / «Не цікаво»; `quizScore`) and the books under «Ще почитати». A book's og card shows only that book's
+  `/quiz/<id>/r/<run>`: books first (Max 2026-12-08: «зараз навпаки, як екзамен»): «Ще почитати», then «Ще на цю тему»
+  (the rest of the pool minus what this reader read, reads or left, the homepage's cover grid), then «Відповіді» with
+  «N з M правильно» beside it, no fold (every question the reader got: the right answer, a wrong one struck,
+  «Не знаю» / «Не цікаво»; `quizScore`). A book's og card shows only that book's
   cover, never the pool (Max 2026-12-08); «1930-х» doesn't break at its hyphen (`keepDash`). Sonnet's two-sentence `text` is kept but not shown (Max: «звучить як слоп»). Its «Хочу прочитати» carries `quiz=<run>`
   to `/api/entry`, which marks the run's `wants` (the brief's metric: runs that led to a wanted book). Guests' clicks
   go through /login and lose it.

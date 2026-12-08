@@ -2101,6 +2101,8 @@ const quizzer = new Quiz(store, {
     const by = who ? `${who.name || who.username} (${SITE}/@${who.username})` : "Гість";
     notifyOwner(`Квіз: ${q.title}`, [`${by} зробив(ла) квіз на /quiz:`, "", `«${q.text.slice(0, 300)}»`, "", `${q.questions.length} запитань`, `${SITE}/quiz/${q.id}`].join("\n"));
   },
+  // Books a quiz needed that the catalog lacked (Ask.addMissed): the owner hears of them, as of /ask's.
+  made: (q, made) => notifyOwner(`Книжки з квізу: ${made.length === 1 ? made[0].title : `${made.length} нових`}`, [`Квіз «${q.text.slice(0, 120)}» назвав книжки, яких не було в каталозі; тепер вони є:`, "", ...made.map((b) => `• ${b.title}${b.author ? ` — ${b.author}` : ""}  ${SITE}${store.href(b.id)}  (${b.from})`)].join("\n")),
 });
 if (bg.ROLE !== "jobs") setInterval(() => quizzer.cleanup(), 24 * 3600 * 1000).unref();
 if (bg.ROLE !== "jobs") setTimeout(() => quizzer.resume(), 3000).unref();
@@ -2181,7 +2183,14 @@ app.get("/quiz/:id/r/:run", (req, res, next) => {
   const run = q && quizzer.runOf(req.params.run);
   if (!run || run.quiz !== q.id) return res.status(404).send(pages.messagePage({ title: "Немає такого квізу", text: "", user: req.user }));
   const items = run.books.map((x) => ({ ...x, book: quizBook(req, x.id), mine: req.user ? store.entry(req.user.id, x.id)?.status || "" : "" })).filter((x) => x.book);
-  res.send(pages.quizResultPage({ og: quizOg(q), user: req.user, quiz: q, run, items, mineRun: !!req.user && run.reader === req.user.id }));
+  // The topic's other books (Max 2026-12-08: «книжок значно більше ніж питань … щоб був спосіб щось знайти для себе
+  // нове, навіть якщо ти вже прочитав декілька»): the pool minus the picks and what this reader read, reads or left.
+  const shown = new Set(run.books.map((x) => x.id));
+  const rest = q.pool
+    .filter((p) => !shown.has(p.id) && !(req.user && ["read", "reading", "abandoned"].includes(store.entry(req.user.id, p.id)?.status)))
+    .map((p) => quizBook(req, p.id))
+    .filter(Boolean);
+  res.send(pages.quizResultPage({ og: quizOg(q), user: req.user, quiz: q, run, items, rest, mineRun: !!req.user && run.reader === req.user.id }));
 });
 app.post("/quiz/:id/delete", owner, (req, res) => {
   quizzer.remove(req.params.id);
