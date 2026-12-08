@@ -456,9 +456,11 @@ async function reopenBook() {
 }
 
 // A little tighter on a phone, where every line counts; 21/34 on a computer (turn 10).
-// «Інтервал» in «Вигляд» (Max 2026-11-08): tight, normal or loose lines.
+// «Інтервал» in «Вигляд»: a number, 1,2–2,2 by 0,1 (Max 2026-12-08, «більш гнучкий вибір», like the font size).
+// The three words of 2026-11-08 (tight, normal, loose) stay readable until the reader steps it.
 const SPACING = { tight: [1.4, 1.45], normal: [1.6, 1.62], loose: [1.85, 1.9] };
 function lineHeight() {
+  if (typeof settings.spacing === "number") return settings.spacing;
   return (SPACING[settings.spacing] || SPACING.normal)[PHONE.matches ? 0 : 1];
 }
 

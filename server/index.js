@@ -2091,6 +2091,8 @@ api.patch("/settings", (req, res) => {
     else if (k === "folders") u[k] = v ? folders.tidy(v) : null;
     // «Прибрати з «Читаю зараз»» (home.js `nowOff`, Max 2026-12-07): book -> when; the book is back once opened after it.
     else if (k === "nowOff") u[k] = Object.fromEntries(Object.entries(v && typeof v === "object" ? v : {}).filter(([p, t]) => typeof p === "string" && p.length < 400 && Number.isFinite(t)).sort((a, b) => b[1] - a[1]).slice(0, 200));
+    // «Інтервал» (phone-read.js, Max 2026-12-08): a number 1,2–2,2 by 0,1; the old words still pass.
+    else if (k === "spacing") u[k] = Number.isFinite(v) ? Math.min(2.2, Math.max(1.2, Math.round(v * 10) / 10)) : ["tight", "normal", "loose"].includes(v) ? v : "normal";
     else if (USER_KEYS.has(k) && k !== "positions") u[k] = v;
   }
   // The shops and branches are the site's (Max 2026-11-28: one choice for the site and the reader): sent there at once.

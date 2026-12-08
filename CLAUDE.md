@@ -1031,6 +1031,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   because the server slept, or left open while the app was away 15 s+, asks `laterPlace` (web-bridge.js) and moves
   only if the reader is still on that page; meanwhile its place is held (`holding`), not sent. Taps `place-other`,
   `place-back`. A new per-book key goes into posAt's rename / delete lists too.
+- Reader «Інтервал» in «Аа» (Max 2026-12-08): a number 1,2–2,2 by 0,1, «− 1,6 +» like the font size (phone-read.js
+  `spacingNow`, renderer.js `lineHeight`, the server clamps it); the old words tight / normal / loose still read.
 - Reader: how the text looks (theme, font, sizes, spacing, margins, column, page turns) is kept per device
   (`LOOK_KEYS` in `src/renderer/web-bridge.js`); the account's copy only starts a new device (counted `look-new` in
   «Що натискають»: a device that lost its own, bot №35). A new look setting goes into that list.

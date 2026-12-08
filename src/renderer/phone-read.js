@@ -432,8 +432,11 @@
   };
   // The column on a computer (10i): three lines, short to long.
   const COLUMN_ICONS = { narrow: '<path d="M8 7h8M8 12h8M8 17h8"/>', normal: '<path d="M5 7h14M5 12h14M5 17h14"/>', wide: '<path d="M2 7h20M2 12h20M2 17h20"/>' };
-  // Line spacing: three lines, close to far apart.
-  const SPACING_ICONS = { tight: '<path d="M4 8h16M4 12h16M4 16h16"/>', normal: '<path d="M4 6h16M4 12h16M4 18h16"/>', loose: '<path d="M4 4h16M4 12h16M4 20h16"/>' };
+  // Line spacing (Max 2026-12-08): «− 1,6 +» like the font size, 1,2–2,2 by 0,1; the old words count as their number.
+  const SPACING_MIN = 1.2, SPACING_MAX = 2.2;
+  const SPACING_OLD = { tight: 1.4, normal: 1.6, loose: 1.9 };
+  const spacingNow = () => (typeof settings.spacing === "number" ? settings.spacing : SPACING_OLD[settings.spacing] || 1.6);
+  const SPACING_ICONS = { tight: '<path d="M4 8h16M4 12h16M4 16h16"/>', loose: '<path d="M4 4h16M4 12h16M4 20h16"/>' };
   function lookBox() {
     return on() ? $("#ms-body") : $("#ml-body");
   }
@@ -459,7 +462,7 @@
         <div class="m-grp">Шрифт</div>
         ${seg("font", [["literata", "Literata", "font-family:'Literata Variable',Literata,Georgia,serif"], ["georgia", "Georgia", "font-family:Georgia,serif"], ["publisher", "Видавця"]], font)}
         <div class="m-grp">Інтервал</div>
-        ${seg("spacing", Object.entries(SPACING_ICONS).map(([v, d]) => [v, `<svg viewBox="0 0 24 24" aria-label="${{ tight: "Щільний", normal: "Звичайний", loose: "Вільний" }[v]}">${d}</svg>`]), settings.spacing || "normal")}
+        <div class="m-seg m-size m-spacing"><button type="button" data-sp="-1" aria-label="Щільніше"${spacingNow() <= SPACING_MIN ? " disabled" : ""}><svg viewBox="0 0 24 24">${SPACING_ICONS.tight}</svg></button><span>${spacingNow().toFixed(1).replace(".", ",")}</span><button type="button" data-sp="1" aria-label="Вільніше"${spacingNow() >= SPACING_MAX ? " disabled" : ""}><svg viewBox="0 0 24 24">${SPACING_ICONS.loose}</svg></button></div>
         <div class="m-two">${
           desk
             ? `<div><div class="m-grp">Колонка</div>${seg("column", Object.entries(COLUMN_ICONS).map(([v, d]) => [v, `<svg viewBox="0 0 24 24" aria-label="${{ narrow: "Вузька", normal: "Звичайна", wide: "Широка" }[v]}">${d}</svg>`]), settings.column || "normal")}</div>
@@ -472,6 +475,11 @@
       </div>`;
     const box = lookBox();
     for (const b of box.querySelectorAll("[data-size]")) b.onclick = async () => (window.ReadingTime?.count("look-size"), await setFont(Number(b.dataset.size)), renderLook());
+    for (const b of box.querySelectorAll("[data-sp]"))
+      b.onclick = () => {
+        const n = Math.round((spacingNow() + Number(b.dataset.sp) / 10) * 10) / 10;
+        if (n >= SPACING_MIN && n <= SPACING_MAX) applyLook({ spacing: n });
+      };
     for (const b of box.querySelectorAll(".m-themes button")) b.onclick = () => applyLook({ theme: b.dataset.theme });
     for (const b of box.querySelectorAll(".m-seg[data-key] button")) {
       b.onclick = () => {
@@ -486,7 +494,7 @@
     const fontChanged = patch.font && patch.font !== settings.font;
     const marginsChanged = patch.margins && patch.margins !== (settings.margins || "normal");
     const columnChanged = patch.column && patch.column !== (settings.column || "normal");
-    const spacingChanged = patch.spacing && patch.spacing !== (settings.spacing || "normal");
+    const spacingChanged = "spacing" in patch && patch.spacing !== settings.spacing;
     const wasScrolled = scrolled();
     settings = await window.reader.setSettings(patch);
     if (wasScrolled !== scrolled()) {
