@@ -383,7 +383,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   all. Runs and readers' quizzes unopened 180 days go (`cleanup`). A reader's new quiz mails + Telegrams Max.
 - Make Chytai's own on production: `curl -s https://chytai.org.ua/agent/quiz -H "$H" -H 'content-type: application/json'
   -d '{"text":"…"}'` (or `{"kind":"book","ref":"<id>"}`), then `GET /agent/quiz` (all: status, cost, error) and
-  `GET /agent/quiz?id=<id>` (questions, dropped ones with why, pool). Max deletes one under the quiz («Для вас»).
+  `GET /agent/quiz?id=<id>` (questions, dropped ones with why, pool); a real run without a reader: `POST {"run":"<id>",
+  "answers":[{"pick":1,"sig":"right","more":true}, …]}` → its books and text. Max deletes one under the quiz («Для вас»).
 - Locally without a key: a fake SDK that answers by the system prompt's first words (`node -r mock.js`); run the site
   with `web/main.js` (with `NODE_OPTIONS=-r mock.js`) so «Хочу прочитати» has the jobs process.
 

@@ -2181,7 +2181,16 @@ app.get("/agent/quiz", agentOk, (req, res) => {
   }
   res.json(store.db.prepare("SELECT id, kind, ref, text, status, title, cost, ms, error, created, plays, finishes FROM quizzes ORDER BY created DESC LIMIT 100").all());
 });
-app.post("/agent/quiz", agentOk, (req, res) => {
+app.post("/agent/quiz", agentOk, async (req, res) => {
+  // {"run": "<id>", "answers": [...]}: a real run with no reader, to see what books the picker gives (its page is
+  // /quiz/<id>/r/<run>).
+  if (req.body?.run) {
+    try {
+      return res.json(await quizzer.run(String(req.body.run), { answers: Array.isArray(req.body.answers) ? req.body.answers : [], owner: true }));
+    } catch (e) {
+      return res.status(500).json({ error: e.message });
+    }
+  }
   const kind = ["book", "list"].includes(req.body?.kind) ? req.body.kind : "topic";
   const ref = kind === "topic" ? String(req.body?.text || "") : kind === "book" ? store.canonical(String(req.body?.ref || "")) : String(req.body?.ref || "");
   res.json(quizzer.make({ kind, ref, reader: OWNER_ID, owner: true }));
