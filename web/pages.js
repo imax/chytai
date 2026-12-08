@@ -3739,11 +3739,11 @@ function listHero(list, items) {
   return coverFan(require("./lists").fanBooks(items, 5));
 }
 // Covers fanned out on green (a list's top, a quiz's start); nothing under three.
-function coverFan(books, min = 3) {
-  if (!books.length || books.length < min) return "";
+function coverFan(books) {
+  if (books.length < 3) return "";
   const n = books.length;
   const order = [...books.keys()].sort((a, b) => Math.abs(b - (n - 1) / 2) - Math.abs(a - (n - 1) / 2));
-  return `<div class="lhero${n === 1 ? " one" : ""}" aria-hidden="true"><div class="fan">${order.map((i) => { const off = i - (n - 1) / 2; return `<span class="fc" style="--off:${off};--abs:${Math.abs(off)};order:${i}">${cover(books[i], "lg")}</span>`; }).join("")}</div></div>`;
+  return `<div class="lhero" aria-hidden="true"><div class="fan">${order.map((i) => { const off = i - (n - 1) / 2; return `<span class="fc" style="--off:${off};--abs:${Math.abs(off)};order:${i}">${cover(books[i], "lg")}</span>`; }).join("")}</div></div>`;
 }
 // An intro of a few paragraphs: Markdown inside each, a single line break kept.
 const paragraphs = (md) => md.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${ugc.parseInline(p).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http').replace(/\n/g, "<br>")}</p>`).join("");
@@ -4410,7 +4410,7 @@ ${quizzes.length ? `<section class="quiz-list">${label("Квізи Chytai")}${qu
   return layout({ title: "Квізи", body, user, path: "/quiz", canonical: "/quiz", og, description: "Кілька запитань про тему. Наприкінці книжки, які можуть зацікавити." });
 }
 // quiz: quiz.js get(); books: { id: book } under the questions; about: the quiz's book or list.
-function quizPage({ og = "", user, quiz, books = {}, fan = [], owner = false, stats = null }) {
+function quizPage({ og = "", user, quiz, books = {}, owner = false, stats = null }) {
   const href = `/quiz/${quiz.id}`;
   const say = { fail: "Не вдалося створити квіз. Спробуйте ще раз.", none: "У каталозі замало книжок на цю тему, тож квізу не буде." }[quiz.status];
   const wait = quiz.status === "wait";
@@ -4430,7 +4430,6 @@ ${wait ? `<script>(() => { const steps = ${JSON.stringify(QUIZ_STEPS)}; const li
   const card = (b) => (b ? `<a class="quiz-book" href="${attr(b.href)}">${cover(b, "xs")}<span><span class="k">Про це в книжці</span><b>${esc(b.title)}</b>${b.author ? `<span class="by">${esc(byline(b.author))}</span>` : ""}</span></a>` : "");
   const data = quiz.questions.map((x) => ({ q: x.q, options: x.options, right: x.right, explain: x.explain, level: x.level || 0, book: card(books[x.book]) }));
   const body = `<section class="quiz" id="quiz" data-block="quiz" data-run="/api${attr(href)}/run">
-  ${coverFan(fan, quiz.kind === "book" ? 1 : 3)}
   <p class="kicker"><a href="/quiz">Квізи</a></p>
   <h1 class="quiz-title">${esc(quiz.title)}</h1>
   ${quiz.about ? `<p class="lead">${keepDash(esc(quiz.about))}</p>` : ""}

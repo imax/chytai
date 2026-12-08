@@ -1738,9 +1738,6 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
 .quiz { max-width: 620px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
 .quiz .kicker { margin: 0; }
 .nw { white-space: nowrap; }
-.quiz .lhero { height: 240px; margin: 0 0 8px; }
-.quiz .lhero.one { height: 280px; }
-.lhero.one .fan { bottom: 24px; }
 .quiz .kicker .n { text-transform: none; letter-spacing: 0.04em; }
 .quiz-title { font: 400 40px/1.1 var(--serif); letter-spacing: -0.01em; margin: 0; }
 .quiz .lead { margin: 0; }

@@ -378,13 +378,13 @@ A flag only when Max asks for one, or when the change could break what readers u
 - The page follows the reader's level (Max 2026-12-08, variant А): it starts at 2, a right answer takes the next
   question a level up, a wrong one or «Не знаю» a level down; the interest question comes third. 8 shown
   (`QUIZ_SHOWN`), then «Ще питання» adds 5 while unasked ones are left (Max: «keep going»). Quizzes made before levels
-  go in order. The start page shows the pool's covers fanned (`coverFan`, as a list's top).
+  go in order. The start page has no covers (Max 2026-12-08: only its og card does).
 - A run (`quiz_runs`): the page posts the answers (`i` = the question's index, `sig` right / wrong / dunno / skip /
   pick, `more`) to `POST /api/quiz/<id>/run`; Sonnet picks 3–5 books BY NUMBER from the quiz's pool minus the reader's
   read / reading / left ones (deeper books after right answers at level 3, starters after misses); the result is
   `/quiz/<id>/r/<run>`: «N з M правильно», «Відповіді» (every question the reader got: the right answer, a wrong one
-  struck, «Не знаю» / «Не цікаво»; `quizScore`) and the books under «Ще почитати». A book's quiz shows only that book's
-  cover, on the page and its og card, never the pool (Max 2026-12-08); «1930-х» doesn't break at its hyphen (`keepDash`). Sonnet's two-sentence `text` is kept but not shown (Max: «звучить як слоп»). Its «Хочу прочитати» carries `quiz=<run>`
+  struck, «Не знаю» / «Не цікаво»; `quizScore`) and the books under «Ще почитати». A book's og card shows only that book's
+  cover, never the pool (Max 2026-12-08); «1930-х» doesn't break at its hyphen (`keepDash`). Sonnet's two-sentence `text` is kept but not shown (Max: «звучить як слоп»). Its «Хочу прочитати» carries `quiz=<run>`
   to `/api/entry`, which marks the run's `wants` (the brief's metric: runs that led to a wanted book). Guests' clicks
   go through /login and lose it.
 - Limits: readers 2 new quizzes a day, 6 for all (owner none; guests make none); runs 30 a reader or address, 200 for
