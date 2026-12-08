@@ -249,6 +249,8 @@ technical report (below), so post it only after your fixes are pushed:
   morning review works them (above). Files in `DATA_DIR/web/bugs/<id>/`: gone 14 days after a report is closed, 60
   after it came; rows 180 days. Try locally: `TELEGRAM_BOT_TOKEN=test TELEGRAM_API=http://localhost:<fake> TELEGRAM_CHAT_ID=111`
   and POST updates to `telegram.hookPath()`.
+- Every sign-up from the reader (its e-mail form, or Google from its landing: `newReader` with `next` `/reader-login…`)
+  is one Telegram line «Новий читач у Читалці: …» with /@username and where they came from (Max 2026-12-07, bot).
 - 08:00 Kyiv: readers only (sign-ups, visits, shelves, the reader's minutes and explanations). Nothing technical in it
   (Max, 2026-11-12).
 - Technical, once a day, when both nightly backups (site, reader) have reported today and the morning review posted
@@ -994,6 +996,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   which then carries `data-shy-odd` on <html> for `shyAt`.
   A chapter whose text is Ukrainian in a book that says `ru` (or else) is marked `lang="uk"` (`ukLang`, bot №76/80:
   Android hyphenated it by Russian rules and never broke a word with і/ї/є); then «Переклад» is hidden too (`bookUk`).
+- Reader: index.html sets `body[data-theme]` from this device's `chytai-look` at once (inline script after `<body>`):
+  before, a dark device showed the light page until the settings loaded (Max 2026-12-07, bot: a white flash). The app
+  shell's area behind the page follows the page's `theme` message, else the phone's dark mode, and Android's killed
+  page process (`onRenderProcessGone`) gets a fresh WebView (`key`).
 - Reader dark theme: a book's own text and box colours give way (`themeCss`, `body *{color:inherit!important}`, bot
   №73); the app's status bar follows the reader's theme (page → shell message `theme`, App.js `barStyle`, bot №77).
 - Reader «Читаю зараз» on the site: after 5 minutes of reading a book today (`readBooks`), not on opening it (bot №72).

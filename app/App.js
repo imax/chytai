@@ -129,6 +129,13 @@ function Reader({ onInsets }) {
   const [inField, setInField] = useState(false); // Android: a text field has the focus (FIELD_REPORTER)
   // The status bar's icons follow the reader's theme (the page's «theme» message), not the phone's (bot №77).
   const [barStyle, setBarStyle] = useState('auto');
+  // The area behind the page follows the reader's theme (its «theme» message), before that the phone's dark mode: it
+  // was always white, so a phone in dark mode showed a white screen while the page loaded (Max 2026-12-07, bot).
+  const scheme = useColorScheme();
+  const [pageDark, setPageDark] = useState(null);
+  const bg = { backgroundColor: (pageDark ?? scheme === 'dark') ? DARK_BG : BG };
+  // Android kills the WebView's page process (memory) and the old view stays blank for good: a fresh one in its place.
+  const [life, setLife] = useState(0);
   // When iOS kills the page's process (memory), what the app was doing: told to the page after the reload, which
   // reports it with its own note (web-bridge.js life → /api/page-gone) and opens the book it had on screen.
   const activeAt = useRef(Date.now());
@@ -147,6 +154,11 @@ function Reader({ onInsets }) {
       setTimeout(() => setShellNote(null), 4000);
     }
     webview.current?.reload();
+  }, []);
+  const onRenderGone = useCallback(() => {
+    gone.current = { state: AppState.currentState, active: Math.round((Date.now() - activeAt.current) / 1000) };
+    setReady(false);
+    setLife((n) => n + 1);
   }, []);
 
   // Which shell is running, and a foreground check for a newer one. expo-updates already checks
@@ -244,12 +256,13 @@ function Reader({ onInsets }) {
   }, []);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, bg]}>
       <StatusBar style={barStyle} />
       <WebView
+        key={life}
         ref={webview}
         source={{ uri: READER_URL }}
-        style={styles.web}
+        style={[styles.web, bg]}
         // The page extends under the status bar and the home indicator; the reader's CSS already
         // uses env(safe-area-inset-*) for its toolbar and margins, exactly as in Safari.
         contentInsetAdjustmentBehavior="never"
@@ -297,7 +310,7 @@ function Reader({ onInsets }) {
             const msg = JSON.parse(e.nativeEvent.data);
             if (msg.type === 'error') setPageError(String(msg.text).slice(0, 400));
             if (msg.type === 'protect') setProtected(!!msg.on);
-            if (msg.type === 'theme') setBarStyle(msg.dark ? 'light' : 'dark');
+            if (msg.type === 'theme') setBarStyle(msg.dark ? 'light' : 'dark'), setPageDark(!!msg.dark);
             if (msg.type === 'speech') speech(msg.action);
             if (msg.type === 'insets') onInsets?.(msg.top, msg.bottom);
             if (msg.type === 'field') setInField(!!msg.on);
@@ -317,6 +330,7 @@ function Reader({ onInsets }) {
         // iOS kills the page's process when it runs out of memory (mostly while the app is in the background) and
         // leaves a white screen behind; a reload is the only way back (onGone).
         onContentProcessDidTerminate={onGone}
+        onRenderProcessGone={onRenderGone}
         onHttpError={(e) => { if (e.nativeEvent.statusCode >= 500) setFailed(`Сервер відповів ${e.nativeEvent.statusCode}`); }}
       />
       {failed ? (
@@ -328,7 +342,7 @@ function Reader({ onInsets }) {
           </Pressable>
         </View>
       ) : !ready ? (
-        <View style={styles.overlay} pointerEvents="none">
+        <View style={[styles.overlay, bg]} pointerEvents="none">
           <ActivityIndicator />
         </View>
       ) : null}

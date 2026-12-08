@@ -703,6 +703,12 @@ function newReader(req, { email, name, username, ticket, next, came, via = "" })
   admin.came(reader.id, came);
   admin.log(reader.id, "signup", next || "", [came.source === "Напряму" ? "" : [came.source, came.ref].filter(Boolean).join(" · "), via === "google" ? "через Google" : ""].filter(Boolean).join(" · "));
   signupWave();
+  // Every sign-up from the reader (its e-mail form or Google from its landing) goes to Max's Telegram (Max 2026-12-07,
+  // bot: «Пиши мені коли реєструється людина в читалці»).
+  if (String(next || "").startsWith("/reader-login")) {
+    const from = [came.source === "Напряму" ? "" : [came.source, came.ref].filter(Boolean).join(" · "), via === "google" ? "через Google" : ""].filter(Boolean).join(" · ");
+    telegram.send(`Новий читач у Читалці: ${reader.name || reader.username}, ${SITE}/@${reader.username}${from ? `\nЗвідки: ${from}` : ""}`);
+  }
   auth.useTicket(ticket);
   console.log(`new reader @${reader.username}`);
   welcomeMail.newReader(reader);

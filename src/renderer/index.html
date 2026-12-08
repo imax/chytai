@@ -16,6 +16,14 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-theme="light">
+  <script>
+    // This device's theme before anything is drawn (Max 2026-12-07, bot: a white flash on opening the app in the dark
+    // theme): renderer.js applies it only once the settings are loaded. Same look key and themes as web-bridge.js / renderer.js.
+    try {
+      var t = (JSON.parse(localStorage.getItem("chytai-look")) || {}).theme || "auto";
+      document.body.dataset.theme = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : /^(light|sepia|dark)$/.test(t) ? t : "light";
+    } catch (e) {}
+  </script>
   <header id="toolbar">
     <div class="group">
       <button id="btn-library" title="Мої книжки">Мої книжки</button>
