@@ -3131,3 +3131,22 @@ button.rs-row { cursor: pointer; }
 .r-now-pips { display: flex; justify-content: center; gap: 7px; margin-top: 16px; }
 .r-now-pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--r-sline); transition: background-color .2s; }
 .r-now-pips i.on { background: var(--r-ochre); }
+
+/* MOCK: the catalog in the panel's «Пошук» (variants А/Б/В). */
+.sv-on .r-add-search { display: none; }
+.r-pcat { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 10px; padding: 6px 0; border: none; background: none; color: var(--r-ink); text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.r-pcat .r-cover { width: 30px; border-radius: 1px; box-shadow: none; }
+.r-pcat .r-cover-t, .r-pcat .r-cover-a { display: none; }
+.r-pcat-x { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.r-pcat-t { font: 15px/1.25 var(--r-serif); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.r-pcat-a { font-size: 12px; color: var(--r-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-pcat-st { color: var(--r-ochre); }
+@media (hover: hover) { .r-pcat:hover .r-pcat-t { color: var(--r-ochre); } }
+.r-pwait { margin-top: 2px; }
+.r-ppaper { margin-top: 10px; }
+.r-ptabs { display: flex; gap: 18px; margin: 0 0 8px; border-bottom: 1px solid var(--r-pline); }
+.r-ptabs button { border: none; background: none; padding: 4px 0 7px; margin-bottom: -1px; font: 500 13px var(--r-sans); color: var(--r-ink2); cursor: pointer; border-bottom: 2px solid transparent; }
+.r-ptabs button.on { color: var(--r-ink); border-bottom-color: var(--r-ochre); }
+.r-pask { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 0; border: none; border-top: 1px solid var(--r-pline); background: none; color: var(--r-ochre); font: 500 13px var(--r-sans); text-align: left; cursor: pointer; width: 100%; }
+.r-pask svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; flex: none; }
+.r-pmore { align-self: flex-start; margin: 4px 0 2px; font-size: 13px; }

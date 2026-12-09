@@ -244,8 +244,9 @@
     if (q) {
       const hits = books.filter((b) => matches(b, q)).slice(0, 30);
       const more = deepHtml(q, books);
-      html = hits.length || more ? (more && hits.length ? `<h3 class="r-phead">Книжки</h3>` : "") + hits.map(prow).join("") + more
-        : deep.q === q || deep.offline || q.length < 2 || !window.reader.searchMine ? `<p class="r-pnone">Нічого не знайшлося.</p>` : "";
+      const ownDone = deep.q === q || deep.offline || q.length < 2 || !window.reader.searchMine;
+      const booksHtml = hits.length ? `<h3 class="r-phead">${SV() === "B" ? "Мої книжки" : "Книжки"}</h3>` + hits.map(prow).join("") : "";
+      html = panelFound(q, booksHtml, more, ownDone, hits.length + (deep.q === q ? deep.hits.length : 0), hits);
     }
     // «Нещодавно відкриті» is gone (variant А, Max 2026-11-28): the same books as «Читаю зараз».
     const all = `${html}\u0000${books.length}|${trashCount}|${page}|${settings.user}|${window.Shelves?.lib?.()?.books?.length}`;
@@ -264,6 +265,78 @@
     $("#r-avatar").textContent = (settings.user || "Ч").trim()[0].toUpperCase();
     $("#r-me-name").textContent = settings.user || "";
   }
+  // MOCK (thread «Шукати каталог з пошуку в панелі», variants for Max): the catalog in the panel's «Пошук».
+  // localStorage chytai-sv = A (one list) | B (tabs) | C (a row that asks the catalog).
+  const SV = () => localStorage.getItem("chytai-sv") || "A";
+  document.body.classList.add("sv-on");
+  let ptab = ""; // B: "mine" | "cat", "" = chosen by what was found
+  let ptabQ = "";
+  let pcatOn = ""; // C: the query the reader asked the catalog for
+  let pcatTimer = 0;
+  function askCat(q) {
+    clearTimeout(pcatTimer);
+    if (q.length < 2 || found.has(q) || !window.reader.catalogFind) return;
+    pcatTimer = setTimeout(() => {
+      if (norm($("#r-pq").value) !== q) return;
+      found.set(q, "…");
+      window.reader.catalogFind($("#r-pq").value.trim())
+        .then((d) => found.set(q, { books: d.books || [] }))
+        .catch(() => found.delete(q) || found.set(q, { error: true }))
+        .finally(() => { panelHtml = ""; renderPanel(); });
+    }, 250);
+  }
+  function catRows(q, hits) {
+    const cat = found.get(q);
+    if (cat === "…" || cat == null) return { html: `<p class="r-pnone r-pwait">Шукаю в каталозі…</p>`, n: -1 };
+    if (cat.error) return { html: `<p class="r-pnone">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p>`, n: 0 };
+    const paperOf = new Map((lib?.books || []).filter((b) => b.paper && !b.aside && b.href).map((b) => [b.href, b.path]));
+    // A book one has already (its own row is above) isn't shown again.
+    const head = (t) => String(t || "").toLowerCase().split(/[.:(,]/)[0].replace(/[^\p{L}\p{N}]+/gu, "");
+    const have = new Set((hits || []).map((b) => head(b.title)));
+    const keep = cat.books.map((b, i) => [b, i]).filter(([b]) => !have.has(head(b.title)));
+    return { n: keep.length, rows: keep.map(([b, i]) => {
+      const st = wantLabel(b.href) || (paperOf.has(b.href) ? "Паперова в моїх" : "");
+      return `<button type="button" class="r-pcat" data-cat-card="${i}" data-cat-p="1">${rcover({ title: b.title, authors: [b.author] }, b.cover || null)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span>${st ? `<span class="r-pcat-a r-pcat-st">${esc(st)}</span>` : ""}</span></button>`;
+    }) };
+  }
+  function freeRows(q) {
+    const mine = new Set((lib?.books || []).map((b) => b.path));
+    const free = freeOf().filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && !mine.has(b.path) && matches(b, q));
+    return { n: free.length, html: free.map((b) => `<button type="button" class="r-pcat" data-open="${esc(b.path)}">${rcover(b)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc(author(b))}</span></span></button>`).join("") };
+  }
+  const paperLine = `<p class="r-pnone r-ppaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
+  let pcatAll = ""; // A: the query whose whole catalog list is open
+  function panelFound(q, booksHtml, more, ownDone, ownN, hits) {
+    const v = SV();
+    const own = booksHtml + more;
+    const free = freeRows(q);
+    const freeHtml = free.n ? `<h3 class="r-phead">Вільна полиця · ${free.n}</h3>${free.html}` : "";
+    if (v === "C" && pcatOn !== q) {
+      const ask = q.length >= 2 ? `<button type="button" class="r-pask" data-act="pcat-go"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>Шукати «${esc($("#r-pq").value.trim())}» у каталозі</button>` : "";
+      if (!own && !freeHtml && !ownDone) return "";
+      return (booksHtml || freeHtml ? booksHtml + freeHtml : more ? "" : `<p class="r-pnone">У ваших книжках нічого.</p>`) + ask + more;
+    }
+    askCat(q);
+    const cat = catRows(q, v === "B" ? null : hits);
+    const limit = v === "B" || pcatAll === q ? 99 : 5;
+    const rows = cat.rows || [];
+    const catList = rows.slice(0, limit).join("") + (rows.length > limit ? `<button type="button" class="r-link r-pmore" data-act="pcat-all">Ще ${rows.length - limit}</button>` : "");
+    const catHtml = `<h3 class="r-phead">Каталог Chytai${cat.n > 0 ? ` · ${cat.n}` : ""}</h3>${cat.n === 0 && !found.get(q)?.error ? `<p class="r-pnone">Нічого.</p>` : cat.n > 0 ? catList : cat.html}`;
+    if (v === "B") {
+      if (ptabQ !== q) (ptabQ = q), (ptab = "");
+      const nOwn = ownN + free.n;
+      const tab = ptab || (nOwn || !ownDone ? "mine" : "cat");
+      const tabs = `<div class="r-ptabs"><button type="button" data-ptab="mine" class="${tab === "mine" ? "on" : ""}">Мої${ownDone ? ` · ${nOwn}` : ""}</button><button type="button" data-ptab="cat" class="${tab === "cat" ? "on" : ""}">Каталог${cat.n >= 0 ? ` · ${cat.n}` : ""}</button></div>`;
+      const body = tab === "mine" ? (own || freeHtml ? own + freeHtml : ownDone ? `<p class="r-pnone">У ваших книжках нічого.</p>` : "")
+        : cat.n === 0 && !found.get(q)?.error ? `<p class="r-pnone">Нічого не знайшлося.</p>${paperLine}` : cat.n > 0 ? catList : cat.html;
+      return tabs + body;
+    }
+    // A (and C once asked): one list: one's books, the free shelf, the catalog (books one has left out, five, «Ще N»),
+    // then notes and explanations.
+    if (!own && !freeHtml && cat.n === 0 && ownDone) return `<p class="r-pnone">Нічого не знайшлося.</p>${paperLine}`;
+    return booksHtml + freeHtml + catHtml + more;
+  }
+
   // Past the titles (Max, 2026-11-03): the query is also looked for in your notes, their thoughts and your talks
   // with Claude (GET /api/search, server/search.js). A hit shows its book, a piece of text and opens at its place.
   let deep = { q: "", hits: [], offline: false };
@@ -1089,8 +1162,8 @@
   // A catalog book's card (Max 2026-12-01): «Хочу прочитати» (or where it is on one's shelf), «Читати» for a book one
   // has (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
   // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
-  async function catalogCard(i) {
-    const b = found.get(norm(addQuery))?.books?.[i];
+  async function catalogCard(i, q = norm(addQuery)) {
+    const b = found.get(q)?.books?.[i];
     if (!b) return;
     const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null };
     const page = `<p class="pf-page"><a href="${esc(b.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`;
@@ -1114,6 +1187,8 @@
   // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
   document.addEventListener("want-added", (e) => {
     wantSaid.set(e.detail, "✓ У вашому «Хочу прочитати»");
+    panelHtml = "";
+    renderPanel();
     window.Want?.refresh();
     if (page === "add" || page === "want") renderHome();
   });
@@ -1392,7 +1467,7 @@
   }
 
   $("#shell").addEventListener("click", (e) => {
-    const el = e.target.closest("[data-menu], [data-hit], [data-open], [data-cat-card], [data-act], [data-page], [data-take]");
+    const el = e.target.closest("[data-menu], [data-hit], [data-open], [data-cat-card], [data-ptab], [data-act], [data-page], [data-take]");
     // #shell itself carries data-page (the page shown): a tap on anything else, the search field in the phone's
     // panel too, came here as «Мої книжки» and closed the panel, so search did nothing on a phone (Max, 2026-11-03).
     if (!el || el.id === "shell") return;
@@ -1401,7 +1476,10 @@
   function tap(el) {
     if (el.dataset.menu) return bookMenu(el.dataset.menu, el);
     if (el.dataset.take) return takeBook(el.dataset.take, el);
-    if (el.dataset.catCard != null) return catalogCard(Number(el.dataset.catCard));
+    if (el.dataset.catCard != null) return catalogCard(Number(el.dataset.catCard), el.dataset.catP ? norm($("#r-pq").value) : undefined);
+    if (el.dataset.ptab) return (ptab = el.dataset.ptab), (panelHtml = ""), renderPanel();
+    if (el.dataset.act === "pcat-all") return (pcatAll = norm($("#r-pq").value)), (panelHtml = ""), renderPanel();
+    if (el.dataset.act === "pcat-go") return (pcatOn = norm($("#r-pq").value)), (panelHtml = ""), renderPanel();
     if (el.dataset.page) {
       const to = el.dataset.page;
       // «+» and «‹» between «Мої книжки» and «Додати книжку» slide the other page in from its side (phone).
