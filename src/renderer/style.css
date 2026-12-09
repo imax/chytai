@@ -3139,3 +3139,16 @@ button.rs-row { cursor: pointer; }
 .r-now-pips { display: flex; justify-content: center; gap: 7px; margin-top: 16px; }
 .r-now-pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--r-sline); transition: background-color .2s; }
 .r-now-pips i.on { background: var(--r-ochre); }
+
+/* The phone home's blocks (Max 2026-12-09, variant А): «Хочу прочитати» and «Згадані книжки» as a row of covers that
+   scrolls sideways, «Книжкові теми» as the topics page's rows (home.js `phoneBlocksHtml`). */
+.hb { margin: 0 0 30px; }
+.hb-row { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity; margin: 0 -20px; padding: 0 20px 4px; scroll-padding-inline: 20px; }
+.hb-row::-webkit-scrollbar { display: none; }
+.hb-b { flex: none; width: 96px; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; border: 0; background: none; padding: 0; text-align: left; color: var(--r-ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hb-b .r-cover { width: 100%; box-shadow: var(--r-cshadow); }
+.hb-b .r-cover:has(img) { background: none; }
+.hb-b .r-cover:has(img) .r-cover-t, .hb-b .r-cover:has(img) .r-cover-a { display: none; }
+.hb-t { font: 500 14px/1.25 var(--r-serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hb-s { font: 12px/1.25 var(--r-sans); color: var(--r-ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: -3px; }
+.hb-topics .r-scr-item:last-child { border-bottom: none; }

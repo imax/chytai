@@ -796,7 +796,9 @@
       .filter(({ e }) => !seen.has(e.cat?.href || e.id) && seen.add(e.cat?.href || e.id))
       .slice(0, n);
   }
-  const topicsBrief = () => (items ? topics().map((it) => ({ id: it.id, title: title(it), sub: sub(it) })) : null);
+  const topicsBrief = () => (items ? topics().map((it) => ({ id: it.id, title: title(it), sub: sub(it), fan: fan(it) })) : null);
+  // The count beside «Згадані книжки» in the panel, for the phone home's block too.
+  const mentionsCount = () => (ment ? mentCount(mentBooks()) : 0);
 
-  window.Scratch = { html, enter, back, load, typing, warm, recentMentions, topicsBrief, openMention, showTopic };
+  window.Scratch = { html, enter, back, load, typing, warm, recentMentions, topicsBrief, mentionsCount, openMention, showTopic };
 })();

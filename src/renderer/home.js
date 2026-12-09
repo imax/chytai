@@ -481,7 +481,7 @@
     // «Папки» (folders.js): the third look, tiles of folders in place of the grid.
     const mine = books.length ? (look(books) === "fold" ? window.Folders.html(books, cur, () => mineHtml(books, cur), mineLook(books)) : mineHtml(books, cur)) : "";
     if (!phone()) return deskHtml(books, cur, mine);
-    return newsCardHtml() + nowHtml(cur, nowList(books, cur).slice(0, 8)) + mine;
+    return newsCardHtml() + nowHtml(cur, nowList(books, cur).slice(0, 8)) + phoneBlocksHtml() + mine;
   }
   // The computer's home (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK; «десктоп це інша
   // платформа»): no panel (a bar on top, style.css), «Читаю зараз» as a row of every book being read and «Мої книжки» on
@@ -565,13 +565,37 @@
     return dkCard(MONTHS[new Date().getMonth()], dkAll("journey", "Статистика"), `<div class="dk-nums">${tile(time, "читання")}${tile(num(m.explains), plural(m.explains, "пояснення", "пояснення", "пояснень"))}${tile(num(m.finished?.length || 0), "прочитано")}</div>
       ${week.length ? `<div class="dk-bars">${bars}</div>` : ""}`);
   }
+  // The phone's blocks (Max 2026-12-09, variant А of canvas EViGamZi21EQvsc3LBCo7F, «давай А спробуємо»): between
+  // «Читаю зараз» and «Мої книжки», «Хочу прочитати» and «Згадані книжки» as a row of covers that scrolls sideways and
+  // «Книжкові теми» as the topics page's rows, each with «Усі» to its page (the site's section head). The data is the
+  // computer's cards' (want.js, scratch.js `warm`), which draw the home again when it comes; a block with nothing in it,
+  // or not asked yet, is not drawn.
+  let phoneAsked = false;
+  function phoneBlocksHtml() {
+    if (!phoneAsked) (phoneAsked = true), window.Scratch?.warm?.();
+    const all = (to) => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="hb-all-${to}">Усі</button>`;
+    const sec = (cls, title, to, inner) => `<section class="hb${cls}">${head(title, all(to))}${inner}</section>`;
+    const tile = (cover, t, sub, attrs) => `<button type="button" class="hb-b" ${attrs}>${cover}<span class="hb-t">${esc(t)}</span>${sub ? `<span class="hb-s">${esc(sub)}</span>` : ""}</button>`;
+    const short = (s) => (s.length > 34 ? `${s.slice(0, 32)}…` : s);
+    const W = window.Want;
+    const want = W?.books() || [];
+    const ment = window.Scratch?.recentMentions?.(12) || [];
+    const mentN = window.Scratch?.mentionsCount?.() || 0;
+    const topics = window.Scratch?.topicsBrief?.() || [];
+    const wantRow = want.slice(0, 12).map((b, i) => tile(rcover({ title: b.title, authors: [b.author] }, b.cover || null), b.title, "", `data-want="${i}" data-act="hb-want"`)).join("");
+    const mentRow = ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || null), e.title, `з «${short(lib.books.find((b) => b.path === p)?.title || "")}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)).join("");
+    const topicRows = topics.slice(0, 3).map((x) => `<button type="button" class="r-scr-item" data-dk-topic="${esc(x.id)}"><span class="r-scr-x"><b>${esc(x.title)}</b>${x.sub ? `<span class="r-scr-m">${x.sub}</span>` : ""}</span>${x.fan || ""}</button>`).join("");
+    return (want.length ? sec(" r-home-want", `Хочу прочитати · ${W.count()}`, "want", `<div class="hb-row">${wantRow}</div>`) : "") +
+      (ment.length ? sec("", `Згадані книжки${mentN ? ` · ${mentN}` : ""}`, "mentions", `<div class="hb-row">${mentRow}</div>`) : "") +
+      (topics.length ? sec(" hb-topics", `Книжкові теми · ${topics.length}`, "scratch", topicRows) : "");
+  }
   // Crossing 760 px (a window made narrow) draws the other home.
   matchMedia("(max-width: 760px)").addEventListener("change", () => page === "home" && isOpen() && ((homeHtml = ""), renderHome()));
   $("#home-body").addEventListener("click", (e) => {
     const m = e.target.closest("[data-dk-ment]");
-    if (m) return window.ReadingTime?.count("dk-ment"), window.Scratch?.openMention?.(m.dataset.dkMent, m.dataset.dkMid);
+    if (m) return window.ReadingTime?.count(m.closest(".hb") ? "hb-ment" : "dk-ment"), window.Scratch?.openMention?.(m.dataset.dkMent, m.dataset.dkMid);
     const t = e.target.closest("[data-dk-topic]");
-    if (t) return window.ReadingTime?.count("dk-topic"), setPage("scratch"), window.Scratch?.showTopic?.(t.dataset.dkTopic);
+    if (t) return window.ReadingTime?.count(t.closest(".hb") ? "hb-topic" : "dk-topic"), setPage("scratch"), window.Scratch?.showTopic?.(t.dataset.dkTopic);
   });
   // «Домашня бібліотека» (Max 2026-11-30): one unnamed library a reader, no shelves, only the books added to it (a photo
   // of the shelves or a list), no statuses; it is not «Мої книжки» (a paper book one reads may be a library's or a

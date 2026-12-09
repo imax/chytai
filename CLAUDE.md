@@ -1172,8 +1172,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   `renderHome`) moves the dot and the head «⋯»'s `data-menu`, and scrolls back to the book shown before a redraw (`nowAt`).
   Taps `now-swipe`.
   «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
-  with «Паперові», statuses, grid/list), nothing else: no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
-  folding. A guest keeps the one page.
+  with «Паперові», statuses, grid/list): no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
+  folding. A guest keeps the one page. On a phone, between the two (Max 2026-12-09, variant А of canvas
+  EViGamZi21EQvsc3LBCo7F, a trial): `phoneBlocksHtml` = «Хочу прочитати · N» and «Згадані книжки · N» as cover rows that
+  scroll sideways (`.hb-row`, 12 each: `Want.books`, `Scratch.recentMentions`), «Книжкові теми · N» as three rows with
+  the topics page's fan (`topicsBrief().fan`), «Усі» in each head; an empty or not yet loaded block isn't drawn (the
+  data's arrival draws the home again). Taps `act-hb-*`, `hb-ment`, `hb-topic` («Функції»).
   The header (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ, «одну іконку або лінк замість 8»): «Мої книжки · N»
   and one sliders button (`.r-look-btn`, `mine-look`) whose sheet «Мої книжки» (home.js `lookSheet`; Max 2026-12-07, board Г
   variant А: no filters, «Вигляд» / «Показати» gone) holds Обкладинки · Список · Папки (localStorage `chytai-home-view` grid /
