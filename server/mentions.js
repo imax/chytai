@@ -299,6 +299,21 @@ class Mentions {
     this.cat[keyOf(title, author)] = { at: Date.now(), book: { href: book.href, title: book.title || title, author: book.author || "", year: book.year || null, cover: book.cover || "" } };
     this.saveCat();
   }
+  // A title the catalog has only in English (Max 2026-12-08, bot №4: «Прихід Третього Райху» Еванса said «немає на
+  // Chytai», «The coming of the Third Reich» is there): a card whose Cyrillic title found nothing asks Haiku for the
+  // English edition once a book (`en` on the kept miss) and the catalog for that; found = every reader's card of it.
+  async viaEnglish(title, author, orig = "", opts = {}) {
+    const k = keyOf(title, author);
+    const c = this.cat[k];
+    if (!c || c.book || c.en !== undefined || !/[а-яіїєґ]/i.test(title)) return null;
+    c.en = false;
+    const en = await this.english(title, author, orig, opts).catch(() => null);
+    if (!en) return this.saveCat(), null;
+    const book = await this.match(en.title, en.author).catch(() => null);
+    if (book?.href) this.remember(title, author, book);
+    else this.saveCat();
+    return book?.href ? this.cat[k].book : null;
+  }
   // The English edition's { title, author } of a work, or null (ENGLISH_PROMPT).
   async english(title, author, orig = "", { spend = () => {} } = {}) {
     const m = await this.client().messages.create({

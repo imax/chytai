@@ -4528,6 +4528,11 @@ api.get("/mentions/card", async (req, res) => {
   const href = clean(req.query.href, 500);
   try {
     cat = href ? { href } : await mentions.match(title, author, clean(req.query.orig, 200));
+    // Only in English in the catalog (bot №4): Haiku names the English edition once a book.
+    if (!href && !cat?.href && !req.guest) {
+      const caps = mentionCaps(req);
+      if (caps.allow()) cat = (await mentions.viaEnglish(title, author, clean(req.query.orig, 200), { spend: caps.spend })) || cat;
+    }
   } catch {}
   // Asked for already and still looked for (or not found): «✓ У «Хочу прочитати»».
   const pending = !cat?.href && !req.guest && (userState(req.acct).wantNew || []).some((e) => sameWant(e, title, author));

@@ -983,7 +983,7 @@
   // The empty shelf's two buttons (Max 2026-11-22, variant C of the canvas, bot idea №25): what the helper does in one
   // line, a file, a paper book and «Як це працює»; then the stores. A file dropped anywhere on the page is added.
   function addStartHtml() {
-    const free = lib.free || [];
+    const free = lib?.free || [];
     const freeRow = free.length ? `<button class="r-where-row" data-act="free-all" aria-expanded="${freeAll}"><span>Вільна полиця · ${free.length}</span><small>${freeAll ? "згорнути" : "читати безкоштовно"}</small></button>` : "";
     return `<div class="r-add-c">
       <section class="r-start r-add-two">
@@ -1013,7 +1013,7 @@
   // «Вільна полиця» is one row in «Де ще шукаємо»; it opens the whole shelf under the list (Max 2026-11-17:
   // the app is about one's own books, the cover strip took a screen).
   function freeSection() {
-    const free = lib.free || [];
+    const free = lib?.free || [];
     if (!free.length) return "";
     const newest = [...free].sort((x, y) => y.order - x.order);
     const fcls = (b) => (newest.indexOf(b) < 16 ? " g-new" : "") + (b.group === "Для дітей" ? " g-kids" : "") + (/класика/i.test(b.group) ? " g-classics" : "");
@@ -1049,11 +1049,11 @@
 
   // What «Додати книжку»'s field finds: the free shelf's books (each with «Додати»), then the catalog, every book it
   // found (one's own books, notes and explanations are the panel's search).
-  const freeOf = () => (lib.free || []).concat(lib.books.filter((b) => b.free));
+  const freeOf = () => (lib?.free || []).concat((lib?.books || []).filter((b) => b.free));
   function addFoundHtml(q) {
     const cat = found.get(q);
     const group = (title, rows, extra = "") => `<section class="r-fgroup">${head(title, "", false)}<div class="r-frows">${rows.join("")}</div>${extra}</section>`;
-    const mine = new Set(lib.books.map((b) => b.path));
+    const mine = new Set((lib?.books || []).map((b) => b.path));
     const free = freeOf().filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && matches(b, q));
     let html = "";
     if (free.length) html += group(`Вільна полиця · ${free.length}`, free.map((b) => `<div class="r-frow"><button class="r-frow-c" data-open="${esc(b.path)}">${rcover(b)}</button>
@@ -1062,14 +1062,15 @@
     if (cat === "…" || cat == null) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">Шукаю…</p></section>`;
     else if (cat.error) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p></section>`;
     else if (cat.books.length) {
-      const paperOf = new Map(lib.books.filter((b) => b.paper && !b.aside && b.href).map((b) => [b.href, b.path]));
+      const paperOf = new Map((lib?.books || []).filter((b) => b.paper && !b.aside && b.href).map((b) => [b.href, b.path]));
       // A tap = the book's card, as in the other parts (Max 2026-12-01: «нам треба картка книги… а не відправляти
-      // зразу на сайт»); the row only says where the book is already.
+      // зразу на сайт»); the row only says where the book is already, under the author (Max 2026-12-08, bot №5: on the
+      // right it squeezed the title to one letter).
       const rows = cat.books.map((b, i) => {
         const st = wantLabel(b.href) || (paperOf.has(b.href) ? "Паперова в моїх" : "");
         return `<button type="button" class="r-frow r-frow-cat" data-cat-card="${i}" data-act="search-card"><span class="r-frow-c">${rcover({ title: b.title, authors: [b.author] }, b.cover || null)}</span>
-        <span class="r-frow-x"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span></span>
-        ${st ? `<span class="r-frow-go done">${esc(st)}</span>` : "<span></span>"}</button>`;
+        <span class="r-frow-x"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span>${st ? `<span class="r-frow-a r-frow-st">${esc(st)}</span>` : ""}</span>
+        <span></span></button>`;
       });
       html += group(`Каталог Chytai · ${cat.books.length}`, rows);
     }
