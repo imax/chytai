@@ -95,7 +95,13 @@ fi
 
 # As the owner (the test copy has owner@test.invalid; without RESEND_API_KEY the code is in the log).
 if [ $real = 1 ]; then
-  curl -s -c "$JAR" -o /dev/null -d "email=owner@test.invalid" "$BASE/login"
+  # A bare POST (no form stamp, as the robot of 2026-12-02 sent) must mail nothing.
+  before=$(grep -c "входу на " "$LOG" || true)
+  curl -s -o /dev/null -d "email=owner@test.invalid" "$BASE/login"
+  [ "$(grep -c "входу на " "$LOG" || true)" = "$before" ] || { echo "FAIL: POST /login without the form's stamp sent a code"; fail=1; }
+  stamp=$(curl -s "$BASE/login" | grep -o 'name="t" value="[^"]*"' | sed 's/.*value="//; s/"$//')
+  sleep 1.2
+  curl -s -c "$JAR" -o /dev/null --data-urlencode "email=owner@test.invalid" --data-urlencode "t=$stamp" "$BASE/login"
   code=$(grep -o "входу на [^:]*: [0-9]\{6\}" "$LOG" | tail -1 | grep -o "[0-9]\{6\}$")
   curl -s -c "$JAR" -b "$JAR" -o /dev/null -d "email=owner@test.invalid&code=$code" "$BASE/login/code"
   if grep -q chytai "$JAR" 2>/dev/null; then

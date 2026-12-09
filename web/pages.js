@@ -2910,14 +2910,16 @@ const DO_WHAT = { want: "буде у вашому «Хочу прочитати�
 // Step one: the e-mail. The same page signs in and signs up; nobody has to know which they are doing.
 // Many take «Хочу прочитати» for «sign up and read it here» (Max, 2026-10-26), so the card says plainly that we
 // don't have the book itself, unless it is on the free shelf.
-function loginPage({ next = "", email = "", error = "", book = null, what = "", free = false, google = false }) {
+function loginPage({ next = "", email = "", error = "", book = null, what = "", free = false, google = false, stamp = "" }) {
   return authLayout({
     title: book ? "Зберегти книжку" : "Вхід у Chytai",
     before: book ? `<div class="login-book">${cover(book, "sm")}<p><b>${esc(book.title)}</b><br>одразу після входу ${DO_WHAT[what] || DO_WHAT.want}</p></div>${free || what !== "want" ? "" : `<p class="want-why">Самої книжки тут немає: Chytai — сайт про книжки. Напишемо, коли вона зʼявиться в продажу чи безкоштовно.</p>`}` : "",
     // Max's text, 2026-10-27.
     lead: "Якщо ви тут вперше, вкажіть пошту, на яку ми вишлемо код для реєстрації. Те саме для входу з іншого пристрою.",
+    // `t`: when the form was drawn (auth.formStamp); `website`: a field only robots see and fill.
     form: `<form method="post" action="/login" class="form">
-  ${hidden("next", next)}${errorLine(error)}
+  ${hidden("next", next)}${hidden("t", stamp)}${errorLine(error)}
+  <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
   <label>Пошта для входу або реєстрації<input type="email" name="email" value="${attr(email)}" required autofocus autocomplete="email" inputmode="email"></label>
   <div class="actions"><button class="btn primary">Отримати код</button></div>
 </form>${google ? `<p class="auth-or">або</p><a class="btn google" href="/login/google${next ? `?next=${encodeURIComponent(next)}` : ""}">${GOOGLE_G}Увійти через Google</a>` : ""}`,

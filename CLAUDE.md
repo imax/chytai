@@ -990,6 +990,12 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 ## Standing rules (Max)
 
+- A form that mails an address anyone can type (sign-in code, the app's letter) must stop robots (2026-12-09: from
+  12-02 a robot posted strangers' addresses to /login, 10–26 code letters a day nobody used, one marked as spam):
+  /login takes a signed stamp of when the form was drawn (`auth.formStamp`, 1 s–6 h) plus a hidden `website` field and
+  a same-site Origin (`loginRobot` in server.js); the reader's `/api/reader-login/email` and `/api/reader-applink`
+  need an Origin (`fromReader`). Refusals are events `login` `robot:<why>`; complaints are `mail_blocked`.
+
 - A private note on a shelf book («для себе», Max 2026-12-08: why he wants it, «хочу переклад»): `entries.memo`, any
   status, only the reader sees it. `store.publicEntry` drops it, so the feed, readersOf and others' shelves never carry
   it; a new place that shows someone's entry to others goes through publicEntry. No letter to Max for it (private).

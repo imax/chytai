@@ -641,7 +641,26 @@ app.get("/refresh-status", (req, res) => {
 });
 
 // The login page, with «Увійти через Google» when it is set up and the browser is not one of our apps.
-const loginPage = (req, o) => pages.loginPage({ ...o, google: google.on(req.get("user-agent") || "") });
+const loginPage = (req, o) => pages.loginPage({ ...o, stamp: auth.formStamp(), google: google.on(req.get("user-agent") || "") });
+// Why a POST /login looks like a robot's, or "" (see auth.formStamp): the hidden field filled, a form posted from
+// another site, no stamp or a forged one, a stamp over 6 h old (a tab left open: the page asks to press again), or a
+// form sent within a second. Such a post mails nothing; the reason is counted (events login robot:<why>).
+function loginRobot(req) {
+  if (req.body.website) return "trap";
+  const origin = req.get("origin");
+  if (origin && origin !== "null") {
+    try {
+      if (new URL(origin).host !== req.get("host")) return "origin";
+    } catch {
+      return "origin";
+    }
+  }
+  const age = auth.stampAge(req.body.t);
+  if (age == null) return "nostamp";
+  if (age > 6 * 3600 * 1000) return "old";
+  if (age < 1000) return "fast";
+  return "";
+}
 
 // Sign in or sign up, the same door: an e-mail, a code, and for a new address a name and a username.
 app.get("/login", (req, res) => {
@@ -661,6 +680,12 @@ app.post("/login", async (req, res) => {
   const next = safeNext(req.body.next);
   const { email, error } = auth.checkEmail(req.body.email);
   if (error) return res.status(400).send(loginPage(req, { next, email: req.body.email, error }));
+  const robot = loginRobot(req);
+  if (robot) {
+    admin.event(req, null, "login", `robot:${robot}`);
+    console.log(`login: no code, ${robot}, ua=${String(req.get("user-agent") || "-").slice(0, 120)}`);
+    return res.status(400).send(loginPage(req, { next, email, error: "Сторінка застаріла. Натисніть «Отримати код» ще раз." }));
+  }
   const r = await auth.sendCode(email, req.ip);
   if (r.error) return res.status(429).send(loginPage(req, { next, email, error: r.error }));
   admin.event(req, null, "login", "email");
@@ -844,8 +869,11 @@ const readerCors = (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 };
+// The two steps that mail an address a stranger can type: only from the reader's page in a browser, which always
+// sends its Origin (readerCors checks it). A robot's bare POST has none (2026-12-09, see auth.formStamp).
+const fromReader = (req, res, next) => (req.get("origin") ? next() : (admin.event(req, null, "login", "robot:reader"), res.status(403).json({ error: "Невідома адреса читалки." })));
 app.options("/api/reader-login/:step", readerCors);
-app.post("/api/reader-login/email", readerCors, async (req, res) => {
+app.post("/api/reader-login/email", readerCors, fromReader, async (req, res) => {
   const { email, error } = auth.checkEmail(req.body?.email);
   if (error) return res.status(400).json({ error });
   const r = await auth.sendCode(email, req.ip);
@@ -885,7 +913,7 @@ app.post("/api/reader-login/signup", readerCors, (req, res) => {
 // mail), since he adds iPhones to TestFlight by hand.
 const APPLINK_FILE = path.join(__dirname, "applink-mail.md");
 app.options("/api/reader-applink", readerCors);
-app.post("/api/reader-applink", readerCors, async (req, res) => {
+app.post("/api/reader-applink", readerCors, fromReader, async (req, res) => {
   const { email: to, error } = auth.checkEmail(req.body?.email);
   if (error) return res.status(400).json({ error: "Перевірте адресу." });
   const day = 24 * 3600 * 1000;

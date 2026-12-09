@@ -258,6 +258,23 @@ class Auth {
     return false;
   }
 
+  // The sign-in form's stamp (2026-12-09): the time the form was drawn, signed. From 2026-12-02 a robot posted
+  // strangers' addresses (mostly American) straight to /login, 10–26 a day, nobody entered a code, and one of them
+  // marked our letter as spam. POST /login mails a code only with a stamp of this site from 1 s to 6 h old.
+  formStamp() {
+    const t = String(Date.now());
+    return `${t}.${this.signTicket(`form:${t}`)}`;
+  }
+  // Milliseconds since the stamp was made, or null for a missing or forged one.
+  stampAge(stamp) {
+    const [t, sig] = String(stamp || "").split(".");
+    if (!/^\d{13}$/.test(t || "") || !sig) return null;
+    const want = Buffer.from(this.signTicket(`form:${t}`));
+    const got = Buffer.from(sig);
+    if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
+    return Date.now() - Number(t);
+  }
+
   // Make a code for the address and mail it. Returns { ok } or { error }.
   async sendCode(email, ip) {
     if (this.tooMany(`ip:${ip}`, PER_IP_HOUR) || this.tooMany(`email:${email}`, PER_EMAIL_HOUR)) return { error: "Забагато спроб. Спробуйте за годину." };
