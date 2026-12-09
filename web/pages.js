@@ -830,7 +830,10 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   // `shops`: the editions, every row to one shop folded into one (megogo.js withShop).
   const eds = [...(book.shops || book.editions || []), ...free].filter((e) => !seen.has(e.links[0].url) && seen.add(e.links[0].url)).sort((a, b) => rank(a) - rank(b));
   // A free text (openlinks.js) before the shops abroad.
-  const links = [...(ukrlib ? [ukrlib] : []), ...(book.links || [])].filter((l) => !seen.has(l.url));
+  // A book in Latin letters gets Amazon and Google Books as searches in «Шукати» (abroadSearch), so their own links
+  // (often a dead /dp/ ISBN or Google's «about» page, Max 2026-12-09) are not repeated under «Інше».
+  const far = abroadSearch(book);
+  const links = [...(ukrlib ? [ukrlib] : []), ...(book.links || [])].filter((l) => !seen.has(l.url) && !far.some((x) => x.label === l.label));
   // Only where it can be had (Max, 2026-10-20: «показувати там де є, а не там де немає»); the shops
   // that are out of it fold into one quiet line, each named once.
   const gone = (e) => e.status === "немає";
@@ -906,7 +909,7 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
     const rest = list.filter((e) => !firstShops.includes(e) && ((k) => !said.has(k) && said.add(k))([e.shelf.id, e.narrator, e.price].join("|")));
     rows.push(row(label, [...own.map((e) => short(e, true)), ...firstShops.map((e) => short(e))].join(` <span class="muted">·</span> `), rest.length ? ` <details class="where-more"><summary>ще ${rest.length}</summary>${rest.map((e) => `<span>${full(e)}</span>`).join("")}</details>` : ""));
   }
-  const look = shopSearch(book);
+  const look = [...shopSearch(book), ...far];
   if (look.length) rows.push(row("Шукати", look.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
   if (links.length) rows.push(row("Інше", links.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
   // No shop has it at all (a book a reader brought from outside, Max 2026-10-30): the want-mail (wantmail.js) says when one does.
@@ -939,6 +942,19 @@ function shopSearch(book) {
   const surname = String(book.author || "").split(/[,;]/)[0].trim().split(/\s+/).pop() || "";
   const words = `${title} ${surname}`.trim();
   return title ? SHOP_SEARCH.map(([label, base]) => ({ label, url: base + encodeURIComponent(words) })) : [];
+}
+
+// The same for a book in Latin letters (Max 2026-12-09, «як ми для Якабу робили»): Amazon and Google Books by the
+// title and the author's surname, in place of the book's own links to them. Only the site's «Де взяти».
+const ABROAD_SEARCH = [
+  ["Amazon", (q) => `https://www.amazon.com/s?${new URLSearchParams({ k: q, i: "stripbooks" })}`],
+  ["Google Books", (q) => `https://www.google.com/search?${new URLSearchParams({ tbm: "bks", q })}`],
+];
+function abroadSearch(book) {
+  if (!book?.title || isUk(book) || CYR.test(book.title)) return [];
+  const title = String(book.title).replace(/\s*[:(].*$/, "").trim();
+  const surname = String(book.author || "").split(/[,;]/)[0].trim().split(/\s+/).pop() || "";
+  return title ? ABROAD_SEARCH.map(([label, url]) => ({ label, url: url(`${title} ${surname}`.trim()) })) : [];
 }
 
 // The volumes of the series this book belongs to, each with its own page and where to get it.
