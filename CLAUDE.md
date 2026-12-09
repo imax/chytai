@@ -1134,7 +1134,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`Library.add`) and «Назва, автор, обкладинка». Their server routes (`/api/wish`, `/api/club`, `/api/notes/all`) stay.
 - Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
-  The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
+  The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, the free shelf, the catalog, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
   a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`), rows Мої книжки ·
   Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Згадані книжки
   (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Книжкові теми · Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
@@ -1204,13 +1204,15 @@ A flag only when Max asks for one, or when the change could break what readers u
   `f:<owner>:<library>`: its wanted books, «Усі» opens it), then «Налаштування» (was «Налаштувати пошук»; `sourcesHtml` in `#r-sheet`: the
   blocks with ≡ to drag and a switch, settings `sources` {order, off}; the shops / libraries / formats pickers; «Згодом:
   Мої кабінети»). A new place or catalog = a block in want.js `BLOCKS` and a row there.
-  «Додати книжку» (page `add`, «+»): the field «Назва, автор або ISBN» (`#r-aq`); empty = `addStartHtml` (file, paper
-  book, «Як це працює», «Де ще шукаємо»: Yakaboo, Book.ua, «Вільна полиця · N» unfolding `freeSection`); with words
-  (`addFoundHtml`) the free shelf's matches first («Додати» / «У моїх»), then the catalog (Max 2026-11-29: catalog only,
-  one's notes are searched in the panel and «Нотатки»), every book a row; a tap opens the book's card (`catalogCard`:
-  `Paper.card` with «Хочу прочитати» (mentions.js `data-mn-want`, event `want-added`), «Читаю паперову» as text
-  (paper.js `data-pf-add`), `Want.where` from `/api/mentions/card`, the book's page; no price line); «Сфотографуйте
-  обкладинку» only when nothing was found.
+  «Додати книжку» (page `add`, «+»): no search field since 2026-12-09 (`addStartHtml`: file, paper book, «Як це
+  працює», «Де ще шукаємо»: Yakaboo, Book.ua, «Вільна полиця · N» unfolding `freeSection`). The catalog is in the
+  panel's «Пошук» (Max 2026-12-09, bot №7, variant А of canvas CM9benx84rXs2c1CzXSYRG; home.js `foundHtml`): one list,
+  one's books, the free shelf's books not taken, «Каталог Chytai» (`askCat` → `catalogFind`, 250 ms after the last
+  letter, the reader keeps an answer 10 min; five rows and «Ще N», a book one has, by title head, left out), then notes
+  and explanations; nothing anywhere = «Нічого не знайшлося» and «Сфотографуйте обкладинку». A catalog row opens the
+  book's card (`catalogCard`: `Paper.card` with «Хочу прочитати» (mentions.js `data-mn-want`, event `want-added`),
+  «Читаю паперову» as text (paper.js `data-pf-add`), `Want.where` from `/api/mentions/card`, the book's page; no price
+  line). Taps `act-psearch-cat`, `act-pcat-all`.
 - Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
   home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,
   finished from `u.finished`, minutes from `days[d].readBooks[acct]` since 2026-11-04). No streaks or goals.

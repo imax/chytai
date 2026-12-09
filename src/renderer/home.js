@@ -164,10 +164,9 @@
   let page = "home"; // home | folder (folders.js) | add | journey | news | want | lib | shelves | scratch | mentions | admin | how | paper
   let backTo = "home"; // where «назад» goes: «Як це працює» opened from «Додати книжку» goes back there (Max 2026-11-22, №36)
   let paperPath = null; // the paper book on «paper» (paper.js)
-  let addQuery = "";
   let freeAll = false; // «Вільна полиця» opened under «Де ще шукаємо»
   let shopOpen = null; // "yakaboo" | "bookua": the store whose «як додати» is open
-  const found = new Map(); // query -> { books } | { error } | "…" while asked
+  const found = new Map(); // the catalog: query -> { books } | { error } | "…" while asked
   let panelHtml = "";
   const phone = () => matchMedia("(max-width: 760px)").matches;
 
@@ -243,9 +242,7 @@
     let html = "";
     if (q) {
       const hits = books.filter((b) => matches(b, q)).slice(0, 30);
-      const more = deepHtml(q, books);
-      html = hits.length || more ? (more && hits.length ? `<h3 class="r-phead">Книжки</h3>` : "") + hits.map(prow).join("") + more
-        : deep.q === q || deep.offline || q.length < 2 || !window.reader.searchMine ? `<p class="r-pnone">Нічого не знайшлося.</p>` : "";
+      html = foundHtml(q, hits, deepHtml(q, books), deep.q === q || deep.offline || q.length < 2 || !window.reader.searchMine);
     }
     // «Нещодавно відкриті» is gone (variant А, Max 2026-11-28): the same books as «Читаю зараз».
     const all = `${html}\u0000${books.length}|${trashCount}|${page}|${settings.user}|${window.Shelves?.lib?.()?.books?.length}`;
@@ -264,6 +261,56 @@
     $("#r-avatar").textContent = (settings.user || "Ч").trim()[0].toUpperCase();
     $("#r-me-name").textContent = settings.user || "";
   }
+  // The catalog in «Пошук» (Max 2026-12-09, bot №7, variant А of canvas CM9benx84rXs2c1CzXSYRG: «Пошук по каталогу
+  // нехай буде тут а не на сторінці додай книжку»): one list, one's own books first, then the free shelf's books one
+  // hasn't taken, then the catalog (five and «Ще N»; a book one has already is left out), then notes and explanations.
+  // A catalog row opens the same card «Додати книжку»'s rows did (`catalogFind`, the site's /api/reader-find).
+  let catAll = ""; // the query whose whole catalog list is open
+  let catTimer = 0;
+  function askCat() {
+    clearTimeout(catTimer);
+    const q = norm($("#r-pq").value);
+    if (q.length < 2 || found.has(q) || !window.reader.catalogFind) return;
+    catTimer = setTimeout(() => {
+      if (norm($("#r-pq").value) !== q) return;
+      found.set(q, "…");
+      window.reader.catalogFind($("#r-pq").value.trim())
+        .then((d) => found.set(q, { books: d.books || [] }))
+        .catch(() => found.delete(q) || found.set(q, { error: true }))
+        .finally(() => {
+          if (found.get(q)?.error) setTimeout(() => found.get(q)?.error && found.delete(q), 30000);
+          if (norm($("#r-pq").value) === q) renderPanel();
+        });
+    }, 250);
+  }
+  // Catalog rows without the books one has (the same title before «.», «:», «(» or «,»).
+  function catRows(q, hits) {
+    const cat = found.get(q);
+    if (!cat || cat === "…" || cat.error) return null;
+    const head = (t) => String(t || "").toLowerCase().split(/[.:(,]/)[0].replace(/[^\p{L}\p{N}]+/gu, "");
+    const have = new Set(hits.map((b) => head(b.title)));
+    const paperOf = new Set((lib?.books || []).filter((b) => b.paper && !b.aside && b.href).map((b) => b.href));
+    return cat.books.map((b, i) => [b, i]).filter(([b]) => !have.has(head(b.title))).map(([b, i]) => {
+      const st = wantLabel(b.href) || (paperOf.has(b.href) ? "Паперова в моїх" : "");
+      return `<button type="button" class="r-pcat" data-cat-card="${i}" data-act="psearch-cat">${rcover({ title: b.title, authors: [b.author] }, b.cover || null)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span>${st ? `<span class="r-pcat-a r-pcat-st">${esc(st)}</span>` : ""}</span></button>`;
+    });
+  }
+  function foundHtml(q, hits, more, ownDone) {
+    const mine = new Set((lib?.books || []).map((b) => b.path));
+    const free = freeOf().filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && !mine.has(b.path) && matches(b, q));
+    const rows = catRows(q, hits);
+    const cat = found.get(q);
+    if (!hits.length && !free.length && !more && ownDone && rows && !rows.length)
+      return `<p class="r-pnone">Нічого не знайшлося.</p><p class="r-pnone r-ppaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
+    const limit = catAll === q ? 99 : 5;
+    const catBody = rows ? (rows.length ? rows.slice(0, limit).join("") + (rows.length > limit ? `<button type="button" class="r-link r-pmore" data-act="pcat-all">Ще ${rows.length - limit}</button>` : "") : `<p class="r-pnone">Нічого.</p>`)
+      : q.length < 2 || !window.reader.catalogFind ? "" : cat?.error ? `<p class="r-pnone">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p>` : `<p class="r-pnone">Шукаю в каталозі…</p>`;
+    return (hits.length ? `<h3 class="r-phead">Книжки</h3>${hits.map(prow).join("")}` : "")
+      + (free.length ? `<h3 class="r-phead">Вільна полиця · ${free.length}</h3>` + free.map((b) => `<button type="button" class="r-pcat" data-open="${esc(b.path)}">${rcover(b)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc(author(b))}</span></span></button>`).join("") : "")
+      + (catBody ? `<h3 class="r-phead">Каталог Chytai${rows?.length ? ` · ${rows.length}` : ""}</h3>${catBody}` : "")
+      + more;
+  }
+
   // Past the titles (Max, 2026-11-03): the query is also looked for in your notes, their thoughts and your talks
   // with Claude (GET /api/search, server/search.js). A hit shows its book, a piece of text and opens at its place.
   let deep = { q: "", hits: [], offline: false };
@@ -974,12 +1021,8 @@
   }
 
   // «Додати книжку» (the right side on a phone, the «+»; Max 2026-12-02, back as it was before 2026-11-28): a file of
-  // your own, a paper book, the stores and the free shelf; the field finds books on the free shelf and in the catalog
-  // (title, author or ISBN).
-  function addPageHtml() {
-    const q = norm(addQuery);
-    return q ? addFoundHtml(q) : addStartHtml();
-  }
+  // your own, a paper book, the stores and the free shelf. No search field since 2026-12-09: the catalog is in «Пошук».
+  const addPageHtml = () => addStartHtml();
   // The empty shelf's two buttons (Max 2026-11-22, variant C of the canvas, bot idea №25): what the helper does in one
   // line, a file, a paper book and «Як це працює»; then the stores. A file dropped anywhere on the page is added.
   function addStartHtml() {
@@ -1047,39 +1090,7 @@
       <li><button class="r-link" data-act="add">Додайте файл сюди</button>. Можна кілька одразу.</li></ol>`;
   }
 
-  // What «Додати книжку»'s field finds: the free shelf's books (each with «Додати»), then the catalog, every book it
-  // found (one's own books, notes and explanations are the panel's search).
   const freeOf = () => (lib?.free || []).concat((lib?.books || []).filter((b) => b.free));
-  function addFoundHtml(q) {
-    const cat = found.get(q);
-    const group = (title, rows, extra = "") => `<section class="r-fgroup">${head(title, "", false)}<div class="r-frows">${rows.join("")}</div>${extra}</section>`;
-    const mine = new Set((lib?.books || []).map((b) => b.path));
-    const free = freeOf().filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && matches(b, q));
-    let html = "";
-    if (free.length) html += group(`Вільна полиця · ${free.length}`, free.map((b) => `<div class="r-frow"><button class="r-frow-c" data-open="${esc(b.path)}">${rcover(b)}</button>
-      <span class="r-frow-x"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc(author(b))}</span></span>
-      ${mine.has(b.path) ? `<button class="r-frow-go done" data-open="${esc(b.path)}">У моїх</button>` : `<button class="r-frow-go" data-take="${esc(b.path)}">Додати</button>`}</div>`));
-    if (cat === "…" || cat == null) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">Шукаю…</p></section>`;
-    else if (cat.error) html += `<section class="r-fgroup">${head("Каталог Chytai", "", false)}<p class="r-empty">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p></section>`;
-    else if (cat.books.length) {
-      const paperOf = new Map((lib?.books || []).filter((b) => b.paper && !b.aside && b.href).map((b) => [b.href, b.path]));
-      // A tap = the book's card, as in the other parts (Max 2026-12-01: «нам треба картка книги… а не відправляти
-      // зразу на сайт»); the row only says where the book is already, under the author (Max 2026-12-08, bot №5: on the
-      // right it squeezed the title to one letter).
-      const rows = cat.books.map((b, i) => {
-        const st = wantLabel(b.href) || (paperOf.has(b.href) ? "Паперова в моїх" : "");
-        return `<button type="button" class="r-frow r-frow-cat" data-cat-card="${i}" data-act="search-card"><span class="r-frow-c">${rcover({ title: b.title, authors: [b.author] }, b.cover || null)}</span>
-        <span class="r-frow-x"><span class="r-frow-t">${esc(b.title)}</span><span class="r-frow-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span>${st ? `<span class="r-frow-a r-frow-st">${esc(st)}</span>` : ""}</span>
-        <span></span></button>`;
-      });
-      html += group(`Каталог Chytai · ${cat.books.length}`, rows);
-    }
-    if (!free.length && cat && cat !== "…" && !cat.error && !cat.books.length)
-      html += `<p class="r-empty">Нічого не знайшлося. <a class="r-link" href="https://chytai.org.ua/search?q=${encodeURIComponent(addQuery.trim())}" target="_blank" rel="noopener">Шукати на chytai.org.ua ↗</a></p>`;
-    // The cover photo only when the catalog found nothing (Max 2026-12-01: the two lines under every result were noise).
-    if (cat && cat !== "…" && !cat.error && !cat.books.length) html += `<p class="r-fnote r-fpaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
-    return `<div class="r-found">${html}</div>`;
-  }
 
   // «Хочу прочитати» on a catalog row (Max 2026-11-29: adding to the list is here now): the site's shelf, as in
   // «Хочу прочитати»'s own search; a book read or being read keeps its status and the row says which.
@@ -1090,7 +1101,7 @@
   // has (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
   // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
   async function catalogCard(i) {
-    const b = found.get(norm(addQuery))?.books?.[i];
+    const b = found.get(norm($("#r-pq").value))?.books?.[i];
     if (!b) return;
     const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null };
     const page = `<p class="pf-page"><a href="${esc(b.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`;
@@ -1115,7 +1126,9 @@
   document.addEventListener("want-added", (e) => {
     wantSaid.set(e.detail, "✓ У вашому «Хочу прочитати»");
     window.Want?.refresh();
-    if (page === "add" || page === "want") renderHome();
+    if (page === "want") renderHome();
+    panelHtml = "";
+    renderPanel();
   });
 
   // A search field's × (Max 2026-11-29: every search field has one): empties it as typing would, focus stays.
@@ -1128,36 +1141,12 @@
     input.dispatchEvent(new Event("input", { bubbles: true }));
     (document.getElementById(input.id) || input).focus();
   });
-  let addTimer = 0;
-  $("#r-aq").addEventListener("input", () => {
-    addQuery = $("#r-aq").value;
-    clearTimeout(addTimer);
-    addTimer = setTimeout(() => {
-      const q = norm(addQuery);
-      renderHome();
-      if (q.length < 2 || found.has(q) || !window.reader.catalogFind) return q.length < 2 && q && (found.set(q, { books: [] }), renderHome());
-      found.set(q, "…");
-      window.reader.catalogFind(addQuery.trim())
-        .then((d) => found.set(q, { books: d.books || [] }))
-        .catch(() => found.delete(q) || found.set(q, { error: true }))
-        .finally(() => {
-          if (found.get(q)?.error) setTimeout(() => found.get(q)?.error && found.delete(q), 30000);
-          if (page === "add" && norm(addQuery) === q) renderHome();
-        });
-    }, 200);
-  });
-  $("#r-aq").addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    if ($("#r-aq").value) ($("#r-aq").value = ""), $("#r-aq").dispatchEvent(new Event("input"));
-    else backHome();
-  });
-  $("#r-pq").addEventListener("input", () => (renderPanel(), askDeep()));
+  $("#r-pq").addEventListener("input", () => (renderPanel(), askDeep(), askCat()));
   $("#r-pq").addEventListener("focus", () => (pqCounted = false));
-  $("#r-pq-clear").onclick = () => (($("#r-pq").value = ""), renderPanel(), askDeep(), $("#r-pq").focus());
+  $("#r-pq-clear").onclick = () => (($("#r-pq").value = ""), renderPanel(), askDeep(), askCat(), $("#r-pq").focus());
   $("#r-pq").addEventListener("keydown", (e) => {
     if (e.key === "Escape") e.preventDefault(), ($("#r-pq").value = ""), renderPanel(), $("#r-pq").blur(), panel(false);
-    if (e.key === "Enter") $("#r-pfound [data-open]")?.click();
+    if (e.key === "Enter") $("#r-pfound [data-open], #r-pfound [data-cat-card]")?.click();
   });
   // «Додати» on a free-shelf book: it joins your books and the button says so.
   async function takeBook(path, btn) {
@@ -1402,6 +1391,7 @@
     if (el.dataset.menu) return bookMenu(el.dataset.menu, el);
     if (el.dataset.take) return takeBook(el.dataset.take, el);
     if (el.dataset.catCard != null) return catalogCard(Number(el.dataset.catCard));
+    if (el.dataset.act === "pcat-all") return (catAll = norm($("#r-pq").value)), (panelHtml = ""), renderPanel();
     if (el.dataset.page) {
       const to = el.dataset.page;
       // «+» and «‹» between «Мої книжки» and «Додати книжку» slide the other page in from its side (phone).
