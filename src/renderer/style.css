@@ -2960,7 +2960,7 @@ button.rs-row { cursor: pointer; }
 .hv-seg svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 0; }
 .hv-seg svg path { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* Two switches under the views (Max 2026-12-07, board Г, variant А), the folders under them in «Папки». */
-.r-filtered.hide-read .r-card.g-done, .r-filtered.only-here .r-card.g-away { display: none; }
+.r-filtered.hide-read .r-card.g-done, .r-filtered.hide-read .r-card.g-left, .r-filtered.only-here .r-card.g-away { display: none; }
 .hv-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--r-rule); }
 .hv-sw b { display: block; font: 500 16px/1.25 var(--r-sans); color: var(--r-ink); }
 .hv-sw small { display: block; margin-top: 2px; font: 13px/1.35 var(--r-sans); color: var(--r-ink2); }

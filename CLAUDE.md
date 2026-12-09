@@ -1507,7 +1507,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   shelf changes only by «Опублікувати»), the place stays, and `u.unfinished` (list field `again`) keeps a book at 99%+ in
   «Читаю» (`isReading` in home.js and folders.js); the notice «Знято «Прочитано»» has «Повернути». A new per-book key goes
   into both list builders and the rename / delete key lists.
-- Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою» is in the book's own «⋯» since 2026-12-02, not on the home screen): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
+- Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою»: the end-of-book screen, and since 2026-12-09 again «Мої книжки»'s and a folder's book menu; «Сховати прочитані» hides left books too, Max 2026-12-09): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
   the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
   sets «Покинуто» (not over «Прочитано») and drops «Читаю зараз», answering `was` / `now`; `off` with them puts the
   entry back as it was. Read again for 5 minutes (`noteReadingNow`) = `abandoned` goes, the site's reader-now makes it

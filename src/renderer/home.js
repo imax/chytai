@@ -766,7 +766,8 @@
   const SLIDERS = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h9M15.5 6H17M3 14h3M9.5 14H17"/><circle cx="13.75" cy="6" r="1.75"/><circle cx="7.75" cy="14" r="1.75"/></svg>`;
   const lookBtn = `<button type="button" class="r-look-btn" data-act="mine-look" title="Мої книжки" aria-label="Як показувати мої книжки">${SLIDERS}</button>`;
   // The header's title, aside and which books show: shared with the folders' tiles (folders.js).
-  const keepBook = (b) => !(hideRead && b.finished) && !(onlyHere && !onHere(b));
+  // «Сховати прочитані» hides the books left as well (Max 2026-12-09: the switch keeps its short name).
+  const keepBook = (b) => !(hideRead && (b.finished || b.abandoned)) && !(onlyHere && !onHere(b));
   function mineLook(books) {
     return { keep: keepBook, title: `Мої книжки · ${books.filter(keepBook).length}`, aside: lookBtn };
   }
@@ -818,7 +819,7 @@
     // all the covers, which flickered on a slow connection (Max).
     const m = mineLook(books);
     const lst = look(books) === "list";
-    const gcls = (b) => (b.finished ? " g-done" : "") + (onHere(b) ? "" : " g-away");
+    const gcls = (b) => (b.finished ? " g-done" : b.abandoned ? " g-left" : "") + (onHere(b) ? "" : " g-away");
     return `<section class="r-mine">${head(m.title, books.length ? m.aside : "", !cur)}
       <div class="r-filtered${hideRead ? " hide-read" : ""}${onlyHere ? " only-here" : ""}"><div class="r-grid${lst ? " r-list" : ""}">${lst && books.length ? listHead() : ""}${(lst ? [...books].sort(sorters[homeSort] || sorters.opened) : books).map((b) => card(b, lst ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div></div>
       <p class="r-empty r-mine-none"${books.some(keepBook) ? ' style="display:none"' : ""}>Тут поки порожньо.</p></section>`;
@@ -1557,8 +1558,10 @@
     // книжку» opens the end-of-book screen, and «Позначити покинутою» is a small link on it. «Повернути в «Читаю»»
     // stays a row for a book left already.
     $("#bm-finished").textContent = "Оцінити книжку";
-    $("#bm-abandon").hidden = !marks || !b.abandoned || !window.reader.libraryAbandoned;
-    $("#bm-abandon").textContent = "Повернути в «Читаю»";
+    // «Мої книжки»'s menu (and a folder's) marks a book left too (Max 2026-12-09); the book's own «⋯» keeps only the way back.
+    const leave = !menuIn && !b.finished && !b.abandoned;
+    $("#bm-abandon").hidden = !window.reader.libraryAbandoned || (menuIn ? !marks || !b.abandoned : b.finished);
+    $("#bm-abandon").textContent = leave ? "Позначити покинутою" : "Повернути в «Читаю»";
     // «Зробити непрочитаною» (Max 2026-12-06): a read book, in the book's «⋯» and in «Мої книжки» and a folder's menu.
     $("#bm-unread").hidden = !b.finished || !window.reader.libraryFinished;
     $("#bm-nowoff").hidden = !!menuIn || page !== "home" || !nowPaths.has(b.path);
