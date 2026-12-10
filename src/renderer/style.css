@@ -2982,7 +2982,7 @@ button.rs-row { cursor: pointer; }
   html.mac-app #r-panel { padding-left: 92px; -webkit-app-region: drag; }
   html.mac-app #r-panel > * { -webkit-app-region: no-drag; }
   #r-panel .r-panel-logo { padding: 0; flex: none; cursor: pointer; }
-  #r-panel .r-upd { margin: 0; flex: none; }
+  #r-panel .r-upd { margin: 0; flex: none; align-self: center; }
   #r-panel .r-psearch { flex: 1; max-width: 520px; margin-left: 12px; background: var(--r-panel); }
   #r-pfound { position: fixed; top: 58px; z-index: 6; width: 520px; max-height: min(70vh, 640px); overflow-y: auto; box-sizing: border-box; padding: 12px 16px;
     background: var(--r-menu); border: 1px solid var(--r-rule); border-radius: 14px; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .35); }
