@@ -497,7 +497,7 @@
   const dkCard = (title, all, inner, cls = "") => `<section class="dk-card${cls}"><div class="dk-ch"><h2>${title}</h2>${all}</div>${inner}</section>`;
   const dkAll = (to, label = "Усі") => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="dk-all-${to}">${label}</button>`;
   const dkRow = (cover, t, sub, attrs) => `<button type="button" class="dk-row" ${attrs}>${cover}<span><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
-  // Every book being read, the last opened first (the one opened last has «Продовжити»).
+  // Every book being read, the last opened first (only the first has «Продовжити», Max 2026-12-10: no hover buttons).
   // Every book being read: opened in the last month (a book started long ago and left is in «Мої книжки», not here),
   // the one «Читаю зараз» shows first, then the last opened. The computer's row and the phone's swipe.
   function nowList(books, cur) {
@@ -515,7 +515,7 @@
     const cards = shown.map((b, i) => `<div class="dk-now-b">
       <button type="button" class="r-card" data-open="${esc(b.path)}">${rcover(b)}${b.paper ? "" : mark(b)}${more(b)}</button>
       <span class="dk-now-t">${esc(b.title)}</span><span class="dk-now-s">${esc(sub(b))}</span>
-      <button type="button" class="r-pill dk-go${i ? " dk-go-h" : ""}" data-open="${esc(b.path)}">Продовжити</button></div>`).join("");
+      ${i ? "" : `<button type="button" class="r-pill dk-go" data-open="${esc(b.path)}">Продовжити</button>`}</div>`).join("");
     return `<section class="r-now dk-now">${head("Читаю зараз", "", true)}<div class="dk-now-row">${cards}</div></section>`;
   }
   // The row's grid fills its columns by the width (auto-fill): books past its count are hidden, and «Прибрати з «Читаю
