@@ -399,7 +399,7 @@
     const html = pb ? window.Paper.pageHtml(pb) : pageHtml();
     // The library comes twice (the saved copy, then the server's) and again when the app comes back to the
     // front: drawing the same covers anew made them flicker, so an unchanged screen is left alone.
-    if (html === homeHtml) return page === "home" && nowSync(true), tourLater();
+    if (html === homeHtml) return page === "home" && (nowSync(true), nowOutOfMine()), tourLater();
     homeHtml = html;
     // Going to «Додати книжку» and back drew every cover anew: each one showed its typographic stand-in for a
     // moment before the picture came (Max 2026-11-05, «подьоргування»). The page left is kept as it was and put
@@ -416,7 +416,7 @@
     else body.innerHTML = html;
     kept.delete(page);
     drawn = { page, html };
-    if (page === "home") nowSync(true);
+    if (page === "home") nowSync(true), nowOutOfMine();
     tourLater();
   }
 
@@ -530,6 +530,7 @@
       if (!c.hidden) kept.push(c.querySelector("[data-open]")?.dataset.open);
     });
     nowPaths = new Set(kept.filter(Boolean));
+    nowOutOfMine();
   }
   window.addEventListener("resize", () => requestAnimationFrame(fitNow));
   function wantCardHtml() {
@@ -833,12 +834,22 @@
     if (h) h.textContent = mineLook(books).title;
     const none = sec.querySelector(".r-mine-none");
     if (none) none.style.display = books.some(keepBook) ? "none" : "";
+    nowOutOfMine();
     homeHtml = pageHtml();
     drawn.html = homeHtml;
   }
+  // A book «Читаю зараз» shows is not repeated in «Мої книжки» under it (Max 2026-12-10; from 2026-11-22 it was, while
+  // its «⋯» was only there): its card gets `g-now` and hides, unless nothing else would show. Set after each draw and
+  // when the computer's row fits fewer books (`fitNow`), so a book the row hides stays here. The header's count and
+  // the folders are the whole library.
+  function nowOutOfMine() {
+    const f = document.querySelector("#home-body .r-mine:not(.fd-mine) .r-filtered");
+    if (!f) return;
+    f.querySelectorAll(".r-card[data-open]").forEach((c) => c.classList.toggle("g-now", nowPaths.has(c.dataset.open)));
+    f.classList.toggle("no-now", myBooks().some((b) => keepBook(b) && !nowPaths.has(b.path)));
+  }
   function mineHtml(books, cur) {
-    // The book on top is also the first in «Мої книжки» (Max 2026-11-22, bot report №23): its «⋯» is there, as on every
-    // other book, and «Читаю» counts it. The cover on top only opens the book (no long press).
+    // The cover on top only opens the book (no long press).
     // Every book is drawn once and the two switches only hide cards: drawing the grid anew on each switch reloaded
     // all the covers, which flickered on a slow connection (Max).
     const m = mineLook(books);

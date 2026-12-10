@@ -1171,7 +1171,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   `.r-now-pips`. The page's html doesn't depend on the slide shown: `nowSync` (a captured scroll listener, and after each
   `renderHome`) moves the dot and the head «⋯»'s `data-menu`, and scrolls back to the book shown before a redraw (`nowAt`).
   Taps `now-swipe`.
-  «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, tabs
+  «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, minus
+  the books «Читаю зараз» shows (Max 2026-12-10; `nowOutOfMine` hides their cards by `nowPaths` after each draw and
+  `fitNow`, unless nothing else would show; N and «Папки» stay the whole library), tabs
   with «Паперові», statuses, grid/list): no «Ще читаю» (Max 2026-12-02: «не зайшов»), no library, no
   folding. A guest keeps the one page. On a phone, between the two (Max 2026-12-09, variant А of canvas
   EViGamZi21EQvsc3LBCo7F, a trial): `phoneBlocksHtml` = «Хочу прочитати · N» and «Згадані книжки · N» as cover rows that
