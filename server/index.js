@@ -386,6 +386,8 @@ function settingsFor(req) {
     hasApiKey: !!process.env.ANTHROPIC_API_KEY,
     apiKeyFromEnv: true,
     web: true,
+    // The site's address: its links sign in there (web-bridge.js «Links to the site»).
+    site: WEB_URL,
     guest: !!req.guest,
     demoBook: state.shared.demoBook || "",
     demoDefault: demoBooks(true)[0]?.name || "",
@@ -1981,6 +1983,32 @@ app.get("/opds/:token/book/:file", async (req, res) => {
   console.log("opds download", o.acct, b.name);
   res.type("application/epub+zip").sendFile(b.file);
 });
+
+// A site link the reader follows signs that browser in on the site (Max 2026-12-10, variant А): the site makes a
+// one-time link for this account (POST /api/reader-once with its key; a minute, once), /from-reader/<ticket> there
+// signs in and goes on to the page. A guest, a link off the site or a slow site = the plain link.
+// web-bridge.js: a browser follows /site?to=… (a redirect, so no popup blocker), the apps ask /api/site-link first.
+async function siteLink(acct, to) {
+  let u;
+  try {
+    u = new URL(String(to || ""));
+  } catch {
+    return null;
+  }
+  if (u.origin !== new URL(WEB_URL).origin) return null;
+  const key = acct && !state.accounts[acct]?.off && state.accounts[acct]?.key;
+  if (!key || /^\/(login|logout|reader-login|from-reader)/.test(u.pathname)) return u.href;
+  try {
+    const r = await fetch(`${WEB_URL}/api/reader-once`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key, next: u.pathname + u.search + u.hash }), signal: AbortSignal.timeout(5000) });
+    const j = r.ok ? await r.json() : null;
+    return j?.url || u.href;
+  } catch (e) {
+    console.error(`site link: ${e.message}`);
+    return u.href;
+  }
+}
+app.get("/site", async (req, res) => res.set("Cache-Control", "no-store").redirect((await siteLink(currentAccount(req), req.query.to)) || WEB_URL));
+app.get("/api/site-link", async (req, res) => res.set("Cache-Control", "no-store").json({ url: (await siteLink(currentAccount(req), req.query.to)) || WEB_URL }));
 
 app.use((req, res, next) => {
   const acct = currentAccount(req);

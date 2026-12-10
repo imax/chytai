@@ -1805,4 +1805,36 @@
 
   // The Mac app's «Відкрити» opens a file from the disk; on the web books come in through «Додати книжку».
   document.getElementById("btn-open")?.classList.add("hidden");
+
+  // Links to the site sign in there too (Max 2026-12-10, variant А): a click on a chytai.org.ua link goes through a
+  // one-time sign-in (the site's /from-reader/<ticket>, a minute, once; server/index.js siteLink). A browser follows
+  // the reader's own /site?to=… (a redirect: a window opened after a fetch would meet the popup blocker). The phone
+  // apps and the Mac app (2.1+, which sends /from-reader/ to the browser) ask for the link and leave by location;
+  // the shell opens it in Safari / Chrome. A link a handler took already, a guest or an old Mac app: as before.
+  const mac = navigator.userAgent.match(/ChytaiMac\/(\d+)\.(\d+)/);
+  const OUT_APP = /ChytaiApp/.test(navigator.userAgent) || (mac && (+mac[1] > 2 || (+mac[1] === 2 && +mac[2] >= 1)));
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href]");
+    const site = cachedSettings?.site;
+    if (!a || !site || cachedSettings.guest || e.defaultPrevented || e.button !== 0 || a.hasAttribute("download")) return;
+    let url;
+    try {
+      url = new URL(a.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== new URL(site).origin || /^\/(login|logout|reader-login|from-reader)/.test(url.pathname)) return;
+    if (mac && !OUT_APP) return;
+    if (!OUT_APP) {
+      const was = a.getAttribute("href");
+      a.setAttribute("href", `/site?to=${encodeURIComponent(url.href)}`);
+      setTimeout(() => a.setAttribute("href", was));
+      return;
+    }
+    e.preventDefault();
+    fetch(`/api/site-link?to=${encodeURIComponent(url.href)}`, { credentials: "same-origin", signal: AbortSignal.timeout(4000) })
+      .then((r) => r.json())
+      .then((j) => j.url || url.href, () => url.href)
+      .then((go) => (location.href = go));
+  });
 })();

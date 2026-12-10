@@ -148,6 +148,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     if ["about", "data", "blob"].contains(url.scheme ?? "") { return decisionHandler(.allow) }
     if a.targetFrame == nil { route(url); return decisionHandler(.cancel) }
     if isGoogle(url) { googleInBrowser(url); return decisionHandler(.cancel) }
+    // A site link from the reader with its one-time sign-in (2.1, Max 2026-12-10): the browser signs in there.
+    if own(url) && url.path.hasPrefix("/from-reader/") { openOutside(url); return decisionHandler(.cancel) }
     if inWindow(url) || own(url) { return decisionHandler(.allow) }
     openOutside(url)
     decisionHandler(.cancel)

@@ -2,6 +2,7 @@
 User-agent: *
 Disallow: /api/
 Disallow: /login
+Disallow: /from-reader/
 Disallow: /logout
 Disallow: /settings
 Disallow: /welcome

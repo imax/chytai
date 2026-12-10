@@ -249,6 +249,12 @@ technical report (below), so post it only after your fixes are pushed:
   morning review works them (above). Files in `DATA_DIR/web/bugs/<id>/`: gone 14 days after a report is closed, 60
   after it came; rows 180 days. Try locally: `TELEGRAM_BOT_TOKEN=test TELEGRAM_API=http://localhost:<fake> TELEGRAM_CHAT_ID=111`
   and POST updates to `telegram.hookPath()`.
+- A site link in the reader signs that browser in on the site (Max 2026-12-10, variant А): web-bridge.js «Links to
+  the site» sends a click on a `settings.site` link through the reader's `/site?to=<url>` (a browser: a redirect) or
+  `GET /api/site-link?to=` then `location` (ChytaiApp, ChytaiMac 2.1+: the shell opens it in Safari / Chrome / the Mac's
+  browser); `siteLink` asks the site's `POST /api/reader-once {id, key, next}` → `/from-reader/<ticket>` (onceTicket:
+  a minute, once; a browser signed in as that reader just goes on; `next` only a path here). Guests, /login… paths, a
+  slow site: the plain link. Mac 2.0 keeps plain links (its window would load /from-reader itself).
 - Every sign-up from the reader (its e-mail form, or Google from its landing: `newReader` with `next` `/reader-login…`)
   is one Telegram line «Новий читач у Читалці: …» with /@username and where they came from (Max 2026-12-07, bot).
 - 08:00 Kyiv: readers only (sign-ups, visits, shelves, the reader's minutes and explanations). Nothing technical in it

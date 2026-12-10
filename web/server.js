@@ -939,11 +939,26 @@ function onceTicket(id, next) {
   onceTickets.set(t, { id, next, expires: Date.now() + 60 * 1000 });
   return t;
 }
-app.get("/login/once/:t", (req, res) => {
+// /from-reader/<ticket>: a site link the reader follows (Max 2026-12-10, variant А, «щоб він автоматом мене логінив»).
+// The reader's server asks POST /api/reader-once with the account's key; the phone apps open the link in Safari or
+// Chrome, which never saw the site's sign-in. A browser already signed in as that reader just goes on.
+app.get(["/login/once/:t", "/from-reader/:t"], (req, res) => {
   const v = onceTickets.get(req.params.t);
   onceTickets.delete(req.params.t);
-  if (!v || v.expires < Date.now() || !auth.reader(v.id)) return res.redirect("/login");
+  const fromReader = req.path.startsWith("/from-reader/");
+  if (!v || v.expires < Date.now() || !auth.reader(v.id)) return res.redirect(fromReader ? v?.next || "/" : "/login");
+  res.set("Cache-Control", "no-store");
+  if (fromReader && req.user?.id === v.id) return res.redirect(v.next || "/");
+  if (fromReader) admin.log(v.id, "login", "/from-reader");
   signIn(req, res, auth.reader(v.id), v.next);
+});
+app.post("/api/reader-once", (req, res) => {
+  const id = String(req.body?.id || "");
+  if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
+  let next = String(req.body?.next || "/").slice(0, 1000);
+  if (!/^\/(?![\/\\])/.test(next) || /[\s\\]/.test(next)) next = "/";
+  if (auth.tooMany(`once:${id}`, 120)) return res.status(429).json({ error: "many" });
+  res.json({ url: `${SITE}/from-reader/${onceTicket(id, next)}` });
 });
 app.get("/reader-login", signed, (req, res) => {
   let origin = "";
