@@ -3137,7 +3137,7 @@ button.rs-row { cursor: pointer; }
 
 /* The phone home's blocks (Max 2026-12-09, variant А): «Хочу прочитати» and «Згадані книжки» as a row of covers that
    scrolls sideways, «Книжкові теми» as the topics page's rows (home.js `phoneBlocksHtml`). */
-.hb { margin: 0 0 30px; }
+.hb { margin: 0; } /* the home's own gap (22px) is the space between blocks; a margin of 30px on top of it was too much (bot №10, 2026-12-10) */
 .hb-row { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity; margin: 0 -20px; padding: 0 20px 4px; scroll-padding-inline: 20px; }
 .hb-row::-webkit-scrollbar { display: none; }
 .hb-b { flex: none; width: 96px; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; border: 0; background: none; padding: 0; text-align: left; color: var(--r-ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }

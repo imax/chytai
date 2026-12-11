@@ -1318,6 +1318,7 @@
   // (Max 2026-11-03).
   const EDGE = 24;
   $("#shell").addEventListener("touchstart", (e) => {
+    if (!e.touches?.[0]) return (drag = null);
     const x = e.touches[0].clientX;
     const open = $("#shell").classList.contains("panel-open");
     const app = document.documentElement.classList.contains("in-app");
@@ -2155,7 +2156,7 @@
   // takes it (№25), so the side is the one touched just before; Android's gesture strip is wider than our own EDGE.
   let edgeTouch = null;
   document.addEventListener("touchstart", (e) => {
-    const x = e.touches[0]?.clientX ?? -1;
+    const x = e.touches?.[0]?.clientX ?? -1; // epub.js passes on touch events from a book's frame that have no `touches`
     edgeTouch = x >= 0 && x < 48 ? { side: "left", t: Date.now() } : x > innerWidth - 48 ? { side: "right", t: Date.now() } : null;
   }, { capture: true, passive: true });
   window.__chytaiBack = () => {

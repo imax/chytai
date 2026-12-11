@@ -2343,11 +2343,16 @@ function askTap(x, y, doc) {
 function askCss(theme) {
   const dark = theme === "dark";
   const bar = dark ? "#d9a35a" : "#b5803a";
-  return `[data-ask]::after{content:attr(data-ask);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  // Its size follows the book's text, not its host's (bot №9, 2026-12-10: under a heading it was a heading's size):
+  // --ask-base is the body's size in px, and a registered length keeps that px down the tree; without @property
+  // (iOS before 16.4) it falls back to the host's em, as before.
+  return `@property --ask-base{syntax:'<length>';inherits:true;initial-value:16px}
+body{--ask-base:1em}
+[data-ask]::after{content:attr(data-ask);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
 white-space:pre-line;margin:.6em 0 .9em;padding:.4em .75em 0 calc(.75em + 3px);box-shadow:inset 3px 0 ${bar};border-bottom:.45em solid transparent;border-radius:0 6px 6px 0;
 background:${dark ? "rgba(217,163,90,.10)" : "rgba(181,128,58,.09)"};color:${dark ? "#bdb5a6" : "#4a453c"};
-font:400 .78em/1.45 "Onest Variable",Onest,-apple-system,BlinkMacSystemFont,sans-serif;font-style:normal;font-weight:400;
-text-indent:0;text-align:left;hyphens:manual;letter-spacing:0;cursor:pointer;-webkit-user-select:none;user-select:none}
+font:400 .78em/1.45 "Onest Variable",Onest,-apple-system,BlinkMacSystemFont,sans-serif;font-size:calc(var(--ask-base) * .78);font-style:normal;font-weight:400;
+text-indent:0;text-align:left;hyphens:manual;letter-spacing:0;word-spacing:normal;text-transform:none;font-variant:normal;text-shadow:none;cursor:pointer;-webkit-user-select:none;user-select:none}
 [data-ask][data-ask-open]::after{display:block;-webkit-line-clamp:unset;overflow:visible}`;
 }
 
