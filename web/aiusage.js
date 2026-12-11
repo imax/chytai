@@ -45,7 +45,7 @@ const LABELS = {
   "reader:ai": "Читалка: пояснення й переклад",
   "reader:paper": "Читалка: паперові книжки",
   "reader:content": "Читалка: перевірка завантажень",
-  "reader:glossary": "Читалка: словничок до класики",
+  "reader:glossary": "Читалка: імена героїв і місць",
   "reader:word": "Читалка: слово одним дотиком",
   "reader:bookguide": "Читалка: «Про книжку» і що було досі",
   "reader:wordahead": "Читалка: слова наперед",
@@ -53,7 +53,7 @@ const LABELS = {
   "reader:mentions": "Читалка: згадані книжки",
   "reader:shelves": "Читалка: полиці з фото й списків",
   "reader:folders": "Читалка: папки в «Мої книжки»",
-  "reader:readers": "Читалка: покажчик і «Ще почитати»",
+  "reader:readers": "Читалка: «Імена й поняття» і «Ще почитати»",
 };
 const label = (app, feature) => LABELS[`${app}:${feature}`] || (app === "reader" ? `Читалка: ${feature}` : feature);
 
