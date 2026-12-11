@@ -745,7 +745,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `DATA_DIR/glossary-names/<book>.json` (`names: {form: [about, full name]}`), sent by `/api/glossary` as `names`.
   Never underlined: only the one-word card reads them, for a capitalised selection (gloss.js `lookup`, ui `word-name`).
   Forms that mean two people, and words written small more often than capitalised, stay out (`parseNames`). Made when
-  someone first opens a book (Max 2026-11-17, anyone, guests too; `namesOnOpen` in server/index.js from `/api/book`): a
+  a signed-in reader first opens a book (Max 2026-11-17; not guests since 2026-12-11: robots on /free/ links came as
+  guests, $4 a day; `namesOnOpen` in server/index.js from `/api/book`): a
   free-shelf book once for all, a reader's own EPUB in `accounts/<id>/glossary/names/`; 10 books a day, 2 a reader, 2 at
   once, a failed one not again until a restart, Telegram once when the day's cap is hit; no PDFs, no publishers' books.
   By hand: `POST /agent/glossary {"book":…,"names":true}`; status under `names` in `GET /agent/glossary`. A reader's own

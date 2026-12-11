@@ -226,12 +226,14 @@ const namesOf = (lib) => namesLibs.get(lib.id) || namesLibs.set(lib.id, new (req
 // чи хтось інший»): a free-shelf book once for everyone, a reader's own EPUB for that library. Opus over the whole
 // book, ~$0.5–1 a novel; NAMES_DAY books a day for all, NAMES_ACCOUNT a reader, NAMES_AT_ONCE at the same time. The
 // first reader doesn't see them yet (2–3 min); the next opening does. A book that failed isn't tried again until
-// a restart. Hitting the day's cap tells Max once (Telegram).
+// a restart. Hitting the day's cap tells Max once (Telegram). Only a signed-in reader's opening starts it (2026-12-11):
+// guests get no word card and no index, and robots following the site's /free/ links each came as a new guest
+// (8 classics, $4.1, in half an hour).
 const NAMES_DAY = 10;
 const NAMES_ACCOUNT = 2;
 const NAMES_AT_ONCE = 2;
 function namesOnOpen(req, name, file) {
-  if (!process.env.ANTHROPIC_API_KEY || !/\.epub$/i.test(name) || file.startsWith(prot.dir + path.sep)) return;
+  if (!process.env.ANTHROPIC_API_KEY || !req.acct || !/\.epub$/i.test(name) || file.startsWith(prot.dir + path.sep)) return;
   const own = !isFree(name) && req.lib && fs.existsSync(bookFile(req.lib, name));
   const same = own && glossOf(req.lib).get(name)?.same;
   const g = own && !same ? namesOf(req.lib) : glossaryNames;
