@@ -73,9 +73,23 @@
     redraw();
     if (k === sel && !all) setTimeout(() => toEnd(), 0);
   }
+  // `pick` (the home's «Розмови» block, Max 2026-12-12): the next visit opens that book's thread.
+  let picked;
   function enter() {
-    if (phone()) sel = undefined;
+    if (picked !== undefined) sel = picked;
+    else if (phone()) sel = undefined;
+    if (cont && cont.key !== sel) cont = null;
+    picked = undefined;
     load();
+  }
+  const pick = (k) => (picked = k);
+  // The home's block: the first rows (null until the list came; asked once), drawn again when it comes.
+  let asked = false;
+  function brief(n = 3) {
+    if (!list && !asked) (asked = true), load().then(() => !shown() && S().render());
+    if (!list || list === "fail") return null;
+    const rows = rowList("hb-talk", false);
+    return { n: rows.length, html: rows.slice(0, n).join("") };
   }
   // Android's back and ‹ on a phone: from a thread to the list.
   function back() {
@@ -108,21 +122,26 @@
     const open = sel !== undefined;
     return `<section class="tk${open ? " tk-open" : ""}">${listHtml()}${open ? threadHtml() : `<div class="tk-thread tk-none"></div>`}</section>`;
   }
-  function listHtml() {
+  function rowList(act = "tk-row", lit = true) {
+    const on = (k) => (lit && sel === k ? " on" : "");
     const rows = list.books.map((r) => {
       const b = S().book(r.book);
       const title = b?.title || r.book.replace(/\.[a-z0-9]+$/i, "");
-      return `<button type="button" class="tk-row${sel === r.book ? " on" : ""}" data-tk="${esc(r.book)}" data-act="tk-row">${S().rcover(b || { title, authors: [] })}
+      return `<button type="button" class="tk-row${on(r.book)}" data-tk="${esc(r.book)}" data-act="${act}">${S().rcover(b || { title, authors: [] })}
         <span class="tk-rt"><b>${esc(title)}</b><small>${esc(lastWords(r))}</small></span><span class="tk-rd">${esc(S().when(r.at))}</span></button>`;
     });
     const f = list.free;
     // «Без книжки» goes where its newest question falls among the books.
     if (f.length) {
-      const row = `<button type="button" class="tk-row tk-free${sel === "" ? " on" : ""}" data-tk="" data-act="tk-row"><span class="tk-fi">${QMARK}</span>
+      const row = `<button type="button" class="tk-row tk-free${on("")}" data-tk="" data-act="${act}"><span class="tk-fi">${QMARK}</span>
         <span class="tk-rt"><b>Без книжки</b><small>${esc(f[0].q)}</small></span><span class="tk-rd">${esc(S().when(f[0].at))}</span></button>`;
       const i = list.books.findIndex((r) => r.at < f[0].at);
       rows.splice(i < 0 ? rows.length : i, 0, row);
     }
+    return rows;
+  }
+  function listHtml() {
+    const rows = rowList();
     return `<div class="tk-list"><div class="tk-lhead"><h1 class="r-jh">Розмови</h1><button type="button" class="r-pill-line tk-new" data-act="tk-new">+ Нова</button></div>
       <p class="tk-sub">Усі питання з книжок і без них</p>
       ${rows.length ? `<div class="tk-rows">${rows.join("")}</div>` : `<p class="r-empty">Тут з'являться ваші питання й пояснення з книжок.</p>`}</div>`;
@@ -299,5 +318,5 @@
     ask($("#tk-q").value);
   });
 
-  window.Talks = { html, enter, back, typing, load };
+  window.Talks = { html, enter, back, typing, load, brief, pick };
 })();

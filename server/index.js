@@ -2178,6 +2178,12 @@ api.patch("/settings", (req, res) => {
       const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(free|buy|rent|libs|none|friends|f:[\w-]{1,40}:[\w-]{1,40})$/.test(x)))].slice(0, 60);
       u[k] = { order: keys(v?.order), off: keys(v?.off) };
     }
+    // «Налаштувати головну» (home.js `homeSheet`, Max 2026-12-12): the home's blocks in the reader's order and the ones
+    // switched off; a key the order lacks takes its default.
+    else if (k === "home") {
+      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(mine|want|ment|topics|stat|talks|lib|free)$/.test(x)))];
+      u[k] = v ? { order: keys(v.order), off: keys(v.off) } : null;
+    }
     // «Папки» in «Мої книжки» (folders.js): the reader's renames, order and moves; a book in one folder only.
     else if (k === "folders") u[k] = v ? folders.tidy(v) : null;
     // «Прибрати з «Читаю зараз»» (home.js `nowOff`, Max 2026-12-07): book -> when; the book is back once opened after it.

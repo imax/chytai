@@ -1187,6 +1187,18 @@ A flag only when Max asks for one, or when the change could break what readers u
   scroll sideways (`.hb-row`, 12 each: `Want.books`, `Scratch.recentMentions`), «Книжкові теми · N» as three rows with
   the topics page's fan (`topicsBrief().fan`), «Усі» in each head; an empty or not yet loaded block isn't drawn (the
   data's arrival draws the home again). Taps `act-hb-*`, `hb-ment`, `hb-topic` («Функції»).
+  The home's blocks are the reader's (Max 2026-12-12, 1А + Н1 + Д1 of canvas 8fje34izivLreAThYFzwSw, for all):
+  `BLOCKS` in home.js (mine, want, ment, topics, stat, talks, lib (owner), free; `BLOCKS_OFF` = the last four start off),
+  `homeBlocks()` = settings `home` {order, off} (account; server PATCH keeps known keys; a key the saved order lacks takes
+  its default place and state). The phone draws them in that order after «Читаю зараз» (always first): «Мої книжки · N»
+  is a cover row too (12, minus `nowPaths`, `keepBook`), its «Усі» opens page `mine` (`minePageHtml`: the grid / list /
+  folders and the sliders' sheet as the home had them; header `.r-head-k`; a folder opened there goes back to it,
+  `backTo`); «Статистика» = `monthInner()` (the computer's month card), «Розмови» = `Talks.brief()` rows (a tap =
+  `Talks.pick(book)` + page `talks`), «Домашня бібліотека» `Shelves.lib()`, «Вільна полиця» the newest not taken. Grey
+  «Налаштувати головну» (`home-set`) at the foot (the computer: under the cards) opens sheet «Головна» (`homeSheet`: ≡
+  drag and `home-blk` switches, «Читаю зараз · Завжди зверху» fixed). The computer keeps «Мої книжки» as the grid on the
+  left (hidden when switched off); its right cards follow the same order (`deskHtml`: want, ment, topics, stat = month,
+  talks, lib, free cards). A new home block = a key in `BLOCKS`, the server's regex, a phone block and a card.
   The header (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ, «одну іконку або лінк замість 8»): «Мої книжки · N»
   and one sliders button (`.r-look-btn`, `mine-look`) whose sheet «Мої книжки» (home.js `lookSheet`; Max 2026-12-07, board Г
   variant А: no filters, «Вигляд» / «Показати» gone) holds Обкладинки · Список · Папки (localStorage `chytai-home-view` grid /

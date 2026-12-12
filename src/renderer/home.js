@@ -161,7 +161,7 @@
   // The panel: search in your books, Мої книжки / Додати книжку / Нещодавно видалені, the books opened lately,
   // feedback and your settings. Always open on a computer; on a phone the header's button (or, in the app, a
   // swipe from the left edge) slides the page aside to show it. Safari keeps that edge for «back».
-  let page = "home"; // home | folder (folders.js) | add | journey | news | want | lib | shelves | scratch | mentions | admin | how | paper
+  let page = "home"; // home | mine | folder (folders.js) | add | journey | news | want | lib | shelves | scratch | mentions | admin | how | paper
   let backTo = "home"; // where «назад» goes: «Як це працює» opened from «Додати книжку» goes back there (Max 2026-11-22, №36)
   let paperPath = null; // the paper book on «paper» (paper.js)
   let freeAll = false; // «Вільна полиця» opened under «Де ще шукаємо»
@@ -180,7 +180,6 @@
     if (page === "home" && next !== "home") newsLeft();
     if (next === "scratch" || next === "mentions") window.Scratch.enter(next);
     if (next === "talks" && page !== "talks") window.Talks.enter();
-    if (next === "mine") next = "home";
     if (next === "want" && page !== "want") window.Want?.enter?.();
     if (next === "lib") window.Shelves?.ensure?.();
     if (next === "shelves") window.Shelves.enter();
@@ -191,7 +190,8 @@
     panel(false);
     menu(false);
     if (was !== page) {
-      backTo = page === "how" && was === "add" ? "add" : "home";
+      // A folder opened from «Мої книжки»' own page goes back there.
+      backTo = page === "how" && was === "add" ? "add" : page === "folder" && was === "mine" ? "mine" : "home";
       // A browser's «back» (and Esc) on «Додати книжку» comes back to your books. Not in the iPhone app: its web
       // view turns a swipe from the screen's edge into back/forward, and a swipe closing the panel near the right
       // edge went «forward» to this entry, so the panel jumped back open (Max, 2026-11-02).
@@ -254,7 +254,7 @@
     $("#r-pnav-trash").hidden = !trashCount;
     $("#r-n-trash").textContent = trashCount || "";
     // A friend's library is lit as the part it was opened from.
-    const part = page === "shelves" ? window.Shelves?.from?.() || "want" : page === "folder" ? "home" : page;
+    const part = page === "shelves" ? window.Shelves?.from?.() || "want" : page === "folder" || page === "mine" ? "home" : page;
     for (const b of document.querySelectorAll(".r-pnav [data-page], .r-top-talks")) b.classList.toggle("on", b.dataset.page === part);
     const shelf = settings.owner ? window.Shelves?.lib?.() : null;
     $("#r-n-lib").textContent = shelf?.books?.length || "";
@@ -385,7 +385,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? journeyHtml() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "talks" ? window.Talks.html() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? journeyHtml() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "talks" ? window.Talks.html() : page === "mine" ? minePageHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
@@ -481,17 +481,57 @@
     // «Папки» (folders.js): the third look, tiles of folders in place of the grid.
     const mine = books.length ? (look(books) === "fold" ? window.Folders.html(books, cur, () => mineHtml(books, cur), mineLook(books)) : mineHtml(books, cur)) : "";
     if (!phone()) return deskHtml(books, cur, mine);
-    return newsCardHtml() + nowHtml(cur, nowList(books, cur).slice(0, 8)) + phoneBlocksHtml() + mine;
+    const now = nowHtml(cur, nowList(books, cur).slice(0, 8));
+    return newsCardHtml() + now + phoneBlocksHtml(books) + homeSetHtml;
+  }
+  // «Мої книжки»' own page (Max 2026-12-12, 1А of canvas 8fje34izivLreAThYFzwSw): the phone's home shows them as one row
+  // and «Усі» opens this, every book as the home showed them before: the sliders' sheet, covers, list or folders.
+  function minePageHtml() {
+    const books = myBooks();
+    const mine = books.length ? (look(books) === "fold" ? window.Folders.html(books, null, () => mineHtml(books, null), mineLook(books)) : mineHtml(books, null)) : `<p class="r-empty">Тут поки порожньо.</p>`;
+    return `<section class="r-minep"><h1 class="r-jh">Мої книжки</h1>${mine}</section>`;
+  }
+  // The home's blocks (Max 2026-12-12: «можеш міняти порядок цих блоків, можеш включати, вимикати»): the reader's
+  // order and switches, settings `home` {order, off}; a key the saved order lacks takes its default place and state.
+  // «Читаю зараз» is always on top. «Домашня бібліотека» only for Max, as its page.
+  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["topics", "Книжкові теми"], ["stat", "Статистика"], ["talks", "Розмови"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
+  const BLOCKS_OFF = ["stat", "talks", "lib", "free"];
+  function homeBlocks() {
+    const keys = BLOCKS.map(([k]) => k).filter((k) => k !== "lib" || settings.owner);
+    const h = settings.home || {};
+    const saved = (h.order || []).filter((k) => keys.includes(k));
+    const off = (k) => (saved.includes(k) ? (h.off || []).includes(k) : BLOCKS_OFF.includes(k));
+    return [...saved, ...keys.filter((k) => !saved.includes(k))].map((k) => [k, !off(k)]);
+  }
+  const homeOn = () => homeBlocks().filter(([, on]) => on).map(([k]) => k);
+  const homeSetHtml = `<p class="r-src-set hb-set"><button type="button" class="r-link" data-act="home-set">Налаштувати головну</button></p>`;
+  // The sheet «Головна»: «Читаю зараз» fixed on top, then each block with ≡ to drag and a switch.
+  function homeSheet() {
+    const name = Object.fromEntries(BLOCKS);
+    const rows = homeBlocks().map(([k, on]) => `<div class="hs-row" data-k="${k}">${GRIP}<b>${name[k]}</b>
+      <button type="button" class="hs-sw" role="switch" aria-checked="${on}" aria-label="${name[k]}" data-act="home-blk"><i></i></button></div>`).join("");
+    sheet("Головна", `<p class="r-want-p rs-hint">Потягніть за ≡, щоб змінити порядок.</p><div class="hs-row hs-fixed"><span></span><b>Читаю зараз<small>Завжди зверху</small></b></div>
+      <div class="hs-list hs-home">${rows}</div>`);
+  }
+  function homeSave() {
+    const rows = [...document.querySelectorAll("#rs-body .hs-home .hs-row[data-k]")];
+    settings.home = { order: rows.map((r) => r.dataset.k), off: rows.filter((r) => r.querySelector(".hs-sw").getAttribute("aria-checked") === "false").map((r) => r.dataset.k) };
+    window.reader.setSettings({ home: settings.home }).catch(() => {});
+    renderHome();
   }
   // The computer's home (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK; «десктоп це інша
   // платформа»): no panel (a bar on top, style.css), «Читаю зараз» as a row of every book being read and «Мої книжки» on
   // the left; on the right a card each for «Хочу прочитати», «Згадані нещодавно», «Книжкові теми» and the month, each
   // with «Усі» to its page. The cards ask for their data once (want.js, scratch.js `warm`, /api/journey); a phone keeps
   // its own home.
+  // The cards follow the home's blocks (Max 2026-12-12, Д1): their order and switches; «Мої книжки» stays on the left.
   function deskHtml(books, cur, mine) {
-    if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.(), loadJourney();
-    return `<div class="dk"><div class="dk-main">${newsCardHtml()}${nowRowHtml(books, cur)}${mine}</div>
-      <aside class="dk-side">${wantCardHtml()}${mentCardHtml()}${topicsCardHtml()}${monthCardHtml()}</aside></div>`;
+    const on = homeOn();
+    if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.();
+    if (on.includes("stat")) journeyOnce();
+    const cards = { want: wantCardHtml, ment: mentCardHtml, topics: topicsCardHtml, stat: monthCardHtml, talks: talksCardHtml, lib: libCardHtml, free: freeCardHtml };
+    return `<div class="dk"><div class="dk-main">${newsCardHtml()}${nowRowHtml(books, cur)}${on.includes("mine") ? mine : ""}</div>
+      <aside class="dk-side">${on.map((k) => cards[k]?.() || "").join("")}${homeSetHtml}</aside></div>`;
   }
   let deskAsked = false;
   const dkCard = (title, all, inner, cls = "") => `<section class="dk-card${cls}"><div class="dk-ch"><h2>${title}</h2>${all}</div>${inner}</section>`;
@@ -552,8 +592,12 @@
     return dkCard(`Книжкові теми${t?.length ? ` · ${t.length}` : ""}`, dkAll("scratch"), t ? rows || `<p class="dk-none">Тема, автор, книжка чи думка, щоб розібратися глибше.</p>` : `<p class="dk-none"><span class="spinner"></span></p>`);
   }
   function monthCardHtml() {
+    return dkCard(MONTHS[new Date().getMonth()], dkAll("journey", "Статистика"), monthInner());
+  }
+  // The month's numbers and the week's bars: the computer's card and the phone's «Статистика» block.
+  function monthInner() {
     const j = journey && journey !== "…" ? journey : null;
-    if (!j) return dkCard(MONTHS[new Date().getMonth()], dkAll("journey", "Статистика"), `<p class="dk-none"><span class="spinner"></span></p>`);
+    if (!j) return `<p class="dk-none"><span class="spinner"></span></p>`;
     const d0 = new Date();
     const key = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}`;
     const m = (j.months || []).find((x) => x.month === key) || { sec: 0, explains: 0, finished: [] };
@@ -567,33 +611,92 @@
     const bars = week.map((d) => `<span class="dk-bar" title="${byPages ? `${d.pages || 0} стор.` : `${d.min} хв`}"><i style="height:${Math.round((val(d) / top) * 44) + 2}px"></i><small>${Number(d.day.slice(8))}</small></span>`).join("");
     const tile = (v, t) => `<span class="dk-num"><b>${v}</b><small>${t}</small></span>`;
     const today = week.at(-1)?.pages || 0;
-    return dkCard(MONTHS[new Date().getMonth()], dkAll("journey", "Статистика"), `<div class="dk-nums">${byPages ? tile(num(m.pages), plural(m.pages, "сторінка", "сторінки", "сторінок")) : tile(time, "читання")}${tile(num(m.explains), plural(m.explains, "пояснення", "пояснення", "пояснень"))}${tile(num(m.finished?.length || 0), "прочитано")}</div>
+    return `<div class="dk-nums">${byPages ? tile(num(m.pages), plural(m.pages, "сторінка", "сторінки", "сторінок")) : tile(time, "читання")}${tile(num(m.explains), plural(m.explains, "пояснення", "пояснення", "пояснень"))}${tile(num(m.finished?.length || 0), "прочитано")}</div>
       ${byPages ? `<p class="dk-time">${about(min)} читання${today ? ` · сьогодні ${num(today)} стор.` : ""}</p>` : ""}
-      ${week.length ? `<div class="dk-bars">${bars}</div>` : ""}`);
+      ${week.length ? `<div class="dk-bars">${bars}</div>` : ""}`;
+  }
+  function talksCardHtml() {
+    const t = window.Talks?.brief?.(3);
+    if (t && !t.n) return "";
+    return dkCard(`Розмови${t?.n ? ` · ${t.n}` : ""}`, dkAll("talks"), t ? `<div class="tk-rows">${t.html}</div>` : `<p class="dk-none"><span class="spinner"></span></p>`);
+  }
+  const libBooks = () => (settings.owner ? (window.Shelves?.ensure?.(), window.Shelves?.lib?.()?.books || null) : null);
+  function libCardHtml() {
+    const bs = libBooks();
+    if (!bs?.length) return "";
+    const rows = bs.slice(0, 4).map((b, i) => dkRow(rcover({ title: b.t, authors: [b.a] }, b.c || null), b.t, b.a, `data-sh-lib="${i}" data-act="dk-lib"`)).join("");
+    return dkCard(`Домашня бібліотека · ${bs.length}`, dkAll("lib"), `<div class="r-home-want">${rows}</div>`);
+  }
+  // «Вільна полиця»: the newest books one hasn't taken; «Усі» opens the shelf under «Додати книжку».
+  const freeNew = () => {
+    const mine = new Set((lib?.books || []).map((b) => b.path));
+    return [...(lib?.free || [])].filter((b) => !mine.has(b.path)).sort((x, y) => y.order - x.order);
+  };
+  const freeAllBtn = () => `<button type="button" class="r-link r-want-fold" data-act="free-shelf">Усі</button>`;
+  function freeCardHtml() {
+    const bs = freeNew();
+    if (!bs.length) return "";
+    const rows = bs.slice(0, 4).map((b) => dkRow(rcover(b), b.title, author(b), `data-open="${esc(b.path)}" data-act="dk-free"`)).join("");
+    return dkCard(`Вільна полиця · ${bs.length}`, freeAllBtn(), `<div class="r-home-want">${rows}</div>`);
   }
   // The phone's blocks (Max 2026-12-09, variant А of canvas EViGamZi21EQvsc3LBCo7F, «давай А спробуємо»): between
   // «Читаю зараз» and «Мої книжки», «Хочу прочитати» and «Згадані книжки» as a row of covers that scrolls sideways and
   // «Книжкові теми» as the topics page's rows, each with «Усі» to its page (the site's section head). The data is the
   // computer's cards' (want.js, scratch.js `warm`), which draw the home again when it comes; a block with nothing in it,
   // or not asked yet, is not drawn.
+  // Since 2026-12-12 (Max, 1А + new blocks of canvas 8fje34izivLreAThYFzwSw) every block is the reader's to order and
+  // switch (`homeBlocks`): «Мої книжки» is a row too, its «Усі» opens page `mine`; «Статистика» (the computer's month),
+  // «Розмови», «Домашня бібліотека» (Max only) and «Вільна полиця» are off until switched on.
   let phoneAsked = false;
-  function phoneBlocksHtml() {
+  function phoneBlocksHtml(books) {
+    const on = homeOn();
     if (!phoneAsked) (phoneAsked = true), window.Scratch?.warm?.();
+    if (on.includes("stat")) journeyOnce();
     const all = (to) => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="hb-all-${to}">Усі</button>`;
-    const sec = (cls, title, to, inner) => `<section class="hb${cls}">${head(title, all(to))}${inner}</section>`;
-    const tile = (cover, t, sub, attrs) => `<button type="button" class="hb-b" ${attrs}>${cover}<span class="hb-t">${esc(t)}</span>${sub ? `<span class="hb-s">${esc(sub)}</span>` : ""}</button>`;
+    const sec = (cls, title, aside, inner) => `<section class="hb${cls}">${head(title, aside)}${inner}</section>`;
+    const tile = (cover, t, sub, attrs, cls = "") => `<button type="button" class="hb-b${cls}" ${attrs}>${cover}<span class="hb-t">${esc(t)}</span>${sub ? `<span class="hb-s">${esc(sub)}</span>` : ""}</button>`;
+    const row = (tiles) => `<div class="hb-row">${tiles.join("")}</div>`;
     const short = (s) => (s.length > 34 ? `${s.slice(0, 32)}…` : s);
-    const W = window.Want;
-    const want = W?.books() || [];
-    const ment = window.Scratch?.recentMentions?.(12) || [];
-    const mentN = window.Scratch?.mentionsCount?.() || 0;
-    const topics = window.Scratch?.topicsBrief?.() || [];
-    const wantRow = want.slice(0, 12).map((b, i) => tile(rcover({ title: b.title, authors: [b.author] }, b.cover || null), b.title, "", `data-want="${i}" data-act="hb-want"`)).join("");
-    const mentRow = ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || null), e.title, `з «${short(lib.books.find((b) => b.path === p)?.title || "")}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)).join("");
-    const topicRows = topics.slice(0, 3).map((x) => `<button type="button" class="r-scr-item" data-dk-topic="${esc(x.id)}"><span class="r-scr-x"><b>${esc(x.title)}</b>${x.sub ? `<span class="r-scr-m">${x.sub}</span>` : ""}</span>${x.fan || ""}</button>`).join("");
-    return (want.length ? sec(" r-home-want", `Хочу прочитати · ${W.count()}`, "want", `<div class="hb-row">${wantRow}</div>`) : "") +
-      (ment.length ? sec("", `Згадані книжки${mentN ? ` · ${mentN}` : ""}`, "mentions", `<div class="hb-row">${mentRow}</div>`) : "") +
-      (topics.length ? sec(" hb-topics", `Книжкові теми · ${topics.length}`, "scratch", topicRows) : "");
+    const blocks = {
+      // The books «Читаю зараз» shows are left out (as from the grid before), unless nothing else would show.
+      mine() {
+        const keep = books.filter(keepBook);
+        if (!books.length) return "";
+        const rest = keep.filter((b) => !nowPaths.has(b.path));
+        const shown = (rest.length ? rest : keep).slice(0, 12);
+        const sub = (b) => (b.finished ? "Прочитана" : b.abandoned ? "Покинута" : b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : b.pct > 0 ? `${b.pct}%` : "");
+        return sec(" hb-mine", `Мої книжки · ${keep.length}`, all("mine"), shown.length ? row(shown.map((b) => tile(rcover(b), b.title, sub(b), `data-open="${esc(b.path)}" data-act="hb-mine"`, b.unavailable ? " unavailable" : ""))) : `<p class="r-empty">Тут поки порожньо.</p>`);
+      },
+      want() {
+        const W = window.Want;
+        const want = W?.books() || [];
+        return want.length ? sec(" r-home-want", `Хочу прочитати · ${W.count()}`, all("want"), row(want.slice(0, 12).map((b, i) => tile(rcover({ title: b.title, authors: [b.author] }, b.cover || null), b.title, "", `data-want="${i}" data-act="hb-want"`)))) : "";
+      },
+      ment() {
+        const ment = window.Scratch?.recentMentions?.(12) || [];
+        const n = window.Scratch?.mentionsCount?.() || 0;
+        return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || null), e.title, `з «${short(lib.books.find((b) => b.path === p)?.title || "")}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
+      },
+      topics() {
+        const topics = window.Scratch?.topicsBrief?.() || [];
+        const rows = topics.slice(0, 3).map((x) => `<button type="button" class="r-scr-item" data-dk-topic="${esc(x.id)}"><span class="r-scr-x"><b>${esc(x.title)}</b>${x.sub ? `<span class="r-scr-m">${x.sub}</span>` : ""}</span>${x.fan || ""}</button>`).join("");
+        return topics.length ? sec(" hb-topics", `Книжкові теми · ${topics.length}`, all("scratch"), rows) : "";
+      },
+      stat: () => sec(" hb-stat", `Статистика · ${MONTHS[new Date().getMonth()].toLowerCase()}`, all("journey"), monthInner()),
+      talks() {
+        const t = window.Talks?.brief?.(3);
+        return t?.n ? sec(" hb-talks", `Розмови · ${t.n}`, all("talks"), `<div class="tk-rows">${t.html}</div>`) : "";
+      },
+      lib() {
+        const bs = libBooks();
+        return bs?.length ? sec("", `Домашня бібліотека · ${bs.length}`, all("lib"), row(bs.slice(0, 12).map((b, i) => tile(rcover({ title: b.t, authors: [b.a] }, b.c || null), b.t, "", `data-sh-lib="${i}" data-act="hb-lib"`)))) : "";
+      },
+      free() {
+        const bs = freeNew();
+        return bs.length ? sec("", `Вільна полиця · ${bs.length}`, freeAllBtn(), row(bs.slice(0, 12).map((b) => tile(rcover(b), b.title, author(b), `data-open="${esc(b.path)}" data-act="hb-free"`)))) : "";
+      },
+    };
+    return on.map((k) => blocks[k]()).join("");
   }
   // Crossing 760 px (a window made narrow) draws the other home.
   matchMedia("(max-width: 760px)").addEventListener("change", () => page === "home" && isOpen() && ((homeHtml = ""), renderHome()));
@@ -690,6 +793,10 @@
       el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "false");
       return srcSave();
     }
+    if (el.dataset.act === "home-blk") {
+      el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "false");
+      return homeSave();
+    }
     // «Мої книжки»' sheet: a view closes it (Max 2026-12-07), a switch and the folders under them keep it open.
     if (el.dataset.act === "hv-view") return $("#r-sheet").close(), setLook(el.dataset.v);
     if (el.dataset.act === "hv-sw") return setSw(el);
@@ -728,6 +835,7 @@
       row.style.transform = "";
       if ([...list.children].indexOf(row) === start) return;
       if (list.classList.contains("fd-list")) window.ReadingTime?.count("fd-move"), window.Folders.reorder();
+      else if (list.classList.contains("hs-home")) window.ReadingTime?.count("home-move"), homeSave();
       else window.ReadingTime?.count("src-move"), srcSave();
     };
     grip.addEventListener("pointermove", move);
@@ -804,7 +912,9 @@
   // «Сховати прочитані» hides the books left as well (Max 2026-12-09: the switch keeps its short name).
   const keepBook = (b) => !(hideRead && (b.finished || b.abandoned)) && !(onlyHere && !onHere(b));
   function mineLook(books) {
-    return { keep: keepBook, title: `Мої книжки · ${books.filter(keepBook).length}`, aside: lookBtn };
+    const n = books.filter(keepBook).length;
+    // Its own page has «Мої книжки» in the header: the count only, grey (`.r-minep`).
+    return { keep: keepBook, title: page === "mine" ? `${n} ${plural(n, "книжка", "книжки", "книжок")}` : `Мої книжки · ${n}`, aside: lookBtn };
   }
   const look = (books) => (homeView === "fold" && !(window.Folders?.can(books)) ? "grid" : homeView);
   // The sheet behind the one button: the three views, the two switches, and in «Папки» the folders (folders.js
@@ -835,7 +945,7 @@
     // Covers and list: only the cards' visibility and the title change, so the covers don't load again (flicker on a
     // slow connection, Max). The folders' tiles are drawn anew.
     const sec = document.querySelector("#home .r-mine:not(.fd-mine)");
-    if (!sec || page !== "home") return (homeHtml = ""), renderHome();
+    if (!sec || (page !== "home" && page !== "mine")) return (homeHtml = ""), renderHome();
     const books = myBooks();
     const f = sec.querySelector(".r-filtered");
     f.classList.toggle("hide-read", hideRead);
@@ -854,7 +964,7 @@
   // the folders are the whole library.
   function nowOutOfMine() {
     const f = document.querySelector("#home-body .r-mine:not(.fd-mine) .r-filtered");
-    if (!f) return;
+    if (!f || page !== "home") return;
     f.querySelectorAll(".r-card[data-open]").forEach((c) => c.classList.toggle("g-now", nowPaths.has(c.dataset.open)));
     f.classList.toggle("no-now", myBooks().some((b) => keepBook(b) && !nowPaths.has(b.path)));
   }
@@ -875,6 +985,9 @@
   // (Max 2026-11-19 by the bot: in place of the «Словничок» words, and beside the explanations), no streaks or goals. GET /api/journey has the counts; titles and covers are the
   // library's. Asked anew each time the page opens.
   let journey = null; // the last answer, or "…" while asked
+  // The home's month (the computer's card, the phone's «Статистика»): asked once a load; the page asks anew.
+  let journeyAsked = false;
+  const journeyOnce = () => journeyAsked || ((journeyAsked = true), loadJourney());
   function loadJourney() {
     if (journey === "…") return;
     const was = journey;
@@ -882,7 +995,7 @@
     window.reader.journey?.().then((j) => {
       journey = j || (was && was !== "…" ? was : null);
       if (page === "journey") (homeHtml = ""), renderHome();
-      else if (page === "home" && !phone()) renderHome();
+      else if (page === "home") renderHome();
     });
   }
   // «Адмінка» (Max 2026-11-20): the owner's stats of the whole reader, drawn by admin-view.js from GET /api/admin.
@@ -1490,6 +1603,9 @@
     if (el.dataset.act === "panel") return panel();
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
     if (el.dataset.act === "src-set") return sheet("Налаштування", sourcesHtml());
+    if (el.dataset.act === "home-set") return homeSheet();
+    // A row of the home's «Розмови»: that book's thread.
+    if (el.dataset.act === "hb-talk") return window.Talks.pick(el.dataset.tk), setPage("talks");
     // A computer: the avatar in the bar opens the menu of the other pages (Max 2026-12-07, variant Б).
     if (el.dataset.act === "settings" && el.classList.contains("r-pme") && !phone()) return menu();
     if (el.dataset.act === "settings") return menu(false), panel(false), openSettings();
