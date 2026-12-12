@@ -637,6 +637,14 @@ async function openEpub(payload, { posKey, source }) {
   welcomeHintDue = welcomeHintFor() === payload.path;
   const addMark = rendition.annotations.add.bind(rendition.annotations);
   rendition.annotations.add = (...args) => {
+    // One mark a passage and kind: epub.js keeps them by cfi + type, and a second one on the same passage (the
+    // question's «st-hl», then the explanation's yellow) took the first one's place in its lists while its drawing
+    // stayed on the page for good: two yellows over one passage (bot №11, 2026-12-11). The old one goes first.
+    try {
+      rendition.annotations.remove(args[1], args[0]);
+    } catch {
+      /* nothing there */
+    }
     const out = addMark(...args);
     evenMarks();
     return out;
@@ -1803,7 +1811,9 @@ $("#st-q").addEventListener("focus", () => {
 function dropAskMark() {
   if (!askMark) return;
   try {
-    rendition?.annotations.remove(askMark, "highlight");
+    // The explanation's yellow may have taken the passage's mark over (same cfi): that one stays.
+    const now = rendition?.annotations._annotations?.[encodeURI(askMark + "highlight")];
+    if (!now || now.className === "st-hl") rendition?.annotations.remove(askMark, "highlight");
   } catch {
     /* ignore */
   }
