@@ -1518,7 +1518,9 @@ function onRelocated(location) {
 // How far into the book and which chapter, for the home screen; nothing until the locations index exists.
 function readingProgress(location) {
   // Outside the app a publisher's book is only its beginning, so a percentage would mislead.
-  if (!book?.locations.length() || !location?.start || current?.preview) return undefined;
+  // Until the index is whole its total is 0 and every place reads 0% (bot №13, 2026-12-11: «0%» at 61%, and that 0
+  // went to the home screen): no percentage till then.
+  if (!book?.locationsReady || !location?.start || current?.preview) return undefined;
   const snip = snipAt(location.start.cfi);
   return { pct: Math.round(book.locations.percentageFromCfi(location.start.cfi) * 100), chapter: chapterTitle(location.start.href, location.start.cfi), ...chapterNumber(location.start.index), ...(snip ? { snip } : {}) };
 }
@@ -1550,8 +1552,12 @@ function updateProgress(location) {
   if (!location?.start || !book) return;
   window.PhoneRead?.progress(location);
   $("#chapter-label").textContent = chapterTitle(location.start.href, location.start.cfi);
-  if (book.locations.length() && !current?.preview) {
-    $("#progress-label").textContent = `${Math.round(book.locations.percentageFromCfi(location.start.cfi) * 100)}%`;
+  if (current?.preview) return;
+  if (book.locationsReady) $("#progress-label").textContent = `${Math.round(book.locations.percentageFromCfi(location.start.cfi) * 100)}%`;
+  else {
+    // While the pages are counted: the place the home screen knows, never a 0% of an index half made.
+    const known = window.Shell?.books?.().find((b) => b.path === current?.path)?.pct;
+    $("#progress-label").textContent = Number.isFinite(known) && known > 0 ? `${known}%` : "";
   }
 }
 
