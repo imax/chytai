@@ -1229,6 +1229,15 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
   home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,
   finished from `u.finished`, minutes from `days[d].readBooks[acct]` since 2026-11-04). No streaks or goals.
+  Pages a day (Max 2026-12-12, bot №12, «A+B» = variants А+В of canvas 6sweoQGZh7McukSAFrWDSL): `countPages` in
+  server/index.js keeps `days[d].pages[acct][book]` from PUT /api/position's `page` / `pages` (renderer.js
+  `readingProgress`, a PDF's page) and a paper book's PATCH `page`: only forward, past the furthest page counted
+  (`u.pageRead[name]` {p, t, far, n}), a jump over 20 pages (paper 300; an e-book's place sent late: a page per 10 s
+  since the last) counts nothing. Time: an e-book's from the timer, a paper book's max(timer, pages × `paceOf`: the
+  reader's own minutes a page from e-books, else 1.6), always «≈» (`dayReading`). `/api/journey` gives `pages`,
+  `pace`, `pages` per month, book and `week` day; the page's «Цей тиждень» bars (`weekHtml`) and the computer's month
+  card show pages once there are any. `/api/library` `today` {book: {pages, min}} + `todayAt` → «Сьогодні 42 стор. ·
+  ≈ 1 год 7 хв» under «Читаю зараз» (`todayLine`; the computer's row «Сьогодні 42 стор.»). Counted from 2026-12-12.
   A month = every book read in it (a minute in `readBooks`, a note or explanation, finished), «N книг · M прочитано»
   (Max: «читав не означає прочитано»; no ticks on covers), covers the last opened first. Top: «N книг з <first day>», tiles прочитано / пояснень /
   нотаток / хвилин читання (Max 2026-11-20 by the bot, in place of «слів зі словничка»; no «читаю»); «N хв» beside

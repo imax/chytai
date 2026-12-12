@@ -514,7 +514,7 @@
     const sub = (b) => (b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : `${b.pct || 0}%`);
     const cards = shown.map((b, i) => `<div class="dk-now-b">
       <button type="button" class="r-card" data-open="${esc(b.path)}">${rcover(b)}${b.paper ? "" : mark(b)}${more(b)}</button>
-      <span class="dk-now-t">${esc(b.title)}</span><span class="dk-now-s">${esc(sub(b))}</span>
+      <span class="dk-now-t">${esc(b.title)}</span><span class="dk-now-s">${esc(sub(b))}</span>${todayOf(b.path) ? `<span class="dk-now-s">Сьогодні ${num(todayOf(b.path).pages)} стор.</span>` : ""}
       ${i ? "" : `<button type="button" class="r-pill dk-go" data-open="${esc(b.path)}">Продовжити</button>`}</div>`).join("");
     return `<section class="r-now dk-now">${head("Читаю зараз", "", true)}<div class="dk-now-row">${cards}</div></section>`;
   }
@@ -560,10 +560,15 @@
     const min = Math.round((m.sec || 0) / 60);
     const time = min >= 60 ? `${Math.floor(min / 60)} год${min % 60 ? ` ${min % 60} хв` : ""}` : `${min} хв`;
     const week = j.week || [];
-    const top = Math.max(1, ...week.map((d) => d.min));
-    const bars = week.map((d) => `<span class="dk-bar" title="${d.min} хв"><i style="height:${Math.round((d.min / top) * 44) + 2}px"></i><small>${Number(d.day.slice(8))}</small></span>`).join("");
+    // Pages once the month has them (Max 2026-12-12, variant А): the first number, the bars, and the time under them.
+    const byPages = m.pages > 0;
+    const val = (d) => (byPages ? d.pages || 0 : d.min);
+    const top = Math.max(1, ...week.map(val));
+    const bars = week.map((d) => `<span class="dk-bar" title="${byPages ? `${d.pages || 0} стор.` : `${d.min} хв`}"><i style="height:${Math.round((val(d) / top) * 44) + 2}px"></i><small>${Number(d.day.slice(8))}</small></span>`).join("");
     const tile = (v, t) => `<span class="dk-num"><b>${v}</b><small>${t}</small></span>`;
-    return dkCard(MONTHS[new Date().getMonth()], dkAll("journey", "Статистика"), `<div class="dk-nums">${tile(time, "читання")}${tile(num(m.explains), plural(m.explains, "пояснення", "пояснення", "пояснень"))}${tile(num(m.finished?.length || 0), "прочитано")}</div>
+    const today = week.at(-1)?.pages || 0;
+    return dkCard(MONTHS[new Date().getMonth()], dkAll("journey", "Статистика"), `<div class="dk-nums">${byPages ? tile(num(m.pages), plural(m.pages, "сторінка", "сторінки", "сторінок")) : tile(time, "читання")}${tile(num(m.explains), plural(m.explains, "пояснення", "пояснення", "пояснень"))}${tile(num(m.finished?.length || 0), "прочитано")}</div>
+      ${byPages ? `<p class="dk-time">${about(min)} читання${today ? ` · сьогодні ${num(today)} стор.` : ""}</p>` : ""}
       ${week.length ? `<div class="dk-bars">${bars}</div>` : ""}`);
   }
   // The phone's blocks (Max 2026-12-09, variant А of canvas EViGamZi21EQvsc3LBCo7F, «давай А спробуємо»): between
@@ -733,13 +738,18 @@
   const DOTS = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>`;
   // The block's «⋯» opens the book's menu, whose first row is «Прибрати з «Читаю зараз»».
   const nowMenu = (b) => (settings.guest ? "" : `<button type="button" class="r-look-btn r-now-more" data-menu="${esc(b.path)}" data-act="now-more" title="Ще" aria-label="Ще">${DOTS}</button>`);
+  // «Сьогодні 42 стор. · ≈ 1 год 7 хв» under the place (Max 2026-12-12, variant В), once the day has pages.
+  const todayLine = (b) => {
+    const t = todayOf(b.path);
+    return t ? `<p class="r-now-meta r-now-today">Сьогодні ${num(t.pages)} стор. · ${about(t.min)}</p>` : "";
+  };
   // One book of «Читаю зараз»: the cover, title and place, «Продовжити читання».
   function nowSlide(cur) {
     if (cur.paper) {
       const meta = [esc(author(cur)), cur.page ? `стор. ${cur.page}` : ""].filter(Boolean).join(" · ");
       return `<div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
           <div class="r-now-text"><span class="pp-tag">Паперова</span><h3 class="r-now-t">${esc(cur.title)}</h3>
-            <p class="r-now-meta">${meta}</p>
+            <p class="r-now-meta">${meta}</p>${todayLine(cur)}
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
         <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>`;
     }
@@ -748,7 +758,7 @@
           <div class="r-now-text"><h3 class="r-now-t">${esc(cur.title)}</h3>${cur.authors?.length ? `
             <p class="r-now-a">${esc(author(cur))}</p>` : ""}
             <div class="r-progress"><span style="width:${cur.pct}%"></span></div>
-            <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>
+            <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>${todayLine(cur)}
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
         <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>`;
   }
@@ -901,6 +911,14 @@
   }
   const MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
   const num = (n) => Number(n || 0).toLocaleString("uk-UA");
+  // Reading time as «≈ 1 год 7 хв» (Max 2026-12-12, pages read a day: a paper book's time is its pages × pace, so «≈»);
+  // from 10 hours whole hours only.
+  const about = (min) => `≈ ${min >= 600 ? `${num(Math.round(min / 60))} год` : min >= 60 ? `${Math.floor(min / 60)} год${min % 60 ? ` ${min % 60} хв` : ""}` : `${min} хв`}`;
+  // Today's pages of a book from the library list (GET /api/library `today`), only while it is still that day here.
+  const todayOf = (path) => {
+    const t = lib?.today?.[path];
+    return t && new Date(lib.todayAt || 0).toDateString() === new Date().toDateString() ? t : null;
+  };
   // «Як це працює» (Max 2026-11-19, variant C of the canvas): paper books in the reader weren't obvious, so one screen
   // shows how: a page photographed and circled, the answer, and what else works. Opened from the empty shelf.
   function howHtml() {
@@ -1009,6 +1027,23 @@
     return html + `<p class="r-news-more"><a href="https://chytai.org.ua/updates" target="_blank" rel="noopener">Раніше — на chytai.org.ua ↗</a></p></section>`;
   }
 
+  // «≈ 102 години читання» under the pages' tile (minutes under an hour).
+  const hoursRead = (min) => (min >= 60 ? `≈ ${num(Math.round(min / 60))} ${plural(Math.round(min / 60), "година", "години", "годин")} читання` : `≈ ${min} ${plural(min, "хвилина", "хвилини", "хвилин")} читання`);
+  // «Цей тиждень» (Max 2026-12-12, variant А of canvas 6sweoQGZh7McukSAFrWDSL): the last seven days' pages as bars,
+  // the number over each, the week's pages and time; none drawn until a day has pages.
+  function weekHtml(week) {
+    const pages = week.reduce((a, d) => a + (d.pages || 0), 0);
+    if (!pages) return "";
+    const min = week.reduce((a, d) => a + (d.min || 0), 0);
+    const top = Math.max(1, ...week.map((d) => d.pages || 0));
+    const DAYS = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+    const bars = week.map((d, i) => {
+      const last = i === week.length - 1;
+      const day = new Date(`${d.day}T12:00:00`);
+      return `<span class="r-jw-bar${last ? " now" : ""}" title="${d.pages || 0} стор. · ${about(d.min || 0)}"><em>${d.pages ? num(d.pages) : ""}</em><i style="height:${Math.round(((d.pages || 0) / top) * 70) + 2}px"></i><small>${last ? "сьогодні" : `${DAYS[day.getDay()]} ${day.getDate()}`}</small></span>`;
+    }).join("");
+    return `<section class="r-jweek">${head("Цей тиждень", "", false)}<p class="r-jw-line"><b>${num(pages)} ${plural(pages, "сторінка", "сторінки", "сторінок")}</b> · ${about(min)}</p><div class="r-jw-bars">${bars}</div></section>`;
+  }
   function journeyHtml() {
     if (!journey || journey === "…") return `<section class="r-jour">${journey === "…" ? `<p class="r-empty"><span class="spinner"></span>Збираємо…</p>` : `<p class="r-empty">Без мережі статистики не показати.</p>`}</section>`;
     const j = journey;
@@ -1016,6 +1051,8 @@
     const byPath = new Map(all.map((b) => [b.path, b]));
     const stat = (name) => j.books[name] || { explains: 0, translations: 0, notes: 0, sec: 0, finishedAt: 0 };
     const mins = (sec) => (sec >= 60 ? `${num(Math.round(sec / 60))} хв` : "");
+    // A month's or a book's pages and «≈» time once it has pages (from 2026-12-12), else its minutes as before.
+    const pagesBits = (x) => (x.pages > 0 ? [`${num(x.pages)} стор.`, about(Math.round(x.sec / 60))] : [mins(x.sec)]);
     const asked = (s) => s.explains + s.translations;
     const done = lib.books.filter((b) => b.finished);
     const notes = Object.values(j.books).reduce((n, s) => n + s.notes, 0);
@@ -1025,7 +1062,8 @@
     const since = j.since ? new Date(j.since).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: new Date(j.since).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : "";
     let html = `<section class="r-jour"><h1 class="r-jh">Статистика</h1>
       ${since ? `<p class="r-jsince">${read.size ? `${num(read.size)} ${plural(read.size, "книга", "книги", "книг")}` : "У Читалці"} з ${esc(since)}</p>` : ""}
-      <div class="r-jtiles">${tile(done.length, "прочитано")}${tile(j.explains, plural(j.explains, "пояснення", "пояснення", "пояснень"))}${tile(notes, plural(notes, "нотатка", "нотатки", "нотаток"))}${tile(j.minutes || 0, `${plural(j.minutes || 0, "хвилина", "хвилини", "хвилин")} читання`)}</div></section>`;
+      <div class="r-jtiles">${tile(done.length, "прочитано")}${tile(j.explains, plural(j.explains, "пояснення", "пояснення", "пояснень"))}${tile(notes, plural(notes, "нотатка", "нотатки", "нотаток"))}${j.pages > 0 ? `<div class="r-jt"><b>${num(j.pages)}</b><span>${plural(j.pages, "сторінка", "сторінки", "сторінок")}</span><small>${hoursRead(j.minutes || 0)}</small></div>` : tile(j.minutes || 0, `${plural(j.minutes || 0, "хвилина", "хвилини", "хвилин")} читання`)}</div></section>`;
+    html += weekHtml(j.week || []);
     // By month: a line of counts and the covers of what was finished.
     const months = j.months.filter((m) => m.explains || m.notes || (m.read || m.finished).some((p) => byPath.has(p)));
     if (months.length) {
@@ -1035,7 +1073,7 @@
         const done = new Set(m.finished);
         const fin = [...new Set([...m.finished, ...(m.read || [])])].map((p) => byPath.get(p)).filter(Boolean).sort((x, y) => lastTouched(y) - lastTouched(x));
         const finished = fin.filter((b) => done.has(b.path)).length;
-        const bits = [fin.length ? `${fin.length} ${plural(fin.length, "книга", "книги", "книг")}` : "", finished ? `${finished} прочитано` : "", mins(m.sec), m.explains ? `${num(m.explains)} ${plural(m.explains, "пояснення", "пояснення", "пояснень")}` : "", m.notes ? `${num(m.notes)} ${plural(m.notes, "нотатка", "нотатки", "нотаток")}` : ""].filter(Boolean);
+        const bits = [fin.length ? `${fin.length} ${plural(fin.length, "книга", "книги", "книг")}` : "", finished ? `${finished} прочитано` : "", ...pagesBits(m), m.explains ? `${num(m.explains)} ${plural(m.explains, "пояснення", "пояснення", "пояснень")}` : "", m.notes ? `${num(m.notes)} ${plural(m.notes, "нотатка", "нотатки", "нотаток")}` : ""].filter(Boolean);
         return `<div class="r-jm"><h3>${MONTHS[mm - 1]}${y !== new Date().getFullYear() ? ` ${y}` : ""}</h3><p>${bits.join(" · ")}</p>
           ${fin.length ? `<div class="r-jm-covers">${fin.map((b) => `<button class="r-jm-c" data-open="${esc(b.path)}" title="${esc(b.title)}">${rcover(b)}</button>`).join("")}</div>` : ""}</div>`;
       }).join("")}</section>`;
@@ -1048,7 +1086,7 @@
       html += `<section class="r-jbooks">${head(`Книжки · ${rows.length}`, "", false)}${rows.map((b) => {
         const s = stat(b.path);
         const where = b.finished ? `прочитано${s.finishedAt ? ` ${when(s.finishedAt)}` : ""}` : b.paper ? (b.page ? `стор. ${b.page}` : "паперова") : b.pct > 0 ? `${b.pct}%` : "";
-        const counts = [mins(s.sec), s.explains ? `${num(s.explains)} ${plural(s.explains, "пояснення", "пояснення", "пояснень")}` : "", s.translations ? `${num(s.translations)} ${plural(s.translations, "переклад", "переклади", "перекладів")}` : "", s.notes ? `${num(s.notes)} ${plural(s.notes, "нотатка", "нотатки", "нотаток")}` : ""].filter(Boolean).join(" · ");
+        const counts = [...pagesBits(s), s.explains ? `${num(s.explains)} ${plural(s.explains, "пояснення", "пояснення", "пояснень")}` : "", s.translations ? `${num(s.translations)} ${plural(s.translations, "переклад", "переклади", "перекладів")}` : "", s.notes ? `${num(s.notes)} ${plural(s.notes, "нотатка", "нотатки", "нотаток")}` : ""].filter(Boolean).join(" · ");
         return `<button class="r-jb" data-open="${esc(b.path)}">${rcover(b)}<span class="r-jb-t"><b>${esc(b.title)}</b><span class="r-jb-a">${esc([author(b), where].filter(Boolean).join(" · "))}</span>
           ${asked(s) ? `<span class="r-jb-bar"><i style="width:${Math.max(2, Math.round((100 * asked(s)) / top))}%"></i></span>` : ""}${counts ? `<span class="r-jb-n">${counts}</span>` : ""}</span></button>`;
       }).join("")}</section>`;

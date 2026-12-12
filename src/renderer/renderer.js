@@ -1307,7 +1307,7 @@ async function openPdf(payload) {
   pdfView = await PdfView.open($("#pdf-container"), payload.data, {
     position: payload.position,
     onPageChange: (page, total) => {
-      window.reader.savePosition(current.posKey, `pdf:${page}`, { pct: Math.round((page / total) * 100), chapter: "" });
+      window.reader.savePosition(current.posKey, `pdf:${page}`, { pct: Math.round((page / total) * 100), chapter: "", page, pages: total });
       doneCheck(total > 1 && page >= total);
       $("#progress-label").textContent = `${page} / ${total}`;
       window.PhoneRead?.pdfPage(page, total);
@@ -1530,7 +1530,12 @@ function readingProgress(location) {
   // went to the home screen): no percentage till then.
   if (!book?.locationsReady || !location?.start || current?.preview) return undefined;
   const snip = snipAt(location.start.cfi);
-  return { pct: Math.round(book.locations.percentageFromCfi(location.start.cfi) * 100), chapter: chapterTitle(location.start.href, location.start.cfi), ...chapterNumber(location.start.index), ...(snip ? { snip } : {}) };
+  // `page` / `pages`: the «стор. N з M» the reader sees, for pages read a day (server countPages).
+  let page = {};
+  try {
+    page = { page: book.locations.locationFromCfi(location.start.cfi) + 1, pages: book.locations.length() };
+  } catch {}
+  return { pct: Math.round(book.locations.percentageFromCfi(location.start.cfi) * 100), chapter: chapterTitle(location.start.href, location.start.cfi), ...chapterNumber(location.start.index), ...(snip ? { snip } : {}), ...page };
 }
 // The page's first words: «Про книжку» finds the exact place in the text with them, for «що було досі».
 function snipAt(cfi) {

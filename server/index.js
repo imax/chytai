@@ -660,6 +660,67 @@ function recordReading(acct, books, at, dev = "desktop-browser", off = null) {
   bump("offMiss", dev, Math.min(50, Math.round(Number(off?.missing) || 0)));
 }
 
+// Pages read a day (Max 2026-12-12, bot №12, variants А+В of canvas 6sweoQGZh7McukSAFrWDSL: «рахувати скільки
+// сторінок я прочитав за день і з цього вираховувати скільки хвилин чи годин я читаю»). An e-book's page is its
+// «стор. N» (1600 characters, PUT /api/position `page`, `pages`), a paper book's the number the reader gives it
+// (PATCH /api/paper/:name). Only a step forward counts, and only past the furthest page counted in that book
+// (`u.pageRead[name]` = { p: the last page, t: when, far, n: the book's pages }): going back to look and coming again is not
+// read twice; a longer jump (the contents, a mistyped number) moves the place and counts nothing. Kept per day as
+// pages[account][book]; an offline place sent late counts on its own day while that day is still saved (db.js
+// RECENT_DAYS), else today.
+const PAGE_STEP = { book: 20, paper: 300 };
+function countPages(acct, name, page, { pages = 0, prev, step, at, timed = false } = {}) {
+  if (!acct || !(page > 0) || page > 100000) return;
+  const u = userState(acct);
+  const r = ((u.pageRead ??= {})[name] ??= {});
+  // Another index of the book (a new file under the same name): start again from here.
+  if (pages > 0 && r.n && Math.abs(pages - r.n) > Math.max(2, r.n * 0.02)) delete r.p, delete r.far;
+  if (pages > 0) r.n = pages;
+  const last = r.p ?? prev ?? 0;
+  // A place sent after a long while (read offline: only the last place of a book waits in the queue) may be further
+  // on: a page each 10 s since the last one is no jump.
+  const t = at || Date.now();
+  if (timed && r.t && t > r.t) step = Math.max(step, Math.floor((t - r.t) / 10000));
+  r.p = page;
+  r.t = t;
+  if (!last || page <= last || page - last > step) return;
+  const from = Math.max(last, r.far || 0);
+  r.far = Math.max(r.far || 0, page);
+  if (page <= from) return;
+  const now = Date.now();
+  const day = statsDay(at && at > now - 2 * 86400000 && at < now ? at : now);
+  const d = ((state.stats ??= { since: day, days: {} }).days[day] ??= { explains: 0, users: {}, guests: 0, models: {} });
+  const mine = ((d.pages ??= {})[acct] ??= {});
+  mine[name] = (mine[name] || 0) + page - from;
+}
+// Minutes a page, the reader's own (from the e-books of the last 30 days that have both a page count and the timer's
+// seconds on the same day), else 1.6: a paper book's time is its pages times this, since the timer sees only the
+// minutes its page is open in the app. Clamped to 0.5–4.
+const PACE = 1.6;
+function paceOf(acct) {
+  let sec = 0, n = 0;
+  const from = statsDay(Date.now() - 30 * 86400000);
+  for (const [day, d] of Object.entries(state.stats?.days || {})) {
+    if (day < from) continue;
+    for (const [name, p] of Object.entries(d.pages?.[acct] || {})) {
+      const s = d.readBooks?.[acct]?.[name];
+      if (paper.NAME.test(name) || !(s > 0) || !(p > 0)) continue;
+      sec += s;
+      n += p;
+    }
+  }
+  return n >= 30 ? Math.max(0.5, Math.min(4, Math.round((sec / 60 / n) * 10) / 10)) : PACE;
+}
+// One account's day: per book the pages and the seconds of reading (an e-book's from the timer, a paper book's the
+// larger of the timer and its pages × pace).
+function dayReading(d, acct, pace) {
+  const out = {};
+  for (const [name, s] of Object.entries(d?.readBooks?.[acct] || {})) out[name] = { pages: 0, sec: s };
+  for (const [name, p] of Object.entries(d?.pages?.[acct] || {})) (out[name] ??= { pages: 0, sec: 0 }).pages = p;
+  for (const [name, b] of Object.entries(out)) if (paper.NAME.test(name)) b.sec = Math.max(b.sec, Math.round(b.pages * pace * 60));
+  return out;
+}
+
 // Taps on the reader's own controls (reading-time.js, Max 2026-11-16: «аналітика по продукту»): per day, how many
 // times each was pressed (`ui`) and which accounts pressed it (`uiWho`, «guest» for guests). Names only: an id, a
 // data-action/-act, no text, no book. At most 300 names a day; `uiWho` goes after 90 days.
@@ -2536,17 +2597,22 @@ api.get("/journey", guestsCannot("Без входу статистики нем�
   const acct = req.acct;
   const u = state.users[acct] || {};
   const months = {};
-  const month = (key) => (months[key] ??= { explains: 0, notes: 0, words: 0, sec: 0, finished: [], read: new Set() });
+  const month = (key) => (months[key] ??= { explains: 0, notes: 0, words: 0, sec: 0, pages: 0, finished: [], read: new Set() });
   const books = {};
-  const book = (name) => (books[name] ??= { explains: 0, translations: 0, notes: 0, sec: 0, finishedAt: 0 });
-  let explains = 0, words = 0, sec = 0, first = state.accounts[acct]?.since || 0;
+  const book = (name) => (books[name] ??= { explains: 0, translations: 0, notes: 0, sec: 0, pages: 0, finishedAt: 0 });
+  const pace = paceOf(acct);
+  let explains = 0, words = 0, sec = 0, pages = 0, first = state.accounts[acct]?.since || 0;
   for (const [day, d] of Object.entries(state.stats?.days || {})) {
-    // Seconds of reading (from 2026-11-04; Max 2026-11-19 by the bot: minutes in place of the «Словничок» words).
-    for (const [name, s] of Object.entries(d.readBooks?.[acct] || {})) {
-      if (s >= 60) month(day.slice(0, 7)).read.add(name);
-      book(name).sec += s;
-      month(day.slice(0, 7)).sec += s;
-      sec += s;
+    // Seconds of reading (from 2026-11-04; Max 2026-11-19 by the bot: minutes in place of the «Словничок» words) and
+    // pages (from 2026-12-12; a paper book's time is its pages × pace: countPages).
+    for (const [name, r] of Object.entries(dayReading(d, acct, pace))) {
+      if (r.sec >= 60 || r.pages) month(day.slice(0, 7)).read.add(name);
+      book(name).sec += r.sec;
+      book(name).pages += r.pages;
+      month(day.slice(0, 7)).sec += r.sec;
+      month(day.slice(0, 7)).pages += r.pages;
+      sec += r.sec;
+      pages += r.pages;
     }
     const n = d.users?.[acct] || 0;
     const w = d.looks?.[acct] || 0;
@@ -2576,9 +2642,10 @@ api.get("/journey", guestsCannot("Без входу статистики нем�
   const week = [6, 5, 4, 3, 2, 1, 0].map((i) => {
     const day = statsDay(Date.now() - i * 86400000);
     const d = state.stats?.days?.[day];
-    return { day, min: Math.round(Object.values(d?.readBooks?.[acct] || {}).reduce((a, x) => a + x, 0) / 60), explains: d?.users?.[acct] || 0 };
+    const r = Object.values(dayReading(d, acct, pace));
+    return { day, min: Math.round(r.reduce((a, x) => a + x.sec, 0) / 60), pages: r.reduce((a, x) => a + x.pages, 0), explains: d?.users?.[acct] || 0 };
   });
-  res.json({ since: first, explains, words, minutes: Math.round(sec / 60), week, books, months: Object.keys(months).sort().reverse().map((m) => ({ month: m, ...months[m], read: [...months[m].read] })) });
+  res.json({ since: first, explains, words, minutes: Math.round(sec / 60), pages, pace, week, books, months: Object.keys(months).sort().reverse().map((m) => ({ month: m, ...months[m], read: [...months[m].read] })) });
 });
 
 // The phone unloaded the reader's page (web-bridge.js life; Max, 2026-11-11: «сторінку вивантажено (пам'ять)»).
@@ -2714,6 +2781,7 @@ api.put("/position", (req, res) => {
     const at = Math.max(0, Math.min(100, Math.round(pct)));
     (u.progress ??= {})[name] = { pct: at, cov: covered(u.progress[name], at), chapter: typeof chapter === "string" ? chapter.slice(0, 200) : "", ...(typeof snip === "string" && snip ? { snip: snip.slice(0, 80) } : {}), ...(Number.isInteger(part) && Number.isInteger(parts) && part > 0 && part <= parts && parts < 10000 ? { part, parts } : {}) };
   }
+  if (!req.guest && !req.share && Number.isInteger(req.body.page) && Number.isInteger(req.body.pages)) countPages(req.acct, name, req.body.page, { pages: req.body.pages, step: PAGE_STEP.book, at, timed: true });
   if (!req.guest || req.share) saveState();
   res.json({ ok: true });
 });
@@ -3115,7 +3183,10 @@ api.get("/library", async (req, res) => {
     }
   }
   if (!req.guest) for (const [name, p] of Object.entries(u.paper || {})) list.push(paper.listEntry(name, p, u));
-  res.json({ folders: [], books: list, free, lastBook: u.lastBook || (req.guest ? guestBooks(req)[0]?.name : null) || null });
+  // Today's pages and minutes per book (Max 2026-12-12, variant В: «Сьогодні 42 стор. · ≈ 1 год 7 хв» under «Читаю зараз»).
+  const today = {};
+  if (!req.guest) for (const [name, r] of Object.entries(dayReading(state.stats?.days?.[statsDay()], req.acct, paceOf(req.acct)))) if (r.pages > 0) today[name] = { pages: r.pages, min: Math.round(r.sec / 60) };
+  res.json({ folders: [], books: list, free, today, todayAt: Date.now(), lastBook: u.lastBook || (req.guest ? guestBooks(req)[0]?.name : null) || null });
 });
 
 api.get("/book", (req, res) => {
@@ -5032,7 +5103,7 @@ function forgetBook(lib, acct, name) {
   for (const key of ["added", "bookMeta", "trash"]) delete lib.meta[key]?.[name];
   const u = state.users[acct];
   if (u) {
-    for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned", "nowOff"]) {
+    for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned", "nowOff", "pageRead"]) {
       delete u[key]?.[name];
       delete u[key]?.[`${name}#reflow`];
     }
@@ -5123,6 +5194,8 @@ api.patch("/paper/:name", guestsCannot("Без входу паперових к�
   const p = u.paper?.[req.params.name];
   if (!p) return res.status(404).json({ error: "Книжки немає." });
   const { page, pages, chapter, title, author } = req.body || {};
+  // A number given right after the book was added counts from its start (the reader read those pages first).
+  if (intOr(page, 20000) !== undefined) countPages(req.acct, req.params.name, page, { prev: p.page || (Date.now() - (p.addedAt || 0) < 2 * 86400000 ? 1 : 0), step: PAGE_STEP.paper });
   if (intOr(page, 20000) !== undefined) p.page = page;
   if (intOr(pages, 20000) !== undefined) p.pages = pages;
   if (typeof chapter === "string") p.chapter = chapter.trim().slice(0, 200);
@@ -5317,7 +5390,7 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   dropPaperImgs(req.acct, name, bookItems(req, "paperChats", name));
   fs.rmSync(paperReadFile(req.acct, name), { force: true });
   for (const kind of ["notes", "paperChats"]) store.items.dropBook(req.acct, kind, name);
-  for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned", "nowOff"]) delete u[key]?.[name];
+  for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned", "nowOff", "pageRead"]) delete u[key]?.[name];
   saveState();
   tellQuotes(req.acct, name);
   res.json({ ok: true });
