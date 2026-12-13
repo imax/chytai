@@ -1119,8 +1119,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   swipe and Android's back open the panel over «Мої книжки» (`panelFromBook`). A new page = a panel row, only by Max.
   A trial (Max 2026-12-13, «просто хоум-скрін»; flag `reader-solo`, owner): a phone with the flag has no ☰, panel, «+» or
   edge swipes (`#shell.solo`, home.js `solo()`): the avatar «М» (`.r-hava`, `data-act="me"`) where «+» was opens
-  `#me-sheet` (`meSheet`: Пошук, Додати книжку, the panel pages whose home block is off (`MS_PAGES`), Що нового,
-  Налаштування, Кошик, Адмінка; taps `me-*`); «Пошук» = the panel over the whole screen with only its field and ‹
+  `#me-sheet` (`meSheet`: Пошук, Додати книжку, Що нового, Налаштування, Кошик, Адмінка: fixed rows,
+  a switched-off home block never comes back here, Max 2026-12-13; taps `me-*`); «Пошук» = the panel over the whole screen with only its field and ‹
   (`.r-psolo-back`). Android's back from a book goes home without the panel. Try locally: a stub site answering
   `/api/reader-flags` with `{"flags":["reader-solo"]}`.
   The computer (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
