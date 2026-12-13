@@ -999,8 +999,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   the Friday letter's «Нове на сайті»), the reader's in `server/news.md` (its page `news` and, once, the card on top of
   «Мої книжки», localStorage `chytai-news-seen`; the card shows only the parts of a line this device hasn't seen, home.js
   `newsFresh`; `GET /api/news` reads the file itself). ONE line a day in each file
-  (Max 2026-12-02): pull main first, and a change on a day that has a line goes into that line after a comma, never a
-  new line. Feature names only, no «how it works», no second sentence (Max 2026-10-22/23, 2026-11-29: «словесне
+  (Max 2026-12-02): pull main first, and a change on a day that has a line means rewriting that whole line, never
+  appending after a comma or a new line (Max 2026-12-13: «переписуй попередні записи теж»): the line stays about as
+  short whatever the number of changes, minor ones drop out. Feature names only, no «how it works», no second sentence (Max 2026-10-22/23, 2026-11-29: «словесне
   недержання»); a busy day drops the least of it; never cram every change of the day into its line, skip minor ones and name only
   the few notable features (Max 2026-12-07: «Мінорні зміни можна і треба пропускати»). No small fixes, admin or Max-only experiments. November and before
   stay as they were (a line a feature; the site's November still has the reader's lines).
