@@ -2019,7 +2019,7 @@
   // The guide (Max 2026-11-18, server/bookguide.js): what the book is and why it is worth reading, in place of the
   // site's description. Made the first time someone asks (a few seconds), then kept for every reader
   // of the same file. The recap of a started book («де ви зупинилися, що було досі, хто тут хто») went on 2026-11-19 (Max: it only
-  // retold what he read the day before); «Перед главою» shows in the book itself (renderer.js `intro`).
+  // retold what he read the day before).
   let aboutSeq = 0;
   async function showGuide(b, d, opened) {
     if (!guided(b)) return;

@@ -95,8 +95,7 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
   кидають книжки», «Що натискають»; a new control gets a Ukrainian name in `UI_NAMES` (server/admin.js).
   «Функції» (Max 2026-11-19: «що у нас і як користуються»): every reader feature as one row (`FEATURES` in
   server/admin.js: tap names for `use`, and `seen` where the reader is shown it first), readers 7 / 30 days, taps,
-  Max's own apart (`uiMax`, kept out of `ui`). Hand counts beside the taps: `intro-shown` / `intro-read` /
-  `intro-gone`, `gloss-book` (a book opened with underlines on; `gloss-nohl` = a device with no CSS Highlight, iOS before 17.2, no underlines), `toc-go`, `search-run` / `search-go` (once an
+  Max's own apart (`uiMax`, kept out of `ui`). Hand counts beside the taps: `gloss-book` (a book opened with underlines on; `gloss-nohl` = a device with no CSS Highlight, iOS before 17.2, no underlines), `toc-go`, `search-run` / `search-go` (once an
   opening), `psearch` / `psearch-pick` (the panel), `look-<setting>` and `look-gloss-<level>`. A new feature gets a
   row in `FEATURES`, and a hand count when no tap shows it.
 - The reader's own stats are in the reader (Max 2026-11-20, «щоб воно не відправляло на сайт»): «Адмінка» in the
@@ -735,14 +734,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   stays whole, so «В нотатки» saves the whole passage.
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
-- «Перед главою» (Max 2026-11-19, flag `chapter-intro`, `GET /api/guide/intro?book&href&snip&pct`, renderer.js
-  `introCheck`): up to 3 notes for the chapter the reader is in, like an annotated edition's (history, customs,
-  references, earlier threads; `INTRO`): never what happens, no hints that something matters, never «ви» (Max:
-  «самопомічник», not «ти міг пропустити»). A small card at the page's foot on a chapter's first page only (Max
-  2026-12-02: «У цій главі», the card in the middle of a chapter when a book opened, «не зайшло»); a tap opens the notes, × hides; once a chapter a device (`chytai:intro-seen`), gone after 3 page turns. A
-  chapter = a spine file (`epubParts` `hrefs`), cut into 24,000-character pieces; Opus once a piece for every reader of
-  the same file (~$0.04–0.09), same caps as above. Leaving a book (`auto=1`) makes the saved place's notes and, near a
-  chapter's end, the next one's. Try a prompt: `.tmp/recap-try/try2.js` on Max's Mac (key from .env).
+- «Перед главою» (chapter notes, flag `chapter-intro`) was taken out on 2026-12-13 (Max: «викидай»); `/api/guide/intro`
+  answers `none` for old pages. Don't bring it back unasked. A recap «Що було досі» after a reading break was built and
+  parked the same day (Max: «давай без цього поки»): branch `claude/project-thread-fnm48i`, `server/recap.js`.
 - A wrong or needless meaning Max reports in a free-shelf book (bug reports): `free/glossary-fixes.json`, per book
   `drop` (a dictionary word with all its forms, or one form) and `set` (form → [meaning, level, word]; give every
   form of the word the same meaning), laid over the kept list by `/api/glossary` (`glossFixed`); the file on the
@@ -1336,7 +1330,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   the page turns it into `a.bk` (`Mentions.prep/post` in renderer.js / paper.js `md`), a tap opens the card. A kept
   explanation (`PUT /chats`, paper chats too) without links goes to Haiku (`CHATS_PROMPT`) for `{q, title, author}`;
   `q` = the words as written, linked on the page at render, the stored text never changes. The book's text: Haiku
-  reads each «Перед главою» piece once for all readers (`TEXT_PROMPT`, `DATA_DIR/mentions/text/<guide key>.json`,
+  reads each bookguide piece (`guide.units`) once for all readers (`TEXT_PROMPT`, `DATA_DIR/mentions/text/<guide key>.json`,
   180 days unused); a title from the text is underlined and kept only when the catalog has that book by its author
   (`mentions.textShown`; Max 2026-12-08, bot id 148, variant Б of canvas Y2UfYySqW1pEcahyhDbfL3: «читають «Апостолів»»
   in a church was a book; `/api/mentions/text` answers `building` while it asks the catalog; older text-only titles that

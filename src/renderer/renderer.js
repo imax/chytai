@@ -876,15 +876,7 @@ function resizeView() {
   else if (rendition?.manager?.stage) rendition.resize();
 }
 
-// «Перед главою» made ahead: when the reader leaves a book (another book, the home screen, the app hidden), the server
-// makes the notes for the saved place, and the next chapter's when it is near a chapter's end.
-function guideAhead() {
-  if (!introOn()) return;
-  window.reader.guideAhead?.(current.path);
-}
-document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && rendition && guideAhead());
 function closeBook() {
-  if (rendition) guideAhead();
   bookUk = false;
   window.Gloss?.load(null);
   window.Mentions?.load(null);
@@ -904,105 +896,15 @@ function closeBook() {
   returnCfi = null;
   returnPlace = false;
   $("#btn-back").classList.add("hidden");
-  hideIntro();
-  introAt = null;
   $("#done").classList.add("hidden");
   doneFor = doneBook = doneSite = null;
   doneWant = false;
   syncReading();
 }
 
-// ---------- «Перед главою» (Max 2026-11-19, flag `chapter-intro`, server/bookguide.js) ----------
-// A few notes for the chapter the reader is in (the history, customs and references it rests on, never what happens),
-// as a small card at the page's foot when a book opens and when a chapter begins: a tap opens the notes, × puts it
-// away (Max: «можу тапнути відкрити або тапнути сховати», less intrusive than a dialog, and seen, unlike a section in
-// «Про книжку»). Once a chapter on a device; left alone, it goes after three page turns.
-const INTRO_SEEN = "chytai:intro-seen";
-let introAt = null; // { book, index }: the chapter last asked about
-let introTurns = 0;
-let introPlace = ""; // the page the turns are counted from (epub.js reports one place several times while it lays out)
-function introOn() {
-  return !!settings.flags?.includes("chapter-intro") && !!current && !current.preview && !current.protected && /\.epub$/i.test(current.path || "");
-}
-function introSeen() {
-  try {
-    return JSON.parse(localStorage.getItem(INTRO_SEEN) || "{}");
-  } catch {
-    return {};
-  }
-}
-function introMark(key) {
-  try {
-    const s = introSeen();
-    s[key] = Date.now();
-    const keys = Object.keys(s);
-    if (keys.length > 500) for (const k of keys.sort((a, b) => s[a] - s[b]).slice(0, keys.length - 500)) delete s[k];
-    localStorage.setItem(INTRO_SEEN, JSON.stringify(s));
-  } catch {}
-}
-function hideIntro() {
-  $("#intro").classList.add("hidden");
-  $("#intro").classList.remove("open");
-}
-// Every new place: counts page turns under a shown card, and asks for the notes when a book opens or a chapter begins.
-function introCheck(location) {
-  const box = $("#intro");
-  const here = location?.start?.cfi || "";
-  if (here !== introPlace && !box.classList.contains("hidden") && !box.classList.contains("open") && ++introTurns > 3) hideIntro(), window.ReadingTime?.count("intro-gone");
-  introPlace = here;
-  if (!introOn() || !location?.start || !Number.isInteger(location.start.index)) return;
-  const index = location.start.index;
-  if (introAt?.book === current.path && introAt.index === index) return;
-  introAt = { book: current.path, index };
-  // Only on a chapter's first page (Max 2026-12-02: «У цій главі», the card in the middle of one, «не зайшло»).
-  if (location.start.displayed?.page === 1) askIntro(location);
-}
-async function askIntro(location) {
-  const forBook = current;
-  const index = location.start.index;
-  const q = { href: location.start.href, snip: snipAt(location.start.cfi), pct: readingProgress(location)?.pct };
-  for (let i = 0; i < 12; i++) {
-    let r;
-    try {
-      r = await window.reader.chapterIntro(forBook.path, q);
-    } catch {
-      return;
-    }
-    if (current !== forBook || introAt?.index !== index) return;
-    if (r?.intro) return r.intro.notes?.length && !introSeen()[r.intro.key] && showIntro(r.intro);
-    if (!r?.building) return;
-    await new Promise((ok) => setTimeout(ok, 5000));
-  }
-}
-function showIntro(intro) {
-  if (!$("#hint-card").classList.contains("hidden")) return;
-  if (rendition?.currentLocation?.()?.start?.displayed?.page !== 1) return;
-  $("#intro-label").textContent = "Перед главою";
-  $("#intro-line").textContent = intro.notes.map((n) => n[0]).join(" · ");
-  $("#intro-notes").replaceChildren(
-    ...intro.notes.map(([head, text]) => {
-      const p = document.createElement("p");
-      const b = document.createElement("b");
-      b.textContent = /[.!?:]$/.test(head) ? head : `${head}.`;
-      p.append(b, ` ${text}`);
-      return p;
-    }),
-  );
-  $("#intro").classList.remove("hidden", "open");
-  introTurns = 0;
-  introPlace = rendition?.currentLocation?.()?.start?.cfi || "";
-  introMark(intro.key);
-  window.ReadingTime?.count("intro-shown"); // seen vs opened on /admin/reader «Функції»
-}
-$("#intro-open").addEventListener("click", () => {
-  if ($("#intro").classList.toggle("open")) window.ReadingTime?.count("intro-read");
-  $("#intro-notes").scrollTop = 0;
-});
-$("#intro-x").addEventListener("click", hideIntro);
-
 // ---------- The start screen's book (Max 2026-12-02: «Чорна рада», offered, never added by itself) ----------
 // «Почати читати» under it (home.js startHtml) leaves its name in localStorage; its first opening then shows a small
-// card like «Перед главою»: what to try. × puts it away, and so do a tap on an underlined word, a selection or three
+// card at the page's foot: what to try. × puts it away, and so do a tap on an underlined word, a selection or three
 // page turns. Once.
 const WELCOME_HINT = "chytai:welcome-hint";
 let welcomeHintDue = false;
@@ -1031,7 +933,6 @@ function welcomeCheck(location) {
   welcomeHintDue = false;
   welcomeTurns = 0;
   welcomePlace = here;
-  hideIntro();
   box.classList.remove("hidden");
   try {
     localStorage.setItem(WELCOME_HINT, "shown");
@@ -1518,7 +1419,6 @@ function onRelocated(location) {
   if (current) window.reader.savePosition(current.posKey, location.start.cfi, readingProgress(location));
   if (current?.protected) reportChapter(location.start?.index);
   updateProgress(location);
-  introCheck(location);
   welcomeCheck(location);
   doneCheck(bookEnd(location));
   // While scrolling, a selection may move off screen and back; its toolbar is pinned at the bottom anyway.

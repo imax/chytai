@@ -47,7 +47,7 @@ const LABELS = {
   "reader:content": "Читалка: перевірка завантажень",
   "reader:glossary": "Читалка: імена",
   "reader:word": "Читалка: слово одним дотиком",
-  "reader:bookguide": "Читалка: «Про книжку» і що було досі",
+  "reader:bookguide": "Читалка: «Про книжку»",
   "reader:wordahead": "Читалка: слова наперед",
   "reader:scratch": "Читалка: Scratchpad",
   "reader:mentions": "Читалка: згадані книжки",

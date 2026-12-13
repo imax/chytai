@@ -3875,40 +3875,8 @@ function guideFile(lib, name) {
   if (isFree(name)) return path.join(freeDir(name), name);
   return lib && fs.existsSync(bookFile(lib, name)) ? bookFile(lib, name) : null;
 }
-// «Перед главою» (Max 2026-11-19, flag `chapter-intro`): a few notes for the chapter the reader is in, shown as a small
-// card when a book opens (renderer.js `intro`). GET /api/guide/intro?book&href&snip&pct: the notes, or `building`
-// (the page asks again), made once a chapter for every reader of the same file. `auto=1` (the page, when the reader
-// leaves a book): the notes for the saved place, and the next chapter's when the place is near its end, so the next
-// opening has them at once; signed-in readers, once in GUIDE_AUTO_MIN a book.
-const GUIDE_AUTO_MIN = 10;
-const guideAuto = new Map(); // acct:book -> time
-const introOn = async (req) => !req.guest && (await readerFlags(req.acct)).includes("chapter-intro");
-api.get("/guide/intro", async (req, res) => {
-  const name = safeBookName(req.query.book);
-  const file = guideFile(req.guest ? null : req.lib, name);
-  if (!file || !(await introOn(req))) return res.json({ none: true });
-  const u = userState(req.acct);
-  if (req.query.auto) {
-    const k = `${req.acct}:${name}`;
-    if (!process.env.ANTHROPIC_API_KEY || Date.now() - (guideAuto.get(k) || 0) < GUIDE_AUTO_MIN * 60000) return res.json({ skip: true });
-    if (guideAuto.size > 5000) guideAuto.clear();
-    guideAuto.set(k, Date.now());
-    res.json({ ok: true });
-    // The page's last position comes a moment after it leaves the book.
-    setTimeout(() => {
-      const prog = u.progress?.[name];
-      if (u.finished?.[name] || !prog) return;
-      guide.intro(file, { pct: prog.pct, snip: prog.snip || "", ahead: true, ...guideCaps(req) }).catch((err) => console.error(`guide intro auto: ${err.message}`));
-    }, 3000);
-    return;
-  }
-  try {
-    const pct = Number(req.query.pct);
-    res.json(await guide.intro(file, { href: clean(req.query.href, 300), snip: clean(req.query.snip, 200), pct: Number.isFinite(pct) ? pct : u.progress?.[name]?.pct, ...guideCaps(req) }));
-  } catch (err) {
-    res.json({ error: err.message });
-  }
-});
+// «Перед главою» (chapter notes) was taken out on 2026-12-13 (Max); pages loaded before still ask for it.
+api.get("/guide/intro", (req, res) => res.json({ none: true }));
 // «Про книжку» ready before it is asked (Max 2026-12-07, «коли додаємо книжку… зразу шукати Про книжку»): a book
 // just added (an upload, a paper book, one taken from the free shelf) has its guide made in the background, with the
 // same caps as GET /api/guide; one kept already (same text, or same paper title + author) costs nothing.
