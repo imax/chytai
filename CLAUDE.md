@@ -1076,6 +1076,13 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader dark theme: a book's own text and box colours give way (`themeCss`, `body *{color:inherit!important}`, bot
   №73); the app's status bar follows the reader's theme (page → shell message `theme`, App.js `barStyle`, bot №77).
 - Reader «Читаю зараз» on the site: after 5 minutes of reading a book today (`readBooks`), not on opening it (bot №72).
+- Reader home block «Спільнота» (Max 2026-12-13, «книжки, які читають інші»; key `comm`, on by default after «Згадані»):
+  the site's `POST /api/reader-community {id, key}` = other readers' «Читаю» from `social.all()` (no «Покинуто», kids'
+  shelf, Russian; no noindex reader), newest first, one a book, minus every book on the asker's own shelf; `n` = readers
+  with it on «Читаю»; 2 min cache. The reader's `GET /api/community` (2 min per account, a kept part offline). Tiles carry
+  the reader's name; a tap = home.js `catalogCard(null, book, lead)` with «Читає X» (taps `act-comm-*`); «Усі» = the
+  site's /community. Only «Читаю» (Max: rated or wanted books would need explaining). `homeBlocks` puts a key new since
+  the saved order after its default predecessor.
 - Reader offline for the top parts (Max 2026-11-28, «максимально офлайн»; web-bridge.js «The top parts offline»): a
   part's GET goes through `viewed(url)` (kv `view:<url>`, the copy when the server is 3 s late, 0.5 s once offline;
   a late answer fires `chytai:view` and the page's next ask takes it, no second request), a change through
