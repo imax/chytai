@@ -322,18 +322,14 @@ body.asking .ask-link .when-idle { display: none; }
 .starts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-size: 14px; }
 .starts span { color: var(--muted); }
 .starts a { text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 4px; }
-.split.home-top { grid-template-columns: 7fr 5fr; margin-top: 72px; }
 .pick { display: flex; gap: 32px; align-items: flex-start; }
-.pick-body { min-width: 0; padding-top: 4px; }
 .pick h3 { font: 600 34px/1.15 var(--serif); }
 .pick .by { font-size: 15px; margin-top: 6px; }
 .pick .quote { font: italic 21px/1.45 var(--serif); color: var(--text); margin-top: 22px; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .pick .said { margin-top: 12px; }
 .pick .acts { margin-top: 28px; }
-.recs, .showcase { margin-top: 72px; }
-.shop-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.recs { margin-top: 72px; }
 .shop { padding: 0 28px; border-left: 1px solid var(--rule); }
-.shop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .shop h3 { font: 600 24px var(--serif); }
 .shop .sub { font-size: 14px; color: var(--muted); margin: 8px 0 18px; }
 
@@ -525,7 +521,7 @@ dialog .form { margin-top: 18px; }
 
 /* ---- narrower screens: columns stack, sidebars go under, grids of six become three ---- */
 @media (max-width: 960px) {
-  .split, .split.wide-aside, .split.home-top { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .split, .split.wide-aside { grid-template-columns: minmax(0, 1fr); gap: 48px; }
   .pub { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .grid.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -557,14 +553,11 @@ dialog .form { margin-top: 18px; }
   .search-box .enter { display: none; }
   .starts { font-size: 13px; gap: 6px 14px; }
   .starts span { display: none; }
-  .split.home-top { margin-top: 44px; }
   .label { flex-wrap: wrap; row-gap: 12px; }
   .label .aside:has(.tabs) { width: 100%; text-align: left; }
-  .recs, .showcase { margin-top: 48px; }
+  .recs { margin-top: 48px; }
   .pick { gap: 18px; display: grid; grid-template-columns: 110px minmax(0, 1fr); }
   .pick .cover.xl { width: 110px; box-shadow: 0 8px 18px -8px rgba(var(--shadow), 0.45); }
-  .pick-body { display: contents; }
-  .pick-body > h3, .pick-body > .by { grid-column: 2; }
   .pick h3 { font-size: 24px; align-self: end; }
   .pick .by { align-self: start; margin-top: -10px; }
   .pick .quote, .pick .said, .pick .acts { grid-column: 1 / -1; }
@@ -573,7 +566,6 @@ dialog .form { margin-top: 18px; }
   .pick .said { margin-top: 0; }
   .pick .acts { margin-top: 8px; }
   .grid.six { gap: 18px 14px; }
-  .shop-cols { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   /* A publisher's page on a phone: «Фаворити» and «Нове» one row that scrolls sideways, the catalog in three columns
      (four cut the titles mid-word), genres one row that scrolls; the subscription line under the button, no hint. */
   .grid.six.slide { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px 6px; }
@@ -925,9 +917,6 @@ form.inline button:not(.btn) { background: none; border: 0; padding: 0; cursor: 
 .more-menu a:hover, .more-menu button:hover { background: var(--rule); color: var(--ink); }
 
 /* «Знаєте, де знайти українською?» on a book page */
-.edition-tip { margin-top: 8px; }
-.edition-tip summary { cursor: pointer; list-style: none; display: inline; }
-.edition-tip summary::-webkit-details-marker { display: none; }
 .edition-form { margin-top: 12px; max-width: 560px; }
 .edition-form > p { margin: 0 0 12px; }
 .edition-row { display: flex; gap: 10px; align-items: center; }
@@ -1092,12 +1081,6 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .trial tr.diff td:last-child { color: var(--accent); font-weight: 500; }
 .trial.only-diff tbody tr:not(.diff) { display: none; }
 
-/* /admin/catalog */
-.catalog-passes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 2rem; }
-.catalog-pass p { margin: .35rem 0; }
-.tool-list { list-style: none; padding: 0; margin: 0; }
-.tool-list li { padding: .3rem 0; }
-
 /* ---- author page: who the person is, then the books (2026-10-28) ---- */
 .author-head { justify-content: flex-start; align-items: flex-start; gap: 36px; }
 .author-face { width: 150px; height: 188px; object-fit: cover; border-radius: 4px; flex: none; background: var(--rule); }
@@ -1145,16 +1128,10 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .advices .advice .by { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .advices .advice .quote { font: italic 16px/1.45 var(--serif); margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .advices .advice .said { font-size: 13px; margin-top: 8px; }
-.gtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 28px; }
-.gtile { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
-.gtile > span { display: flex; flex-direction: column; }
-.gtile b { font: 600 16px/1.25 var(--serif); }
-.gtile .muted { font-size: 12px; }
 @media (max-width: 760px) {
   .advices { grid-template-columns: 1fr; gap: 24px; }
   .advices .advice { grid-template-columns: 80px minmax(0, 1fr); }
   .advices .advice .cover.card { width: 80px; }
-  .gtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
   .read-chips { flex-wrap: nowrap; overflow-x: auto; margin: 14px -16px 26px; padding: 0 16px; }
   .chip { white-space: nowrap; }
 }
@@ -1285,7 +1262,6 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
   .op .txt { font-size: 17px; }
   .spoil-gate { top: 20px; padding: 20px; }
 }
-.club-start { margin-top: 14px; font-size: 14px; color: var(--muted); }
 .watch { margin-top: 14px; font-size: 14px; color: var(--muted); }
 .watch label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .watch input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
@@ -1304,11 +1280,6 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .ac-list .ac b { font-weight: 500; }
 .ac-list .ac.on, .ac-list .ac:hover { background: var(--rule); }
 .ac-list .cover.xs { width: 26px; }
-.cbooks { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 12px; }
-.cbooks a { display: flex; align-items: center; gap: 10px; max-width: 280px; font: 14px/1.3 var(--sans); }
-.cbooks b { display: block; font: 600 15px/1.25 var(--serif); color: var(--ink); }
-.cbooks .by { display: block; font-size: 12px; color: var(--muted); }
-.cbooks .cover.xs { width: 32px; }
 .reacts { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .reacts .react { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border: 1px solid var(--rule); border-radius: 999px; background: none; font-size: 14px; line-height: 1.6; cursor: pointer; }
 .reacts .react span { font-size: 12px; color: var(--muted); }
@@ -1327,8 +1298,6 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .react-own .react-one { font-size: 14px; color: var(--muted); }
 .admin table.reader-app .book { text-align: left; white-space: normal; min-width: 14em; }
 .admin table.reader-app .who { text-align: left; white-space: normal; }
-.admin .reader-cost { margin-top: 40px; }
-.admin .reader-cost summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 .admin td form { margin: 0; }
 .admin .stats.dash b a { color: inherit; text-decoration: underline; text-decoration-color: var(--under); text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .admin .stats.dash b a:hover { text-decoration-color: var(--ink); }

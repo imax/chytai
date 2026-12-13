@@ -306,7 +306,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 - A file just uploaded to the reader (tellSite → `/api/reader-library`, with `lang`, `fromName`, `added`) that the
   catalog lacks becomes a book (`source: "reader"`) when its metadata is clean, it is uk/en, not Russian, and Google
-  Books or Open Library confirm title + author. Behind the flag `reader-books`; caps 20/reader, 200/day.
+  Books or Open Library confirm title + author. Caps 20/reader, 200/day.
 - An upload whose metadata has no author or a title that is only the file's name gets both from its first pages
   (`titleFromPages` in server/index.js, one Haiku call, kept in `bookMeta` like a reader's correction, `fromPages`).
 - Every book a reader adds to the reader (uploaded <48 h ago, not a gift, not Max's own) sends Max one letter +
@@ -318,7 +318,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 ## «Що почитати далі?» (`web/ask.js`, /ask)
 
-- A field on /ask (flag `ask`; guests too once on), Claude names 15 books, `Ask.match()` keeps the catalog's (store.findWork,
+- A field on /ask (guests too), Claude names 15 books, `Ask.match()` keeps the catalog's (store.findWork,
   then search by title start + same author), Ukrainian edition, series start, one per author/series.
   Claude also says `fit`: how many of its books truly fit (3–10). `Ask.get()` names the top `fit`: the catalog's as cards
   (at least 3 from further down when we have them), the rest as grey text in the plain list («Інших книжок … поки немає»).
@@ -377,7 +377,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 - Max 2026-12-08 (variant А of canvas NfALgj7KcLBd6zMXyDc9bj): a few questions about a topic, a book or a list; the end is
   books from the catalog, never a score. Nonfiction first (`forBook`: genres in `QUIZ_TAGS`, none in `FICTION_TAGS`).
-  Behind the flag `quiz` (on for all; the pages, the book page's «Квіз:» line and a list's button). Quizzes are made only on /quiz (Max 2026-12-08: no «Квіз: створити» on book pages or lists; those show only a kept quiz: the book's own, else a topic or list quiz whose books hold it or its translation, `quizzer.withBook`, Max 2026-12-08). The homepage shows one quiz after «Події», at random from the last 5 someone answered (`quizzer.played`, a minute's cache; block `quiz`).
+  For everyone (the pages, the book page's «Квіз:» line and a list's button). Quizzes are made only on /quiz (Max 2026-12-08: no «Квіз: створити» on book pages or lists; those show only a kept quiz: the book's own, else a topic or list quiz whose books hold it or its translation, `quizzer.withBook`, Max 2026-12-08). The homepage shows one quiz after «Події», at random from the last 5 someone answered (`quizzer.played`, a minute's cache; block `quiz`).
 - A quiz is made once and kept (`quizzes`, one per book / list / topic key): Opus names as many books as the topic
   has worth reading, 3 to 50, well-known and less-known (Max 2026-12-08: «по деяких темах … три, по інших і 30 мало»;
   «книжок значно більше ніж питань»), `Ask.match()` keeps the catalog's (pieces of 10: match caps at 10), the rest
@@ -952,7 +952,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   starts 200 (only with Max's OK in the thread), `GET /agent/ai-trial?key=<key>` gives the answers as text. Max looks
   at `/admin/ai/<key>`; the whole catalog is his button there, or `{"key":"<key>","all":true}` from a thread once he
   said so in it (answers in table `ai_answer`, then `def.apply`; a live pass reruns every 6 h for new candidates).
-- «З чого почати» on author pages is the pass `author-start` (flag `author-start`); `server.js authorStart()` reads it.
+- «З чого почати» on author pages is the pass `author-start`; `server.js authorStart()` reads it.
   A pick names one edition; `authorStart` widens it to the original and its translations (`p.ids`), so hiding or
   re-pairing an edition doesn't drop the book from the block.
 

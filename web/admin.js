@@ -894,17 +894,6 @@ function funnelBlock(f) {
 ${x ? `<div class="tbl"><table class="funnel"><tbody>${rows}</tbody></table></div>` : ""}`;
 }
 
-// «Звідки приходять» (Max, 2026-10-24): arrivals by source, the exact addresses when the other site passes them,
-// and the pages people land on from search engines and AI chats.
-const KIND_NAMES = { search: "пошук", ai: "AI-чат", social: "соцмережа", mail: "пошта", own: "наше", direct: "", other: "сайт" };
-function sourcesTable(a, limit = Infinity) {
-  const pair = (v, fresh) => `${n(v)}${v ? ` <span class="muted">/ ${fresh}</span>` : ""}`;
-  const rows = a.sources.slice(0, limit).map((x) => `<tr><th>${esc(x.source)}${KIND_NAMES[x.kind] && KIND_NAMES[x.kind] !== x.source.toLowerCase() ? ` <span class="muted">${KIND_NAMES[x.kind]}</span>` : ""}</th><td>${pair(x.week, x.weekNew)}</td><td>${pair(x.month, x.monthNew)}</td><td>${n(x.signups)}</td></tr>`).join("");
-  return a.sources.length ? `<div class="tbl"><table class="sources">
-<thead><tr><th>Джерело</th><th>7 днів</th><th>28 днів</th><th>Реєстрацій</th></tr></thead>
-<tbody>${rows}</tbody></table></div>` : `<p class="muted">Поки нікого не нарахувалось.</p>`;
-}
-
 // /admin/traffic, redone 2026-10-26 (Max: «блоки дублюються, важлива інфа губиться»): the month in four numbers,
 // sources grouped by kind with the exact addresses under them, one weekly table for our counter and Google,
 // Google's queries, and the pages people land on (Google Search Console and our counter side by side).

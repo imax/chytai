@@ -97,15 +97,14 @@ async function confirm(book, search) {
 
 class ReaderBooks {
   // match(file) → a catalog book id or null; search(q) → Google Books and Open Library hits; made(reader, books)
-  // after a batch is added; on(readerId) → whether this is switched on for that reader (flag reader-books).
-  constructor({ store, match, search, made = () => {}, on = () => true, log = console.log }) {
-    Object.assign(this, { store, match, search, made, on, log });
+  // after a batch is added.
+  constructor({ store, match, search, made = () => {}, log = console.log }) {
+    Object.assign(this, { store, match, search, made, log });
     this.chain = Promise.resolve();
   }
 
   // Files new in a reader's list (not there before): the ones uploaded lately are looked at, in the background.
   take(reader, files, { now = Date.now() } = {}) {
-    if (!this.on(reader)) return null;
     const fresh = files.filter((f) => f && f.title && Number(f.added) > now - FRESH);
     if (!fresh.length) return null;
     const run = this.chain.then(() => this.run(reader, fresh)).catch((e) => (this.log(`reader books: ${e.message}`), null));

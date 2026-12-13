@@ -98,11 +98,6 @@ function md(s) {
     .replace(/\n/g, "<br>") + "</p>").join("");
 }
 $("hook").innerHTML = md(DATA.hook).replace(/^<p>|<\/p>$/g, "");
-function linksOf(s) {
-  const ids = [];
-  String(s || "").replace(/\]\(t:([\w-]+)\)/g, (m, id) => { if (DATA.cards[id] && !ids.includes(id)) ids.push(id); });
-  return ids;
-}
 function item(id) {
   if (lives[id]) return { title: lives[id].title, text: lives[id].text, live: true };
   if (notes[id]) return { title: notes[id].title, text: notes[id].text, quote: notes[id].quote, note: true };

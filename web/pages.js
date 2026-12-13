@@ -2053,10 +2053,6 @@ ${pageHead({ kicker: "Спільнота", title: "Що читають інші"
 
 // ---- publishers (/publishers, /publishers/:id) ----
 
-function subscribeLink(id, on, user) {
-  if (!user) return `<a class="text-link small" rel="nofollow" href="/login?next=/publishers/${attr(id)}">підписатися</a>`;
-  return `<form method="post" action="/api/subscribe/${attr(id)}" class="inline"><button class="text-link small${on ? " on" : ""}">${on ? "✓ підписано" : "підписатися"}</button></form>`;
-}
 function subscribeButton(id, on, user, primary = false) {
   const text = on ? "✓ Підписано" : primary ? "Підписатися на новинки" : "Підписатися";
   if (!user) return `<a class="btn${primary ? " primary" : ""}" rel="nofollow" href="/login?next=/publishers/${attr(id)}">${text}</a>`;
