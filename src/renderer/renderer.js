@@ -1973,19 +1973,27 @@ function onMarkAction(action) {
 
 // «Згадані книжки» (mentions.js): a book's title is a link the reader can tap; an explanation kept before the links
 // (`chatId`) gets them on the words the server found.
-// A passage quoted whole at a paragraph's start (**«…»**, how a marked photo's answer begins) is shown as its first and
-// last words (Max 2026-12-13: «я памʼятаю сторінку, яку щойно сфоткав»). Only on screen: the kept answer stays whole,
-// so «В нотатки» still saves the whole passage (paper.js marksQuoted).
+// A passage quoted whole at a paragraph's start (**«…»**, how a marked photo's answer begins) is shown shorter (Max
+// 2026-12-13: «я памʼятаю сторінку, яку щойно сфоткав»), in whole sentences only (Max the same day: a sentence cut at
+// both ends was hard to follow): the first and the last, or only the first and «…». Only on screen: the kept answer
+// stays whole, so «В нотатки» still saves the whole passage (paper.js marksQuoted).
+function quoteSentences(q) {
+  return q.trim().split(/(?<=[.!?…][»"”)]?)\s+(?=[«"“„(]?[A-ZА-ЯІЇЄҐ])/u);
+}
+function shortQuote(q, open) {
+  const words = (x) => x.split(/\s+/).length;
+  if (words(q) <= 30) return q;
+  const ss = quoteSentences(q);
+  if (open) return ss.length > 1 ? `${ss[0]} …` : q; // still streaming in: its first sentence once it is whole
+  if (ss.length < 2) return q;
+  const [first, last] = [ss[0], ss[ss.length - 1]];
+  if (ss.length > 2 && words(first) + words(last) <= 45) return `${first} … ${last}`;
+  return `${first} …`;
+}
 function shortQuotes(text) {
-  return String(text || "").replace(/^\*\*([«"“„])([^\n]+?)([»"”“])\*\*/gm, (m, o, q, c) => {
-    const w = q.trim().split(/\s+/);
-    if (w.length <= 20) return m;
-    return `**${o}${w.slice(0, 7).join(" ").replace(/[,;:—–-]+$/, "")} … ${w.slice(-5).join(" ")}${c}**`;
-  }).replace(/^\*\*([«"“„])([^\n»"”]+)$(?![\s\S])/m, (m, o, q) => {
-    // Still streaming in: its start only, so the passage doesn't grow and then shrink.
-    const w = q.trim().split(/\s+/);
-    return w.length <= 20 ? m : `**${o}${w.slice(0, 7).join(" ").replace(/[,;:—–-]+$/, "")} …**`;
-  });
+  return String(text || "")
+    .replace(/^\*\*([«"“„])([^\n]+?)([»"”“])\*\*/gm, (m, o, q, c) => `**${o}${shortQuote(q)}${c}**`)
+    .replace(/^\*\*([«"“„])([^\n»"”]+)$(?![\s\S])/m, (m, o, q) => `**${o}${shortQuote(q, true)}**`);
 }
 function md(text, chatId) {
   const M = window.Mentions;
