@@ -565,7 +565,7 @@
     const sub = (b) => (b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : `${b.pct || 0}%`);
     const cards = shown.map((b, i) => `<div class="dk-now-b">
       <button type="button" class="r-card" data-open="${esc(b.path)}">${rcover(b)}${b.paper ? "" : mark(b)}${more(b)}</button>
-      <span class="dk-now-t">${esc(b.title)}</span><span class="dk-now-s">${esc(sub(b))}</span>${todayOf(b.path) ? `<span class="dk-now-s">Сьогодні ${num(todayOf(b.path).pages)} стор.</span>` : ""}
+      <span class="dk-now-t">${esc(b.title)}</span><span class="dk-now-s">${esc(sub(b))}</span>
       ${i ? "" : `<button type="button" class="r-pill dk-go" data-open="${esc(b.path)}">Продовжити</button>`}</div>`).join("");
     return `<section class="r-now dk-now">${head("Читаю зараз", "", true)}<div class="dk-now-row">${cards}</div></section>`;
   }
@@ -859,17 +859,13 @@
   // The block's «⋯» opens the book's menu, whose first row is «Прибрати з «Читаю зараз»».
   const nowMenu = (b) => (settings.guest ? "" : `<button type="button" class="r-look-btn r-now-more" data-menu="${esc(b.path)}" data-act="now-more" title="Ще" aria-label="Ще">${DOTS}</button>`);
   // «Сьогодні 42 стор. · ≈ 1 год 7 хв» under the place (Max 2026-12-12, variant В), once the day has pages.
-  const todayLine = (b) => {
-    const t = todayOf(b.path);
-    return t ? `<p class="r-now-meta r-now-today">Сьогодні ${num(t.pages)} стор. · ${about(t.min)}</p>` : "";
-  };
   // One book of «Читаю зараз»: the cover, title and place, «Продовжити читання».
   function nowSlide(cur) {
     if (cur.paper) {
       const meta = [esc(author(cur)), cur.page ? `стор. ${cur.page}` : ""].filter(Boolean).join(" · ");
       return `<div class="r-now-row"><button class="r-now-cover" data-open="${esc(cur.path)}">${rcover(cur)}</button>
           <div class="r-now-text"><span class="pp-tag">Паперова</span><h3 class="r-now-t">${esc(cur.title)}</h3>
-            <p class="r-now-meta">${meta}</p>${todayLine(cur)}
+            <p class="r-now-meta">${meta}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
         <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>`;
     }
@@ -878,7 +874,7 @@
           <div class="r-now-text"><h3 class="r-now-t">${esc(cur.title)}</h3>${cur.authors?.length ? `
             <p class="r-now-a">${esc(author(cur))}</p>` : ""}
             <div class="r-progress"><span style="width:${cur.pct}%"></span></div>
-            <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>${todayLine(cur)}
+            <p class="r-now-meta"><b>${cur.pct}%</b>${where ? ` · ${where}` : ""}</p>
             <button class="r-pill r-wide" data-open="${esc(cur.path)}">Продовжити читання</button></div></div>
         <button class="r-pill r-narrow" data-open="${esc(cur.path)}">Продовжити читання</button>`;
   }
@@ -1039,11 +1035,6 @@
   // Reading time as «≈ 1 год 7 хв» (Max 2026-12-12, pages read a day: a paper book's time is its pages × pace, so «≈»);
   // from 10 hours whole hours only.
   const about = (min) => `≈ ${min >= 600 ? `${num(Math.round(min / 60))} год` : min >= 60 ? `${Math.floor(min / 60)} год${min % 60 ? ` ${min % 60} хв` : ""}` : `${min} хв`}`;
-  // Today's pages of a book from the library list (GET /api/library `today`), only while it is still that day here.
-  const todayOf = (path) => {
-    const t = lib?.today?.[path];
-    return t && new Date(lib.todayAt || 0).toDateString() === new Date().toDateString() ? t : null;
-  };
   // «Як це працює» (Max 2026-11-19, variant C of the canvas): paper books in the reader weren't obvious, so one screen
   // shows how: a page photographed and circled, the answer, and what else works. Opened from the empty shelf.
   function howHtml() {

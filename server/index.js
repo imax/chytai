@@ -3189,10 +3189,7 @@ api.get("/library", async (req, res) => {
     }
   }
   if (!req.guest) for (const [name, p] of Object.entries(u.paper || {})) list.push(paper.listEntry(name, p, u));
-  // Today's pages and minutes per book (Max 2026-12-12, variant В: «Сьогодні 42 стор. · ≈ 1 год 7 хв» under «Читаю зараз»).
-  const today = {};
-  if (!req.guest) for (const [name, r] of Object.entries(dayReading(state.stats?.days?.[statsDay()], req.acct, paceOf(req.acct)))) if (r.pages > 0) today[name] = { pages: r.pages, min: Math.round(r.sec / 60) };
-  res.json({ folders: [], books: list, free, today, todayAt: Date.now(), lastBook: u.lastBook || (req.guest ? guestBooks(req)[0]?.name : null) || null });
+  res.json({ folders: [], books: list, free, lastBook: u.lastBook || (req.guest ? guestBooks(req)[0]?.name : null) || null });
 });
 
 api.get("/book", (req, res) => {

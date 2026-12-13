@@ -1248,8 +1248,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   since the last) counts nothing. Time: an e-book's from the timer, a paper book's max(timer, pages × `paceOf`: the
   reader's own minutes a page from e-books, else 1.6), always «≈» (`dayReading`). `/api/journey` gives `pages`,
   `pace`, `pages` per month, book and `week` day; the page's «Цей тиждень» bars (`weekHtml`) and the computer's month
-  card show pages once there are any. `/api/library` `today` {book: {pages, min}} + `todayAt` → «Сьогодні 42 стор. ·
-  ≈ 1 год 7 хв» under «Читаю зараз» (`todayLine`; the computer's row «Сьогодні 42 стор.»). Counted from 2026-12-12.
+  card show pages once there are any. Counted from 2026-12-12. Nothing under «Читаю зараз» (Max 2026-12-13: the line
+  «Сьогодні 42 стор. · ≈ 1 год 7 хв» there went).
   A month = every book read in it (a minute in `readBooks`, a note or explanation, finished), «N книг · M прочитано»
   (Max: «читав не означає прочитано»; no ticks on covers), covers the last opened first. Top: «N книг з <first day>», tiles прочитано / пояснень /
   нотаток / хвилин читання (Max 2026-11-20 by the bot, in place of «слів зі словничка»; no «читаю»); «N хв» beside

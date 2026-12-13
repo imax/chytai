@@ -698,7 +698,6 @@ body[data-theme="dark"] .r-cover { filter: brightness(.9); box-shadow: 0 0 0 1px
 .r-progress span { display: block; height: 100%; background: var(--r-bar); }
 .r-now-meta { margin: 8px 0 16px; font-size: 13px; color: var(--r-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .r-now-meta b { font-weight: 500; color: var(--r-ink); }
-.r-now-meta + .r-now-today { margin-top: -10px; }
 .r-pill { border: none; border-radius: 999px; background: var(--r-ochre); color: var(--r-btn); font-weight: 500; font-size: 15px; padding: 11px 26px; cursor: pointer; text-align: center !important; }
 .r-pill:hover { background: var(--r-ochre-h); }
 body[data-theme="dark"] .r-pill { font-weight: 600; }
@@ -890,7 +889,6 @@ body[data-theme="dark"] #settings menu button.primary, body[data-theme="dark"] #
   .r-now-a { margin-top: 4px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .r-progress { margin-top: 10px; }
   .r-now-meta { margin-bottom: 0; }
-  .r-now-meta + .r-now-today { margin-top: 4px; }
   .r-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
   .r-card { gap: 0; }
   .r-card .r-cover { margin-bottom: 0; }
