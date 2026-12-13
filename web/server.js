@@ -1391,6 +1391,40 @@ app.get("/api/reader-find", (req, res) => {
 // Gutenberg / Standard Ebooks pages, a «Слухай» recording); then the shops in stock as on the book page's «Де взяти»
 // (one row a format, two shops, cheapest first) and BookFlow; the shops abroad the book's links name (Amazon…), and
 // the same work in its other language (`other`: the original, the Ukrainian translation). Signed with the account's key.
+// «Спільнота» on the reader's home (Max 2026-12-13, «книжки, які читають інші»): other readers' «Читаю» from the feed
+// (social.all(): no «Покинуто», kids' shelf or Russian books), newest first, one a book, the books one has on one's own
+// shelf in any status left out; a reader hidden from search (noindex) stays out, as on the homepage's «Читають зараз».
+// `n` = how many readers have it on «Читаю». Two minutes' copy for all; the asker's own shelf filtered per request.
+let communityKept = null;
+function communityRows() {
+  if (communityKept && Date.now() - communityKept.at < 2 * 60 * 1000) return communityKept.rows;
+  const by = new Map();
+  for (const x of social.all()) {
+    if (x.entry.status !== "reading" || x.reader.noindex) continue;
+    const id = store.canonical(x.id);
+    const book = store.book(id);
+    if (!book) continue;
+    const at = x.entry.updated || x.entry.added || "";
+    const had = by.get(id);
+    if (!had) by.set(id, { id, book, at, reader: x.reader, readers: new Set([x.reader.id]) });
+    else {
+      had.readers.add(x.reader.id);
+      if (at > had.at) Object.assign(had, { at, reader: x.reader });
+    }
+  }
+  const rows = [...by.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 60);
+  communityKept = { at: Date.now(), rows };
+  return rows;
+}
+app.post("/api/reader-community", (req, res) => {
+  const id = String(req.body?.id || "");
+  if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
+  const books = communityRows()
+    .filter((r) => !r.readers.has(id) && !store.entry(id, r.id))
+    .slice(0, 20)
+    .map((r) => ({ title: r.book.title, author: r.book.author || "", cover: readerCover(r.book.cover), href: `${SITE}${store.href(r.id)}`, who: r.reader.name, whoHref: `${SITE}${r.reader.href}`, n: r.readers.size, at: r.at.slice(0, 10) }));
+  res.json({ books, all: `${SITE}/community` });
+});
 app.post("/api/reader-want", (req, res) => {
   const id = String(req.body?.id || "");
   if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });

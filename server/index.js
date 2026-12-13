@@ -2181,7 +2181,7 @@ api.patch("/settings", (req, res) => {
     // «Налаштувати головну» (home.js `homeSheet`, Max 2026-12-12): the home's blocks in the reader's order and the ones
     // switched off; a key the order lacks takes its default.
     else if (k === "home") {
-      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(mine|want|ment|topics|stat|diary|talks|lib|free)$/.test(x)).map((x) => (x === "stat" ? "diary" : x)))];
+      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(mine|want|ment|comm|topics|stat|diary|talks|lib|free)$/.test(x)).map((x) => (x === "stat" ? "diary" : x)))];
       u[k] = v ? { order: keys(v.order), off: keys(v.off) } : null;
     }
     // «Папки» in «Мої книжки» (folders.js): the reader's renames, order and moves; a book in one folder only.
@@ -2322,6 +2322,29 @@ api.get("/want", guestsCannot("Без входу списку немає."), asy
   } catch (err) {
     console.error(`reader-want ${req.acct}:`, err.message);
     if (kept && same) return res.json({ books: unread(kept.books), libs: kept.libs, shops: kept.shops, picks, myShops, myFormats });
+    res.status(502).json({ error: "Сайт не відповів. Спробуйте ще раз." });
+  }
+});
+
+// «Спільнота» on the home (Max 2026-12-13, «книжки, які читають інші»): other readers' «Читаю» on the site, newest
+// first, minus the books on one's own shelf (the site's POST /api/reader-community). Two minutes' copy per account;
+// the last one when the site doesn't answer.
+const communityKept = new Map(); // acct -> { at, data }
+api.get("/community", guestsCannot("Без входу тут порожньо."), async (req, res) => {
+  const key = state.accounts[req.acct]?.key;
+  if (!key) return res.json({ books: [] });
+  const kept = communityKept.get(req.acct);
+  if (kept && Date.now() - kept.at < 2 * 60 * 1000) return res.json(kept.data);
+  try {
+    const r = await fetch(`${WEB_URL}/api/reader-community`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key }), signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error(`site ${r.status}`);
+    const data = await r.json();
+    if (communityKept.size > 500) communityKept.delete(communityKept.keys().next().value);
+    communityKept.set(req.acct, { at: Date.now(), data });
+    res.json(data);
+  } catch (err) {
+    console.error(`reader-community ${req.acct}:`, err.message);
+    if (kept) return res.json(kept.data);
     res.status(502).json({ error: "Сайт не відповів. Спробуйте ще раз." });
   }
 });

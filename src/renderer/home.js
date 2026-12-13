@@ -505,7 +505,8 @@
   // The home's blocks (Max 2026-12-12: «можеш міняти порядок цих блоків, можеш включати, вимикати»): the reader's
   // order and switches, settings `home` {order, off}; a key the saved order lacks takes its default place and state.
   // «Читаю зараз» is always on top. «Домашня бібліотека» only for Max, as its page.
-  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["topics", "Книжкові теми"], ["diary", "Щоденник"], ["talks", "Розмови"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
+  // «Спільнота» (Max 2026-12-13): other readers' «Читаю» on the site.
+  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["comm", "Спільнота"], ["topics", "Книжкові теми"], ["diary", "Щоденник"], ["talks", "Розмови"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
   const BLOCKS_OFF = ["talks", "lib", "free"];
   function homeBlocks() {
     const keys = BLOCKS.map(([k]) => k).filter((k) => k !== "lib" || settings.owner);
@@ -514,7 +515,13 @@
     const was = (l) => (l || []).map((k) => (k === "stat" ? "diary" : k));
     const saved = was(h.order).filter((k) => keys.includes(k));
     const off = (k) => (saved.includes(k) ? was(h.off).includes(k) : BLOCKS_OFF.includes(k));
-    return [...saved, ...keys.filter((k) => !saved.includes(k))].map((k) => [k, !off(k)]);
+    // A block new since the order was saved goes in after the block it follows by default, not at the very end.
+    const order = [...saved];
+    for (const k of keys.filter((k) => !saved.includes(k))) {
+      const before = keys.slice(0, keys.indexOf(k)).reverse().find((x) => order.includes(x));
+      order.splice(before ? order.indexOf(before) + 1 : 0, 0, k);
+    }
+    return order.map((k) => [k, !off(k)]);
   }
   const homeOn = () => homeBlocks().filter(([, on]) => on).map(([k]) => k);
   const homeSetHtml = `<p class="r-src-set hb-set"><button type="button" class="r-link" data-act="home-set">Налаштувати головну</button></p>`;
@@ -541,7 +548,7 @@
   function deskHtml(books, cur, mine) {
     const on = homeOn();
     if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
-    const cards = { want: wantCardHtml, ment: mentCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || "", talks: talksCardHtml, lib: libCardHtml, free: freeCardHtml };
+    const cards = { want: wantCardHtml, ment: mentCardHtml, comm: commCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || "", talks: talksCardHtml, lib: libCardHtml, free: freeCardHtml };
     return `<div class="dk"><div class="dk-main">${newsCardHtml()}${nowRowHtml(books, cur)}${on.includes("mine") ? mine : ""}</div>
       <aside class="dk-side">${on.map((k) => cards[k]?.() || "").join("")}${homeSetHtml}</aside></div>`;
   }
@@ -597,6 +604,34 @@
     if (m && !m.length) return "";
     const rows = (m || []).map(({ p, e }) => dkRow(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, `з «${lib.books.find((b) => b.path === p)?.title || ""}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)).join("");
     return dkCard("Згадані нещодавно", dkAll("mentions"), rows || `<p class="dk-none"><span class="spinner"></span></p>`);
+  }
+  function commCardHtml() {
+    const bs = commBooks();
+    if (!bs?.length) return "";
+    const rows = bs.slice(0, 4).map((b, i) => dkRow(rcover({ title: b.title, authors: [b.author] }, b.cover || null), b.title, b.who, `data-comm="${i}" data-act="dk-comm"`)).join("");
+    return dkCard("Спільнота", commAll(), `<div class="r-home-want">${rows}</div>`);
+  }
+  // «Спільнота» (Max 2026-12-13, «книжки, які читають інші»): other readers' «Читаю» on the site, newest first, the
+  // reader's name under the cover (as the site's homepage «Читають зараз»); a tap = the book's card. «Усі» = the site's
+  // «Спільнота» page. Asked when a home with the block on is drawn: the device's kept answer at once, then the server's.
+  let comm = null;
+  let commAsked = false;
+  const commBooks = () => (homeOn().includes("comm") ? (commAsk(), comm?.books || null) : null);
+  async function commAsk() {
+    if (commAsked || settings.guest || !window.reader?.community) return;
+    commAsked = true;
+    const redraw = () => page === "home" && isOpen() && ((homeHtml = ""), renderHome());
+    const k = await window.reader.kept?.("/api/community");
+    if (k?.books && !comm) (comm = k), redraw();
+    const d = await window.reader.community();
+    if (d?.books && JSON.stringify(d.books) !== JSON.stringify(comm?.books)) (comm = d), redraw();
+  }
+  const commAll = () => (comm?.all ? `<a class="r-link r-want-fold" href="${esc(comm.all)}" target="_blank" rel="noopener" data-act="comm-all">Усі</a>` : "");
+  function commCard(i) {
+    const b = comm?.books?.[i];
+    if (!b) return;
+    const who = b.n > 1 ? `Читають ${b.who} і ${b.n - 1 === 1 ? "ще один читач" : `ще ${b.n - 1}`}` : `Читає ${b.who}`;
+    catalogCard(null, b, `<p class="pf-who"><a href="${esc(b.whoHref)}" target="_blank" rel="noopener" data-act="comm-who">${esc(who)}</a></p>`);
   }
   function topicsCardHtml() {
     const t = window.Scratch?.topicsBrief?.();
@@ -665,6 +700,10 @@
         const n = window.Scratch?.mentionsCount?.() || 0;
         return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, `з «${short(lib.books.find((b) => b.path === p)?.title || "")}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
       },
+      comm() {
+        const bs = commBooks();
+        return bs?.length ? sec(" hb-comm", "Спільнота", commAll(), row(bs.slice(0, 12).map((b, i) => tile(rcover({ title: b.title, authors: [b.author] }, b.cover || null), b.title, b.who, `data-comm="${i}" data-act="hb-comm"`)))) : "";
+      },
       topics() {
         const topics = window.Scratch?.topicsBrief?.() || [];
         const rows = topics.slice(0, 3).map((x) => `<button type="button" class="r-scr-item" data-dk-topic="${esc(x.id)}"><span class="r-scr-x"><b>${esc(x.title)}</b>${x.sub ? `<span class="r-scr-m">${x.sub}</span>` : ""}</span>${x.fan || ""}</button>`).join("");
@@ -689,6 +728,8 @@
   // Crossing 760 px (a window made narrow) draws the other home.
   matchMedia("(max-width: 760px)").addEventListener("change", () => page === "home" && isOpen() && ((homeHtml = ""), renderHome()));
   $("#home-body").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-comm]");
+    if (c) return commCard(Number(c.dataset.comm));
     const m = e.target.closest("[data-dk-ment]");
     if (m) return window.ReadingTime?.count(m.closest(".hb") ? "hb-ment" : "dk-ment"), window.Scratch?.openMention?.(m.dataset.dkMent, m.dataset.dkMid);
     const t = e.target.closest("[data-dk-topic]");
@@ -1178,13 +1219,15 @@
   // A catalog book's card (Max 2026-12-01): «Хочу прочитати» (or where it is on one's shelf), «Читати» for a book one
   // has (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
   // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
-  async function catalogCard(i) {
-    const b = found.get(norm($("#r-pq").value))?.books?.[i];
+  // A catalog book's card: a row of the panel's search, or a book given (`given`, «Спільнота», with a line on top).
+  async function catalogCard(i, given = null, lead = "") {
+    const b = given || found.get(norm($("#r-pq").value))?.books?.[i];
     if (!b) return;
     const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null };
     const page = `<p class="pf-page"><a href="${esc(b.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`;
-    const paperRow = settings.guest ? "" : `<p class="mn-dropp"><button type="button" class="r-link" data-pf-add data-act="search-paper">Читаю паперову</button></p>`;
-    const draw = (top) => window.Paper.card(book, { top, noAdd: true, foot: page });
+    const act = given ? "comm" : "search";
+    const paperRow = settings.guest ? "" : `<p class="mn-dropp"><button type="button" class="r-link" data-pf-add data-act="${act}-paper">Читаю паперову</button></p>`;
+    const draw = (top) => window.Paper.card(book, { top: lead + top, noAdd: true, foot: page });
     const d = $("#paper-found");
     d.searchHref = b.href;
     draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
@@ -1195,7 +1238,7 @@
     } catch {}
     if (!d.open || d.searchHref !== b.href) return;
     const st = data?.book?.status || "";
-    const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="search-want">Хочу прочитати</button>`;
+    const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="${act}-want">Хочу прочитати</button>`;
     // The second action under the main one is text (docs/reader-design.md §3). No «Де взяти» (Max 2026-12-07): the book's
     // page on the site has it; `Want.where` gives only «Читати» for a book one has.
     draw(want + paperRow + (data?.book && window.Want?.where ? window.Want.where({ ...data.book, href: b.href, title: b.title, author: b.author }) : ""));

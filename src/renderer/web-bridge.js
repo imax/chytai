@@ -471,7 +471,7 @@
   // card) the last VIEW_MAX.
   const VIEW_MAX = 150;
   const VIEW_DAYS = 60;
-  const CORE = /^\/api\/(want|want\/shelf|want\/libraries|shelves|scratch|scratch\/topics|mentions|journey|diary)$/;
+  const CORE = /^\/api\/(want|want\/shelf|want\/libraries|shelves|scratch|scratch\/topics|mentions|journey|diary|community)$/;
   let me = "";
   kvGet("me").then((v) => (me = me || v || ""));
   let views = null; // url -> when kept
@@ -1286,6 +1286,8 @@
     // «Хочу прочитати» (GET /api/want): the site's want shelf with where to get each book; null offline.
     // The top parts keep their last answers on the device and their changes in the queue (`viewed`, `write` above).
     // «Хочу прочитати» (GET /api/want): the site's want shelf with where to get each book; null when there is none.
+    // «Спільнота» (GET /api/community): other readers' «Читаю» on the site, without one's own books; null offline.
+    community: () => viewed("/api/community").catch(() => null),
     wantShelf: () => viewed("/api/want/shelf").catch(() => null),
     want: (again) => viewed("/api/want", `/api/want${again ? "?again=1" : ""}`).catch(() => null),
     // The kept answer of a top part at once, no server (the home's blocks draw it while the server is asked; Max
