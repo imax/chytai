@@ -1287,6 +1287,9 @@
     // «Хочу прочитати» (GET /api/want): the site's want shelf with where to get each book; null when there is none.
     wantShelf: () => viewed("/api/want/shelf").catch(() => null),
     want: (again) => viewed("/api/want", `/api/want${again ? "?again=1" : ""}`).catch(() => null),
+    // The kept answer of a top part at once, no server (the home's blocks draw it while the server is asked; Max
+    // 2026-12-13: «Хочу прочитати» came only seconds after the home). undefined = none kept here.
+    kept: (url) => (CORE.test(url) ? kvGet(`view:${url}`).catch(() => undefined) : Promise.resolve(undefined)),
     // «Домашня бібліотека» (shelves.js, server/shelves.js): one's own library and friends' ones added by their links.
     shelves: () => viewed("/api/shelves"),
     shelfNew: () => ok(api("POST", "/api/shelves", {})),

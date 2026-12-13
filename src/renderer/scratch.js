@@ -783,6 +783,14 @@
   async function warm() {
     if (warming || document.body.classList.contains("guest")) return;
     warming = true;
+    // The device's kept lists at once (the home's blocks), then the server's.
+    if (!items || !ment) {
+      const [r, m] = await Promise.all([window.reader.kept?.("/api/scratch"), window.reader.kept?.("/api/mentions")]);
+      let got = false;
+      if (r?.items && !items) (items = r.items), (byBook = r.books || {}), (got = true);
+      if (m?.books && !ment) (ment = m.books), (got = true);
+      if (got) count(), shown() ? redraw() : window.Shell.render();
+    }
     await load();
     warming = false;
     if (!shown()) window.Shell.render();

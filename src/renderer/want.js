@@ -41,18 +41,22 @@
   // A page of the panel again since 2026-12-02 (Max), its blocks drawn by home.js `wantHtml`.
   const shown = () => document.querySelector("#shell")?.dataset.page === "want";
 
+  const take = (r) => ((books = r.books), (libs = r.libs || null), (picks = r.picks || picks), (myShops = r.myShops || myShops), (myFormats = r.myFormats || myFormats), (shopKinds = r.shops || {}), (failed = false), (libBusy = false));
+  function drawn() {
+    // The count beside «Хочу прочитати» in the panel, as «Мої книжки» (Max 2026-11-26).
+    const n = document.querySelector("#r-n-want");
+    if (n && books) n.textContent = books.length || "";
+    if (shown()) redraw();
+    else if (document.querySelector("#shell")?.dataset.page === "home") window.Shell?.render(); // the home's block / card
+  }
   async function load(fresh) {
     if (asking) return;
     asking = true;
     const r = await window.reader.want?.(fresh);
     asking = false;
-    if (r?.books) (books = r.books), (libs = r.libs || null), (picks = r.picks || picks), (myShops = r.myShops || myShops), (myFormats = r.myFormats || myFormats), (shopKinds = r.shops || {}), (failed = false), (libBusy = false);
+    if (r?.books) take(r);
     else failed = !books;
-    // The count beside «Хочу прочитати» in the panel, as «Мої книжки» (Max 2026-11-26).
-    const n = document.querySelector("#r-n-want");
-    if (n && books) n.textContent = books.length || "";
-    if (shown()) redraw();
-    else if (document.querySelector("#shell")?.dataset.page === "home") window.Shell?.render(); // the computer's home card
+    drawn();
     // The site is still asking the libraries: look again in half a minute, for about half an hour at most.
     clearTimeout(again);
     if (libs?.unchecked && tries < 60) again = setTimeout(() => shown() && (tries++, load(true)), 30000);
@@ -472,6 +476,19 @@
     window.Shell.open(el.dataset.wantOpen);
   });
 
+  // The home's block (home.js, phone and computer) asks it as soon as the home is drawn (Max 2026-12-13: it came only
+  // seconds later): the device's kept answer at once, then the server's.
+  let warmed = false;
+  async function warm() {
+    if (warmed || document.body.classList.contains("guest") || !window.reader?.want) return;
+    warmed = true;
+    if (!books) {
+      const k = await window.reader.kept?.("/api/want");
+      if (k?.books && !books) take(k), drawn();
+    }
+    load();
+  }
+
   // Asked once a few seconds after the page loads, for the panel's count (and so the page opens at once); the reader's
   // server keeps the answer a minute, the site builds it from memory.
   setTimeout(() => !document.body.classList.contains("guest") && !books && window.reader?.want && load(), 4000);
@@ -479,5 +496,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { blocks, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, books: () => books || [], refresh: () => load() };
+  window.Want = { blocks, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, books: () => books || [], refresh: () => load(), warm };
 })();

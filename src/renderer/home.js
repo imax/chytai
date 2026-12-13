@@ -538,7 +538,7 @@
   // The cards follow the home's blocks (Max 2026-12-12, Д1): their order and switches; «Мої книжки» stays on the left.
   function deskHtml(books, cur, mine) {
     const on = homeOn();
-    if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.();
+    if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
     if (on.includes("stat")) journeyOnce();
     const cards = { want: wantCardHtml, ment: mentCardHtml, topics: topicsCardHtml, stat: monthCardHtml, talks: talksCardHtml, lib: libCardHtml, free: freeCardHtml };
     return `<div class="dk"><div class="dk-main">${newsCardHtml()}${nowRowHtml(books, cur)}${on.includes("mine") ? mine : ""}</div>
@@ -661,7 +661,7 @@
   let phoneAsked = false;
   function phoneBlocksHtml(books) {
     const on = homeOn();
-    if (!phoneAsked) (phoneAsked = true), window.Scratch?.warm?.();
+    if (!phoneAsked) (phoneAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
     if (on.includes("stat")) journeyOnce();
     const all = (to) => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="hb-all-${to}">Усі</button>`;
     const sec = (cls, title, aside, inner) => `<section class="hb${cls}">${head(title, aside)}${inner}</section>`;
