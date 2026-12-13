@@ -3273,3 +3273,5 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
   .dy-dadd { display: inline-flex; }
   #r-sheet.dy-sheet { width: 480px; }
 }
+/* «По місяцях» and «Книжки» under the diary (Max 2026-12-13). */
+.dy-page .r-jmonths, .dy-page .r-jbooks { margin-top: 32px; }

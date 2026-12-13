@@ -364,7 +364,47 @@
       const tile = (v, t) => `<span class="dk-num"><b>${num(v)}</b><small>${t}</small></span>`;
       h += `<section class="dy-auto"><div class="r-sec-head plain"><h2>Читалка рахує сама</h2></div><div class="dk-nums">${tile(m.explains, plural(m.explains, "пояснення", "пояснення", "пояснень"))}${tile(m.notes, plural(m.notes, "нотатка", "нотатки", "нотаток"))}${tile(m.finished?.length || 0, "прочитано")}${tile(m.pages, plural(m.pages, "сторінка", "сторінки", "сторінок"))}</div><p class="dy-hint">За ${MONTHS[now.getMonth()].toLowerCase()}.</p></section>`;
     }
-    return h + `</section>`;
+    return h + pastHtml() + `</section>`;
+  }
+  // «По місяцях» and «Книжки» of the old «Статистика» (Max 2026-11-19; back under the diary, Max 2026-12-13): the
+  // books read each month as covers, and every book read or asked about with its explanations. No minutes.
+  function pastHtml() {
+    const j = journey;
+    const Sh = S();
+    if (!j?.months || !Sh) return "";
+    const all = [...Sh.books(), ...(Sh.free?.() || [])];
+    const byPath = new Map(all.map((b) => [b.path, b]));
+    const touched = (b) => Sh.touched?.(b) || 0;
+    const by = (b) => (b.authors || []).slice(0, 2).join(", ") + ((b.authors || []).length > 2 ? "…" : "");
+    const stat = (name) => j.books?.[name] || { explains: 0, translations: 0, notes: 0, finishedAt: 0 };
+    const asked = (x) => (x.explains || 0) + (x.translations || 0);
+    const count = (n, one, few, many) => (n ? `${num(n)} ${plural(n, one, few, many)}` : "");
+    let h = "";
+    const months = j.months.filter((m) => m.explains || m.notes || [...(m.finished || []), ...(m.read || [])].some((p) => byPath.has(p)));
+    if (months.length) {
+      h += `<section class="r-jmonths">${Sh.head("По місяцях", "", false)}${months.map((m) => {
+        const [y, mm] = m.month.split("-").map(Number);
+        const done = new Set(m.finished || []);
+        const fin = [...new Set([...(m.finished || []), ...(m.read || [])])].map((p) => byPath.get(p)).filter(Boolean).sort((x, z) => touched(z) - touched(x));
+        const finished = fin.filter((b) => done.has(b.path)).length;
+        const bits = [count(fin.length, "книга", "книги", "книг"), finished ? `${finished} прочитано` : "", count(m.explains, "пояснення", "пояснення", "пояснень"), count(m.notes, "нотатка", "нотатки", "нотаток")].filter(Boolean);
+        return `<div class="r-jm"><h3>${MONTHS[mm - 1]}${y !== new Date().getFullYear() ? ` ${y}` : ""}</h3><p>${bits.join(" · ")}</p>
+          ${fin.length ? `<div class="r-jm-covers">${fin.map((b) => `<button class="r-jm-c" data-open="${esc(b.path)}" title="${esc(b.title)}">${Sh.rcover(b)}</button>`).join("")}</div>` : ""}</div>`;
+      }).join("")}</section>`;
+    }
+    const rows = all.filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && (b.finished || asked(stat(b.path)) || stat(b.path).notes || (b.paper ? b.openedAt : b.pct >= 1)))
+      .sort((x, z) => asked(stat(z.path)) - asked(stat(x.path)) || stat(z.path).notes - stat(x.path).notes || (stat(z.path).finishedAt || touched(z)) - (stat(x.path).finishedAt || touched(x)));
+    const top = Math.max(1, ...rows.map((b) => asked(stat(b.path))));
+    if (rows.length) {
+      h += `<section class="r-jbooks">${Sh.head(`Книжки · ${rows.length}`, "", false)}${rows.map((b) => {
+        const s = stat(b.path);
+        const at = b.finished ? `прочитано${s.finishedAt ? ` ${Sh.when(s.finishedAt)}` : ""}` : b.paper ? (b.page ? `стор. ${b.page}` : "паперова") : b.pct > 0 ? `${b.pct}%` : "";
+        const counts = [count(s.explains, "пояснення", "пояснення", "пояснень"), count(s.translations, "переклад", "переклади", "перекладів"), count(s.notes, "нотатка", "нотатки", "нотаток")].filter(Boolean).join(" · ");
+        return `<button class="r-jb" data-open="${esc(b.path)}">${Sh.rcover(b)}<span class="r-jb-t"><b>${esc(b.title)}</b><span class="r-jb-a">${esc([by(b), at].filter(Boolean).join(" · "))}</span>
+          ${asked(s) ? `<span class="r-jb-bar"><i style="width:${Math.max(2, Math.round((100 * asked(s)) / top))}%"></i></span>` : ""}${counts ? `<span class="r-jb-n">${counts}</span>` : ""}</span></button>`;
+      }).join("")}</section>`;
+    }
+    return h;
   }
   // Taps anywhere in the shell: the home's covers, «Інша книжка», the page's «+» and rows.
   document.addEventListener("click", (e) => {

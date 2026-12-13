@@ -1261,7 +1261,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   The page (`journey`, panel row «Щоденник», header «+» `.dy-hadd`, a computer's «+ Записати»): the month line, «Цей
   тиждень» bars (Mon–Sun), the days with their rows (a row = «Змінити запис», «Видалити»), «Раніше», and «Читалка рахує
   сама» this month: explanations, notes, finished, pages from `GET /api/journey` (Max 2026-12-13: keep the counts, drop
-  every guessed minute). Taps `act-dy-*`.
+  every guessed minute). Under it the old «Статистика»'s «По місяцях» (each month's books as covers, «N книг · M
+  прочитано · пояснень · нотаток») and «Книжки · N» (most asked first, a bar of explanations), no minutes (diary.js
+  `pastHtml`, Max 2026-12-13: «я б хотів це повернути»). Taps `act-dy-*`.
   `GET /api/journey` stays (explanations from `days[d].users`, per book from `store.items.tally`, finished from
   `u.finished`, seconds from `days[d].readBooks[acct]` and pages): the diary page's foot reads its month; no page shows
   minutes from it any more. Pages a day (Max 2026-12-12, bot №12): `countPages` in server/index.js keeps

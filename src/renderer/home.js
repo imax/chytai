@@ -2272,6 +2272,8 @@
     open: (path) => (panel(false), openBook(path)),
     book: (path) => lib?.books.find((b) => b.path === path) || null,
     books: () => lib?.books || [],
+    free: () => lib?.free || [],
+    touched: (b) => lastTouched(b),
     rerender: () => ((homeHtml = ""), renderHome()),
     // «Читаю зараз»: every book being read (diary.js: the covers to write for).
     nowBooks: () => (lib ? nowList(myBooks(), nowBook(myBooks())) : []),
