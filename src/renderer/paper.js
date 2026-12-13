@@ -350,12 +350,12 @@
           const on = openChat === c.id || !!live;
           const fq = (q) => `<div class="pp-chat-fq">${esc(q)}</div>`;
           const pending = live && (live.busy || live.error)
-            ? `${live.q && (c.turns.length || c.sel) ? fq(live.q) : ""}<div class="pp-chat-a answer pp-live">${live.error ? `<div class="error">${esc(live.error)} <button type="button" class="r-link pp-retry" data-pp-retry="${esc(c.id)}">Спробувати ще раз</button></div>` : live.text ? md(live.text) : `<span class="dots"><i></i><i></i><i></i></span>`}</div>`
+            ? `${live.q && (c.turns.length || c.sel) ? fq(live.q) : ""}<div class="pp-chat-a answer pp-live">${live.error ? `<div class="error">${esc(live.error)} <button type="button" class="r-link pp-retry" data-pp-retry="${esc(c.id)}">Спробувати ще раз</button></div>` : live.text ? md(shortQuotes(live.text)) : `<span class="dots"><i></i><i></i><i></i></span>`}</div>`
             : "";
           return `<div class="pp-chat${on ? " open" : ""}${lit === c.id ? " lit" : ""}" data-chat="${esc(c.id)}">
             <div class="pp-chat-q">${c.img ? `<img class="pp-chat-img" src="${c.img}" alt="" />` : ""}${esc(c.sel ? (c.img ? c.sel : `«${c.sel}»`) : c.turns[0]?.q || live?.q || "")}</div>
-            ${on ? c.turns.map((t, i) => `${(i || c.sel) && t.q ? fq(t.q) : ""}<div class="pp-chat-a answer">${md(t.a, c.id)}</div>`).join("") + pending
-              : `<div class="pp-chat-a short">${esc((window.Mentions?.plain(last.a) ?? String(last.a || "")).replace(/[*_#>`]/g, "").slice(0, 400))}</div>`}
+            ${on ? c.turns.map((t, i) => `${(i || c.sel) && t.q ? fq(t.q) : ""}<div class="pp-chat-a answer">${md(shortQuotes(t.a), c.id)}</div>`).join("") + pending
+              : `<div class="pp-chat-a short">${esc((window.Mentions?.plain(shortQuotes(last.a)) ?? shortQuotes(last.a)).replace(/[*_#>`]/g, "").slice(0, 400))}</div>`}
             <div class="pp-note-m">${esc([c.page ? `стор. ${c.page}` : "", when(c.at)].filter(Boolean).join(" · "))}${on && c.turns.length ? `<button type="button" class="r-link pp-more-q" data-pp-savechat="${esc(c.id)}">В нотатки</button>` : ""}<button type="button" class="r-link" data-pp-delchat="${esc(c.id)}">Видалити</button></div>
             ${on && c.turns.length && !live?.busy ? `<form class="pp-fq" data-pp-fq="${esc(c.id)}"><input class="pp-fq-in" type="text" autocomplete="off" enterkeyhint="send" placeholder="Уточнити…" /><button type="submit" aria-label="Надіслати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>` : ""}</div>`;
         }).join("")}${moreChats}</section>` : ""}
@@ -1073,7 +1073,7 @@
     if (ev.type === "text") {
       c.text += ev.text;
       const el = same(c.book) && document.querySelector(`[data-chat="${c.chat.id}"] .pp-live`);
-      if (el) el.innerHTML = md(c.text);
+      if (el) el.innerHTML = md(shortQuotes(c.text));
       return;
     }
     c.busy = false;

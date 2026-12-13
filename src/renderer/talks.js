@@ -173,8 +173,8 @@
     const lv = live && live.talk === c ? live : null;
     const where = c.kind === "paperChats" ? (c.page ? `стор. ${c.page}` : "") : c.chapter || "";
     const quote = c.sel || c.img ? `<div class="tk-sel">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" />` : ""}${c.sel && !c.img && !PHOTO.test(c.sel) ? `<span>«${esc(short(c.sel, 400))}»</span>` : c.sel ? `<span>${esc(c.sel)}</span>` : ""}</div>` : "";
-    const turns = c.turns.map((t) => `${t.q ? `<div class="tk-q"><p>${esc(t.q)}</p></div>` : ""}<div class="tk-a answer">${md(t.a, c.id)}</div>`).join("");
-    const now = lv ? `<div class="tk-q"><p>${esc(lv.q)}</p></div><div class="tk-a answer tk-live">${lv.error ? `<div class="error">${esc(lv.error)}</div>` : lv.text ? md(lv.text) : `<span class="dots"><i></i><i></i><i></i></span>`}</div>` : "";
+    const turns = c.turns.map((t) => `${t.q ? `<div class="tk-q"><p>${esc(t.q)}</p></div>` : ""}<div class="tk-a answer">${md(shortQuotes(t.a), c.id)}</div>`).join("");
+    const now = lv ? `<div class="tk-q"><p>${esc(lv.q)}</p></div><div class="tk-a answer tk-live">${lv.error ? `<div class="error">${esc(lv.error)}</div>` : lv.text ? md(shortQuotes(lv.text)) : `<span class="dots"><i></i><i></i><i></i></span>`}</div>` : "";
     const go = c.kind !== "talks" && c.turns.length ? `<button type="button" class="r-link" data-act="tk-go" data-tk-go="${esc(c.id)}">Перейти</button>` : "";
     return `<article class="tk-talk" data-talk="${esc(c.id)}">${quote}${turns}${now}
       <p class="tk-meta">${[esc(S().when(c.at)), esc(where)].filter(Boolean).join(" · ")}${go ? ` · ${go}` : ""}</p></article>`;
@@ -225,7 +225,7 @@
       const el = document.querySelector(`[data-talk="${live.talk.id}"] .tk-live`);
       const fl = $(".tk-flow");
       const atEnd = fl && fl.scrollHeight - fl.scrollTop - fl.clientHeight < 40;
-      if (el) el.innerHTML = md(live.text);
+      if (el) el.innerHTML = md(shortQuotes(live.text));
       if (atEnd && !phone()) fl.scrollTop = fl.scrollHeight; // the answer grows in view
       return;
     }

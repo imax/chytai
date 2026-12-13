@@ -1973,6 +1973,20 @@ function onMarkAction(action) {
 
 // «Згадані книжки» (mentions.js): a book's title is a link the reader can tap; an explanation kept before the links
 // (`chatId`) gets them on the words the server found.
+// A passage quoted whole at a paragraph's start (**«…»**, how a marked photo's answer begins) is shown as its first and
+// last words (Max 2026-12-13: «я памʼятаю сторінку, яку щойно сфоткав»). Only on screen: the kept answer stays whole,
+// so «В нотатки» still saves the whole passage (paper.js marksQuoted).
+function shortQuotes(text) {
+  return String(text || "").replace(/^\*\*([«"“„])([^\n]+?)([»"”“])\*\*/gm, (m, o, q, c) => {
+    const w = q.trim().split(/\s+/);
+    if (w.length <= 20) return m;
+    return `**${o}${w.slice(0, 7).join(" ").replace(/[,;:—–-]+$/, "")} … ${w.slice(-5).join(" ")}${c}**`;
+  }).replace(/^\*\*([«"“„])([^\n»"”]+)$(?![\s\S])/m, (m, o, q) => {
+    // Still streaming in: its start only, so the passage doesn't grow and then shrink.
+    const w = q.trim().split(/\s+/);
+    return w.length <= 20 ? m : `**${o}${w.slice(0, 7).join(" ").replace(/[,;:—–-]+$/, "")} …**`;
+  });
+}
 function md(text, chatId) {
   const M = window.Mentions;
   const html = DOMPurify.sanitize(marked.parse(M ? M.prep(text, chatId) : text || ""));
