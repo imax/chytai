@@ -1849,30 +1849,6 @@ ${running ? `<script>setTimeout(() => location.reload(), 5000)</script>` : ""}`;
   return layout({ title: "Мова від Haiku", body, user, path: "/admin" });
 }
 
-// ---- /admin/overviews-trial: the next overview prompt on twenty books next to what the page shows now (overviewtrial.js) ----
-
-function overviewTrialPage({ user, items, st, running, live, version }) {
-  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
-  const found = (x) => (x?.queries?.length || x?.sources?.length ? `<details><summary class="small muted">запити ${x.queries?.length || 0}, джерела ${x.sources?.length || 0}</summary><div class="small muted">${(x.queries || []).map((q) => `🔍 ${esc(q)}`).join("<br>")}${x.queries?.length ? "<br>" : ""}${(x.sources || []).map((s) => `<a href="${attr(s.url)}" target="_blank" rel="noopener" title="${attr(s.title)}">${esc(host(s.url))}</a>`).join(" · ")}</div></details>` : "");
-  const byId = new Map((st?.items || []).map((x) => [x.id, x]));
-  const row = (b) => {
-    const x = byId.get(b.id);
-    const fresh = !x ? `<span class="muted">—</span>` : x.error ? `<span class="error small">${esc(x.error)}</span>` : `${esc(x.text).split(/\n+/).map((t) => `<p>${t}</p>`).join("")}<p class="small muted">${x.searches} ${x.searches === 1 ? "пошук" : "пошуки"} · $${(x.cost || 0).toFixed(2)}</p>${found(x)}`;
-    return `<tr><td><a href="${attr(b.href || "#")}">${esc(b.title)}</a><br><span class="small muted">${esc(b.author)}</span><br><span class="small muted">${esc(b.why)}</span></td><td>${b.old ? esc(b.old).split(/\n+/).map((t) => `<p>${t}</p>`).join("") : `<span class="muted">немає</span>`}${b.oldPrompt ? `<p class="small muted">v${b.oldPrompt.prompt} · ${b.oldPrompt.searches} ${b.oldPrompt.searches === 1 ? "пошук" : "пошуки"}</p>` : ""}</td><td>${fresh}</td></tr>`;
-  };
-  const sub = st
-    ? [`промпт v${st.version}`, `${st.done} з ${st.total}`, st.errors ? `помилок ${st.errors}` : "", `$${(st.cost || 0).toFixed(2)}`, running ? "іде…" : st.finished ? "готово" : "зупинилось", st.kept ? `поставлено на сайт ${st.kept.slice(0, 16).replace("T", " ")}` : ""].filter(Boolean).join(" · ")
-    : `Ще не запускали. Книжки, чиї огляди v${live} показали слабке місце, прогнати промптом v${version}; на сайті нічого не змінюється.`;
-  const body = `
-${pageHead({ crumbs: `<a href="/admin/catalog">Каталог</a> / <a href="/admin/overviews">Огляди</a>`, kicker: "Проба", title: `Огляди: промпт v${version} поруч із v${live}`, sub })}
-${st?.key ? `<p class="small muted">Посилання для Claude (тільки тексти): <a href="/overviews-trial/${attr(st.key)}">chytai.org.ua/overviews-trial/${esc(st.key)}</a></p>` : ""}
-<p class="small muted">На сайті зараз промпт v${live}. Нові тексти нікуди не записуються, поки не натиснути «Поставити ці огляди на сайт»: тоді ці ${items.length} книжок отримають огляди v${version}, решта лишається як є.</p>
-${running ? "" : `<div class="row"><form method="post" action="/admin/overviews-trial"><button class="btn">${st ? "Прогнати ще раз" : "Запустити"}</button></form>${st?.finished ? `<form method="post" action="/admin/overviews-trial"><input type="hidden" name="keep" value="1"><button class="btn primary">Поставити ці огляди на сайт</button></form>` : ""}</div>`}
-<table class="trial"><colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup><thead><tr><th>Книжка</th><th>Зараз (v${live})</th><th>Проба (v${version})</th></tr></thead><tbody>${items.map(row).join("")}</tbody></table>
-${running ? `<script>setTimeout(() => location.reload(), 5000)</script>` : ""}`;
-  return layout({ title: `Огляди: промпт v${version}`, body, user, path: "/admin" });
-}
-
 // ---- /admin/orig-trial: the original Haiku names for readers' Ukrainian books (origtrial.js) ----
 
 function origTrialPage({ user, st, running, all = {}, href }) {
@@ -1958,25 +1934,6 @@ ${searchesBlock(searches)}
 </section>
 ${passes.some((p) => p.all?.running || p.trial?.running) ? `<script>setTimeout(() => location.reload(), 10000)</script>` : ""}`;
   return layout({ title: "Каталог", body, user, path: "/admin" });
-}
-
-// ---- /admin/uk-trial: the Ukrainian edition Haiku names for a foreign book (uktrial.js) ----
-
-function ukTrialPage({ user, st, running, href, title }) {
-  const items = st?.items || [];
-  const named = items.filter((x) => x.answer === "yes");
-  const found = items.filter((x) => x.found);
-  const said = (x) => (x.error ? `<span class="error small">${esc(x.error)}</span>` : x.answer === "yes" ? `<b>${esc(x.uk)}</b><br><span class="small muted">${[x.ukAuthor, x.publisher].filter(Boolean).map(esc).join(" · ")}</span>${x.found ? `<br><a class="small" href="${attr(href(x.found))}">у каталозі: ${esc(title(x.found))}</a>` : ""}` : `<span class="muted">${x.answer === "no" ? "перекладу немає" : "не знає"}</span>`);
-  const row = (x) => `<tr${x.found ? ' class="diff"' : ""}><td><a href="${attr(href(x.id))}">${esc(x.title)}</a><br><span class="small muted">${esc(x.author)}</span></td><td>${said(x)}</td></tr>`;
-  const body = `
-${pageHead({ crumbs: `<a href="/admin/catalog">Каталог</a>`, kicker: "Проба", title: "Переклади від Haiku", sub: st ? [`промпт v${st.prompt}`, `${st.done} з ${st.total}`, `без перекладу на полицях ${st.pool}`, `назвав переклад ${named.length}`, `знайшли в каталозі ${found.length}`, st.errors ? `помилок ${st.errors}` : "", `$${(st.cost || 0).toFixed(3)}`, running ? "іде…" : st.finished ? "готово" : "зупинилось"].filter(Boolean).join(" · ") : "Ще не запускали. 200 випадкових іноземних книжок з полиць читачів, для яких ми не знаємо українського видання; на сайті нічого не змінюється." })}
-${st?.key ? `<p class="small muted">Посилання для Claude (тільки назви): <a href="/uk-trial/${attr(st.key)}">chytai.org.ua/uk-trial/${esc(st.key)}</a></p>` : ""}
-${running ? "" : `<form method="post" action="/admin/uk-trial"><button class="btn primary">${st ? "Прогнати ще 200 інших" : "Запустити"}</button></form>`}
-${items.length ? `<div class="tabs" data-trial><button type="button" class="tab on" data-v="diff">У каталозі <span>${found.length}</span></button><button type="button" class="tab" data-v="">Усі <span>${items.length}</span></button></div>
-<table class="trial"><thead><tr><th>Книжка</th><th>Українською (Haiku)</th></tr></thead><tbody>${[...found, ...named.filter((x) => !x.found), ...items.filter((x) => x.answer !== "yes")].map(row).join("")}</tbody></table>
-<script>(() => { const t = document.querySelector(".trial"); const set = (v) => t.classList.toggle("only-diff", v === "diff"); set("diff"); document.querySelector("[data-trial]").addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (!b) return; document.querySelectorAll("[data-trial] .tab").forEach((x) => x.classList.toggle("on", x === b)); set(b.dataset.v); }); })();</script>` : ""}
-${running ? `<script>setTimeout(() => location.reload(), 5000)</script>` : ""}`;
-  return layout({ title: "Переклади від Haiku", body, user, path: "/admin" });
 }
 
 // ---- a genre (/genre/<slug>) ----
@@ -4547,7 +4504,7 @@ module.exports = {
   startPage,
   outsideResults,
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
-  layout, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, overviewTrialPage, ukTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
+  layout, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
   loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, drawPage, DRAW_PATH, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
   GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
 };

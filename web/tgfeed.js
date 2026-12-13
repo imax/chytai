@@ -543,7 +543,6 @@ function create(db, { calendar, apiKey = process.env.ANTHROPIC_API_KEY || "", cl
       if (ev.errors.length) out.evErrors = ev.errors.slice(0, 5);
       out.kinds = (await classify()).set;
       out.wide = (await rateWide()).set;
-      if (meta("tg:author-recheck") !== "2") out.authorRecheck = await recheckAuthors();
     }
     setMeta("tg:last", JSON.stringify({ ...out, errors: out.errors.slice(0, 8) }));
     if (out.errors.length && !out.added && Object.keys(out.channels).length === 0) throw new Error(out.errors[0]);
@@ -682,54 +681,6 @@ function create(db, { calendar, apiKey = process.env.ANTHROPIC_API_KEY || "", cl
 
   // Kinds for upcoming events that have none (made before kinds, added by readers, festivals from the seed, Є):
   // 25 to a Haiku call, counted with the posts' calls. One Haiku called «other» is not asked again (meta tg:other).
-  // Once (Max 2026-11-18: «якщо автора немає на зустрічі то це книжковий клуб»): upcoming «author» events sorted
-  // again by the rule above; one whose author is not there becomes a club. Meta `tg:author-recheck` = done.
-  async function recheckAuthors() {
-    const c = anthropic();
-    if (!c) return { asked: 0, set: 0 };
-    const today = kyivDay();
-    // The first pass (meta «1») took «презентація книги» with no word of the author for a club: the events it moved go
-    // through again with the rule that says when (2026-11-18).
-    let moved = [];
-    try {
-      moved = meta("tg:author-recheck") === "1" ? JSON.parse(meta("tg:author-recheck-log") || "[]").map((l) => l.replace(/ → \w+$/, "")) : [];
-    } catch {}
-    const rows = db
-      .prepare("SELECT id, title, sub, place, kind FROM cal_events WHERE hidden = 0 AND (starts >= ? OR ends >= ?) ORDER BY starts")
-      .all(today, today)
-      .filter((r) => (moved.length ? moved.includes(r.title) && r.kind !== "author" : r.kind === "author"))
-      .slice(0, 300);
-    const out = { asked: 0, set: 0, changed: [] };
-    const up = db.prepare("UPDATE cal_events SET kind = ? WHERE id = ? AND kind = ?");
-    for (let i = 0; i < rows.length; i += 25) {
-      const batch = rows.slice(i, i + 25);
-      out.asked++;
-      try {
-        const res = await c.messages.create({
-          model: MODEL,
-          max_tokens: 2000,
-          system: `You sort Ukrainian book events for a calendar. For each event answer its kind: ${KIND_HELP}`,
-          messages: [{ role: "user", content: batch.map((r, n) => `${n + 1}. ${r.title} — ${r.sub} ${r.place ? `(${r.place})` : ""}`).join("\n") }],
-          output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", properties: { kinds: { type: "array", items: { type: "object", properties: { n: { type: "integer" }, kind: { type: "string", enum: [...KIND_KEYS, "other"] } }, required: ["n", "kind"], additionalProperties: false } } }, required: ["kinds"], additionalProperties: false } } },
-        });
-        const raw = res.content.map((b) => b.text || "").join("");
-        const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
-        for (const k of j.kinds || []) {
-          const r = batch[k.n - 1];
-          if (!r || k.kind === r.kind || !KIND_KEYS.includes(k.kind)) continue;
-          if (up.run(k.kind, r.id, r.kind).changes) (out.set++, out.changed.push(`${r.title} → ${k.kind}`));
-        }
-      } catch (e) {
-        log(`tg recheck: ${e.message}`);
-        return out; // not marked done: the next run tries again
-      }
-    }
-    setMeta("tg:author-recheck", "2");
-    if (out.set) calendar?.fresh?.();
-    setMeta("tg:author-recheck-log", JSON.stringify([...(moved.length ? JSON.parse(meta("tg:author-recheck-log") || "[]") : []), ...out.changed].slice(0, 200)));
-    return out;
-  }
-
   async function classify({ max = AI_DAY } = {}) {
     const c = anthropic();
     if (!c || !calendar?.setKinds) return { asked: 0, set: 0 };
@@ -1054,7 +1005,7 @@ When unsure, false.`;
     }
   }
 
-  return { run, joinMore, joinSome, keepChannel, prune, dropGroups, discover, discoverWeekly, promote, events, classify, rateWide, recheckAuthors, status, maybeEvent, meta, setMeta, extract, find, transcribe };
+  return { run, joinMore, joinSome, keepChannel, prune, dropGroups, discover, discoverWeekly, promote, events, classify, rateWide, status, maybeEvent, meta, setMeta, extract, find, transcribe };
 }
 
 module.exports = { eventUrl, create, parsePage, maybeEvent, fromMessage, channels, KEEP_DAYS };

@@ -144,6 +144,8 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
   `https://api.fly.io/prometheus/personal/api/v1/query_range` (`fly_app_http_responses_count` by status,
   `fly_instance_cpu`, memory), `https://api.fly.io/api/v1/apps/chytai-web/logs` (only the last ~100 lines).
 - Never write to the production database, from here or any other way, without Max's OK in the thread.
+- A one-off fix at start (a meta mark like `fix:<what>`) is taken out of the code once production has run it
+  (2026-12-13 cleanup); its meta row stays as the record.
 
 ## After a push: watch the rollout
 
@@ -513,8 +515,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   to `/calendar?city=…&place=<key>`: the chip «Назва, вулиця ✕» in place of the search, presentations shown, and
   `place` in subscriptions (`subKey`), `calPick` and the .ics. No place chips row (Max chose A: few places have 5+ events).
 - Duplicates: `findSimilar` reads ’ ʼ ' as one apostrophe (cities are kept with ’) and takes `time`: same day, city and
-  hour plus one word of the «» title in common = one event. The ones that came in before were hidden once at start
-  (`dedupe`, meta `calendar:dedupe` lists them).
+  hour plus one word of the «» title in common = one event. The ones that came in before were hidden once on 2026-11-20
+  (meta `calendar:dedupe` lists them).
 - Table `cal_events` (id `{source}:{key}`, starts/ends `YYYY-MM-DD` Kyiv, time `HH:MM`, city as shown, «Онлайн»
   for online; books/authors JSON found by name, no AI: `linkText`, a name's two words side by side, «Олександрою … книгарні» ≠ Олександр Книга; never a Russian edition, `findBook`). Gone 30 days after it ends (`cleanup`); one with an author or book linked stays a year (`KEEP_LINKED_DAYS`, for the author page's past events).
 - Sources: `web/seed/calendar.json` (kept in step at every start: festivals by a thread or Max; an entry with `fix`
@@ -588,8 +590,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   book's author takes part (Max 2026-11-18: «якщо автора немає на зустрічі то це книжковий клуб»): a presentation or
   discussion without the author (a translated or late author's book) is «club»; a Ukrainian author's presentation stays
   «author» unless the text shows the author is absent (`KIND_HELP` and SYSTEM).
-  The events already in were sorted again (`recheckAuthors`, meta `tg:author-recheck` = 2, changes in
-  `tg:author-recheck-log`; the first pass moved Ukrainian authors' presentations to clubs, the second put them back).
+  The events already in were sorted again once (2026-11-18, changes in meta `tg:author-recheck-log`).
 
 - Chytomo (chytomo.com/kalendar/, Max 2026-11-15): `calendar.chytomoRun` once a day in the jobs process, its cards
   «зустрічі та враження» and «освітні» only, each new article (meta `chytomo:seen`) through the Telegram collector's

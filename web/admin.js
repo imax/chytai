@@ -1370,7 +1370,7 @@ function overviewsPage({ user, list, stats: o, who, layout }) {
 <p class="crumbs"><a href="/admin/catalog">Каталог</a></p>
 <h1>Огляди від Claude</h1>
 <p>${n(o.n)} оглядів, ${o.auto} зроблені самі · 🤩 ${o.up} · 🙂 ${o.mid} · 🙁 ${o.down} · ${o.queue} в черзі · ≈ $${o.cost.toFixed(2)} за весь час</p>
-<p class="muted"><a href="/admin/overviews-trial">Проба нового промпту</a> · Поточна версія промпту ${o.version}: ${o.current} з ${o.n} · невдалих після рестарту: ${o.failed}${o.lastError ? ` · остання помилка: ${esc(o.lastError)}` : ""}</p>
+<p class="muted">Поточна версія промпту ${o.version}: ${o.current} з ${o.n} · невдалих після рестарту: ${o.failed}${o.lastError ? ` · остання помилка: ${esc(o.lastError)}` : ""}</p>
 <table><thead><tr><th>Книжка</th><th>🤩</th><th>🙂</th><th>🙁</th><th>Коли</th><th>Хто</th><th>Пошуків</th><th>Токенів in</th><th>out</th></tr></thead><tbody>${rows}</tbody></table>
 </section>`;
   return layout({ title: "Огляди від Claude · Адмінка", user, path: "/admin", body });
@@ -1706,7 +1706,6 @@ const JOBS = {
   "origTrial.runAll": "Оригінали: весь каталог і нові книжки",
   "langTrial.run": "Мова: проба на 200",
   "langTrial.runAll": "Мова: весь каталог і нові книжки",
-  "ukTrial.run": "Переклади: проба",
   "advice.sweep": "Відгуки в інтернеті: книжки в чергу",
   "advice.redo": "Відгуки в інтернеті: переробити за новим промптом",
   "gsc.run": "Google Search Console",

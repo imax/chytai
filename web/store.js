@@ -118,7 +118,7 @@ const ABOUT_LANG = /\b(review|translation)\b[^\n]*\b(russian|english)\b|\b(russi
 const ruNoteMemo = new Map();
 // A label a chat put where the reader's words go («Recommended by AI», «Порада від ШІ»; @cooluck's 15 wished
 // books, 2026-11-29, Max 2026-11-30): not a note. The MCP tools don't save it, others never see it, and the ones
-// saved before went once (dropAiNotes). Only a short note that is nothing but such a label.
+// saved before were cleared once on 2026-11-30 (meta `fix:ai-notes`). Only a short note that is nothing but such a label.
 const AI_WHO = String.raw`(?:an?\s+)?(?:ai|a\.i\.|ші|ii|штучн\p{L}*\s+інтелект\p{L}*|chat\s?gpt|gpt[\w.-]*|claude|клод\p{L}*|gemini|copilot|perplexity|llm|mcp|(?:ai\s+)?assistant|асистент\p{L}*|чат\p{L}*|notebooklm)`;
 const AI_NOTE = new RegExp(String.raw`^(?:(?:recommended|suggested|recommendation|picked|chosen|added|selected|found)\s+(?:by|from|via|with|through)\s+${AI_WHO}|${AI_WHO}\s+(?:recommendation|recommended|suggestion|suggested|pick)|(?:рекомендовано|рекомендує|рекомендація|рекомендував\p{L}*|порада|порадив\p{L}*|радить|запропонував\p{L}*|запропоновано|додано|додав\p{L}*|знайдено|обрано)\s+(?:від\s+|через\s+|з\s+|у\s+|в\s+)?${AI_WHO}|(?:рекомендація|порада)\s+${AI_WHO})(?:\s*[\p{P}\p{S}].*)?$`, "iu");
 const aiNote = (note) => {
@@ -477,9 +477,6 @@ class Store {
       });
       if (fs.existsSync(file)) fs.renameSync(file, `${file}.migrated`);
     }
-    this.moveToArticles();
-    this.dropArticles();
-    this.dropAiNotes();
     // The shelves: the seed, or the newer copy a refresh wrote under dataDir before the database.
     const seedShelves = readJson(path.join(SEED, "shelves.json"));
     if (!db.get("baseline")) db.set("baseline", seedShelves.baseline || seedShelves.fetched);
@@ -502,57 +499,6 @@ class Store {
       db.set("shelves_imported", new Date().toISOString());
       for (const f of ["shelves.json", "catalog-seen.json"]) if (fs.existsSync(path.join(this.dir, f))) fs.renameSync(path.join(this.dir, f), path.join(this.dir, `${f}.migrated`));
     }
-  }
-
-  // Essays are not books (Max, 2026-11-08: «прибирай»): their book rows, shelf entries, list rows and queue rows
-  // went once, before anything is derived, so both processes start without them. What was removed stays in meta
-  // `moved_to_articles` to put back by hand. «Статті», where they went, is gone too (Max, 2026-11-10).
-  // «Статті» are gone (Max, 2026-11-10: «Стерти», after the export in project files chytai-articles-export): their
-  // tables and the owner's seeding marks go once. Nightly backups and Fly snapshots still hold them for a while.
-  // Notes that are only a chat's label (aiNote) go once: @cooluck's 15 «Recommended by AI», 2026-11-29. Meta
-  // `fix:ai-notes` keeps what was cleared ({reader, book, note}) to put back by hand.
-  dropAiNotes() {
-    const db = this.db;
-    if (db.get("fix:ai-notes")) return;
-    db.tx(() => {
-      if (db.get("fix:ai-notes")) return;
-      const gone = db.prepare("SELECT reader, book, note FROM entries WHERE note <> '' AND length(note) <= 80").all().filter((r) => aiNote(r.note));
-      const clear = db.prepare("UPDATE entries SET note = '' WHERE reader = ? AND book = ?");
-      for (const r of gone) clear.run(r.reader, r.book);
-      db.set("fix:ai-notes", JSON.stringify({ at: new Date().toISOString(), gone }));
-    });
-  }
-
-  dropArticles() {
-    const db = this.db;
-    if (db.get("articles_dropped")) return;
-    db.tx(() => {
-      for (const t of ["article_asks", "article_notes", "article_later", "article_gone", "article_reads", "article_highlights", "articles"]) db.exec(`DROP TABLE IF EXISTS ${t}`);
-      db.prepare("DELETE FROM meta WHERE key LIKE 'articles:%'").run();
-      db.set("articles_dropped", new Date().toISOString());
-    });
-  }
-
-  moveToArticles() {
-    const db = this.db;
-    if (db.get("moved_to_articles")) return;
-    // A fresh database (the smoke test without its copy) has no lists or queue yet: nothing to move.
-    const has = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
-    if (!has("list_items") || !has("book_queue")) return;
-    const ids = ["cognitive-mercantilism", "social-volition-as-artificial-intelligence", "the-use-of-knowledge-in-society", "courage-under-fire"];
-    const kept = {};
-    db.tx(() => {
-      for (const id of ids) {
-        kept[id] = {
-          book: db.prepare("SELECT data FROM books WHERE id = ?").get(id)?.data || null,
-          entries: db.prepare("SELECT * FROM entries WHERE book = ?").all(id),
-          lists: db.prepare("SELECT * FROM list_items WHERE book = ?").all(id),
-        };
-        for (const t of ["entries", "list_items"]) db.prepare(`DELETE FROM ${t} WHERE book = ?`).run(id);
-        for (const t of ["books", "book_queue"]) db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(id);
-      }
-      db.set("moved_to_articles", JSON.stringify({ at: new Date().toISOString(), kept }));
-    });
   }
 
   get baseline() {
@@ -2988,38 +2934,6 @@ class Store {
   // Imports of 10 books or more, newest first: [{ reader, at, n, source }] (social.feed's «shelf» lines).
   shelfImports(limit = 50) {
     return this.db.prepare("SELECT * FROM shelf_imports ORDER BY at DESC LIMIT ?").all(limit);
-  }
-
-  // Imports before shelf_imports existed (once, meta `fix:shelfimports`): a reader who confirmed an import
-  // (steps «saved») and whose shelf has 10 or more entries dated before that day brought a shelf then.
-  backfillShelfImports() {
-    if (this.db.get("fix:shelfimports")) return null;
-    const done = new Set(this.db.prepare("SELECT reader FROM shelf_imports").all().map((r) => r.reader));
-    const found = [];
-    for (const { reader, at } of this.db.prepare("SELECT reader, at FROM steps WHERE step = 'saved'").all()) {
-      if (done.has(reader)) continue;
-      const n = Object.values(this.entriesOf(reader)).filter((e) => (e.updated || e.added || "") < at.slice(0, 10)).length;
-      if (n < SHELF_IMPORT) continue;
-      this.db.prepare("INSERT INTO shelf_imports (reader, at, n, source) VALUES (?, ?, ?, ?)").run(reader, at, n, "backfill");
-      found.push({ reader, at, n });
-    }
-    this.db.set("fix:shelfimports", JSON.stringify({ at: new Date().toISOString(), found }));
-    return found;
-  }
-
-  // Such years already saved go (once, meta `fix:readyear` keeps what changed).
-  dropPublishedYears() {
-    if (this.db.get("fix:readyear")) return null;
-    const fixed = [];
-    for (const [reader, entries] of this.entries)
-      for (const [id, e] of Object.entries(entries))
-        if (e.year && this.publishedYear(id, e.year)) {
-          fixed.push({ reader, id, year: e.year });
-          e.year = null;
-          this.writeEntry(reader, id, e);
-        }
-    this.db.set("fix:readyear", JSON.stringify({ at: new Date().toISOString(), readers: new Set(fixed.map((f) => f.reader)).size, fixed }));
-    return fixed;
   }
 
   setEntry(reader, id, patch) {

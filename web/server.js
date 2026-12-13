@@ -475,7 +475,6 @@ bg.every("thumbs-prune", 24 * 3600 * 1000, () => thumbs.prune(), { db: store.db,
 bg.every("search-full", 24 * 3600 * 1000, () => store.indexSearch({ full: true }), { db: store.db, first: 40 * 60 * 1000 });
 bg.every("thumbs-warm", 6 * 3600 * 1000, async () => {
   const covers = () => [...store.entries.values()].flatMap((es) => Object.keys(es)).map((id) => store.book(id)?.cover);
-  await thumbs.sweep(covers());
   return thumbs.warm(covers());
 }, { db: store.db, first: 20 * 60 * 1000 });
 const COVER_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
@@ -2379,14 +2378,11 @@ app.get("/agent/pubshops", agentOk, (req, res) => res.json({ links: JSON.parse(s
 const bookpage = new BookPage({ apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
 const advice = new Advice({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
 const genreTrial = new (require("./genretrial").GenreTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", genres: pages.GENRES, log: console.log });
-const overviewTrial = new (require("./overviewtrial").OverviewTrial)({ store, advice, db: store.db, log: console.log });
 const origTrial = new (require("./origtrial").OrigTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
-const ukTrial = new (require("./uktrial").UkTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
 const aiPasses = new Map(require("./catalogpasses").passes({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log }).map((p) => [p.key, p]));
 const langTrial = new (require("./langtrial").LangTrial)({ store, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
 // A trial (run) changes nothing on the site; a whole-catalog run (runAll) does.
 for (const [name, t] of Object.entries({ genreTrial, origTrial, langTrial })) bg.register(name, t, { run: false, runAll: true });
-bg.register("ukTrial", ukTrial, { run: false });
 for (const p of aiPasses.values()) bg.register(`pass:${p.key}`, p, { run: false, runAll: true });
 // New books' checks right after they come in (newbooks.js), a batch every few minutes; not while the catalogs
 // are being refreshed (the refresh queues its own new books when it ends).
@@ -2410,10 +2406,6 @@ bg.register("advice", advice, { want: false, sweep: false, redo: false }, ["queu
 // A whole-catalog run cut by a deploy goes on a minute after the start; once it has finished, books added
 // since are asked about every six hours.
 if (bg.background) setTimeout(() => {
-  const fixed = store.dropPublishedYears();
-  if (fixed) console.log(`read years that were publication years: ${fixed.length} dropped`);
-  const shelves = store.backfillShelfImports();
-  if (shelves) console.log(`shelf imports found before the table: ${shelves.length}`);
   const st = genreTrial.allState();
   if (st && !st.stopped) genreTrial.runAll().catch((e) => console.log(`genreall: ${e.message}`));
   // Originals and languages (Max 2026-10-23 «включаємо і те і те»): the first run starts by itself, a cut one goes on.
@@ -5119,7 +5111,6 @@ app.get("/admin/catalog", owner, (req, res) => {
       { key: "genres", name: "Жанри", what: "Один-два жанри для кожної книжки замість жанрів з полиць магазинів. Твій «Основний жанр» важливіший.", href: "/admin/genres-trial", all: all(genreTrial, store.aiGenres().size), trial: trial(genreTrial) },
       { key: "lang", name: "Мова", what: "Мова видань з кириличною назвою, з якої не видно мови. «Рос» ховає книжку, «укр» нічого не змінює.", href: "/admin/lang-trial", all: all(langTrial, store.aiLangs().size), trial: trial(langTrial) },
       { key: "orig", name: "Оригінали", what: "З чого перекладена українська книжка: пара з оригіналом у каталозі або рядок «Оригінал: …».", href: "/admin/orig-trial", all: all(origTrial, store.aiOrigs().size), trial: trial(origTrial) },
-      { key: "uk", name: "Переклади", what: "Українське видання іноземної книжки, яке Haiku знає і яке є в каталозі. Поки тільки проба.", href: "/admin/uk-trial", all: null, trial: trial(ukTrial) },
       ...[...aiPasses.values()].map((p) => ({ key: p.key, name: p.name, what: p.apply && p.live() ? p.what : `${p.what} Поки тільки проба.`, href: `/admin/ai/${p.key}`, all: p.apply && p.allState() ? all(p, p.answered().size) : null, trial: trial(p) })),
     ],
   }));
@@ -5146,7 +5137,7 @@ const claudeKey = () => {
   return k;
 };
 const applies = (k, p) => (["genres", "lang", "orig"].includes(k) ? true : !!p.apply);
-const passByKey = () => ({ genres: genreTrial, lang: langTrial, orig: origTrial, uk: ukTrial, ...Object.fromEntries(aiPasses) });
+const passByKey = () => ({ genres: genreTrial, lang: langTrial, orig: origTrial, ...Object.fromEntries(aiPasses) });
 app.get(["/claude/:key", "/claude/:key/:action/:pass"], (req, res) => {
   if (req.params.key !== store.db.get("claude:key")) return res.status(404).send("Немає");
   res.type("text/plain");
@@ -5166,7 +5157,7 @@ app.get(["/claude/:key", "/claude/:key/:action/:pass"], (req, res) => {
     return res.send(`${pass}: ${action === "run" ? "проба" : "прогін по каталогу"} запущено`);
   }
   const fmt = (o) => (o ? Object.entries(o).filter(([k]) => !["items", "key"].includes(k)).map(([k, v]) => `${k}=${typeof v === "number" ? Math.round(v * 1000) / 1000 : v}`).join(" ") : "—");
-  const share = { genres: "genres-trial", lang: "lang-trial", orig: "orig-trial", uk: "uk-trial" };
+  const share = { genres: "genres-trial", lang: "lang-trial", orig: "orig-trial" };
   const lines = [];
   for (const [k, p] of Object.entries(all)) {
     const st = p.state();
@@ -5174,8 +5165,6 @@ app.get(["/claude/:key", "/claude/:key/:action/:pass"], (req, res) => {
     lines.push(`## ${k}${p.name ? ` (${p.name})` : ""}${p.running ? " · проба йде" : ""}${p.allRunning ? " · прогін йде" : ""}`, `проба: ${fmt(st)}${link ? `\nрезультати: https://chytai.org.ua${link}` : ""}`, applies(k, p) ? `весь каталог: ${fmt(p.allState())}` : "весь каталог: ще не вміє застосовувати, тільки проба", "");
   }
   lines.push("Вільні книжки з «Хочу прочитати»: https://chytai.org.ua/claude/<ключ>/free", "");
-  const ry = JSON.parse(store.db.get("fix:readyear") || "null");
-  if (ry) lines.push(`## Роки прочитання = роки видання (прибрано ${ry.at}): ${ry.fixed.length} записів у ${ry.readers} читачів`, ...ry.fixed.map((f) => `${f.reader} ${f.id} ${f.year}`), "");
   lines.push(`Дії: https://chytai.org.ua/claude/<ключ>/run/<перевірка> — проба; /apply/<перевірка> — весь каталог і на сайт. Запусків сьогодні: ${JSON.parse(store.db.get("claude:starts") || "{}")[new Date().toISOString().slice(0, 10)] || 0} з 30.`);
   res.send(lines.join("\n"));
 });
@@ -5198,31 +5187,6 @@ app.get("/ai-trial/:key/:token", (req, res) => {
   const st = p?.state();
   if (!st?.key || req.params.token !== st.key) return res.status(404).send("Немає");
   res.type("text/plain").send(p.text());
-});
-// The translations trial (uktrial.js): the Ukrainian edition Haiku names for a foreign book, checked against the catalogs.
-app.get("/admin/uk-trial", owner, (req, res) => res.send(pages.ukTrialPage({ user: req.user, st: ukTrial.state(), running: ukTrial.running, href: (id) => store.href(id), title: (id) => store.book(id)?.title || id })));
-app.get("/uk-trial/:key", (req, res) => {
-  const st = ukTrial.state();
-  if (!st?.key || req.params.key !== st.key) return res.status(404).send("Немає");
-  const line = (x) => `${x.found ? "*" : " "} ${x.title} — ${x.author} | ${x.error ? `помилка ${x.error}` : x.answer === "yes" ? `українською: ${x.uk} — ${x.ukAuthor} (${x.publisher})${x.found ? ` [у каталозі: ${store.book(x.found)?.title || x.found}]` : ""}` : x.answer === "no" ? "перекладу немає" : "не знає"}`;
-  res.type("text/plain").send([`промпт v${st.prompt}, ${st.model}, ${st.at}: ${st.done} з ${st.total} (без перекладу на полицях ${st.pool}), $${(st.cost || 0).toFixed(3)}${st.finished ? "" : ", ще йде"}`, "* = знайшли це видання в каталозі", "", ...st.items.map(line)].join("\n"));
-});
-app.post("/admin/uk-trial", owner, (req, res) => {
-  ukTrial.run().catch((e) => console.log(`uktrial: ${e.message}`));
-  res.redirect(303, "/admin/uk-trial");
-});
-// The overview prompt trial (overviewtrial.js): the next prompt on twenty books next to the live one.
-app.get("/admin/overviews-trial", owner, (req, res) => res.send(pages.overviewTrialPage({ user: req.user, items: overviewTrial.items(), st: overviewTrial.state(), running: overviewTrial.running, live: overviewTrial.live, version: overviewTrial.version })));
-app.get("/overviews-trial/:key", (req, res) => {
-  const st = overviewTrial.state();
-  if (!st?.key || req.params.key !== st.key) return res.status(404).send("Немає");
-  const line = (x) => [`## ${store.book(x.id)?.title || x.id}`, x.error ? `помилка: ${x.error}` : x.text, x.queries?.length ? `запити: ${x.queries.join(" | ")}` : "", x.sources?.length ? `джерела: ${x.sources.map((s) => s.url).join(" ")}` : ""].filter(Boolean).join("\n");
-  res.type("text/plain").send([`промпт v${st.version}, ${st.at}: ${st.done} з ${st.total}, $${(st.cost || 0).toFixed(2)}${st.finished ? "" : ", ще йде"}`, "", ...st.items.map(line)].join("\n\n"));
-});
-app.post("/admin/overviews-trial", owner, (req, res) => {
-  if (req.body?.keep) console.log(`overviewtrial: ${overviewTrial.keep()} overviews put on the site`);
-  else overviewTrial.run().catch((e) => console.log(`overviewtrial: ${e.message}`));
-  res.redirect(303, "/admin/overviews-trial");
 });
 // The originals trial (origtrial.js): what Haiku says a reader's Ukrainian book was translated from.
 app.get("/admin/orig-trial", owner, (req, res) => res.send(pages.origTrialPage({ user: req.user, st: origTrial.state(), running: origTrial.running, all: { ...origTrial.allState(), running: origTrial.allRunning, have: store.aiOrigs().size }, href: (id) => store.href(id) })));

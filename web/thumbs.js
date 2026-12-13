@@ -150,22 +150,6 @@ class Thumbs {
     }
   }
 
-  // The small copies made before blank() was there, each looked at once (one pass, then a mark in meta).
-  async sweep(srcs) {
-    if (this.db.get("thumbs:blanksweep")) return 0;
-    let found = 0;
-    for (const src of new Set(srcs)) {
-      if (!src || this.url(src, 1) === src) continue;
-      const file = path.join(this.dir, String(WIDTHS[0]), `${crypto.createHash("sha1").update(keyOf(src)).digest("hex")}.webp`);
-      if (!fs.existsSync(file)) continue;
-      if (await this.blank(file, `${file}.${process.pid}.s.csv`)) this.log(`thumbs: ${src.slice(0, 100)}: заглушка замість обкладинки`), this.drop(src), found++;
-      await new Promise((ok) => setTimeout(ok, 20));
-    }
-    this.db.set("thumbs:blanksweep", new Date().toISOString());
-    if (found) this.log(`thumbs: ${found} stand-ins taken off`);
-    return found;
-  }
-
   // A picture with an alpha band, cut to where it isn't (nearly) transparent and flattened on white; null if
   // there is nothing to cut. `cut`: three scratch files (alpha, cut, flat).
   async trim(input, [alpha, cropped, flat]) {

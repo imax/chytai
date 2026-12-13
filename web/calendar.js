@@ -958,30 +958,6 @@ function create(db, store, { notify = () => {}, bookua = null, search = null, ma
     for (const r of db.prepare("SELECT * FROM cal_events WHERE starts = ?").all(starts).map(row)) if (sameEvent(p, r)) return r;
     return null;
   }
-  // The same event twice on the calendar (came in before findSimilar knew apostrophes and the hour, 2026-11-20): the
-  // one with a place (else the first in) stays, the rest are hidden. Once (meta `calendar:dedupe`); hidden ids in it.
-  function dedupe() {
-    const today = kyivDay();
-    const rows = db.prepare("SELECT * FROM cal_events WHERE hidden = 0 AND starts >= ? ORDER BY starts, (place = ''), added").all(today).map(row);
-    const gone = [];
-    for (let i = 0; i < rows.length; i++) {
-      const a = rows[i];
-      if (gone.includes(a.id)) continue;
-      const p = probe(a);
-      for (let j = i + 1; j < rows.length && rows[j].starts === a.starts; j++) if (!gone.includes(rows[j].id) && sameEvent(p, rows[j])) gone.push(rows[j].id);
-    }
-    const hideRow = db.prepare("UPDATE cal_events SET hidden = 1 WHERE id = ?");
-    for (const id of gone) hideRow.run(id);
-    if (gone.length) fresh();
-    return gone;
-  }
-  if (!meta("calendar:dedupe")) {
-    try {
-      setMeta("calendar:dedupe", JSON.stringify({ at: new Date().toISOString(), hidden: dedupe() }));
-    } catch {}
-  }
-  // podii.io's collector is gone (Max 2026-11-20: 1 event in 3 days); its events stay, its notes go.
-  db.prepare("DELETE FROM meta WHERE key IN ('podii:seen', 'podii:last')").run();
   // A Telegram post says it is cancelled or moved (Max 2026-11-15): hidden, with why and which post said so, for
   // /admin/events. `how`: "cancelled" or "moved:<new day>".
   function cancel(id, how, post = "") {
