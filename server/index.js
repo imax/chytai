@@ -2181,7 +2181,7 @@ api.patch("/settings", (req, res) => {
     // «Налаштувати головну» (home.js `homeSheet`, Max 2026-12-12): the home's blocks in the reader's order and the ones
     // switched off; a key the order lacks takes its default.
     else if (k === "home") {
-      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(mine|want|ment|topics|stat|talks|lib|free)$/.test(x)))];
+      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(mine|want|ment|topics|stat|diary|talks|lib|free)$/.test(x)).map((x) => (x === "stat" ? "diary" : x)))];
       u[k] = v ? { order: keys(v.order), off: keys(v.off) } : null;
     }
     // «Папки» in «Мої книжки» (folders.js): the reader's renames, order and moves; a book in one folder only.
@@ -4136,6 +4136,35 @@ api.put("/talks/:id", guestsCannot("Без входу розмов немає.")
 });
 api.delete("/talks/:id", guestsCannot("Без входу розмов немає."), (req, res) => {
   store.items.save(req.acct, "talks", "", store.items.list(req.acct, "talks", "").filter((t) => t.id !== req.params.id));
+  res.json({ ok: true });
+});
+// «Щоденник» (Max 2026-12-13, Г + З3 + С1 of canvas 6RFGyKLcKpBNQDbT8QMRas, in place of «Статистика»: «вираховані
+// хвилини … фігня»): what the reader read and how long, written by hand, in the reader or not (a paper book, one
+// read elsewhere). Items kind "diary", book "", one row an entry {id, day, min, path | title, author, cover, href, at};
+// the page makes the id, so a change made offline is the same PUT later (web-bridge.js `diaryPut`). Private.
+const DIARY_MAX = 5000;
+const diaryText = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+api.get("/diary", guestsCannot("Без входу щоденника немає."), (req, res) => {
+  res.json({ entries: store.items.list(req.acct, "diary", "") });
+});
+api.put("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
+  const b = req.body || {};
+  const day = String(b.day || "");
+  const min = Math.round(Number(b.min));
+  const today = statsDay();
+  const ok = /^[a-z0-9]{6,40}$/.test(req.params.id) && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= statsDay(Date.now() + 86400000) && day >= statsDay(Date.now() - 800 * 86400000) && min >= 1 && min <= 1440;
+  const title = diaryText(b.title, 300);
+  if (!ok || !title) return res.status(400).json({ error: "bad request" });
+  const url = (x) => (typeof x === "string" && /^(https?:\/\/|\/)[^\s"'<>]{1,600}$/.test(x) ? x : "");
+  const entry = { id: req.params.id, day, min, title, author: diaryText(b.author, 200), at: Number.isFinite(b.at) ? b.at : Date.now() };
+  if (typeof b.path === "string" && b.path && b.path.length < 400) entry.path = b.path;
+  if (url(b.cover)) entry.cover = url(b.cover);
+  if (url(b.href)) entry.href = url(b.href);
+  store.items.put(req.acct, "diary", "", entry, DIARY_MAX);
+  res.json({ ok: true, entry, today });
+});
+api.delete("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
+  store.items.del(req.acct, "diary", "", req.params.id);
   res.json({ ok: true });
 });
 // «Згадані книжки» (Max 2026-11-26, variants А + 1; server/mentions.js, page src/renderer/mentions.js): the books named

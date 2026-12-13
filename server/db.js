@@ -191,6 +191,10 @@ function open(dataDir) {
         if (max && count > max) for (const r of q.oldest.all(acct, kind, book, count - max)) q.itemDel.run(acct, kind, book, r.id);
       });
     },
+    // One row gone, the rest left as they are (a «Щоденник» entry).
+    del(acct, kind, book, id) {
+      q.itemDel.run(acct, kind, book, id);
+    },
     dropBook(acct, kind, book) {
       q.dropBook.run(acct, kind, book);
     },

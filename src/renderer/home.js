@@ -184,7 +184,7 @@
     if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves" || next === "folder" || next === "talks") && settings.guest) return;
     // «Домашня бібліотека» only for Max for now (Max 2026-12-02).
     if ((next === "admin" || next === "lib") && !settings.owner) return;
-    if (next === "journey") loadJourney();
+    if (next === "journey") window.Diary.enter();
     if (next === "folder") foldSort = "";
     if (next === "news") loadNews(), newsDone();
     if (page === "home" && next !== "home") newsLeft();
@@ -396,7 +396,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? journeyHtml() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "talks" ? window.Talks.html() : page === "mine" ? minePageHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "talks" ? window.Talks.html() : page === "mine" ? minePageHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
@@ -505,13 +505,15 @@
   // The home's blocks (Max 2026-12-12: «можеш міняти порядок цих блоків, можеш включати, вимикати»): the reader's
   // order and switches, settings `home` {order, off}; a key the saved order lacks takes its default place and state.
   // «Читаю зараз» is always on top. «Домашня бібліотека» only for Max, as its page.
-  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["topics", "Книжкові теми"], ["stat", "Статистика"], ["talks", "Розмови"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
-  const BLOCKS_OFF = ["stat", "talks", "lib", "free"];
+  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["topics", "Книжкові теми"], ["diary", "Щоденник"], ["talks", "Розмови"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
+  const BLOCKS_OFF = ["talks", "lib", "free"];
   function homeBlocks() {
     const keys = BLOCKS.map(([k]) => k).filter((k) => k !== "lib" || settings.owner);
     const h = settings.home || {};
-    const saved = (h.order || []).filter((k) => keys.includes(k));
-    const off = (k) => (saved.includes(k) ? (h.off || []).includes(k) : BLOCKS_OFF.includes(k));
+    // «Статистика» became «Щоденник» (Max 2026-12-13): its place and switch go to the diary.
+    const was = (l) => (l || []).map((k) => (k === "stat" ? "diary" : k));
+    const saved = was(h.order).filter((k) => keys.includes(k));
+    const off = (k) => (saved.includes(k) ? was(h.off).includes(k) : BLOCKS_OFF.includes(k));
     return [...saved, ...keys.filter((k) => !saved.includes(k))].map((k) => [k, !off(k)]);
   }
   const homeOn = () => homeBlocks().filter(([, on]) => on).map(([k]) => k);
@@ -539,8 +541,7 @@
   function deskHtml(books, cur, mine) {
     const on = homeOn();
     if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
-    if (on.includes("stat")) journeyOnce();
-    const cards = { want: wantCardHtml, ment: mentCardHtml, topics: topicsCardHtml, stat: monthCardHtml, talks: talksCardHtml, lib: libCardHtml, free: freeCardHtml };
+    const cards = { want: wantCardHtml, ment: mentCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || "", talks: talksCardHtml, lib: libCardHtml, free: freeCardHtml };
     return `<div class="dk"><div class="dk-main">${newsCardHtml()}${nowRowHtml(books, cur)}${on.includes("mine") ? mine : ""}</div>
       <aside class="dk-side">${on.map((k) => cards[k]?.() || "").join("")}${homeSetHtml}</aside></div>`;
   }
@@ -602,30 +603,6 @@
     const rows = (t || []).slice(0, 3).map((x) => `<button type="button" class="dk-row dk-trow" data-dk-topic="${esc(x.id)}"><span><b>${esc(x.title)}</b>${x.sub ? `<small>${x.sub}</small>` : ""}</span></button>`).join("");
     return dkCard(`Книжкові теми${t?.length ? ` · ${t.length}` : ""}`, dkAll("scratch"), t ? rows || `<p class="dk-none">Тема, автор, книжка чи думка, щоб розібратися глибше.</p>` : `<p class="dk-none"><span class="spinner"></span></p>`);
   }
-  function monthCardHtml() {
-    return dkCard(MONTHS[new Date().getMonth()], dkAll("journey", "Статистика"), monthInner());
-  }
-  // The month's numbers and the week's bars: the computer's card and the phone's «Статистика» block.
-  function monthInner() {
-    const j = journey && journey !== "…" ? journey : null;
-    if (!j) return `<p class="dk-none"><span class="spinner"></span></p>`;
-    const d0 = new Date();
-    const key = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}`;
-    const m = (j.months || []).find((x) => x.month === key) || { sec: 0, explains: 0, finished: [] };
-    const min = Math.round((m.sec || 0) / 60);
-    const time = min >= 60 ? `${Math.floor(min / 60)} год${min % 60 ? ` ${min % 60} хв` : ""}` : `${min} хв`;
-    const week = j.week || [];
-    // Pages once the month has them (Max 2026-12-12, variant А): the first number, the bars, and the time under them.
-    const byPages = m.pages > 0;
-    const val = (d) => (byPages ? d.pages || 0 : d.min);
-    const top = Math.max(1, ...week.map(val));
-    const bars = week.map((d) => `<span class="dk-bar" title="${byPages ? `${d.pages || 0} стор.` : `${d.min} хв`}"><i style="height:${Math.round((val(d) / top) * 44) + 2}px"></i><small>${Number(d.day.slice(8))}</small></span>`).join("");
-    const tile = (v, t) => `<span class="dk-num"><b>${v}</b><small>${t}</small></span>`;
-    const today = week.at(-1)?.pages || 0;
-    return `<div class="dk-nums">${byPages ? tile(num(m.pages), plural(m.pages, "сторінка", "сторінки", "сторінок")) : tile(time, "читання")}${tile(num(m.explains), plural(m.explains, "пояснення", "пояснення", "пояснень"))}${tile(num(m.finished?.length || 0), "прочитано")}</div>
-      ${byPages ? `<p class="dk-time">${about(min)} читання${today ? ` · сьогодні ${num(today)} стор.` : ""}</p>` : ""}
-      ${week.length ? `<div class="dk-bars">${bars}</div>` : ""}`;
-  }
   function talksCardHtml() {
     const t = window.Talks?.brief?.(3);
     if (t && !t.n) return "";
@@ -662,7 +639,6 @@
   function phoneBlocksHtml(books) {
     const on = homeOn();
     if (!phoneAsked) (phoneAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
-    if (on.includes("stat")) journeyOnce();
     const all = (to) => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="hb-all-${to}">Усі</button>`;
     const sec = (cls, title, aside, inner) => `<section class="hb${cls}">${head(title, aside)}${inner}</section>`;
     // One's own books keep their «⋯» (bot №16, as the list's rows): beside the line under the title.
@@ -694,7 +670,7 @@
         const rows = topics.slice(0, 3).map((x) => `<button type="button" class="r-scr-item" data-dk-topic="${esc(x.id)}"><span class="r-scr-x"><b>${esc(x.title)}</b>${x.sub ? `<span class="r-scr-m">${x.sub}</span>` : ""}</span>${x.fan || ""}</button>`).join("");
         return topics.length ? sec(" hb-topics", `Книжкові теми · ${topics.length}`, all("scratch"), rows) : "";
       },
-      stat: () => sec(" hb-stat", `Статистика · ${MONTHS[new Date().getMonth()].toLowerCase()}`, all("journey"), monthInner()),
+      diary: () => window.Diary?.block() || "",
       talks() {
         const t = window.Talks?.brief?.(3);
         return t?.n ? sec(" hb-talks", `Розмови · ${t.n}`, all("talks"), `<div class="tk-rows">${t.html}</div>`) : "";
@@ -801,6 +777,7 @@
     const el = e.target.closest("[data-act]");
     if (!el) return;
     if (el.closest(".fd-sheet")) return window.Folders.sheetTap(el); // «Папки», «Нова папка», «Перенести в папку»
+    if (el.closest(".dy-rec")) return; // «Записати читання»: diary.js
     if (el.dataset.act === "src-sw") {
       el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "false");
       return srcSave();
@@ -988,24 +965,6 @@
       <p class="r-empty r-mine-none"${books.some(keepBook) ? ' style="display:none"' : ""}>Тут поки порожньо.</p></section>`;
   }
 
-  // «Статистика» (Max 2026-11-19: «всі книжки що я читав, скільки робив пояснення… почнемо з простого»): a few numbers,
-  // the months (what was finished, how much asked), and every book with its explanations as a bar. Minutes of reading
-  // (Max 2026-11-19 by the bot: in place of the «Словничок» words, and beside the explanations), no streaks or goals. GET /api/journey has the counts; titles and covers are the
-  // library's. Asked anew each time the page opens.
-  let journey = null; // the last answer, or "…" while asked
-  // The home's month (the computer's card, the phone's «Статистика»): asked once a load; the page asks anew.
-  let journeyAsked = false;
-  const journeyOnce = () => journeyAsked || ((journeyAsked = true), loadJourney());
-  function loadJourney() {
-    if (journey === "…") return;
-    const was = journey;
-    journey = was || "…";
-    window.reader.journey?.().then((j) => {
-      journey = j || (was && was !== "…" ? was : null);
-      if (page === "journey") (homeHtml = ""), renderHome();
-      else if (page === "home") renderHome();
-    });
-  }
   // «Адмінка» (Max 2026-11-20): the owner's stats of the whole reader, drawn by admin-view.js from GET /api/admin.
   // Asked anew each time the page opens; app.chytai.org.ua/admin (and /?admin) opens it.
   let admin = null; // the last answer, or "…" while asked
@@ -1030,11 +989,7 @@
     homeHtml = "";
     renderHome();
   }
-  const MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
   const num = (n) => Number(n || 0).toLocaleString("uk-UA");
-  // Reading time as «≈ 1 год 7 хв» (Max 2026-12-12, pages read a day: a paper book's time is its pages × pace, so «≈»);
-  // from 10 hours whole hours only.
-  const about = (min) => `≈ ${min >= 600 ? `${num(Math.round(min / 60))} год` : min >= 60 ? `${Math.floor(min / 60)} год${min % 60 ? ` ${min % 60} хв` : ""}` : `${min} хв`}`;
   // «Як це працює» (Max 2026-11-19, variant C of the canvas): paper books in the reader weren't obvious, so one screen
   // shows how: a page photographed and circled, the answer, and what else works. Opened from the empty shelf.
   function howHtml() {
@@ -1141,73 +1096,6 @@
     if (month) html += "</ul>";
     if (!news.rows.length) html += `<p class="r-empty">Поки нічого.</p>`;
     return html + `<p class="r-news-more"><a href="https://chytai.org.ua/updates" target="_blank" rel="noopener">Раніше — на chytai.org.ua ↗</a></p></section>`;
-  }
-
-  // «≈ 102 години читання» under the pages' tile (minutes under an hour).
-  const hoursRead = (min) => (min >= 60 ? `≈ ${num(Math.round(min / 60))} ${plural(Math.round(min / 60), "година", "години", "годин")} читання` : `≈ ${min} ${plural(min, "хвилина", "хвилини", "хвилин")} читання`);
-  // «Цей тиждень» (Max 2026-12-12, variant А of canvas 6sweoQGZh7McukSAFrWDSL): the last seven days' pages as bars,
-  // the number over each, the week's pages and time; none drawn until a day has pages.
-  function weekHtml(week) {
-    const pages = week.reduce((a, d) => a + (d.pages || 0), 0);
-    if (!pages) return "";
-    const min = week.reduce((a, d) => a + (d.min || 0), 0);
-    const top = Math.max(1, ...week.map((d) => d.pages || 0));
-    const DAYS = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
-    const bars = week.map((d, i) => {
-      const last = i === week.length - 1;
-      const day = new Date(`${d.day}T12:00:00`);
-      return `<span class="r-jw-bar${last ? " now" : ""}" title="${d.pages || 0} стор. · ${about(d.min || 0)}"><em>${d.pages ? num(d.pages) : ""}</em><i style="height:${Math.round(((d.pages || 0) / top) * 70) + 2}px"></i><small>${last ? "сьогодні" : `${DAYS[day.getDay()]} ${day.getDate()}`}</small></span>`;
-    }).join("");
-    return `<section class="r-jweek">${head("Цей тиждень", "", false)}<p class="r-jw-line"><b>${num(pages)} ${plural(pages, "сторінка", "сторінки", "сторінок")}</b> · ${about(min)}</p><div class="r-jw-bars">${bars}</div></section>`;
-  }
-  function journeyHtml() {
-    if (!journey || journey === "…") return `<section class="r-jour">${journey === "…" ? `<p class="r-empty"><span class="spinner"></span>Збираємо…</p>` : `<p class="r-empty">Без мережі статистики не показати.</p>`}</section>`;
-    const j = journey;
-    const all = [...lib.books, ...(lib.free || [])];
-    const byPath = new Map(all.map((b) => [b.path, b]));
-    const stat = (name) => j.books[name] || { explains: 0, translations: 0, notes: 0, sec: 0, finishedAt: 0 };
-    const mins = (sec) => (sec >= 60 ? `${num(Math.round(sec / 60))} хв` : "");
-    // A month's or a book's pages and «≈» time once it has pages (from 2026-12-12), else its minutes as before.
-    const pagesBits = (x) => (x.pages > 0 ? [`${num(x.pages)} стор.`, about(Math.round(x.sec / 60))] : [mins(x.sec)]);
-    const asked = (s) => s.explains + s.translations;
-    const done = lib.books.filter((b) => b.finished);
-    const notes = Object.values(j.books).reduce((n, s) => n + s.notes, 0);
-    // Every book read since the start: the months' books that are still in the library (Max 2026-11-19: «25 книг з 14 жовтня»).
-    const read = new Set(j.months.flatMap((m) => [...m.finished, ...(m.read || [])]).filter((p) => byPath.has(p)));
-    const tile = (n, label) => `<div class="r-jt"><b>${num(n)}</b><span>${label}</span></div>`;
-    const since = j.since ? new Date(j.since).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: new Date(j.since).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : "";
-    let html = `<section class="r-jour"><h1 class="r-jh">Статистика</h1>
-      ${since ? `<p class="r-jsince">${read.size ? `${num(read.size)} ${plural(read.size, "книга", "книги", "книг")}` : "У Читалці"} з ${esc(since)}</p>` : ""}
-      <div class="r-jtiles">${tile(done.length, "прочитано")}${tile(j.explains, plural(j.explains, "пояснення", "пояснення", "пояснень"))}${tile(notes, plural(notes, "нотатка", "нотатки", "нотаток"))}${j.pages > 0 ? `<div class="r-jt"><b>${num(j.pages)}</b><span>${plural(j.pages, "сторінка", "сторінки", "сторінок")}</span><small>${hoursRead(j.minutes || 0)}</small></div>` : tile(j.minutes || 0, `${plural(j.minutes || 0, "хвилина", "хвилини", "хвилин")} читання`)}</div></section>`;
-    html += weekHtml(j.week || []);
-    // By month: a line of counts and the covers of what was finished.
-    const months = j.months.filter((m) => m.explains || m.notes || (m.read || m.finished).some((p) => byPath.has(p)));
-    if (months.length) {
-      html += `<section class="r-jmonths">${head("По місяцях", "", false)}${months.map((m) => {
-        const [y, mm] = m.month.split("-").map(Number);
-        // Every book read that month, not only those finished; the last opened first (Max 2026-11-20).
-        const done = new Set(m.finished);
-        const fin = [...new Set([...m.finished, ...(m.read || [])])].map((p) => byPath.get(p)).filter(Boolean).sort((x, y) => lastTouched(y) - lastTouched(x));
-        const finished = fin.filter((b) => done.has(b.path)).length;
-        const bits = [fin.length ? `${fin.length} ${plural(fin.length, "книга", "книги", "книг")}` : "", finished ? `${finished} прочитано` : "", ...pagesBits(m), m.explains ? `${num(m.explains)} ${plural(m.explains, "пояснення", "пояснення", "пояснень")}` : "", m.notes ? `${num(m.notes)} ${plural(m.notes, "нотатка", "нотатки", "нотаток")}` : ""].filter(Boolean);
-        return `<div class="r-jm"><h3>${MONTHS[mm - 1]}${y !== new Date().getFullYear() ? ` ${y}` : ""}</h3><p>${bits.join(" · ")}</p>
-          ${fin.length ? `<div class="r-jm-covers">${fin.map((b) => `<button class="r-jm-c" data-open="${esc(b.path)}" title="${esc(b.title)}">${rcover(b)}</button>`).join("")}</div>` : ""}</div>`;
-      }).join("")}</section>`;
-    }
-    // Every book read or asked about, the most asked first; the bar is its explanations against the most asked one.
-    const rows = all.filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && (b.finished || asked(stat(b.path)) || stat(b.path).notes || (b.paper ? b.openedAt : b.pct >= 1)))
-      .sort((x, y) => asked(stat(y.path)) - asked(stat(x.path)) || stat(y.path).notes - stat(x.path).notes || (stat(y.path).finishedAt || lastTouched(y)) - (stat(x.path).finishedAt || lastTouched(x)));
-    const top = Math.max(1, ...rows.map((b) => asked(stat(b.path))));
-    if (rows.length) {
-      html += `<section class="r-jbooks">${head(`Книжки · ${rows.length}`, "", false)}${rows.map((b) => {
-        const s = stat(b.path);
-        const where = b.finished ? `прочитано${s.finishedAt ? ` ${when(s.finishedAt)}` : ""}` : b.paper ? (b.page ? `стор. ${b.page}` : "паперова") : b.pct > 0 ? `${b.pct}%` : "";
-        const counts = [...pagesBits(s), s.explains ? `${num(s.explains)} ${plural(s.explains, "пояснення", "пояснення", "пояснень")}` : "", s.translations ? `${num(s.translations)} ${plural(s.translations, "переклад", "переклади", "перекладів")}` : "", s.notes ? `${num(s.notes)} ${plural(s.notes, "нотатка", "нотатки", "нотаток")}` : ""].filter(Boolean).join(" · ");
-        return `<button class="r-jb" data-open="${esc(b.path)}">${rcover(b)}<span class="r-jb-t"><b>${esc(b.title)}</b><span class="r-jb-a">${esc([author(b), where].filter(Boolean).join(" · "))}</span>
-          ${asked(s) ? `<span class="r-jb-bar"><i style="width:${Math.max(2, Math.round((100 * asked(s)) / top))}%"></i></span>` : ""}${counts ? `<span class="r-jb-n">${counts}</span>` : ""}</span></button>`;
-      }).join("")}</section>`;
-    }
-    return html;
   }
 
   // «Додати книжку» (the right side on a phone, the «+»; Max 2026-12-02, back as it was before 2026-11-28): a file of
@@ -2342,6 +2230,8 @@
     book: (path) => lib?.books.find((b) => b.path === path) || null,
     books: () => lib?.books || [],
     rerender: () => ((homeHtml = ""), renderHome()),
+    // «Читаю зараз»: every book being read (diary.js: the covers to write for).
+    nowBooks: () => (lib ? nowList(myBooks(), nowBook(myBooks())) : []),
     render: () => renderHome(), // only when the page's HTML changed (no flicker)
     setPage: (p) => setPage(p),
     showLib,

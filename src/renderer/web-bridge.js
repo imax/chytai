@@ -458,7 +458,7 @@
     }
   }
 
-  // ---------- The top parts offline: «Хочу прочитати», «Полиці», «Нотатки», «Згадані книжки», «Статистика» ----------
+  // ---------- The top parts offline: «Хочу прочитати», «Полиці», «Нотатки», «Згадані книжки», «Щоденник» ----------
   //
   // Max 2026-11-28: «всі нові топ розділи читалки працювали максимально офлайн». Each part's last answer from the
   // server is kept here (kv `view:<url>`) and shown when the server doesn't answer in time (`viewed`), as the library
@@ -471,7 +471,7 @@
   // card) the last VIEW_MAX.
   const VIEW_MAX = 150;
   const VIEW_DAYS = 60;
-  const CORE = /^\/api\/(want|want\/shelf|want\/libraries|shelves|scratch|scratch\/topics|mentions|journey)$/;
+  const CORE = /^\/api\/(want|want\/shelf|want\/libraries|shelves|scratch|scratch\/topics|mentions|journey|diary)$/;
   let me = "";
   kvGet("me").then((v) => (me = me || v || ""));
   let views = null; // url -> when kept
@@ -685,6 +685,7 @@
       for (const b of want?.books || []) b.cover && covers.push(b.cover);
       await viewed("/api/mentions").catch(() => null);
       await viewed("/api/journey").catch(() => null);
+      await viewed("/api/diary").catch(() => null);
       // Through the service worker, which keeps the site's covers (sw.js THUMBS); four at a time.
       const list = [...new Set(covers)].filter((c) => /\/t\/\d+\//.test(c)).slice(0, 600);
       const cache = await caches.open("chytai-thumbs").catch(() => null);
@@ -1344,6 +1345,24 @@
     wantLibraries: () => viewed("/api/want/libraries").catch(() => null),
     // «Статистика» (GET /api/journey): explanations, notes and finished books by book and by month; null when there is none.
     journey: () => viewed("/api/journey").catch(() => null),
+    // «Щоденник» (diary.js): every entry; a new or changed one and a deleted one work offline (the page makes the id).
+    diary: () => viewed("/api/diary"),
+    diaryPut: (e) =>
+      write("PUT", `/api/diary/${encodeURIComponent(e.id)}`, e, async (r) => {
+        const kept = r?.entry || e;
+        await editView("/api/diary", (d) => {
+          d.entries ??= [];
+          const i = d.entries.findIndex((x) => x.id === kept.id);
+          if (i < 0) d.entries.push(kept);
+          else d.entries[i] = kept;
+        });
+        return r || { ok: true, entry: kept, queued: true };
+      }),
+    diaryDelete: (id) =>
+      write("DELETE", `/api/diary/${encodeURIComponent(id)}`, undefined, async (r) => {
+        await editView("/api/diary", (d) => void (d.entries = (d.entries || []).filter((x) => x.id !== id)));
+        return r || { ok: true, queued: true };
+      }),
     // «Розмови» (talks.js): the books with kept talks and the talks with no book; one book's talks, or `free`.
     talks: () => viewed("/api/talks"),
     talksOf: (book, all = false) => viewed(`/api/talks/book?${book ? `path=${encodeURIComponent(book)}` : "free=1"}${all ? "&all=1" : ""}`),

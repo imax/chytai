@@ -1144,7 +1144,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, the free shelf, the catalog, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
   a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`), rows Мої книжки ·
   Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Згадані книжки
-  (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Книжкові теми · Статистика · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
+  (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Книжкові теми · Щоденник (page `journey`) · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
   «Налаштування» at its foot (`.r-pme`). A phone: the home header is ☰ (`.r-panel-btn`) · logo · the circled «+»
   (`.r-add-btn`, page `add`); the panel slides in from the left (☰ or an in-app edge swipe), «+» slides «Додати книжку»
   in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
@@ -1156,7 +1156,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   closes on a tap outside, Esc or a page change); the tour rings `.r-top-add`. Its home is `deskHtml` (761 px+): left
   `nowRowHtml` (books opened within 30 days, one row: as many as fit, `fitNow`, Max 2026-12-07; «Продовжити» only under the first, Max 2026-12-10: none on hover) and «Мої книжки» as on the phone; right `.dk-side` cards
   `wantCardHtml` (Want.books), `mentCardHtml` (`Scratch.recentMentions`), `topicsCardHtml` (`Scratch.topicsBrief`),
-  `monthCardHtml` (/api/journey's month + `week`), «Усі» = `data-page`; taps `dk-*`. 761–1060 px stacks them.
+  the diary (`Diary.card()`), «Усі» = `data-page`; taps `dk-*`. 761–1060 px stacks them.
   «Розмови» (page `talks`, `src/renderer/talks.js`, both widths; panel row `#r-pnav-talks`): every explanation and
   question by book plus «Без книжки». `GET /api/talks` (books with count, last q; free talks), `GET /api/talks/book?path=|free=1[&all=1]`
   (40 newest, `earlier`), `PUT /api/talks/:id` / `DELETE` = a talk with no book (items kind `talks`, book "",
@@ -1188,16 +1188,17 @@ A flag only when Max asks for one, or when the change could break what readers u
   the topics page's fan (`topicsBrief().fan`), «Усі» in each head; an empty or not yet loaded block isn't drawn (the
   data's arrival draws the home again). Taps `act-hb-*`, `hb-ment`, `hb-topic` («Функції»).
   The home's blocks are the reader's (Max 2026-12-12, 1А + Н1 + Д1 of canvas 8fje34izivLreAThYFzwSw, for all):
-  `BLOCKS` in home.js (mine, want, ment, topics, stat, talks, lib (owner), free; `BLOCKS_OFF` = the last four start off),
+  `BLOCKS` in home.js (mine, want, ment, topics, diary, talks, lib (owner), free; `BLOCKS_OFF` = the last three start off;
+  a saved `stat` (the old «Статистика») is read and kept as `diary`),
   `homeBlocks()` = settings `home` {order, off} (account; server PATCH keeps known keys; a key the saved order lacks takes
   its default place and state). The phone draws them in that order after «Читаю зараз» (always first): «Мої книжки · N»
   is a cover row too (12, minus `nowPaths`, `keepBook`), its «Усі» opens page `mine` (`minePageHtml`: the grid / list /
   folders and the sliders' sheet as the home had them; header `.r-head-k`; a folder opened there goes back to it,
-  `backTo`); «Статистика» = `monthInner()` (the computer's month card), «Розмови» = `Talks.brief()` rows (a tap =
+  `backTo`); «Щоденник» = `Diary.block()` (diary.js), «Розмови» = `Talks.brief()` rows (a tap =
   `Talks.pick(book)` + page `talks`), «Домашня бібліотека» `Shelves.lib()`, «Вільна полиця» the newest not taken. Grey
   «Налаштувати головну» (`home-set`) at the foot (the computer: under the cards) opens sheet «Головна» (`homeSheet`: ≡
   drag and `home-blk` switches, «Читаю зараз · Завжди зверху» fixed). The computer keeps «Мої книжки» as the grid on the
-  left (hidden when switched off); its right cards follow the same order (`deskHtml`: want, ment, topics, stat = month,
+  left (hidden when switched off); its right cards follow the same order (`deskHtml`: want, ment, topics, diary,
   talks, lib, free cards). A new home block = a key in `BLOCKS`, the server's regex, a phone block and a card.
   The header (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ, «одну іконку або лінк замість 8»): «Мої книжки · N»
   and one sliders button (`.r-look-btn`, `mine-look`) whose sheet «Мої книжки» (home.js `lookSheet`; Max 2026-12-07, board Г
@@ -1238,22 +1239,28 @@ A flag only when Max asks for one, or when the change could break what readers u
   book's card (`catalogCard`: `Paper.card` with «Хочу прочитати» (mentions.js `data-mn-want`, event `want-added`),
   «Читаю паперову» as text (paper.js `data-pf-add`), `Want.where` from `/api/mentions/card`, the book's page; no price
   line). Taps `act-psearch-cat`, `act-pcat-all`.
-- Reader «Статистика» (Max 2026-11-19; not «Мій шлях», «пафосно»): panel item (`r-pnav-journey`, page `journey` in
-  home.js `journeyHtml`), `GET /api/journey` (explanations from `days[d].users`, per book from `store.items.tally`,
-  finished from `u.finished`, minutes from `days[d].readBooks[acct]` since 2026-11-04). No streaks or goals.
-  Pages a day (Max 2026-12-12, bot №12, «A+B» = variants А+В of canvas 6sweoQGZh7McukSAFrWDSL): `countPages` in
-  server/index.js keeps `days[d].pages[acct][book]` from PUT /api/position's `page` / `pages` (renderer.js
-  `readingProgress`, a PDF's page) and a paper book's PATCH `page`: only forward, past the furthest page counted
-  (`u.pageRead[name]` {p, t, far, n}), a jump over 20 pages (paper 300; an e-book's place sent late: a page per 10 s
-  since the last) counts nothing. Time: an e-book's from the timer, a paper book's max(timer, pages × `paceOf`: the
-  reader's own minutes a page from e-books, else 1.6), always «≈» (`dayReading`). `/api/journey` gives `pages`,
-  `pace`, `pages` per month, book and `week` day; the page's «Цей тиждень» bars (`weekHtml`) and the computer's month
-  card show pages once there are any. Counted from 2026-12-12. Nothing under «Читаю зараз» (Max 2026-12-13: the line
-  «Сьогодні 42 стор. · ≈ 1 год 7 хв» there went).
-  A month = every book read in it (a minute in `readBooks`, a note or explanation, finished), «N книг · M прочитано»
-  (Max: «читав не означає прочитано»; no ticks on covers), covers the last opened first. Top: «N книг з <first day>», tiles прочитано / пояснень /
-  нотаток / хвилин читання (Max 2026-11-20 by the bot, in place of «слів зі словничка»; no «читаю»); «N хв» beside
-  the explanations in each month and book.
+- Reader «Щоденник» (Max 2026-12-13, Г + З3 + С1 of canvas 6RFGyKLcKpBNQDbT8QMRas; in place of «Статистика», «вираховані
+  хвилини … фігня»; `src/renderer/diary.js`): the reader writes by hand what they read and how long, a book of theirs or
+  any other (a paper book read elsewhere). No part of the day, no pages (Max: the form «атакує ADHD»). Items kind
+  `diary`, book "" (`{id, day, min, path | title, author, cover, href, at}`, 5,000 a reader, private): `GET /api/diary`,
+  `PUT /api/diary/:id` (the page makes the id, so offline = the same PUT later: web-bridge.js `diaryPut` / `diaryDelete`
+  with `apply`; `/api/diary` is a kept part), `DELETE /api/diary/:id` (`store.items.del`). Days are the device's own.
+  The home's block (key `diary`; on by default where `stat` was): «N за тиждень · сьогодні M» (Monday–Sunday) and a cover
+  row: the week's books with their time, then «Читаю зараз» (`Shell.nowBooks`) with «+ записати», last «Інша книжка».
+  A cover opens «Записати читання» (#r-sheet, class `dy-sheet`, `.dy-rec`, home.js's sheet handler steps aside): the book
+  with «Змінити», one row «− 25 хв +» (5 min a step, the number typed; starts at the book's last time) and the day
+  (a hidden native select over «Сьогодні ▾»: the last 14 days), one «Записати». «Змінити» / «Інша книжка» = «Що читали?»:
+  one's books, the catalog (`catalogFind`), «Записати як назву». The notice «Записано: …» has «Скасувати».
+  The page (`journey`, panel row «Щоденник», header «+» `.dy-hadd`, a computer's «+ Записати»): the month line, «Цей
+  тиждень» bars (Mon–Sun), the days with their rows (a row = «Змінити запис», «Видалити»), «Раніше», and «Читалка рахує
+  сама» this month: explanations, notes, finished, pages from `GET /api/journey` (Max 2026-12-13: keep the counts, drop
+  every guessed minute). Taps `act-dy-*`.
+  `GET /api/journey` stays (explanations from `days[d].users`, per book from `store.items.tally`, finished from
+  `u.finished`, seconds from `days[d].readBooks[acct]` and pages): the diary page's foot reads its month; no page shows
+  minutes from it any more. Pages a day (Max 2026-12-12, bot №12): `countPages` in server/index.js keeps
+  `days[d].pages[acct][book]` from PUT /api/position's `page` / `pages` and a paper book's PATCH `page`: only forward,
+  past the furthest page counted (`u.pageRead[name]` {p, t, far, n}), a jump over 20 pages (paper 300; an e-book's place
+  sent late: a page per 10 s since the last) counts nothing. Nothing under «Читаю зараз» (Max 2026-12-13).
 - Reader «Книжкові теми» (Max 2026-12-05; «Нотатки» 2026-11-30–12-05, «Мої нотатки» 2026-11-28–30; Max 2026-11-25, variant A «Теми» of canvas 66Ec9Ssa7vR6q7qjgKfMUm; was «Scratchpad» 2026-11-23–24):
   a research folder, on the server so phone and computer show the same (Max: «як obsidian/notion в плані кросс-девайсу»).
   Panel after «Згадані книжки» (`r-pnav-scratch`, page `scratch`, `src/renderer/scratch.js`). Topics are listed by the last change

@@ -1,0 +1,391 @@
+// «Щоденник» (Max 2026-12-13, Г + З3 + С1 of canvas 6RFGyKLcKpBNQDbT8QMRas; in place of «Статистика»: «вираховані
+// хвилини … фігня»): what the reader read and how long, written by hand, a book of the reader's or any other (a paper
+// book read elsewhere, «Dungeon Crawler Carl»). No part of the day, no pages (Max: «мене атакує ADHD»).
+// - The home's block (key `diary`): «7 год 10 хв за тиждень · сьогодні 25 хв» and a row of covers: the week's books
+//   with their time, then «Читаю зараз» with «+ записати», last «Інша книжка». A cover opens «Записати читання».
+// - «Записати читання» (#r-sheet): the book (already picked), one row «− 25 хв +» (5 min a step; the number can be
+//   typed) and the day («Сьогодні ▾», the last two weeks), «Записати». «Змінити» / «Інша книжка» = a search: one's
+//   books, the catalog, or the words as a title.
+// - The page (`journey`, panel row «Щоденник»): the month, «Цей тиждень» bars, the days with their books, and at the
+//   foot what the reader counts itself this month (explanations, notes, finished, pages; GET /api/journey). No minutes
+//   guessed anywhere.
+// Server: GET /api/diary, PUT / DELETE /api/diary/:id (server/index.js); offline through web-bridge.js `diaryPut`.
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const S = () => window.Shell;
+  const MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+  const WD = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  const DAY = 864e5;
+  const PLUS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+  const LOUPE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>`;
+  const DOWN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>`;
+  const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many);
+  const num = (n) => Number(n || 0).toLocaleString("uk-UA");
+  const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} год${m % 60 ? ` ${m % 60} хв` : ""}` : `${m} хв`);
+  const books = (n) => `${n} ${plural(n, "книжка", "книжки", "книжок")}`;
+  // Days are the device's own: YYYY-MM-DD.
+  const pad = (n) => String(n).padStart(2, "0");
+  const dayOf = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const daysAgo = (n) => dayOf(new Date(Date.now() - n * DAY));
+  const asDate = (day) => new Date(`${day}T12:00:00`);
+  const weekStart = () => daysAgo((new Date().getDay() + 6) % 7);
+  function dayName(day) {
+    if (day === dayOf()) return "Сьогодні";
+    if (day === daysAgo(1)) return "Вчора";
+    if (day === daysAgo(2)) return "Позавчора";
+    const d = asDate(day);
+    const s = d.toLocaleDateString("uk-UA", { weekday: "short", day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  let data = null; // the entries, null until asked, "fail" when none came
+  let asked = false;
+  let shownDays = 14; // the page's days with entries; «Раніше» adds more
+  let journey = null; // this month's counts at the page's foot
+  const where = () => $("#shell")?.dataset.page;
+  const redraw = () => (where() === "home" || where() === "journey") && S()?.rerender();
+  async function load() {
+    asked = true;
+    try {
+      const r = await window.reader.diary();
+      data = Array.isArray(r?.entries) ? r.entries : [];
+    } catch {
+      if (!Array.isArray(data)) data = "fail";
+    }
+    redraw();
+  }
+  document.addEventListener("chytai:view", (e) => e.detail === "/api/diary" && load());
+  document.addEventListener("chytai:synced", () => asked && load());
+  const ensure = () => asked || load();
+  const list = () => (Array.isArray(data) ? data : []);
+
+  // A book of an entry: the library's when it has the path, else what the entry keeps.
+  const keyOf = (e) => (e.path ? `p:${e.path}` : e.href ? `h:${e.href}` : `t:${String(e.title || "").toLowerCase()}|${String(e.author || "").toLowerCase()}`);
+  function bookOf(e) {
+    const b = e.path ? S()?.book(e.path) : null;
+    if (b) return { path: b.path, title: b.title, author: (b.authors || [])[0] || "", cover: S().rcover(b) };
+    return { path: e.path || "", title: e.title, author: e.author || "", href: e.href || "", cover: S().rcover({ title: e.title || "", authors: [e.author || ""] }, e.cover || null), url: e.cover || "" };
+  }
+  // What an entry keeps of a book: the path for one's own (with its title, if it goes), the catalog's page and cover.
+  const pickOf = (b) => (b.path ? { path: b.path, title: b.title, author: b.author || "" } : { title: b.title, author: b.author || "", ...(b.href ? { href: b.href } : {}), ...(b.url ? { cover: b.url } : {}) });
+  const sum = (es) => es.reduce((a, e) => a + (e.min || 0), 0);
+  const newest = (x, y) => (y.day === x.day ? (y.at || 0) - (x.at || 0) : y.day < x.day ? -1 : 1);
+
+  // The week's books with their time (the last read first), then «Читаю зараз» with nothing written this week.
+  let tiles = [];
+  function weekBooks() {
+    const from = weekStart();
+    const groups = new Map();
+    for (const e of [...list()].filter((x) => x.day >= from).sort(newest)) {
+      const k = keyOf(e);
+      const g = groups.get(k) || groups.set(k, { k, e, min: 0 }).get(k);
+      g.min += e.min || 0;
+    }
+    const out = [...groups.values()].map((g) => ({ ...bookOf(g.e), k: g.k, min: g.min }));
+    for (const b of S()?.nowBooks?.() || []) {
+      const k = `p:${b.path}`;
+      if (!groups.has(k)) out.push({ path: b.path, title: b.title, author: (b.authors || [])[0] || "", cover: S().rcover(b), k, min: 0 });
+    }
+    return out.slice(0, 12);
+  }
+  // The block's line and row (the phone's block, the computer's card).
+  function inner() {
+    const from = weekStart();
+    const week = sum(list().filter((e) => e.day >= from));
+    const today = sum(list().filter((e) => e.day === dayOf()));
+    tiles = weekBooks();
+    const line = data === "fail" ? "" : week ? `<p class="dy-line"><b>${hm(week)}</b> за тиждень${today ? ` · сьогодні ${hm(today)}` : ""}</p>` : `<p class="dy-line">${tiles.length ? "Цього тижня ще не записано" : "Записуйте, скільки читали: у Читалці чи ні."}</p>`;
+    const tile = (b, i) => `<button type="button" class="hb-b dy-q" data-dy-tile="${i}" data-act="dy-tile">${b.cover}<span class="hb-t">${esc(b.title)}</span>${b.min ? `<span class="hb-s">${hm(b.min)}</span>` : `<span class="dy-qs">+ записати</span>`}</button>`;
+    const other = `<button type="button" class="hb-b dy-q dy-other" data-act="dy-other"><span class="r-cover dy-plus">${PLUS}</span><span class="hb-t">${tiles.length ? "Інша книжка" : "Записати читання"}</span></button>`;
+    return `${line}<div class="hb-row dy-row">${tiles.map(tile).join("")}${other}</div>`;
+  }
+  const allBtn = (cls) => `<button type="button" class="r-link r-want-fold" data-page="journey" data-act="${cls}-all-journey">Усі</button>`;
+  function block() {
+    ensure();
+    if (data === null) return "";
+    return `<section class="hb dy-block"><div class="r-sec-head"><h2>Щоденник</h2>${allBtn("hb")}</div>${inner()}</section>`;
+  }
+  function card() {
+    ensure();
+    if (data === null) return "";
+    return `<section class="dk-card dy-card"><div class="dk-ch"><h2>Щоденник</h2>${allBtn("dk")}</div>${inner()}</section>`;
+  }
+
+  // ---------- «Записати читання» ----------
+  // rec: { id (an entry changed), book, min, day, pick (covers to choose from on top), find (the search), q }
+  let rec = null;
+  let found = null; // the catalog's answer for rec.q: { q, books } | { q, wait } | { q, error }
+  let findTimer = 0;
+  const lastMin = (b) => {
+    const k = b ? keyOf(b) : "";
+    const es = [...list()].sort(newest);
+    return (k && es.find((e) => keyOf(e) === k)?.min) || es[0]?.min || 30;
+  };
+  function open(book, opts = {}) {
+    if (!book && !opts.pick) opts.find = true;
+    rec = { id: "", book, min: lastMin(book), day: dayOf(), pick: false, find: false, q: "", ...opts };
+    draw();
+  }
+  function edit(e) {
+    rec = { id: e.id, book: bookOf(e), min: e.min, day: e.day, at: e.at, pick: false, find: false, q: "" };
+    draw();
+  }
+  // The covers to choose from: the week's and «Читаю зараз», as the home's row.
+  const choices = () => weekBooks();
+  function dayOptions() {
+    const days = Array.from({ length: 14 }, (_, i) => daysAgo(i));
+    if (rec.day && !days.includes(rec.day)) days.push(rec.day);
+    return days.map((d) => `<option value="${d}"${d === rec.day ? " selected" : ""}>${esc(dayName(d))}</option>`).join("");
+  }
+  function recHtml() {
+    const b = rec.book;
+    let top;
+    if (rec.pick) {
+      tiles = choices();
+      const k = b ? keyOf(b) : "";
+      top = `<div class="hb-row dy-pick">${tiles.map((x, i) => `<button type="button" class="hb-b dy-pb${x.k === k ? " on" : ""}" data-dy-pick="${i}">${x.cover}<span class="hb-t">${esc(x.title)}</span></button>`).join("")}
+        <button type="button" class="hb-b dy-pb dy-other" data-act="dy-find"><span class="r-cover dy-plus">${LOUPE}</span><span class="hb-t">Інша книжка</span></button></div>`;
+    } else top = `<div class="dy-book">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span><button type="button" class="r-link" data-act="dy-find">Змінити</button></div>`;
+    return `<div class="dy-rec">${top}
+      <div class="dy-one"><div class="dy-st"><button type="button" data-dy-step="-1" aria-label="Менше">−</button><label class="dy-stv"><input id="dy-min" inputmode="numeric" enterkeyhint="done" maxlength="4" value="${rec.min}" aria-label="Хвилин" /><span>хв</span></label><button type="button" data-dy-step="1" aria-label="Більше">+</button></div>
+        <label class="dy-chip dy-dd"><span id="dy-dayt">${esc(dayName(rec.day))}</span>${DOWN}<select id="dy-day" aria-label="Коли">${dayOptions()}</select></label></div>
+      <div class="dy-go">${rec.id ? `<button type="button" class="r-link dy-del" data-act="dy-delete">Видалити</button>` : ""}<button type="button" class="r-pill" data-act="dy-save"${b ? "" : " disabled"}>${rec.id ? "Зберегти" : "Записати"}</button></div></div>`;
+  }
+  // The search: one's books by title or author, the catalog's, and the words themselves as a title.
+  function findHtml() {
+    const q = rec.q.trim();
+    const n = (s) => String(s || "").toLowerCase().replace(/ʼ|’|'/g, "");
+    const words = n(q).split(/\s+/).filter(Boolean);
+    const own = q ? (S()?.books() || []).filter((b) => !b.aside && words.every((w) => n(`${b.title} ${(b.authors || []).join(" ")}`).includes(w))).slice(0, 5) : [];
+    const ownKeys = new Set(own.map((b) => n(b.title).split(/[.:(]/)[0].trim()));
+    const cat = found?.q === q && found.books ? found.books.filter((b) => !ownKeys.has(n(b.title).split(/[.:(]/)[0].trim())).slice(0, 6) : [];
+    found_rows = [...own.map((b) => ({ path: b.path, title: b.title, author: (b.authors || [])[0] || "", cover: S().rcover(b) })), ...cat.map((b) => ({ title: b.title, author: b.author || "", href: b.href || "", url: b.cover || "", cover: S().rcover({ title: b.title, authors: [b.author || ""] }, b.cover || null) }))];
+    const row = (x, i, cap) => `<button type="button" class="dy-frow" data-dy-found="${i}">${x.cover}<span class="dy-rt"><b>${esc(x.title)}</b><small>${esc(cap || x.author)}</small></span></button>`;
+    const ownRows = found_rows.slice(0, own.length).map((x, i) => row(x, i)).join("");
+    const catRows = found_rows.slice(own.length).map((x, i) => row(x, own.length + i)).join("");
+    const wait = q.length >= 2 && found?.q === q && found.wait;
+    let body = "";
+    if (!q) {
+      tiles = choices();
+      body = tiles.length ? `<p class="rs-cap">Нещодавні</p><div class="hb-row dy-pick">${tiles.map((x, i) => `<button type="button" class="hb-b dy-pb" data-dy-pick="${i}">${x.cover}<span class="hb-t">${esc(x.title)}</span></button>`).join("")}</div>` : "";
+    } else {
+      body = `${ownRows ? `<p class="rs-cap">Мої книжки</p>${ownRows}` : ""}${catRows ? `<p class="rs-cap">Каталог Chytai</p>${catRows}` : wait ? `<p class="dy-none"><span class="spinner"></span></p>` : ""}
+        <button type="button" class="dy-frow dy-free" data-act="dy-title"><span class="r-cover dy-plus">${PLUS}</span><span class="dy-rt"><b>«${esc(q)}»</b><small>Записати як назву</small></span></button>`;
+    }
+    return `<div class="dy-rec"><label class="dy-search">${LOUPE}<input id="dy-q" type="search" placeholder="Назва чи автор" autocomplete="off" enterkeyhint="search" value="${esc(rec.q)}" /></label>${body}</div>`;
+  }
+  let found_rows = [];
+  function askCatalog() {
+    clearTimeout(findTimer);
+    const q = rec.q.trim();
+    if (q.length < 2 || found?.q === q || !window.reader.catalogFind) return;
+    findTimer = setTimeout(() => {
+      if (!rec || rec.q.trim() !== q) return;
+      found = { q, wait: true };
+      window.reader.catalogFind(q)
+        .then((d) => (found = { q, books: d.books || [] }))
+        .catch(() => (found = { q, error: true }))
+        .finally(() => rec?.find && rec.q.trim() === q && drawBody());
+    }, 250);
+  }
+  function drawBody() {
+    const f = document.activeElement?.id === "dy-q";
+    $("#rs-body").innerHTML = rec.find ? findHtml() : recHtml();
+    if (rec.find) {
+      const i = $("#dy-q");
+      if (f || !rec.q) i.focus({ preventScroll: true }), i.setSelectionRange(i.value.length, i.value.length);
+    }
+  }
+  function draw() {
+    const d = $("#r-sheet");
+    d.classList.add("dy-sheet");
+    $("#rs-title").textContent = rec.find ? "Що читали?" : rec.id ? "Змінити запис" : "Записати читання";
+    drawBody();
+    if (!d.open) d.showModal();
+  }
+  $("#r-sheet").addEventListener("close", () => {
+    $("#r-sheet").classList.remove("dy-sheet");
+    rec = null;
+  });
+  const minNow = () => {
+    const v = parseInt(String($("#dy-min")?.value || "").replace(/\D/g, ""), 10);
+    return Number.isFinite(v) ? Math.min(1440, Math.max(1, v)) : rec.min;
+  };
+  function choose(b) {
+    rec.book = b;
+    rec.find = false;
+    rec.pick = false;
+    rec.q = "";
+    if (!rec.id) rec.min = lastMin(b);
+    draw();
+  }
+  $("#rs-body").addEventListener("input", (e) => {
+    if (!rec || e.target.id !== "dy-q") return;
+    rec.q = e.target.value;
+    askCatalog();
+    drawBody();
+  });
+  $("#rs-body").addEventListener("change", (e) => {
+    if (!rec) return;
+    if (e.target.id === "dy-day") (rec.day = e.target.value), ($("#dy-dayt").textContent = dayName(rec.day));
+    if (e.target.id === "dy-min") (rec.min = minNow()), (e.target.value = rec.min);
+  });
+  $("#rs-body").addEventListener("keydown", (e) => {
+    if (!rec || e.key !== "Enter") return;
+    if (e.target.id === "dy-min") e.preventDefault(), e.target.blur();
+    if (e.target.id === "dy-q" && rec.q.trim()) e.preventDefault(), choose({ title: rec.q.trim(), author: "", cover: S().rcover({ title: rec.q.trim(), authors: [""] }, null) });
+  });
+  $("#rs-body").addEventListener("click", (e) => {
+    if (!rec || !e.target.closest(".dy-rec")) return;
+    const step = e.target.closest("[data-dy-step]");
+    if (step) {
+      const m = minNow();
+      const up = step.dataset.dyStep === "1";
+      rec.min = up ? Math.min(1440, (Math.floor(m / 5) + 1) * 5) : Math.max(5, (Math.ceil(m / 5) - 1) * 5);
+      $("#dy-min").value = rec.min;
+      return;
+    }
+    const pick = e.target.closest("[data-dy-pick]");
+    if (pick) {
+      const x = tiles[+pick.dataset.dyPick];
+      if (!x) return;
+      if (rec.find) return choose(x);
+      rec.book = x;
+      if (!rec.id) rec.min = lastMin(x);
+      rec.day = $("#dy-day")?.value || rec.day;
+      return drawBody();
+    }
+    const f = e.target.closest("[data-dy-found]");
+    if (f) return found_rows[+f.dataset.dyFound] && choose(found_rows[+f.dataset.dyFound]);
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "dy-find") {
+      rec.day = $("#dy-day")?.value || rec.day;
+      rec.min = minNow();
+      rec.find = true;
+      rec.q = "";
+      return draw();
+    }
+    if (act === "dy-title") return choose({ title: rec.q.trim(), author: "", cover: S().rcover({ title: rec.q.trim(), authors: [""] }, null) });
+    if (act === "dy-save") return save();
+    if (act === "dy-delete") return drop(rec.id, true);
+  });
+
+  async function save() {
+    if (!rec?.book) return;
+    rec.min = minNow();
+    rec.day = $("#dy-day")?.value || rec.day;
+    const was = rec.id ? list().find((x) => x.id === rec.id) : null;
+    const entry = { id: rec.id || newId(), day: rec.day, min: rec.min, ...pickOf(rec.book), at: was?.at || Date.now() };
+    const title = rec.book.title;
+    if (!Array.isArray(data)) data = [];
+    data = [...data.filter((x) => x.id !== entry.id), entry];
+    $("#r-sheet").close();
+    redraw();
+    if (was) window.showNotice?.("Запис змінено.", false);
+    else {
+      window.showNotice?.(`Записано: ${hm(entry.min)}, «${title}».`, false);
+      const undo = document.createElement("button");
+      undo.className = "link notice-link";
+      undo.textContent = "Скасувати";
+      undo.dataset.act = "dy-undo";
+      undo.onclick = () => ($("#notice").classList.add("hidden"), drop(entry.id));
+      $("#notice").append(undo);
+    }
+    try {
+      await window.reader.diaryPut(entry);
+    } catch (err) {
+      data = was ? data.map((x) => (x.id === entry.id ? was : x)) : data.filter((x) => x.id !== entry.id);
+      redraw();
+      window.showNotice?.(err?.message && !(err instanceof TypeError) ? err.message : "Не вийшло записати.", false);
+    }
+  }
+  async function drop(id, fromSheet = false) {
+    const was = list().find((x) => x.id === id);
+    if (!was) return;
+    data = list().filter((x) => x.id !== id);
+    if (fromSheet) $("#r-sheet").close(), window.showNotice?.("Запис видалено.", false);
+    redraw();
+    try {
+      await window.reader.diaryDelete(id);
+    } catch {
+      data = [...list(), was];
+      redraw();
+      window.showNotice?.("Не вийшло видалити.", false);
+    }
+  }
+
+  // ---------- The page ----------
+  function enter() {
+    load();
+    window.reader.journey?.().then((j) => ((journey = j || journey), where() === "journey" && S()?.render()));
+  }
+  function html() {
+    ensure();
+    if (data === null) return `<section class="dy-page"><p class="r-empty"><span class="spinner"></span></p></section>`;
+    const es = list();
+    const now = new Date();
+    const mKey = dayOf(now).slice(0, 7);
+    const month = es.filter((e) => e.day.startsWith(mKey));
+    const nBooks = (xs) => new Set(xs.map(keyOf)).size;
+    const add = `<button type="button" class="r-pill-line dy-dadd" data-act="dy-add">+ Записати</button>`;
+    let h = `<section class="dy-page"><div class="dy-ph"><h1 class="r-jh">Щоденник</h1>${add}</div>`;
+    if (month.length) h += `<p class="r-jsince">${MONTHS[now.getMonth()]} · ${hm(sum(month))} · ${books(nBooks(month))}</p>`;
+    if (!es.length) {
+      h += data === "fail" ? `<p class="r-empty">Без мережі щоденника не показати.</p>` : `<p class="r-empty dy-empty">Записуйте, скільки читали: у Читалці чи ні.</p><p><button type="button" class="r-pill" data-act="dy-add">Записати читання</button></p>`;
+    } else {
+      // «Цей тиждень»: Monday to Sunday, the days ahead blank.
+      const from = weekStart();
+      const week = es.filter((e) => e.day >= from);
+      const days = Array.from({ length: 7 }, (_, i) => dayOf(new Date(asDate(from).getTime() + i * DAY)));
+      const per = days.map((d) => sum(es.filter((e) => e.day === d)));
+      const top = Math.max(60, ...per);
+      const today = dayOf();
+      const bars = days.map((d, i) => {
+        const v = per[i];
+        const lab = v ? (v >= 60 ? `${Math.floor(v / 60)}:${pad(v % 60)}` : `${v}`) : "";
+        return `<span class="dy-bar${d === today ? " now" : ""}${d > today ? " ahead" : ""}"><em>${lab}</em><i style="height:${Math.round((v / top) * 70) + 2}px"></i><small>${d === today ? "сьогодні" : `${WD[asDate(d).getDay()]} ${asDate(d).getDate()}`}</small></span>`;
+      }).join("");
+      h += `<section class="dy-week"><div class="r-sec-head plain"><h2>Цей тиждень</h2></div>${week.length ? `<p class="r-jw-line"><b>${hm(sum(week))}</b> · ${books(nBooks(week))}</p>` : `<p class="r-jw-line">Поки нічого.</p>`}<div class="dy-bars">${bars}</div></section>`;
+      // The days, the newest first; a row opens its entry.
+      const byDay = new Map();
+      for (const e of [...es].sort(newest)) (byDay.get(e.day) || byDay.set(e.day, []).get(e.day)).push(e);
+      const dayList = [...byDay.keys()];
+      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${byDay.get(d).map((e) => {
+        const b = bookOf(e);
+        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}</span></button>`;
+      }).join("")}</div>`).join("");
+      if (dayList.length > shownDays) h += `<p class="dy-more"><button type="button" class="r-link" data-act="dy-earlier">Раніше</button></p>`;
+    }
+    // What the reader counts itself, this month (Max 2026-12-13: «лишити числа внизу щоденника», no minutes).
+    const m = journey?.months?.find((x) => x.month === mKey);
+    if (m && (m.explains || m.notes || m.finished?.length || m.pages)) {
+      const tile = (v, t) => `<span class="dk-num"><b>${num(v)}</b><small>${t}</small></span>`;
+      h += `<section class="dy-auto"><div class="r-sec-head plain"><h2>Читалка рахує сама</h2></div><div class="dk-nums">${tile(m.explains, plural(m.explains, "пояснення", "пояснення", "пояснень"))}${tile(m.notes, plural(m.notes, "нотатка", "нотатки", "нотаток"))}${tile(m.finished?.length || 0, "прочитано")}${tile(m.pages, plural(m.pages, "сторінка", "сторінки", "сторінок"))}</div><p class="dy-hint">За ${MONTHS[now.getMonth()].toLowerCase()}.</p></section>`;
+    }
+    return h + `</section>`;
+  }
+  // Taps anywhere in the shell: the home's covers, «Інша книжка», the page's «+» and rows.
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-act^='dy-'], [data-dy-tile], [data-dy-entry]");
+    if (!t || t.closest("#rs-body") || !t.closest("#shell")) return;
+    const act = t.dataset.act;
+    if (t.dataset.dyTile != null) {
+      const b = tiles[+t.dataset.dyTile];
+      return b && open(b);
+    }
+    if (t.dataset.dyEntry != null) {
+      const x = list().find((y) => y.id === t.dataset.dyEntry);
+      return x && edit(x);
+    }
+    if (act === "dy-other") return open(null);
+    if (act === "dy-add") {
+      const c = choices();
+      return c.length ? open(c[0], { pick: true }) : open(null);
+    }
+    if (act === "dy-earlier") return (shownDays += 30), S()?.render();
+  });
+
+  window.Diary = { block, card, html, enter, open };
+})();
