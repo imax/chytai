@@ -133,6 +133,9 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
   their mix alone set off a false alarm on 2026-12-02). The
   total alone moves with the mix: on 2026-11-19 Anthropic's «−31%» was the overview loop gone (cached) and new
   features sending book text and pictures (never cached), no prompt broke.
+- Haiku 5.5 thinks by default and its thinking counts toward `max_tokens` (2026-12-13: with 300 every «Згадані
+  книжки» original came back empty, «no JSON»). A short-answer call (a lookup, a yes/no) sends
+  `thinking: { type: "disabled" }` (accepted at effort high or below; the default is medium) and room to spare.
 - A job registered with `{ run: true }` (`bg.register`) starts a fresh web process after every run (log «main: the jobs
   changed X; the site reloads», ~10 s of CPU). Data a page reads itself on a timer (`linkFor`'s 10-minute map: sluhay,
   bookflow) takes `run: false`; on 2026-11-18 those two reloaded the site 2–3 times an hour for nothing.
@@ -1328,7 +1331,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   first /t/ copy), kept as `o` on the miss in cat.json (null = Haiku doesn't know); 3 at once, the mentions caps;
   started by the card, by a new title in `keepMentions` and by `/api/mentions` (a few a call). The card shows the
   original (`original` in `/api/mentions/card` and each list entry; lists and home rows take its cover); its English
-  edition saves `viaEnglish` and `wantnew` their Haiku call. A reader's list = items kind `mentions` per book (`{id, title, author, chats, text, gone}`,
+  edition saves `viaEnglish` and `wantnew` their Haiku call. Then `viaEnglish` (once a title, `en2`) looks in the catalog
+  for the original's title, its English edition's, and a Cyrillic book the site's search finds by those titles by the
+  same author (`byOriginal`: «Багатство народів» = «Дослідження про природу і причини багатства народів»); a find is the
+  card's book for all. `mentionOrigin` runs both in the background. A reader's list = items kind `mentions` per book (`{id, title, author, chats, text, gone}`,
   not in `tally`); `GET /api/mentions[?book]`, the card `GET /api/mentions/card` («Де взяти» from the site's
   `/api/reader-want` with `hrefs`), «Хочу прочитати» `POST /api/mentions/want` (site `/api/reader-wantit`),
   «Прибрати зі згаданих» `DELETE /api/mentions?book&id`. «Додати в тему» on the card (Max 2026-11-28, variant A of canvas

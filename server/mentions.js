@@ -49,8 +49,9 @@ function fitsTitle(b, t, sn) {
   const head = norm(String(b.title || "").split(/[.:(]/)[0]);
   const nt = norm(t);
   if (!nt || !(bt === nt || head === nt || (sn && nt.length >= 6 && bt.startsWith(nt)))) return false;
-  return !sn || norm(b.author).split(" ").some((w) => w === sn || (sn.length > 4 && w.startsWith(sn.slice(0, -2))));
+  return !sn || authorFits(b.author, sn);
 }
+const authorFits = (a, sn) => norm(a).split(" ").some((w) => w === sn || (sn.length > 4 && w.startsWith(sn.slice(0, -2))));
 // One title by one author: «Улісс» by Джойс and «Улісс» of Joyce's are one; the same title by two authors two.
 const keyOf = (title, author) => crypto.createHash("sha1").update(`${norm(title)}|${surname(author)}`).digest("hex").slice(0, 16);
 
@@ -315,22 +316,40 @@ class Mentions {
     this.cat[keyOf(title, author)] = { at: Date.now(), book: { href: book.href, title: book.title || title, author: book.author || "", year: book.year || null, cover: book.cover || "" } };
     this.saveCat();
   }
-  // A title the catalog has only in English (Max 2026-12-08, bot №4: «Прихід Третього Райху» Еванса said «немає на
-  // Chytai», «The coming of the Third Reich» is there): a card whose Cyrillic title found nothing asks Haiku for the
-  // English edition once a book (`en` on the kept miss) and the catalog for that; found = every reader's card of it.
+  // A title the catalog has only in another language or under another name (Max 2026-12-08, bot №4: «Прихід Третього
+  // Райху» Еванса said «немає на Chytai», «The coming of the Third Reich» is there; 2026-12-13: «Багатство народів» is
+  // «Дослідження про природу і причини багатства народів»): a card whose Cyrillic title found nothing looks once a book
+  // (`en2` on the kept miss; `en` was the first try's mark, before Haiku's answers came through) for the original's
+  // title and its English edition's (origin names both; else Haiku's English edition), then for a Ukrainian edition the
+  // site finds by those titles (its search knows a translation's original) by the same author. Found = every reader's
+  // card of it.
   async viaEnglish(title, author, orig = "", opts = {}) {
     const k = keyOf(title, author);
     const c = this.cat[k];
-    if (!c || c.book || c.en !== undefined || !/[а-яіїєґ]/i.test(title)) return null;
-    c.en = false;
-    // The original's answer (origin) names the English edition already: no second call.
+    if (!c || c.book || c.en2 || !/[а-яіїєґ]/i.test(title)) return null;
     const o = c.o;
-    const en = o?.en || (o && o.lang === "en" ? { title: o.title, author: o.author } : null) || (o === undefined ? await this.english(title, author, orig, opts).catch(() => null) : null);
-    if (!en) return this.saveCat(), null;
-    const book = await this.match(en.title, en.author).catch(() => null);
+    const en = o?.en || (o === undefined ? await this.english(title, author, orig, opts).catch(() => null) : null);
+    const names = [o && { title: o.title, author: o.author }, en].filter((x) => x?.title);
+    if (!names.length) return o === undefined ? null : ((c.en2 = true), this.saveCat(), null);
+    c.en2 = true;
+    let book = null;
+    for (const x of names) if (!book?.href) book = await this.match(x.title, x.author).catch(() => null);
+    if (!book?.href) book = await this.byOriginal(author, names).catch(() => null);
     if (book?.href) this.remember(title, author, book);
     else this.saveCat();
     return book?.href ? this.cat[k].book : null;
+  }
+  // A Ukrainian edition the site's search finds by its original's (or English edition's) title alone, by the author the
+  // explanation names: only a Cyrillic title among the first five, so an English edition of another book stays out.
+  async byOriginal(author, names) {
+    const sn = surname(author);
+    if (!sn) return null;
+    for (const x of names) {
+      const r = await this.find(x.title.slice(0, 100)).catch(() => null);
+      const b = (r?.books || []).slice(0, 5).find((b) => /[а-яіїєґ]/i.test(b.title || "") && authorFits(b.author, sn));
+      if (b) return { href: b.href, title: b.title, author: b.author || "", year: b.year || null, cover: b.cover || "" };
+    }
+    return null;
   }
   // What the card of a title the catalog lacks shows (ORIG_PROMPT): { title, author, year, lang, en: {title, author} |
   // null, cover } of the original, null when Haiku doesn't know the work, undefined while not asked (or the catalog has
@@ -345,7 +364,10 @@ class Mentions {
     const work = (async () => {
       const m = await this.client().messages.create({
         model: MODEL,
-        max_tokens: 300,
+        // Haiku 5.5 thinks by default and its thinking counts toward max_tokens: with 300 the answer never came
+        // («no JSON» for every title, 2026-12-13). A lookup needs no thinking.
+        max_tokens: 1000,
+        thinking: { type: "disabled" },
         system: [{ type: "text", text: ORIG_PROMPT, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: JSON.stringify({ title, author, orig }) }],
       });
@@ -388,7 +410,8 @@ class Mentions {
   async english(title, author, orig = "", { spend = () => {} } = {}) {
     const m = await this.client().messages.create({
       model: MODEL,
-      max_tokens: 200,
+      max_tokens: 1000,
+      thinking: { type: "disabled" },
       system: ENGLISH_PROMPT,
       messages: [{ role: "user", content: JSON.stringify({ title, author, orig }) }],
     });

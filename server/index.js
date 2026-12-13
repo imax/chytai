@@ -4205,7 +4205,14 @@ async function mentionCover(title, author) {
 }
 const mentions = new mentionsLib.Mentions({ dir: path.join(DATA_DIR, "mentions"), apiKey: process.env.ANTHROPIC_API_KEY, find: (q) => catalogFind(q), guide, covers: mentionCover });
 // The original of a title the catalog lacks, in the background (lists, the card): the account's mentions caps.
-const mentionOrigin = (acct, f) => mentions.origin(f.title, f.author, f.orig || "", mentionCaps({ acct, owner: acct === OWNER_ID })).catch(() => {});
+// The original, then the catalog by its titles (viaEnglish), so the list's row has its book or cover before a card asks.
+const mentionOrigin = (acct, f) => {
+  const caps = mentionCaps({ acct, owner: acct === OWNER_ID });
+  return mentions
+    .origin(f.title, f.author, f.orig || "", caps)
+    .then((o) => (o !== undefined && caps.allow() ? mentions.viaEnglish(f.title, f.author, f.orig || "", { spend: caps.spend }) : null))
+    .catch(() => {});
+};
 setTimeout(() => mentions.cleanup(), 90000).unref();
 setInterval(() => mentions.cleanup(), 86400000).unref();
 const MENTIONS_DAY_USD = 3;
