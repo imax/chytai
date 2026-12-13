@@ -1358,10 +1358,6 @@
         await editView("/api/diary", (d) => void (d.entries = (d.entries || []).filter((x) => x.id !== id)));
         return r || { ok: true, queued: true };
       }),
-    // «Розмови» (talks.js): the books with kept talks and the talks with no book; one book's talks, or `free`.
-    talks: () => viewed("/api/talks"),
-    talksOf: (book, all = false) => viewed(`/api/talks/book?${book ? `path=${encodeURIComponent(book)}` : "free=1"}${all ? "&all=1" : ""}`),
-    talkSave: (id, talk) => ok(api("PUT", `/api/talks/${encodeURIComponent(id)}`, talk)),
     // «Що нового» (GET /api/news): the reader's lines of the site's «Що нового», newest first; null when there is none.
     news: () => viewed("/api/news").catch(() => null),
     // «Нотатки» (scratch.js, server/scratch.js): topics with thoughts and books; an error's words come as the Error's.

@@ -1132,19 +1132,16 @@ A flag only when Max asks for one, or when the change could break what readers u
   Налаштування, Кошик, Адмінка; taps `me-*`); «Пошук» = the panel over the whole screen with only its field and ‹
   (`.r-psolo-back`). Android's back from a book goes home without the panel. Try locally: a stub site answering
   `/api/reader-flags` with `{"flags":["reader-solo"]}`.
-  The computer (Max 2026-12-07, variant Б «Робочий стіл» + Ч1 «Розмови» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
-  `#r-panel` is a 64 px bar on top by CSS (logo, search, `.r-top-only` «Розмови» `#r-top-talks` and «+ Додати книжку»
+  The computer (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
+  `#r-panel` is a 64 px bar on top by CSS (logo, search, «+ Додати книжку»
   `#r-top-add`, the avatar `.r-pme`); the avatar opens the other rows as a menu (home.js `menu()`, `#shell.menu-open`,
   closes on a tap outside, Esc or a page change); the tour rings `.r-top-add`. Its home is `deskHtml` (761 px+): left
   `nowRowHtml` (books opened within 30 days, one row: as many as fit, `fitNow`, Max 2026-12-07; «Продовжити» only under the first, Max 2026-12-10: none on hover) and «Мої книжки» as on the phone; right `.dk-side` cards
   `wantCardHtml` (Want.books), `mentCardHtml` (`Scratch.recentMentions`), `topicsCardHtml` (`Scratch.topicsBrief`),
   the diary (`Diary.card()`), «Усі» = `data-page`; taps `dk-*`. 761–1060 px stacks them.
-  «Розмови» (page `talks`, `src/renderer/talks.js`, both widths; panel row `#r-pnav-talks`): every explanation and
-  question by book plus «Без книжки». `GET /api/talks` (books with count, last q; free talks), `GET /api/talks/book?path=|free=1[&all=1]`
-  (40 newest, `earlier`), `PUT /api/talks/:id` / `DELETE` = a talk with no book (items kind `talks`, book "",
-  `items.talks()` reads only the last q of each). Asking goes through /api/explain: `ctx.free` → ai.js `freeQuestion`,
-  an e-book's question carries `pct`; saved as a chat (PUT /chats with `talks`: the cfi from the reader's place),
-  a paper chat (PUT /api/paper/:name/chats/:id) or a talk. Translations stay out. Taps `act-tk-*`, `tk-ask*`.
+  «Розмови» (page `talks`, 2026-12-07) were taken out of the reader on 2026-12-13 (Max: «Давай приберемо Розмови»): no
+  page, panel row, top-bar link, home block or «М» sheet row. The server keeps `/api/talks*` and items kind `talks` (the
+  questions asked with no book); explanations asked there are kept chats and stay in their books. Don't bring it back unasked.
   New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas 3aJGKt32e9saut7cLoWUSe; `src/renderer/tour.js`):
   the start screen marks the account `settings.tour = "due"`, the first «Мої книжки» with a book dims the page and rings
   the real «+» (a computer: the top bar's «+ Додати книжку»); any end = `"done"` (never back), so the other device doesn't
@@ -1170,19 +1167,19 @@ A flag only when Max asks for one, or when the change could break what readers u
   the topics page's fan (`topicsBrief().fan`), «Усі» in each head; an empty or not yet loaded block isn't drawn (the
   data's arrival draws the home again). Taps `act-hb-*`, `hb-ment`, `hb-topic` («Функції»).
   The home's blocks are the reader's (Max 2026-12-12, 1А + Н1 + Д1 of canvas 8fje34izivLreAThYFzwSw, for all):
-  `BLOCKS` in home.js (mine, want, ment, topics, diary, talks, lib (owner), free; `BLOCKS_OFF` = the last three start off;
+  `BLOCKS` in home.js (mine, want, ment, comm, topics, diary, lib (owner), free; `BLOCKS_OFF` = the last two start off; a
+  saved `talks` key is dropped;
   a saved `stat` (the old «Статистика») is read and kept as `diary`),
   `homeBlocks()` = settings `home` {order, off} (account; server PATCH keeps known keys; a key the saved order lacks takes
   its default place and state). The phone draws them in that order after «Читаю зараз» (always first): «Мої книжки · N»
   is a cover row too (12, minus `nowPaths`, `keepBook`; Max 2026-12-13, variant А2 of canvas S4K3vHs734htYaBYzxXizy: no line
   under the title, the state a label on the cover like «Паперова», «⋯» a circle in its corner; a mention's tile has no «з «…»»), its «Усі» opens page `mine` (`minePageHtml`: the grid / list /
   folders and the sliders' sheet as the home had them; header `.r-head-k`; a folder opened there goes back to it,
-  `backTo`); «Щоденник» = `Diary.block()` (diary.js), «Розмови» = `Talks.brief()` rows (a tap =
-  `Talks.pick(book)` + page `talks`), «Домашня бібліотека» `Shelves.lib()`, «Вільна полиця» the newest not taken. Grey
+  `backTo`); «Щоденник» = `Diary.block()` (diary.js), «Домашня бібліотека» `Shelves.lib()`, «Вільна полиця» the newest not taken. Grey
   «Налаштувати головну» (`home-set`) at the foot (the computer: under the cards) opens sheet «Головна» (`homeSheet`: ≡
   drag and `home-blk` switches, «Читаю зараз · Завжди зверху» fixed). The computer keeps «Мої книжки» as the grid on the
-  left (hidden when switched off); its right cards follow the same order (`deskHtml`: want, ment, topics, diary,
-  talks, lib, free cards). A new home block = a key in `BLOCKS`, the server's regex, a phone block and a card.
+  left (hidden when switched off); its right cards follow the same order (`deskHtml`: want, ment, comm, topics,
+  diary, lib, free cards). A new home block = a key in `BLOCKS`, the server's regex, a phone block and a card.
   The header (Max 2026-12-06, variant В of canvas Ga1ku1V48jBwT7EPu4WSiQ, «одну іконку або лінк замість 8»): «Мої книжки · N»
   and one sliders button (`.r-look-btn`, `mine-look`) whose sheet «Мої книжки» (home.js `lookSheet`; Max 2026-12-07, board Г
   variant А: no filters, «Вигляд» / «Показати» gone) holds Обкладинки · Список · Папки (localStorage `chytai-home-view` grid /

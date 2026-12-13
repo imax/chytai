@@ -180,7 +180,7 @@
   const phone = () => matchMedia("(max-width: 760px)").matches;
 
   function setPage(next, { push = true } = {}) {
-    if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves" || next === "folder" || next === "talks") && settings.guest) return;
+    if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves" || next === "folder") && settings.guest) return;
     // «Домашня бібліотека» only for Max for now (Max 2026-12-02).
     if ((next === "admin" || next === "lib") && !settings.owner) return;
     if (next === "journey") window.Diary.enter();
@@ -188,7 +188,6 @@
     if (next === "news") loadNews(), newsDone();
     if (page === "home" && next !== "home") newsLeft();
     if (next === "scratch" || next === "mentions") window.Scratch.enter(next);
-    if (next === "talks" && page !== "talks") window.Talks.enter();
     if (next === "want" && page !== "want") window.Want?.enter?.();
     if (next === "lib") window.Shelves?.ensure?.();
     if (next === "shelves") window.Shelves.enter();
@@ -240,7 +239,6 @@
     lib: '<path d="M4 4v16M9 4v16M14 5l4 15M3 20h18"/>',
     mentions: '<path d="M7 8h10M7 12h10M7 16h6"/><rect x="3" y="4" width="18" height="16" rx="2"/>',
     scratch: '<path d="M4 7h6l2 2h8v10H4z"/>',
-    talks: '<path d="M5 5h14v10H10l-5 4z"/>',
     journey: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
     news: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
@@ -248,7 +246,7 @@
     admin: '<path d="M4 20h16M6 16l4-5 3 3 5-7"/>',
   };
   // The panel's pages and the home block that leads to each: a row in the sheet only while that block is off.
-  const MS_PAGES = [["mine", "mine", "Мої книжки"], ["want", "want", "Хочу прочитати"], ["lib", "lib", "Домашня бібліотека"], ["mentions", "ment", "Згадані книжки"], ["scratch", "topics", "Книжкові теми"], ["talks", "talks", "Розмови"], ["journey", "diary", "Щоденник"]];
+  const MS_PAGES = [["mine", "mine", "Мої книжки"], ["want", "want", "Хочу прочитати"], ["lib", "lib", "Домашня бібліотека"], ["mentions", "ment", "Згадані книжки"], ["scratch", "topics", "Книжкові теми"], ["journey", "diary", "Щоденник"]];
   function meSheet() {
     const on = homeOn();
     const row = (k, t, sub = "") => `<button type="button" id="me-${k}" data-ms="${k}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${MS_ICON[k]}</svg></span><b>${t}${sub ? `<small>${sub}</small>` : ""}</b><i>›</i></button>`;
@@ -319,7 +317,7 @@
     $("#r-n-trash").textContent = trashCount || "";
     // A friend's library is lit as the part it was opened from.
     const part = page === "shelves" ? window.Shelves?.from?.() || "want" : page === "folder" || page === "mine" ? "home" : page;
-    for (const b of document.querySelectorAll(".r-pnav [data-page], .r-top-talks")) b.classList.toggle("on", b.dataset.page === part);
+    for (const b of document.querySelectorAll(".r-pnav [data-page]")) b.classList.toggle("on", b.dataset.page === part);
     const shelf = settings.owner ? window.Shelves?.lib?.() : null;
     $("#r-n-lib").textContent = shelf?.books?.length || "";
     const letter = (settings.user || "Ч").trim()[0].toUpperCase();
@@ -451,7 +449,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "talks" ? window.Talks.html() : page === "mine" ? minePageHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "mine" ? minePageHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
@@ -460,7 +458,6 @@
     // Typing the page or a note on a paper book's page: the library arriving again must not redraw it under the finger.
     if (page === "paper" && document.activeElement?.closest?.(".pp") && homeHtml) return;
     if (page === "scratch" && window.Scratch.typing() && homeHtml) return;
-    if (page === "talks" && window.Talks.typing() && homeHtml) return;
     const pb = page === "paper" && lib.books.find((b) => b.path === paperPath);
     if (page === "paper" && !pb) page = "home";
     const html = pb ? window.Paper.pageHtml(pb) : pageHtml();
@@ -562,8 +559,8 @@
   // order and switches, settings `home` {order, off}; a key the saved order lacks takes its default place and state.
   // «Читаю зараз» is always on top. «Домашня бібліотека» only for Max, as its page.
   // «Спільнота» (Max 2026-12-13): other readers' «Читаю» on the site.
-  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["comm", "Спільнота"], ["topics", "Книжкові теми"], ["diary", "Щоденник"], ["talks", "Розмови"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
-  const BLOCKS_OFF = ["talks", "lib", "free"];
+  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["comm", "Спільнота"], ["topics", "Книжкові теми"], ["diary", "Щоденник"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
+  const BLOCKS_OFF = ["lib", "free"];
   function homeBlocks() {
     const keys = BLOCKS.map(([k]) => k).filter((k) => k !== "lib" || settings.owner);
     const h = settings.home || {};
@@ -604,7 +601,7 @@
   function deskHtml(books, cur, mine) {
     const on = homeOn();
     if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
-    const cards = { want: wantCardHtml, ment: mentCardHtml, comm: commCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || "", talks: talksCardHtml, lib: libCardHtml, free: freeCardHtml };
+    const cards = { want: wantCardHtml, ment: mentCardHtml, comm: commCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || "", lib: libCardHtml, free: freeCardHtml };
     return `<div class="dk"><div class="dk-main">${newsCardHtml()}${nowRowHtml(books, cur)}${on.includes("mine") ? mine : ""}</div>
       <aside class="dk-side">${on.map((k) => cards[k]?.() || "").join("")}${homeSetHtml}</aside></div>`;
   }
@@ -694,11 +691,6 @@
     const rows = (t || []).slice(0, 3).map((x) => `<button type="button" class="dk-row dk-trow" data-dk-topic="${esc(x.id)}"><span><b>${esc(x.title)}</b>${x.sub ? `<small>${x.sub}</small>` : ""}</span></button>`).join("");
     return dkCard(`Книжкові теми${t?.length ? ` · ${t.length}` : ""}`, dkAll("scratch"), t ? rows || `<p class="dk-none">Тема, автор, книжка чи думка, щоб розібратися глибше.</p>` : `<p class="dk-none"><span class="spinner"></span></p>`);
   }
-  function talksCardHtml() {
-    const t = window.Talks?.brief?.(3);
-    if (t && !t.n) return "";
-    return dkCard(`Розмови${t?.n ? ` · ${t.n}` : ""}`, dkAll("talks"), t ? `<div class="tk-rows">${t.html}</div>` : `<p class="dk-none"><span class="spinner"></span></p>`);
-  }
   const libBooks = () => (settings.owner ? (window.Shelves?.ensure?.(), window.Shelves?.lib?.()?.books || null) : null);
   function libCardHtml() {
     const bs = libBooks();
@@ -725,7 +717,7 @@
   // or not asked yet, is not drawn.
   // Since 2026-12-12 (Max, 1А + new blocks of canvas 8fje34izivLreAThYFzwSw) every block is the reader's to order and
   // switch (`homeBlocks`): «Мої книжки» is a row too, its «Усі» opens page `mine`; «Статистика» (the computer's month),
-  // «Розмови», «Домашня бібліотека» (Max only) and «Вільна полиця» are off until switched on.
+  // «Домашня бібліотека» (Max only) and «Вільна полиця» are off until switched on («Розмови» gone 2026-12-13).
   let phoneAsked = false;
   function phoneBlocksHtml(books) {
     const on = homeOn();
@@ -766,10 +758,6 @@
         return topics.length ? sec(" hb-topics", `Книжкові теми · ${topics.length}`, all("scratch"), rows) : "";
       },
       diary: () => window.Diary?.block() || "",
-      talks() {
-        const t = window.Talks?.brief?.(3);
-        return t?.n ? sec(" hb-talks", `Розмови · ${t.n}`, all("talks"), `<div class="tk-rows">${t.html}</div>`) : "";
-      },
       lib() {
         const bs = libBooks();
         return bs?.length ? sec("", `Домашня бібліотека · ${bs.length}`, all("lib"), row(bs.slice(0, 12).map((b, i) => tile(rcover({ title: b.t, authors: [b.a] }, b.c || null), b.t, "", `data-sh-lib="${i}" data-act="hb-lib"`)))) : "";
@@ -1595,8 +1583,6 @@
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
     if (el.dataset.act === "src-set") return sheet("Налаштування", sourcesHtml());
     if (el.dataset.act === "home-set") return homeSheet();
-    // A row of the home's «Розмови»: that book's thread.
-    if (el.dataset.act === "hb-talk") return window.Talks.pick(el.dataset.tk), setPage("talks");
     // A computer: the avatar in the bar opens the menu of the other pages (Max 2026-12-07, variant Б).
     if (el.dataset.act === "settings" && el.classList.contains("r-pme") && !phone()) return menu();
     if (el.dataset.act === "settings") return menu(false), panel(false), openSettings();
@@ -2272,7 +2258,6 @@
     if (window.PhoneRead?.sheetOpen()) return window.PhoneRead.closeSheet(), true;
     if (isOpen() && $("#shell").classList.contains("panel-open")) return panel(false), true;
     if (isOpen() && (page === "scratch" || page === "mentions") && window.Scratch.back()) return true;
-    if (isOpen() && page === "talks" && window.Talks.back()) return true;
     if (isOpen() && page === "shelves" && window.Shelves.back()) return true;
     if (isOpen() && page !== "home") return backHome(), true;
     if (!isOpen() && current && !settings.guest) return panelFromBook(), true;

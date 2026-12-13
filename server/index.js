@@ -1599,7 +1599,7 @@ api.patch("/settings", (req, res) => {
     // «Налаштувати головну» (home.js `homeSheet`, Max 2026-12-12): the home's blocks in the reader's order and the ones
     // switched off; a key the order lacks takes its default.
     else if (k === "home") {
-      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(mine|want|ment|comm|topics|stat|diary|talks|lib|free)$/.test(x)).map((x) => (x === "stat" ? "diary" : x)))];
+      const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(mine|want|ment|comm|topics|stat|diary|lib|free)$/.test(x)).map((x) => (x === "stat" ? "diary" : x)))];
       u[k] = v ? { order: keys(v.order), off: keys(v.off) } : null;
     }
     // «Папки» in «Мої книжки» (folders.js): the reader's renames, order and moves; a book in one folder only.
@@ -3444,7 +3444,7 @@ api.get("/notes/book", noScratch, (req, res) => {
   const slim = (c) => ({ id: String(c.id || ""), cfi: c.cfi || "", posKey: c.posKey || "", chapter: c.chapter || (c.page ? `стор. ${c.page}` : ""), at: c.at || c.createdAt || 0, sel: String(c.sel || c.text || c.selection || "").slice(0, 600), q: String(c.turns?.[0]?.q || c.q || "").slice(0, 300), a: mentionsLib.strip(String(c.turns?.[0]?.a || c.answer || c.a || "")).slice(0, 400), n: Array.isArray(c.turns) ? c.turns.length : 1, mode: c.mode || "" });
   res.json({ notes: bookItems(req, "notes", book), chats: [...bookItems(req, "chats", book), ...bookItems(req, "paperChats", book)].filter((c) => c && typeof c === "object").map(slim) });
 });
-// «Розмови» (Max 2026-12-07, variant Ч1 of canvas GNFn54ZGYofXaGmzaE6yyK; page src/renderer/talks.js): every kept
+// «Розмови» (Max 2026-12-07; its page was taken out on 2026-12-13, these routes and data stay): every kept
 // explanation and question, a row a book, newest first, and questions asked with no book at all (items kind `talks`,
 // book ""). Translations stay out: they are no talk. A question asked here about a book is kept as that book's own
 // (PUT /api/chats with `talks`, or the paper book's chats), so the book shows it too.
