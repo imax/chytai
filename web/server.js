@@ -3253,7 +3253,7 @@ app.get("/@:username", (req, res) => {
   // The link's picture: the statistics page's (Max 2026-12-02).
   const card = part ? null : statsCard(reader, store.library(reader.id));
   const og = card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "";
-  res.send(pages.libraryPage({ og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, ask: !!req.owner && flags.on("chat", req.user), now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows }));
+  res.send(pages.libraryPage({ og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows }));
 });
 // «Статистика» of a shelf (pages.statsPage): open like the shelf itself; ?year= picks the year.
 app.get("/@:username/stats", (req, res) => {
@@ -3530,114 +3530,6 @@ app.get("/api/club-feed", (req, res) => {
 });
 // «Статті» are gone (Max, 2026-11-10: «не ліпляться вони в Читай»; they moved to his blog): an old link says so.
 app.get(/^\/articles(\/.*)?$/, (req, res) => res.status(404).send(pages.messagePage({ title: "Статей тут більше немає", text: "", user: req.user })));
-// ---- «Попросити книжку» (asks.js; Max, 2026-11-08): a talk of two readers with one button under a request ----
-// For now only the owner starts a talk («давай тільки мені спочатку»); the reader he asks answers in it. Under a
-// request for a book the asked one has one button: «Поділитися» when the book is in their reader, else
-// «Завантажити й поділитися»: the file goes into their reader and the asker's at once. The rest is words.
-const { Asks } = require("./asks");
-const asks = new Asks(store, OWNER_ID);
-// Hidden for everyone, Max too (Max, 2026-11-09: «Чат поки сховаємо для всіх»): no menu item, no shelf button, and
-// /chat, /asks, /api/chat answer 404. Code and talks are kept. Since 2026-11-09 it is the flag `chat` (flags.js), off:
-// switched on /admin/jobs, no deploy needed.
-const askCan = (u) => flags.on("chat", u) && !!u && (u.id === OWNER_ID || asks.hasTalks(u.id));
-pages.setAskNav((u) => (askCan(u) ? asks.unread(u.id) : null));
-const askNo = (req, res, title = "Немає такої сторінки") => res.status(404).send(pages.messagePage({ title, text: "", user: req.user }));
-app.use((req, res, next) => (/^\/(chat|asks|api\/chat)(\/|$)/.test(req.path) && !flags.on("chat", req.user) ? askNo(req, res) : next()));
-const askBook = (id) => (id && store.book(id) ? store.bookPage(store.canonical(id)) : null);
-// The other reader of a talk the signed-in one may open: the owner any reader, others only one they talk with.
-const askOther = (req, res) => {
-  const other = pub(auth.byUsername(req.params.username));
-  if (!other || other.id === req.user.id || (!req.owner && !asks.talkOf(req.user.id, other.id))) return askNo(req, res, "Немає такої розмови"), null;
-  return other;
-};
-const askTalkPage = (req, res, other, error = "") => {
-  const t = asks.talkOf(req.user.id, other.id);
-  const msgs = t ? asks.msgs(t.id) : [];
-  if (t) asks.seen(req.user.id, t.id);
-  const who = (id) => (id === req.user.id ? req.user : other);
-  const view = msgs.map((m) => {
-    const book = askBook(m.book);
-    // A request to me, not yet shared: is that book in my reader?
-    const mine = m.kind === "ask" && !m.answer && m.reader !== req.user.id && !!book;
-    return { ...m, from: who(m.reader), book, answerable: mine, hasFile: mine && !!readerFileFor(req.user.id, book) };
-  });
-  admin.event(req, req.user.id, "asks", "talk");
-  res.send(pages.askTalkPage({ user: req.user, other, msgs: view, readerUrl: READER_URL, error, book: askBook(String(req.query.book || "")), canAsk: !!req.owner }));
-};
-// The first days' addresses (/asks, before Max named it «Чат») lead to the chat.
-app.get(/^\/asks(\/.*)?$/, (req, res) => res.redirect(301, req.originalUrl.replace(/^\/asks/, "/chat")));
-app.get("/chat", signed, (req, res) => {
-  if (!askCan(req.user)) return askNo(req, res);
-  const talks = asks.talksOf(req.user.id).map((t) => ({ ...t, other: pub(auth.reader(t.other)), book: t.last?.book ? askBook(t.last.book) : null })).filter((t) => t.other);
-  admin.event(req, req.user.id, "asks", "list");
-  res.send(pages.asksPage({ user: req.user, talks }));
-});
-app.get("/chat/@:username", signed, (req, res) => {
-  const other = askOther(req, res);
-  if (other) askTalkPage(req, res, other);
-});
-// A letter for every message (Max, 2026-11-08: the second message brought no letter, and the first had no text),
-// in the site's letter shell: who writes, their words, the book asked for, and a button back into the chat.
-function chatMail(from, to, { text = "", book = null, shared = false }) {
-  if (!to.email) return;
-  const M = require("./mailhtml");
-  const back = `${SITE}/chat/@${from.username}`;
-  const subject = shared ? `«${book.title}» тепер у вашій Читалці` : `${from.name} пише вам у Чаті Chytai`;
-  const heading = shared ? `${M.esc(from.name)} поділився(-лася) книжкою` : `${M.esc(from.name)} пише вам`;
-  const plain = [shared ? `${from.name} (@${from.username}) поділився(-лася) книжкою «${book.title}»: вона вже у вашій Читалці.` : `${from.name} (@${from.username}) пише вам у Чаті Chytai:`, "", text.trim(), book && !shared ? `Книжка: «${book.title}»${book.author ? `, ${book.author}` : ""} ${SITE}${book.href}` : "", "", `Відповісти: ${back}`].filter((l, i, a) => l || a[i - 1]).join("\n");
-  const body = (text.trim() ? M.quote(text.trim()) : "") + (book ? M.book({ ...book, author: String(book.author || "").split(/,\s*/).slice(0, 2).join(", ") }, SITE) : "");
-  const html = M.letter({ site: SITE, title: subject, section: "Чат", heading, body, button: shared ? { text: "Читати", href: `${READER_URL}/` } : { text: "Відповісти", href: back }, footer: "Цей лист прийшов, бо вам написали в Чаті chytai.org.ua" });
-  auth.send(to.email, subject, require("./admin").mailLinks(plain, SITE, "chat"), { kind: "chat", html: require("./admin").mailLinks(html, SITE, "chat", true) }).catch((e) => console.error(`[chat] mail: ${e.message}`));
-}
-// The owner hears of what others do here (UGC), not of his own messages.
-const askAlert = (from, to, text) => !from.owner && telegram.send(`Попросити книжку\n\n${text}\n\n${SITE}/@${from.username} → ${SITE}/@${to.username}`);
-app.post("/api/chat/@:username", signed, (req, res) => {
-  const other = askOther(req, res);
-  if (!other) return;
-  const book = req.owner ? askBook(String(req.body.book || "")) : null;
-  const t = asks.talkOf(req.user.id, other.id, { make: true });
-  const r = asks.post(t.id, req.user.id, { text: req.body.text, book: book ? store.canonical(book.id) : "", kind: book ? "ask" : "" });
-  if (r.error) return askTalkPage(req, res, other, r.error);
-  admin.event(req, req.user.id, "asks", book ? "ask" : "message");
-  chatMail(req.user, other, { text: String(req.body.text || ""), book });
-  askAlert(req.user, other, `${req.user.name} пише ${other.name}: «${String(req.body.text || "").trim().slice(0, 300)}»`);
-  res.redirect(303, `/chat/@${other.username}#m-${r.id}`);
-});
-// «Поділитися»: the asked one's file of the book goes into the asker's reader. «Завантажити й поділитися» sends the
-// file itself (app.js, the raw body with ?name=): it goes into both readers.
-const askShare = async (req, res, upload) => {
-  const m = asks.msg(req.params.id);
-  const t = m && asks.talk(m.talk);
-  if (!t || m.kind !== "ask" || m.reader === req.user.id || ![t.a, t.b].includes(req.user.id)) return askNo(req, res, "Немає такого прохання");
-  const other = pub(auth.reader(m.reader));
-  const book = askBook(m.book);
-  if (!other || !book) return askNo(req, res, "Немає такого прохання");
-  const back = (error) => (upload ? res.status(error ? 400 : 200).json(error ? { error } : { go: `/chat/@${other.username}` }) : error ? askTalkPage(req, res, other, error) : res.redirect(303, `/chat/@${other.username}`));
-  if (m.answer) return back("");
-  let file;
-  try {
-    if (upload) {
-      const name = String(req.query.name || "").replace(/[\\/]/g, "").slice(0, 200);
-      if (!/\.(epub|pdf)$/i.test(name) || !req.body?.length) return back("Потрібен файл EPUB або PDF.");
-      file = (await readerAdmin(`/give-file?${new URLSearchParams({ from: req.user.id, to: other.id, name })}`, req.body, "application/octet-stream")).name;
-    } else {
-      const f = readerFileFor(req.user.id, book);
-      if (!f) return back("Цієї книжки немає у вашій Читалці.");
-      file = (await readerAdmin("/give", { from: req.user.id, to: other.id, name: f.name })).name;
-    }
-  } catch (e) {
-    console.error(`[asks] share: ${e.message}`);
-    return back(e.reader || "Не вдалося поділитися. Спробуйте ще раз за хвилину.");
-  }
-  asks.answered(m.id, "give");
-  asks.post(t.id, req.user.id, { book: m.book, kind: "gave", file });
-  admin.event(req, req.user.id, "asks", upload ? "upload" : "share");
-  chatMail(req.user, other, { book, shared: true });
-  askAlert(req.user, other, `«${book.title}» від ${req.user.name} тепер у Читалці ${other.name}${upload ? " (новий файл)" : ""}.`);
-  back("");
-};
-app.post("/api/chat/m/:id/share", signed, (req, res) => askShare(req, res, false));
-app.post("/api/chat/m/:id/upload", signed, express.raw({ type: () => true, limit: "100mb" }), (req, res) => askShare(req, res, true));
 app.get("/club", (req, res) => {
   const { pinned, rest } = club.index();
   res.send(pages.clubPage({ user: req.user, pinned: club.mark(req.user?.id, pinned), rest: club.mark(req.user?.id, rest) }));

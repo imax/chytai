@@ -14,7 +14,6 @@ const LABEL = { off: "вимкнено", owner: "лише Макс", test: "Ма
 
 // The flags the code knows about, with a few words for /admin. A new flag is added here.
 const KNOWN = {
-  chat: "Чат між читачами (/chat, кнопка на полиці)",
   "reader-solo": "Читалка на телефоні: лише головна, без панелі й свайпів; решта під аватаркою (проба Макса)",
   "smart-search": "Пошук на головній розуміє прохання своїми словами й радить книжки (/ask)",
 };

@@ -126,8 +126,6 @@ function layout({ title, body, user, path = "", description = "", q = "", home =
   const on =(p) => (p ? ' class="on"' : "");
   const nav = [
     ...NAV.map(([href, name, is]) => `<a href="${href}"${on(is(path))}>${name}</a>`),
-    // «Попросити книжку» (2026-11-08): an experiment, for the owner and the readers he let in; the number is new talks.
-    ...(user && askNav(user) !== null ? [`<a href="/chat"${on(path === "/chat")}>Чат${askNav(user) ? ` <span class="news">${askNav(user)}</span>` : ""}</a>`] : []),
     // Settings live on one's own shelf, not in the menu (Max, 2026-10-20).
     // Adding books is a page of its own in the menu, not something hidden in the profile (Max, 2026-10-22).
     ...(user ? [`<a href="/add"${on(path === "/add")}>Додати книжки</a>`] : []),
@@ -1376,7 +1374,7 @@ function twoParts(items, n, part) {
   return { first: html(items.slice(0, cut)), rest: cut < items.length ? ` data-rest="${items.length - cut}"` : "" };
 }
 
-function libraryPage({ og = "", yours = null, ask = null, part = "", clubTopics = [], lists = [], savedLists = [], favOffer = null, rows, user, reader, own = false, mineIds = null, mineDirect = null, following = false, follows = { followers: [], following: [] }, now = null }) {
+function libraryPage({ og = "", yours = null, part = "", clubTopics = [], lists = [], savedLists = [], favOffer = null, rows, user, reader, own = false, mineIds = null, mineDirect = null, following = false, follows = { followers: [], following: [] }, now = null }) {
   const year = new Date().getFullYear();
   // Stars in the row only for the reader's own entry of this very book (not one reached through a
   // translation or a series, where a rating would land on another book).
@@ -1448,7 +1446,7 @@ function libraryPage({ og = "", yours = null, ask = null, part = "", clubTopics 
       <p><b>${thisYear.filter((r) => r.note).length}</b>з нотатками</p>
     </div></div>` : "";
   const body = `
-${pageHead({ crumbs: own ? "" : `<a href="/community">Читачі</a> / ${esc(reader.name)}`, kicker: own ? "Моя полиця" : "Полиця читача", title: esc(reader.name), sub, extra: nowBlock(now, { own }), action: own ? `<div class="acts own-acts"><a class="btn primary" href="/add">+ Додати книжки</a><a class="text-link small" href="/mcp">або голосом чи текстом у Claude чи ChatGPT</a></div>` : user?.id === reader.id ? "" : `<div class="acts">${followButton(reader, following, user)}${ask ? `<a class="btn" href="/chat/@${attr(reader.username)}">Чат</a>` : ""}</div>` })}
+${pageHead({ crumbs: own ? "" : `<a href="/community">Читачі</a> / ${esc(reader.name)}`, kicker: own ? "Моя полиця" : "Полиця читача", title: esc(reader.name), sub, extra: nowBlock(now, { own }), action: own ? `<div class="acts own-acts"><a class="btn primary" href="/add">+ Додати книжки</a><a class="text-link small" href="/mcp">або голосом чи текстом у Claude чи ChatGPT</a></div>` : user?.id === reader.id ? "" : `<div class="acts">${followButton(reader, following, user)}</div>` })}
 <div class="split">
   <div>
     ${topLists}
@@ -4264,57 +4262,6 @@ ${running ? `<script>setTimeout(() => location.reload(), 10000)</script>` : ""}`
   return layout({ title: "Вільні книжки", body, user, path: "/admin" });
 }
 
-// ---- «Попросити книжку» (server.js, asks.js; Max, 2026-11-08): the reader's talks and one talk ----
-let askNav = () => null;
-const setAskNav = (fn) => (askNav = fn);
-function asksPage({ user, talks }) {
-  const row = (t) => {
-    const l = t.last || {};
-    const what = l.kind === "gave" ? "книжка в Читалці" : esc(String(l.text || "").slice(0, 90)) || "просить книжку";
-    return `<a class="ctopic${t.fresh ? " unread" : ""}" href="/chat/@${attr(t.other.username)}"><span class="t"><b>${esc(t.other.name)}</b></span>${t.book ? `<span class="bk">${cover(t.book, "xs")}<span>${esc(t.book.title)}</span></span>` : ""}<span class="m">${t.fresh ? `<span class="news">нове</span> · ` : ""}${l.reader === user.id ? "ви: " : ""}${what} · ${when({ updated: t.active })}</span></a>`;
-  };
-  const body = `
-${pageHead({ title: "Чат", lead: "Розмови з читачами про книжки." })}
-${talks.length ? `<div class="club-topics">${talks.map(row).join("")}</div>` : `<p class="muted">Розмов ще немає.</p>`}`;
-  return layout({ title: "Чат", body, user, path: "/chat", noindex: true });
-}
-function askTalkPage({ user, other, msgs, readerUrl, error = "", book = null, canAsk = false }) {
-  const who = (r) => `<a href="${attr(r.href)}"><b>${esc(r.name)}</b></a>`;
-  const bookLink = (b) => (b ? `<a class="ask-book" href="${attr(b.href)}">${cover(b, "xs")}<span><b>${esc(b.title)}</b>${b.author ? `<span class="by">${esc(byline(b.author))}</span>` : ""}</span></a>` : "");
-  // The one button under a request to me (Max, 2026-11-08): share my file, or upload one and share it at once.
-  const answer = (m) =>
-    !m.answerable
-      ? ""
-      : m.hasFile
-        ? `<form method="post" action="/api/chat/m/${attr(m.id)}/share" class="ask-answer"><button class="btn primary small">Поділитися</button><span class="small muted">книжка з вашої Читалки з'явиться в Читалці ${esc(m.from.name)}</span></form>`
-        : `<form class="ask-answer" data-ask-upload="/api/chat/m/${attr(m.id)}/upload"><label class="btn primary small">Завантажити й поділитися<input type="file" accept=".epub,.pdf" hidden></label><span class="small muted">файл з'явиться у вашій Читалці й у Читалці ${esc(m.from.name)}</span><p class="error small" hidden></p></form>`;
-  const msg = (m) => {
-    const mine = m.reader === user.id;
-    const head = `<p class="who">${who(m.from)} · ${when({ updated: m.created })}</p>`;
-    if (m.kind === "ask") return `<div class="cmt ask-msg" id="m-${attr(m.id)}">${head}${m.text ? `<div class="txt">${clubText(m.text)}</div>` : ""}${bookLink(m.book)}${answer(m)}</div>`;
-    if (m.kind === "gave") {
-      const open = !mine && m.file ? ` <a class="btn small" href="${attr(`${readerUrl}/?open=${encodeURIComponent(m.file)}`)}">Читати</a>` : "";
-      return `<div class="cmt ask-reply" id="m-${attr(m.id)}">${head}<p class="ask-what">«${esc(nest(m.book?.title || "Книжка"))}» тепер у ${mine ? `Читалці ${esc(other.name)}` : "вашій Читалці"}${open}</p></div>`;
-    }
-    return `<div class="cmt" id="m-${attr(m.id)}">${head}<div class="txt">${clubText(m.text)}</div></div>`;
-  };
-  // The composer (Max, 2026-11-08: «нормально дизайн для форми чата»): one framed box, the text on top, «+ книжка»
-  // and «Надіслати» in a row under it; the book picker opens from «+ книжка».
-  const form = `<form method="post" action="/api/chat/@${attr(other.username)}" class="ask-compose" id="write">
-  <textarea name="text" rows="3" maxlength="2000" required placeholder="${canAsk && !msgs.length ? "Привіт! Може, є в тебе…" : "Повідомлення"}" aria-label="Повідомлення"></textarea>
-  ${canAsk ? `<details class="ask-addbook"${book ? " open" : ""}><summary class="text-link small">+ книжка</summary>${bookPick(book)}</details>` : ""}
-  ${error ? `<p class="error small">${esc(error)}</p>` : ""}
-  <div class="ask-bar"><span class="small muted">${esc(other.name)} отримає лист</span><button class="btn primary small">Надіслати</button></div>
-</form>`;
-  const body = `
-${pageHead({ crumbs: `<a href="/chat">Чат</a>`, title: esc(other.name), sub: `<a href="${attr(other.href)}">полиця</a> · <span class="muted">@${esc(other.username)}</span>` })}
-<section class="ask-talk">
-${msgs.map(msg).join("")}
-${form}
-</section>`;
-  return layout({ title: other.name, body, user, path: "/chat", noindex: true });
-}
-
 // ---- «Що почитати далі?» (ask.js, Max 2026-11-11): a field, and an answer with its own address ----
 // The wait (20–30 s): one line that changes every few seconds, as under «Що кажуть про книжку» (Max, 2026-11-13:
 // «краще як для AI overview … змінюється просто підпис», not the books one by one).
@@ -4601,7 +4548,6 @@ module.exports = {
   calendarPage, calendarAddPage, eventPage, eventOg, homeOg,
   askPage, askAnswerPage, askRows,
   quizListPage, quizPage, quizResultPage,
-  asksPage, askTalkPage, setAskNav,
   commentsAdminPage,
   threadsAdminPage,
   eventsAdminPage,
