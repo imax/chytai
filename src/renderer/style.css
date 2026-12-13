@@ -1520,7 +1520,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   .r-logo { font-size: 22px; }
   #shell #home-body { padding: 22px 20px 40px; gap: 22px; }
   #shell[data-page="add"] #home-body { padding-top: 26px; }
-  .r-now-row { grid-template-columns: 84px 1fr; gap: 16px; align-items: end; }
+  .r-now-row { grid-template-columns: 84px 1fr; gap: 16px; align-items: center; }
   .r-now-t { font-size: 24px; line-height: 1.1; }
   .r-grid { gap: 12px 10px; }
   .r-mine .r-sec-head { gap: 10px; }
@@ -3175,6 +3175,8 @@ button.rs-row { cursor: pointer; }
 .hb-b.unavailable { opacity: .5; }
 .hb-b .hb-m .hb-s { margin-top: 0; }
 .hb-b .hb-m { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 22px; margin-top: -2px; }
+/* The line with «⋯» sits at the row's foot, so a title on two lines doesn't move it (Max 2026-12-13). */
+.hb-b .hb-m { margin-top: auto; }
 .hb-b .hb-m .r-more { position: static; display: flex; flex: none; width: 26px; height: 22px; margin-right: -6px; background: none; }
 .hb-b .hb-m .r-more i { background: var(--r-ink3); }
 .dk-side .tk-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
