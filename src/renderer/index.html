@@ -295,7 +295,7 @@
         <button type="button" data-page="admin" id="r-pnav-admin" class="family-only">Адмінка</button>
         <button type="button" data-page="add" class="r-pnav-add">Додати книжку<i>+</i></button>
         <button type="button" data-act="settings" class="r-top-only r-pnav-set">Налаштування</button>
-        <button type="button" data-act="trash" id="r-pnav-trash" hidden><span class="r-pnav-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Кошик</span><i id="r-n-trash"></i></button>
+        <button type="button" data-act="trash" id="r-pnav-trash" hidden><span class="r-pnav-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Видалені книжки</span><i id="r-n-trash"></i></button>
       </nav>
       <div class="r-pspace"></div>
       <button type="button" class="r-pme" data-act="settings"><span class="r-pava" id="r-avatar"></span><span class="r-pme-t"><b id="r-me-name"></b><small>Налаштування</small></span><i>›</i></button>
@@ -449,7 +449,7 @@
   </dialog>
 
   <!-- The trial «лише головна» (Max 2026-12-13, flag reader-solo): the avatar's sheet, as «Я» of 2026-11-29 – 12-02.
-       Rows: Пошук, Додати книжку, the panel's pages whose home block is off, Що нового, Налаштування, Кошик, Адмінка. -->
+       Rows: Пошук, Додати книжку, Що нового, Налаштування, Видалені книжки (only when any), Адмінка. -->
   <dialog id="me-sheet">
     <form method="dialog">
       <div class="ms-who"><span class="r-hava"></span><b id="ms-name"></b></div>
@@ -489,7 +489,7 @@
   </dialog>
   <dialog id="trash-dialog">
     <form method="dialog">
-      <div class="tr-head"><h2 tabindex="-1" autofocus>Кошик</h2><button value="close" class="tr-done">Готово</button></div>
+      <div class="tr-head"><h2 tabindex="-1" autofocus>Видалені книжки</h2><button value="close" class="tr-done">Готово</button></div>
       <small>Книжки зберігаються 30 днів разом з прогресом і нотатками, потім видаляються назавжди.</small>
       <ul id="trash-list"></ul>
     </form>

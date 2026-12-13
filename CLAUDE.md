@@ -1111,7 +1111,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, the free shelf, the catalog, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
   a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`), rows Мої книжки ·
   Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Згадані книжки
-  (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Книжкові теми · Щоденник (page `journey`) · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Кошик; the avatar with
+  (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Книжкові теми · Щоденник (page `journey`) · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Видалені книжки (was «Кошик», Max 2026-12-13; only when any); the avatar with
   «Налаштування» at its foot (`.r-pme`). A phone: the home header is ☰ (`.r-panel-btn`) · logo · the circled «+»
   (`.r-add-btn`, page `add`); the panel slides in from the left (☰ or an in-app edge swipe), «+» slides «Додати книжку»
   in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
@@ -1119,7 +1119,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   swipe and Android's back open the panel over «Мої книжки» (`panelFromBook`). A new page = a panel row, only by Max.
   A trial (Max 2026-12-13, «просто хоум-скрін»; flag `reader-solo`, owner): a phone with the flag has no ☰, panel, «+» or
   edge swipes (`#shell.solo`, home.js `solo()`): the avatar «М» (`.r-hava`, `data-act="me"`) where «+» was opens
-  `#me-sheet` (`meSheet`: Пошук, Додати книжку, Що нового, Налаштування, Кошик, Адмінка: fixed rows,
+  `#me-sheet` (`meSheet`: Пошук, Додати книжку, Що нового, Налаштування, Видалені книжки (only when any), Адмінка: fixed rows,
   a switched-off home block never comes back here, Max 2026-12-13; taps `me-*`); «Пошук» = the panel over the whole screen with only its field and ‹
   (`.r-psolo-back`). Android's back from a book goes home without the panel. Try locally: a stub site answering
   `/api/reader-flags` with `{"flags":["reader-solo"]}`.

@@ -228,7 +228,7 @@
   }
   // A trial (Max 2026-12-13, «просто хоум-скрін», flag reader-solo, Max only for now): on a phone only the home, no panel,
   // no «+» and no swipes. The avatar «М» in the header, where «+» was, opens a sheet (the «Я» sheet of 2026-11-29 – 12-02)
-  // with Пошук, Додати книжку, Що нового, Налаштування, Кошик and Адмінка.
+  // with Пошук, Додати книжку, Що нового, Налаштування, Видалені книжки (only when any) and Адмінка.
   // «Пошук» is the panel over the whole screen with only its field (style.css `#shell.solo`).
   const solo = () => phone() && !settings.guest && !!settings.flags?.includes("reader-solo");
   const MS_ICON = {
@@ -248,7 +248,7 @@
       row("add", "Додати книжку"),
       row("news", "Що нового"),
       row("settings", "Налаштування"),
-      trashCount ? row("trash", "Кошик", `${trashCount} ${plural(trashCount, "книжка", "книжки", "книжок")}`) : "",
+      trashCount ? row("trash", "Видалені книжки", `${trashCount} ${plural(trashCount, "книжка", "книжки", "книжок")}`) : "",
       settings.owner ? row("admin", "Адмінка") : "",
     ].join("");
     $("#me-sheet").showModal();
@@ -2086,7 +2086,7 @@
       const text = err.message === "NO_TEXT" ? "Це скан без тексту, тож він лишається PDF." : err instanceof TypeError ? "Немає з'єднання: перетворити книжку можна лише онлайн." : `Не вдалося перетворити: ${err.message}`;
       return showNotice(text, false);
     }
-    showNotice(`«${b.title}» тепер EPUB. PDF у «Кошику».`, false);
+    showNotice(`«${b.title}» тепер EPUB. PDF у «Видалених книжках».`, false);
     trashCount++;
     homeHtml = "";
     refresh();
