@@ -124,7 +124,7 @@
   let findTimer = 0;
   const lastMin = (b) => {
     const k = b ? keyOf(b) : "";
-    const es = [...list()].sort(newest);
+    const es = [...list()].filter((e) => !e.auto).sort(newest); // the reader's own times, not what the reader counted
     return (k && es.find((e) => keyOf(e) === k)?.min) || es[0]?.min || 30;
   };
   function open(book, opts = {}) {
@@ -153,7 +153,7 @@
         <button type="button" class="hb-b dy-pb dy-other" data-act="dy-find"><span class="r-cover dy-plus">${LOUPE}</span><span class="hb-t">Інша книжка</span></button></div>`;
     } else top = `<div class="dy-book">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span><button type="button" class="r-link" data-act="dy-find">Змінити</button></div>`;
     return `<div class="dy-rec">${top}
-      <div class="dy-one"><div class="dy-st"><button type="button" data-dy-step="-1" aria-label="Менше">−</button><label class="dy-stv"><input id="dy-min" inputmode="numeric" enterkeyhint="done" maxlength="4" value="${rec.min}" aria-label="Хвилин" /><span>хв</span></label><button type="button" data-dy-step="1" aria-label="Більше">+</button></div>
+      <div class="dy-one"><div class="dy-st"><button type="button" data-dy-step="-1" aria-label="Менше"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12"/></svg></button><label class="dy-stv"><input id="dy-min" inputmode="numeric" enterkeyhint="done" maxlength="4" value="${rec.min}" aria-label="Хвилин" /><span>хв</span></label><button type="button" data-dy-step="1" aria-label="Більше"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M9 3v12"/></svg></button></div>
         <label class="dy-chip dy-dd"><span id="dy-dayt">${esc(dayName(rec.day))}</span>${DOWN}<select id="dy-day" aria-label="Коли">${dayOptions()}</select></label></div>
       <div class="dy-go">${rec.id ? `<button type="button" class="r-link dy-del" data-act="dy-delete">Видалити</button>` : ""}<button type="button" class="r-pill" data-act="dy-save"${b ? "" : " disabled"}>${rec.id ? "Зберегти" : "Записати"}</button></div></div>`;
   }
@@ -358,7 +358,7 @@
       const dayList = [...byDay.keys()];
       h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${byDay.get(d).map((e) => {
         const b = bookOf(e);
-        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}</span></button>`;
+        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}</span></button>`;
       }).join("")}</div>`).join("");
       if (dayList.length > shownDays) h += `<p class="dy-more"><button type="button" class="r-link" data-act="dy-earlier">Раніше</button></p>`;
     }

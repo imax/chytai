@@ -4167,8 +4167,26 @@ api.delete("/talks/:id", guestsCannot("Без входу розмов немає
 // the page makes the id, so a change made offline is the same PUT later (web-bridge.js `diaryPut`). Private.
 const DIARY_MAX = 5000;
 const diaryText = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+// E-books read in the reader write themselves (Max 2026-12-13, «Раунд 4» of the canvas): a book's active seconds of a
+// day (reading-time.js, `readBooks`: a turn, tap or scroll in the last 3 minutes) are one entry a book a day, however
+// many times it was opened (Max: «один запис на 15 хвилин, а не 3 по 5, 7, 6»), from 3 minutes; paper books stay by
+// hand. Not kept: made at each ask, id `a<day><hash>`; a change is a kept entry under that id, a delete keeps {gone}.
+const DIARY_AUTO_MIN = 3;
+function diaryAuto(acct) {
+  const out = [];
+  for (const [day, d] of Object.entries(state.stats?.days || {})) {
+    for (const [name, sec] of Object.entries(d.readBooks?.[acct] || {})) {
+      if (paper.NAME.test(name) || sec < DIARY_AUTO_MIN * 60) continue;
+      const id = `a${day.replace(/-/g, "")}${crypto.createHash("sha1").update(name).digest("hex").slice(0, 10)}`;
+      out.push({ id, day, min: Math.round(sec / 60), path: name, title: bookInfo(acct, name).title || name, auto: true });
+    }
+  }
+  return out;
+}
 api.get("/diary", guestsCannot("Без входу щоденника немає."), (req, res) => {
-  res.json({ entries: store.items.list(req.acct, "diary", "") });
+  const kept = store.items.list(req.acct, "diary", "");
+  const ids = new Set(kept.map((e) => e.id));
+  res.json({ entries: [...kept.filter((e) => !e.gone), ...diaryAuto(req.acct).filter((e) => !ids.has(e.id))] });
 });
 api.put("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
   const b = req.body || {};
@@ -4187,7 +4205,8 @@ api.put("/diary/:id", guestsCannot("Без входу щоденника нем�
   res.json({ ok: true, entry, today });
 });
 api.delete("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
-  store.items.del(req.acct, "diary", "", req.params.id);
+  if (/^a\d{8}[a-f0-9]{10}$/.test(req.params.id)) store.items.put(req.acct, "diary", "", { id: req.params.id, day: `${req.params.id.slice(1, 5)}-${req.params.id.slice(5, 7)}-${req.params.id.slice(7, 9)}`, gone: true, at: Date.now() }, DIARY_MAX);
+  else store.items.del(req.acct, "diary", "", req.params.id);
   res.json({ ok: true });
 });
 // «Згадані книжки» (Max 2026-11-26, variants А + 1; server/mentions.js, page src/renderer/mentions.js): the books named

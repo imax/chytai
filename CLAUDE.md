@@ -1268,6 +1268,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   with `apply`; `/api/diary` is a kept part), `DELETE /api/diary/:id` (`store.items.del`). Days are the device's own.
   The page asks `/api/diary` again when the block is drawn a minute after the last ask and when the app comes back on
   screen (Max 2026-12-13: the iPhone showed what was there before the Android's entry).
+  E-books read in the reader write themselves (Max 2026-12-13, round 4 of the canvas): `diaryAuto` in server/index.js
+  makes, at each GET, one entry a book a day from `days[d].readBooks[acct]` (the active seconds), from 3 minutes, no paper
+  books; id `a<YYYYMMDD><sha1 of the name, 10>`, `auto: true`, nothing kept. A PUT with that id (changed) is a kept entry
+  that wins; a DELETE of it keeps `{id, day, gone}` (GET drops it). The page writes «у Читалці» under such a row; the
+  sheet's starting time ignores them (`lastMin`).
   The home's block (key `diary`; on by default where `stat` was): the week's time in its title («Щоденник · 3 год 25 хв», Monday–Sunday, Max 2026-12-13: «як у інших»; no line under it but
   for an empty week) and a cover
   row: the week's books with their time, then «Читаю зараз» (`Shell.nowBooks`) with «+ записати», last «Інша книжка».

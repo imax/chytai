@@ -3221,12 +3221,16 @@ button.rs-row { cursor: pointer; }
 .dy-one { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dy-st { display: inline-flex; align-items: center; border: 1px solid var(--r-rule); border-radius: 999px; height: 48px; }
 .dy-st > button { width: 44px; height: 46px; border: 0; background: none; color: var(--r-ink); font: 300 26px/1 var(--r-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dy-st > button { display: flex; align-items: center; justify-content: center; }
+.dy-st svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .dy-stv { display: flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 84px; font: 500 18px var(--r-sans); color: var(--r-ink); }
 .dy-stv input { width: 3.2ch; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: right; outline: none; -webkit-user-select: text; user-select: text; }
 .dy-stv input:focus { border-bottom: 2px solid var(--r-ochre); }
 .dy-chip { display: inline-flex; align-items: center; border: 1px solid var(--r-rule); border-radius: 999px; color: var(--r-ink); font: 500 16px var(--r-sans); }
 .dy-dd { position: relative; height: 48px; padding: 0 10px 0 16px; gap: 4px; white-space: nowrap; }
 .dy-dd select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; font-size: 16px; cursor: pointer; }
+/* Both are <label>s in a dialog, whose `margin-bottom: 14px` lifted them 7 px off the row's middle (Max 2026-12-13, iPhone). */
+.dy-stv, .dy-dd { margin: 0; }
 .dy-dd:focus-within { outline: 2px solid var(--r-ochre); outline-offset: 2px; }
 .dy-dd svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .dy-go { display: flex; align-items: center; gap: 16px; margin: 26px 0 8px; }
