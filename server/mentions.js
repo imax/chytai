@@ -6,7 +6,7 @@
 //   Explanations from before the links: Haiku finds the titles once (`fromChats`, the backfill) and keeps where they
 //   are in the answer (`q`), so the page can make them tappable too without touching the kept text.
 // - In the book's text: Haiku reads a chapter once for every reader of the same file (`chapter`, pieces of the
-//   «Перед главою» units), kept by the book's text in DATA_DIR/mentions/text/<key>.json; the page underlines the
+//   bookguide.js units), kept by the book's text in DATA_DIR/mentions/text/<key>.json; the page underlines the
 //   first place of each title in the chapter; a chapter opened = its titles go into the reader's list.
 // - The catalog: the site's /api/reader-find by title and author, one answer a title kept for everyone
 //   (DATA_DIR/mentions/cat.json, CAT_MAX titles, the oldest go).

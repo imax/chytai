@@ -2782,6 +2782,17 @@ function placeOf(u, bookPath) {
   const p = u.posAt?.[bookPath];
   return { cfi: u.positions?.[bookPath] || "", at: p?.at || 0, dev: p?.dev || "", from: p?.from || "" };
 }
+// The book opened now. A break before this opening (RECAP_GAP_DAYS, «Що було досі»: /api/recap/offer) is kept an
+// hour in `u.recapGap`, since the book's file and its place come before the page asks.
+function markOpened(req, u, name) {
+  const now = Date.now();
+  if (!req.guest && u.opened?.[name] && now - u.opened[name] >= RECAP_GAP_DAYS * 86400000) {
+    u.recapGap ??= {};
+    for (const [k, t] of Object.entries(u.recapGap)) if (now - t > 3600000) delete u.recapGap[k];
+    u.recapGap[name] = now;
+  }
+  (u.opened ??= {})[name] = now;
+}
 api.get("/position", (req, res) => {
   const bookPath = String(req.query.path || "");
   if (!bookPath) return res.status(400).json({ error: "bad request" });
@@ -2802,7 +2813,7 @@ api.put("/position", (req, res) => {
   u.positions ??= {};
   u.positions[bookPath] = cfi;
   if (!req.guest) (u.posAt ??= {})[bookPath] = { at, dev, from: placeFrom(req.get("user-agent")) };
-  (u.opened ??= {})[name] = Date.now();
+  markOpened(req, u, name);
   if (!req.guest && !req.share) noteReadingNow(req.acct, name);
   if (u.setAside) delete u.setAside[name];
   // How far in and which chapter, for the home screen: the position itself is a CFI it cannot read.
@@ -3225,7 +3236,7 @@ api.get("/book", (req, res) => {
   if (req.query.keep) return file.startsWith(prot.dir + path.sep) ? res.status(204).end() : res.sendFile(file);
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
   u.lastBook = name;
-  (u.opened ??= {})[name] = Date.now();
+  markOpened(req, u, name);
   if (u.setAside) delete u.setAside[name];
   if (!req.guest || req.share) saveState();
   try {
@@ -3840,9 +3851,8 @@ async function siteAbout(title, author) {
     throw err;
   }
 }
-// «Про книжку» that helps to read (Max 2026-11-18, server/bookguide.js): «Перед читанням» for a book, and «Перед
-// главою» for the chapter the reader is in (2026-11-19, in place of the recap). Kept by the book's text, one for every
-// reader who has the same file.
+// «Про книжку» that helps to read (Max 2026-11-18, server/bookguide.js): «Перед читанням» for a book. Kept by the
+// book's text, one for every reader who has the same file. («Перед главою», chapter notes, went on 2026-12-13.)
 // Caps: GUIDE_DAY_USD a day for all, GUIDE_ACCOUNT_USD a reader (guests together as one), Max none; stats day `guide`.
 const guide = new (require("./bookguide").Guide)({ dir: path.join(DATA_DIR, "guide"), apiKey: process.env.ANTHROPIC_API_KEY });
 setTimeout(() => guide.cleanup(), 60000).unref();
@@ -3875,39 +3885,76 @@ function guideFile(lib, name) {
   if (isFree(name)) return path.join(freeDir(name), name);
   return lib && fs.existsSync(bookFile(lib, name)) ? bookFile(lib, name) : null;
 }
-// «Перед главою» (Max 2026-11-19, flag `chapter-intro`): a few notes for the chapter the reader is in, shown as a small
-// card when a book opens (renderer.js `intro`). GET /api/guide/intro?book&href&snip&pct: the notes, or `building`
-// (the page asks again), made once a chapter for every reader of the same file. `auto=1` (the page, when the reader
-// leaves a book): the notes for the saved place, and the next chapter's when the place is near its end, so the next
-// opening has them at once; signed-in readers, once in GUIDE_AUTO_MIN a book.
-const GUIDE_AUTO_MIN = 10;
-const guideAuto = new Map(); // acct:book -> time
-const introOn = async (req) => !req.guest && (await readerFlags(req.acct)).includes("chapter-intro");
-api.get("/guide/intro", async (req, res) => {
+// «Що було досі» (Max 2026-12-13, server/recap.js; e-books only): what happened up to the reader's place.
+// GET /api/recap?book&href&snip&pct: { recap: {all, last} }, or `building` (the page asks again), `none`, `capped`.
+// GET /api/recap/offer?book&href&snip&pct: { due } = the card is offered: the account had not opened the book for
+// RECAP_GAP_DAYS (any device; PUT /position keeps the gap in `u.recapGap` when it comes first) and has read
+// RECAP_MIN_PCT of it. A due offer has the retellings made at once (Sonnet), so a tap waits only for Opus.
+// Caps: RECAP_DAY_USD a day for all (Telegram once), RECAP_ACCOUNT_USD a reader, Max none; stats day `recap`.
+const recap = new (require("./recap").Recap)({ guide, apiKey: process.env.ANTHROPIC_API_KEY });
+const RECAP_GAP_DAYS = 7;
+const RECAP_MIN_PCT = 10;
+const RECAP_DAY_USD = 3;
+const RECAP_ACCOUNT_USD = 1.5;
+function recapCaps(req) {
+  const day = statsDay();
+  const d = ((state.stats ??= { since: day, days: {} }).days[day] ??= { explains: 0, users: {}, guests: 0, models: {} });
+  const z = (d.recap ??= { cost: 0, accts: {}, n: 0 });
+  const allow = () => {
+    if (req.owner) return true;
+    if (z.cost >= RECAP_DAY_USD) {
+      if (!z.told) (z.told = true), saveState(), telegram(`«Що було досі»: сьогодні вже $${RECAP_DAY_USD}, решта завтра.`);
+      return false;
+    }
+    return (z.accts[req.acct] || 0) < RECAP_ACCOUNT_USD;
+  };
+  const spend = (c) => {
+    z.cost = Math.round((z.cost + c) * 10000) / 10000;
+    z.accts[req.acct] = Math.round(((z.accts[req.acct] || 0) + c) * 10000) / 10000;
+    z.n++;
+    saveState();
+  };
+  return { allow, spend };
+}
+// The title and author the reader sees for a book of theirs (as guideOnAdd takes them).
+async function bookNames(req, name) {
+  const m = req.lib?.meta?.bookMeta?.[name];
+  const b = m?.title ? m : isFree(name) ? bookInfo(req.acct, name) : (await scanLibrary(req.lib)).find((x) => path.basename(x.path) === name) || {};
+  return { title: clean(b.title, 300), authors: (b.authors || []).map((a) => clean(a, 300)).filter(Boolean).slice(0, 2) };
+}
+function recapPlace(req, name) {
+  const pct = Number(req.query.pct);
+  return { href: clean(req.query.href, 300), snip: clean(req.query.snip, 200), pct: Number.isFinite(pct) ? pct : userState(req.acct).progress?.[name]?.pct };
+}
+// Pages loaded before «Перед главою» went (2026-12-13) still ask for it.
+api.get("/guide/intro", (req, res) => res.json({ none: true }));
+api.get("/recap", async (req, res) => {
   const name = safeBookName(req.query.book);
-  const file = guideFile(req.guest ? null : req.lib, name);
-  if (!file || !(await introOn(req))) return res.json({ none: true });
-  const u = userState(req.acct);
-  if (req.query.auto) {
-    const k = `${req.acct}:${name}`;
-    if (!process.env.ANTHROPIC_API_KEY || Date.now() - (guideAuto.get(k) || 0) < GUIDE_AUTO_MIN * 60000) return res.json({ skip: true });
-    if (guideAuto.size > 5000) guideAuto.clear();
-    guideAuto.set(k, Date.now());
-    res.json({ ok: true });
-    // The page's last position comes a moment after it leaves the book.
-    setTimeout(() => {
-      const prog = u.progress?.[name];
-      if (u.finished?.[name] || !prog) return;
-      guide.intro(file, { pct: prog.pct, snip: prog.snip || "", ahead: true, ...guideCaps(req) }).catch((err) => console.error(`guide intro auto: ${err.message}`));
-    }, 3000);
-    return;
-  }
+  const file = req.guest ? null : guideFile(req.lib, name);
+  if (!file) return res.json({ none: true });
   try {
-    const pct = Number(req.query.pct);
-    res.json(await guide.intro(file, { href: clean(req.query.href, 300), snip: clean(req.query.snip, 200), pct: Number.isFinite(pct) ? pct : u.progress?.[name]?.pct, ...guideCaps(req) }));
+    res.json(await recap.get(file, { ...recapPlace(req, name), ...(await bookNames(req, name)), ...recapCaps(req) }));
   } catch (err) {
-    res.json({ error: err.message });
+    console.error(`recap ${name}: ${err.message}`);
+    res.json({ error: true });
   }
+});
+api.get("/recap/offer", async (req, res) => {
+  const name = safeBookName(req.query.book);
+  const file = req.guest || !process.env.ANTHROPIC_API_KEY ? null : guideFile(req.lib, name);
+  if (!file) return res.json({ due: false });
+  const u = userState(req.acct);
+  const now = Date.now();
+  const opened = u.opened?.[name] || 0;
+  const gap = (opened && now - opened >= RECAP_GAP_DAYS * 86400000) || now - (u.recapGap?.[name] || 0) < 3600000;
+  const due = gap && !u.finished?.[name] && (u.progress?.[name]?.pct || 0) >= RECAP_MIN_PCT;
+  if (!gap) return res.json({ due: false });
+  // One offer a break: the opening counts as opened from now, whichever of this and the first place comes first.
+  delete u.recapGap?.[name];
+  (u.opened ??= {})[name] = now;
+  saveState();
+  res.json({ due });
+  if (due) recap.prepare(file, { ...recapPlace(req, name), ...(await bookNames(req, name)), ...recapCaps(req) }).catch((err) => console.error(`recap prepare ${name}: ${err.message}`));
 });
 // «Про книжку» ready before it is asked (Max 2026-12-07, «коли додаємо книжку… зразу шукати Про книжку»): a book
 // just added (an upload, a paper book, one taken from the free shelf) has its guide made in the background, with the
@@ -5203,7 +5250,7 @@ function forgetBook(lib, acct, name) {
   for (const key of ["added", "bookMeta", "trash"]) delete lib.meta[key]?.[name];
   const u = state.users[acct];
   if (u) {
-    for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned", "nowOff", "pageRead"]) {
+    for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "notes", "finished", "unfinished", "abandoned", "nowOff", "pageRead", "recapGap"]) {
       delete u[key]?.[name];
       delete u[key]?.[`${name}#reflow`];
     }
@@ -5490,7 +5537,7 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   dropPaperImgs(req.acct, name, bookItems(req, "paperChats", name));
   fs.rmSync(paperReadFile(req.acct, name), { force: true });
   for (const kind of ["notes", "paperChats"]) store.items.dropBook(req.acct, kind, name);
-  for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned", "nowOff", "pageRead"]) delete u[key]?.[name];
+  for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned", "nowOff", "pageRead", "recapGap"]) delete u[key]?.[name];
   saveState();
   tellQuotes(req.acct, name);
   res.json({ ok: true });

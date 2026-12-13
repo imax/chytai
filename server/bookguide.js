@@ -1,13 +1,10 @@
 // «Про книжку» that helps to read (Max 2026-11-18, «Level up your reading»): for a book, what it is and why it is
-// worth reading (Opus, once a book, made when the book or «Про книжку» first opens). And «Перед главою» (Max 2026-11-19, in place of the
-// recap «де ви зупинилися / що було досі / хто тут хто», which only retold what he had read the day before): a few
-// notes for the chapter the reader is in, like a good annotated edition's: the history, customs, references and
-// earlier threads it rests on. Never what happens in it or later, never about the reader («самопомічник», not
-// «ти міг це пропустити»). The page shows it as a small card when a book opens (renderer.js `intro`).
+// worth reading (Opus, once a book, made when the book or «Про книжку» first opens). «Перед главою» (chapter notes,
+// 2026-11-19) was taken out on 2026-12-13 (Max); «Що було досі» (server/recap.js) uses the pieces below.
 //
 // A chapter is a file of the book's spine; a long one is cut into pieces of PIECE characters. Everything is kept by
-// the book's text (same file = same notes, whoever reads it): DATA_DIR/guide/<key>.json
-// { key, before, intros: {"<chapter>:<piece>": {v, notes, at}} }. A file not used for 180 days goes.
+// the book's text (same file = same answer, whoever reads it): DATA_DIR/guide/<key>.json
+// { key, before, sums, sofar }. A file not used for 180 days goes.
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
@@ -17,12 +14,7 @@ const { epubParts } = require("./content");
 const { measure } = require("./aimeter");
 
 const BEFORE_MODEL = "claude-opus-5-5";
-const INTRO_MODEL = "claude-opus-5-5";
 const PIECE = 24000; // characters: a longer chapter gets notes for each piece
-const SHORT = 1500; // a chapter shorter than this (a title page, an epigraph) gets none
-const BEHIND = 8000; // characters before the piece that the model sees as read
-const INTRO_V = 1; // notes made with an older prompt are made again
-const INTROS_MAX = 400; // kept pieces a book
 const UNUSED_DAYS = 180;
 const PAGE = 1800; // characters of a printed page
 
@@ -37,13 +29,6 @@ Answer with JSON only:
 // ({why, how}) shows its `why` as «Про книжку» while the book's v2 is made.
 const BEFORE_V = 2;
 
-const INTRO = `A reader is reading a book that may feel hard and is about to read the passage below. Write a few notes that make it easier to read, like the notes of a good annotated edition, read before the passage.
-Only what the passage rests on and a reader of today may not know: a real historical person, place or event as it was at that moment, an old custom, institution, object or social rule, a reference to another text (the Bible, a myth, a book), a person or thread from earlier in the book the passage picks up, a change of narrator, time or place.
-Never what happens in the passage or later: no events, turns or outcomes, no hints that something will matter («варто помітити», «зверніть увагу», «це ще знадобиться», «має значення»), nothing from history that gives away how the story goes.
-Speak about the book, never about the reader: no «ви», no «ви могли не знати», no «пам'ятаєте», no advice how to read. Plain statements, as a footnote would.
-Skip what an ordinary adult knows and what the passage itself explains. If nothing is worth a note, answer with an empty list.
-Answer in Ukrainian whatever the book's language, in plain everyday words. At most 3 notes, each a heading of 1–4 words (a name or a thing, never a question) and one or two sentences, at most 35 words.
-JSON only: {"notes": [["heading", "text"]]}`;
 
 const json = (text) => {
   const m = String(text || "").match(/\{[\s\S]*\}/);
@@ -81,6 +66,9 @@ class Guide {
     }
   }
   write(g) {
+    delete g.intros; // «Перед главою»'s notes (taken out 2026-12-13) and the recap's of before 2026-11-19
+    delete g.recaps;
+    delete g.parts;
     const f = this.file(g.key);
     fs.writeFileSync(`${f}.tmp`, JSON.stringify(g));
     fs.renameSync(`${f}.tmp`, f);
@@ -189,38 +177,6 @@ class Guide {
     return { ...out, building: { what: "before", done: 0, of: 1 } };
   }
 
-  // «Перед главою» for the reader's place: { intro: {key, notes} } when made (notes may be [] = nothing worth a note),
-  // { building }, { none } (a short chapter, no text), { capped }, { error }. `ahead`: when the place is in the last
-  // third of its piece, the next piece is made too (the reader leaving the book near a chapter's end opens the next).
-  async intro(file, { href, snip, pct, title, authors, ahead = false, allow = () => true, spend = () => {} }) {
-    const p = await this.book(file);
-    if (!p) return { none: true };
-    const units = await this.units(file);
-    const u = this.find(units, { href, snip, pct: Number(pct) });
-    if (!u) return { none: true };
-    const want = [u];
-    if (ahead) {
-      const s = flat(plain(String(snip || ""))).slice(0, 60);
-      const off = s.length >= 20 ? flat(u.text).indexOf(s) : -1;
-      const next = units[units.indexOf(u) + 1];
-      if (next && off > flat(u.text).length * 0.66) want.push(next);
-    }
-    const g = this.read(p.key) || { key: p.key };
-    const k = (x) => `${x.ch}:${x.piece}`;
-    const kept = g.intros?.[k(u)];
-    const missing = want.filter((x) => x.text.length >= SHORT && g.intros?.[k(x)]?.v !== INTRO_V);
-    const out = u.text.length < SHORT ? { none: true } : kept?.v === INTRO_V ? { intro: { key: `${p.key}:${k(u)}`, notes: kept.notes } } : {};
-    if (!missing.length || !this.apiKey) return out;
-    const run = this.busy(p.key, `intro:${k(missing[0])}`);
-    if (run) return out.intro ? out : { ...out, building: run };
-    if (!this.may(p.key, `intro:${k(missing[0])}`)) return out.intro || out.none ? out : { error: true };
-    if (!allow()) return out.intro || out.none ? out : { capped: true };
-    for (const x of missing) {
-      if (this.busy(p.key, `intro:${k(x)}`)) continue;
-      this.start(p.key, `intro:${k(x)}`, 1, () => this.makeIntro(p, units, x, { title, authors, allow, spend }));
-    }
-    return out.intro || out.none ? out : { building: { what: "intro", done: 0, of: 1 } };
-  }
   busy(key, what) {
     const run = this.running.get(`${key}:${what}`);
     return run && !run.done ? { what, done: run.n, of: run.of } : null;
@@ -270,32 +226,6 @@ class Guide {
     this.write(g);
   }
 
-  async makeIntro(p, units, u, { title, authors, allow, spend }) {
-    const i = units.indexOf(u);
-    let behind = "";
-    for (let j = i - 1; j >= 0 && behind.length < BEHIND; j--) behind = `${units[j].text}\n\n${behind}`;
-    behind = behind.slice(-BEHIND);
-    const head = [`Назва: ${title || units.meta?.title || "?"}`, `Автор: ${(authors?.length ? authors : units.meta?.authors || []).join(", ") || "?"}`].join("\n");
-    if (!allow()) throw new Error("capped");
-    const m = await this.client().messages.create({
-      model: INTRO_MODEL,
-      max_tokens: 1500,
-      system: INTRO,
-      messages: [{ role: "user", content: `${head}\n\n${behind ? `Прочитане перед цим (кінець):\n${behind}\n\n` : ""}Уривок, який читач починає:\n${u.text}` }],
-      output_config: { effort: "low" },
-    });
-    spend(measure(m.model, m.usage).cost);
-    const a = json(textOf(m));
-    const notes = (Array.isArray(a.notes) ? a.notes : []).filter((x) => Array.isArray(x) && x[0] && x[1]).slice(0, 3).map((x) => [line(x[0], 60), line(x[1], 400)]);
-    const g = this.read(p.key) || { key: p.key };
-    const intros = (g.intros ??= {});
-    intros[`${u.ch}:${u.piece}`] = { v: INTRO_V, notes, at: new Date().toISOString() };
-    const keys = Object.keys(intros);
-    if (keys.length > INTROS_MAX) for (const k of keys.sort((x, y) => (intros[x].at < intros[y].at ? -1 : 1)).slice(0, keys.length - INTROS_MAX)) delete intros[k];
-    delete g.recaps; // the recap's leftovers (before 2026-11-19)
-    delete g.parts;
-    this.write(g);
-  }
 }
 
 // A paper book's key: its title and authors (one guide, and one «Покажчик», for every reader of that book).
@@ -305,4 +235,4 @@ function paperKey(title, authors) {
   return `p${crypto.createHash("sha1").update(`${norm(title)}\n${norm((authors || []).join(" "))}`).digest("hex").slice(0, 23)}`;
 }
 
-module.exports = { Guide, BEFORE, INTRO, PIECE, paperKey };
+module.exports = { Guide, BEFORE, PIECE, paperKey };

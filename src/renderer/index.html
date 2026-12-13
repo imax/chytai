@@ -66,11 +66,10 @@
       <footer id="status"><span id="chapter-label"></span><span id="progress-label"></span></footer>
     </section>
 
-    <!-- «Перед главою» (renderer.js intro): a small card at the page's foot; a tap opens the notes, × puts it away. -->
-    <aside id="intro" class="hidden" aria-label="Перед главою">
-      <button type="button" id="intro-open" data-act="intro-open"><span id="intro-label"></span><span id="intro-line"></span></button>
-      <button type="button" id="intro-x" class="m-x" data-act="intro-hide" aria-label="Сховати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      <div id="intro-notes"></div>
+    <!-- «Що було досі» (renderer.js recap): offered when a book opens after a break; a tap opens #recap-dialog. -->
+    <aside id="recap-card" class="hidden" aria-label="Що було досі">
+      <button type="button" id="recap-open" data-act="recap-open"><span id="recap-label">Що було досі</span><span id="recap-line">Коротко нагадати, що сталося до цієї сторінки</span></button>
+      <button type="button" id="recap-x" class="m-x" data-act="recap-hide" aria-label="Сховати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </aside>
     <!-- A new account's first book (renderer.js welcomeCheck): what to try, once a device. -->
     <aside id="hint-card" class="hidden" aria-label="Спробуйте">
@@ -416,6 +415,7 @@
       <div class="bm-list">
         <button value="nowoff" id="bm-nowoff" hidden>Прибрати з «Читаю зараз»</button>
         <button value="about" id="bm-about">Про книжку</button>
+        <button value="recap" id="bm-recap" hidden>Що було досі</button>
         <button value="index" id="bm-index" hidden>Імена й поняття</button>
         <button value="moreread" id="bm-moreread" hidden>Ще почитати</button>
         <div id="bm-gloss" class="bm-gloss" hidden></div>
@@ -494,6 +494,7 @@
   <dialog id="paper-found"><div id="pf-body"></div></dialog>
   <!-- A passage other readers asked about (readers.js): their kept answers. -->
   <dialog id="rd-dialog"><div id="rd-body"></div></dialog>
+  <dialog id="recap-dialog" aria-label="Що було досі"><div id="recap-body"></div></dialog>
   <dialog id="paper-page"><div id="pg-body"></div></dialog>
   <!-- Marking a photo of a paper book's page (v3): circle or underline with a finger, the AI explains what's marked. -->
   <dialog id="paper-mark">

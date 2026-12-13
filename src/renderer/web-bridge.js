@@ -1656,10 +1656,15 @@
         return kept || null;
       }
     },
-    // «Перед главою» (renderer.js `intro`): the notes for the chapter at this place, or { building } / { none }.
-    chapterIntro: async (book, { href, snip, pct }) => {
+    // «Що було досі» (renderer.js recap): the recap up to this place, or { building } / { none } / { capped }; and
+    // whether a book just opened is offered it (a break of a week or more).
+    recap: async (book, { href, snip, pct }) => {
       const q = new URLSearchParams({ book, href: href || "", snip: snip || "", ...(Number.isFinite(pct) ? { pct } : {}) });
-      return (await api("GET", `/api/guide/intro?${q}`)).json();
+      return (await api("GET", `/api/recap?${q}`)).json();
+    },
+    recapOffer: async (book, { href, snip, pct }) => {
+      const q = new URLSearchParams({ book, href: href || "", snip: snip || "", ...(Number.isFinite(pct) ? { pct } : {}) });
+      return (await api("GET", `/api/recap/offer?${q}`)).json();
     },
     // «Покажчик», «Ще почитати» and the passages others asked about (readers.js): up to the reader's place (`at`, the
     // page's CFI; a paper book's page). The last answer is kept for offline.
@@ -1676,8 +1681,6 @@
     },
     // «Імена й поняття · Підготувати» of a paper book: { known } or { capped }.
     readersPrepare: async (name) => (await api("POST", "/api/readers/prepare", { book: name })).json(),
-    // Leaving a book: the notes for the saved place (and the next chapter's) are made, so the next opening has them.
-    guideAhead: (bookPath) => fetch(`/api/guide/intro?${new URLSearchParams({ book: bookPath, auto: "1" })}`, { credentials: "same-origin", keepalive: true }).catch(() => {}),
     uploadFiles: (files) => uploadAll(files),
     libraryTake: (name) => api("POST", "/api/library/take", { path: name }),
     // Paper books (paper.js, server/paper.js).

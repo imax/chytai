@@ -876,15 +876,7 @@ function resizeView() {
   else if (rendition?.manager?.stage) rendition.resize();
 }
 
-// «Перед главою» made ahead: when the reader leaves a book (another book, the home screen, the app hidden), the server
-// makes the notes for the saved place, and the next chapter's when it is near a chapter's end.
-function guideAhead() {
-  if (!introOn()) return;
-  window.reader.guideAhead?.(current.path);
-}
-document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && rendition && guideAhead());
 function closeBook() {
-  if (rendition) guideAhead();
   bookUk = false;
   window.Gloss?.load(null);
   window.Mentions?.load(null);
@@ -904,101 +896,96 @@ function closeBook() {
   returnCfi = null;
   returnPlace = false;
   $("#btn-back").classList.add("hidden");
-  hideIntro();
-  introAt = null;
+  hideRecapCard();
+  recapFor = null;
   $("#done").classList.add("hidden");
   doneFor = doneBook = doneSite = null;
   doneWant = false;
   syncReading();
 }
 
-// ---------- «Перед главою» (Max 2026-11-19, flag `chapter-intro`, server/bookguide.js) ----------
-// A few notes for the chapter the reader is in (the history, customs and references it rests on, never what happens),
-// as a small card at the page's foot when a book opens and when a chapter begins: a tap opens the notes, × puts it
-// away (Max: «можу тапнути відкрити або тапнути сховати», less intrusive than a dialog, and seen, unlike a section in
-// «Про книжку»). Once a chapter on a device; left alone, it goes after three page turns.
-const INTRO_SEEN = "chytai:intro-seen";
-let introAt = null; // { book, index }: the chapter last asked about
-let introTurns = 0;
-let introPlace = ""; // the page the turns are counted from (epub.js reports one place several times while it lays out)
-function introOn() {
-  return !!settings.flags?.includes("chapter-intro") && !!current && !current.preview && !current.protected && /\.epub$/i.test(current.path || "");
+// ---------- «Що було досі» (Max 2026-12-13, variant А + Р1 of canvas Cfo1b6gUUvTuumF3h9jkPU; server/recap.js) ----------
+// What happened in the book up to this page, only when asked. A book opened after a break (the server says when:
+// /api/recap/offer, 7+ days and 10%+ read) shows a card at the page's foot, the shell «Перед главою» had: a tap opens
+// the sheet, × puts it away, three page turns take it away. The book's «⋯» has the row always (home.js `bm-recap`).
+let recapFor = null; // the book the offer was asked for: once an opening
+let recapTurns = 0;
+let recapPlace = "";
+let recapAsk = 0; // the sheet's ask: a newer one drops an older one's answer
+const rcEsc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function recapOn() {
+  return !!window.reader.recap && !!current && !current.preview && !current.protected && /\.epub$/i.test(current.path || "");
 }
-function introSeen() {
-  try {
-    return JSON.parse(localStorage.getItem(INTRO_SEEN) || "{}");
-  } catch {
-    return {};
-  }
+function hideRecapCard() {
+  $("#recap-card").classList.add("hidden");
 }
-function introMark(key) {
-  try {
-    const s = introSeen();
-    s[key] = Date.now();
-    const keys = Object.keys(s);
-    if (keys.length > 500) for (const k of keys.sort((a, b) => s[a] - s[b]).slice(0, keys.length - 500)) delete s[k];
-    localStorage.setItem(INTRO_SEEN, JSON.stringify(s));
-  } catch {}
+function recapQuery(location) {
+  const start = location?.start;
+  if (!start) return {};
+  const p = readingProgress(location) || {};
+  return { href: start.href || "", snip: snipAt(start.cfi), pct: p.pct, page: p.page };
 }
-function hideIntro() {
-  $("#intro").classList.add("hidden");
-  $("#intro").classList.remove("open");
-}
-// Every new place: counts page turns under a shown card, and asks for the notes when a book opens or a chapter begins.
-function introCheck(location) {
-  const box = $("#intro");
+function recapCheck(location) {
+  const box = $("#recap-card");
   const here = location?.start?.cfi || "";
-  if (here !== introPlace && !box.classList.contains("hidden") && !box.classList.contains("open") && ++introTurns > 3) hideIntro(), window.ReadingTime?.count("intro-gone");
-  introPlace = here;
-  if (!introOn() || !location?.start || !Number.isInteger(location.start.index)) return;
-  const index = location.start.index;
-  if (introAt?.book === current.path && introAt.index === index) return;
-  introAt = { book: current.path, index };
-  // Only on a chapter's first page (Max 2026-12-02: «У цій главі», the card in the middle of one, «не зайшло»).
-  if (location.start.displayed?.page === 1) askIntro(location);
+  if (here !== recapPlace && !box.classList.contains("hidden") && ++recapTurns > 3) hideRecapCard(), window.ReadingTime?.count("recap-gone");
+  recapPlace = here;
+  if (!recapOn() || recapFor === current.path || !location?.start) return;
+  recapFor = current.path;
+  offerRecap(location);
 }
-async function askIntro(location) {
+async function offerRecap(location) {
   const forBook = current;
-  const index = location.start.index;
-  const q = { href: location.start.href, snip: snipAt(location.start.cfi), pct: readingProgress(location)?.pct };
-  for (let i = 0; i < 12; i++) {
-    let r;
+  const r = await window.reader.recapOffer(forBook.path, recapQuery(location)).catch(() => null);
+  if (!r?.due || current !== forBook) return;
+  // A notice («Продовжуєте з iPhone…») sits where the card goes: the card waits for it (15 s at most).
+  for (let i = 0; i < 30 && !$("#notice").classList.contains("hidden"); i++) await new Promise((ok) => setTimeout(ok, 500));
+  if (current !== forBook || !$("#notice").classList.contains("hidden") || !$("#hint-card").classList.contains("hidden") || !$("#done").classList.contains("hidden")) return;
+  $("#recap-card").classList.remove("hidden");
+  recapTurns = 0;
+  recapPlace = rendition?.currentLocation?.()?.start?.cfi || "";
+  window.ReadingTime?.count("recap-shown"); // seen vs opened on the reader's «Адмінка» «Функції»
+}
+// The sheet for the page on screen: «Готуємо…» while the server makes it (the page asks again every 4 s).
+async function showRecap() {
+  const loc = rendition?.currentLocation?.();
+  if (!current || !loc?.start) return;
+  hideRecapCard();
+  const forBook = current;
+  const q = recapQuery(loc);
+  const ask = ++recapAsk;
+  const d = $("#recap-dialog");
+  const x = `<button type="button" class="rc-x" data-rc-close aria-label="Закрити"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+  const head = `<div class="rc-head"><div><h2>Що було досі</h2>${q.page ? `<p class="rc-sub">До стор. ${q.page}</p>` : ""}</div>${x}</div>`;
+  const draw = (body) => ($("#recap-body").innerHTML = head + body);
+  draw(`<p class="rc-wait">Готуємо…</p>`);
+  if (!d.open) d.showModal();
+  for (let i = 0; i < 45; i++) {
+    let r = null;
     try {
-      r = await window.reader.chapterIntro(forBook.path, q);
-    } catch {
-      return;
+      r = await window.reader.recap(forBook.path, q);
+    } catch {}
+    if (ask !== recapAsk || !d.open) return;
+    if (r?.recap) {
+      const p = (list) => list.map((t) => `<p class="rc-p">${rcEsc(t)}</p>`).join("");
+      const { all = [], last = [] } = r.recap;
+      return draw((all.length ? `<h3>Коротко</h3>${p(all)}` : "") + (last.length ? `<h3>${all.length ? "Перед цією сторінкою" : "Досі"}</h3>${p(last)}` : ""));
     }
-    if (current !== forBook || introAt?.index !== index) return;
-    if (r?.intro) return r.intro.notes?.length && !introSeen()[r.intro.key] && showIntro(r.intro);
-    if (!r?.building) return;
-    await new Promise((ok) => setTimeout(ok, 5000));
+    if (r?.none) return draw(`<p class="rc-wait">${r.short ? "Прочитано ще замало." : "Для цієї книжки не вийде."}</p>`);
+    if (r?.capped) return draw(`<p class="rc-wait">Сьогодні вже забагато, спробуйте завтра.</p>`);
+    if (!r?.building) return draw(`<p class="rc-wait">Не вийшло. Спробуйте ще раз.</p>`);
+    await new Promise((ok) => setTimeout(ok, 4000));
   }
+  if (ask === recapAsk && d.open) draw(`<p class="rc-wait">Не вийшло. Спробуйте ще раз.</p>`);
 }
-function showIntro(intro) {
-  if (!$("#hint-card").classList.contains("hidden")) return;
-  if (rendition?.currentLocation?.()?.start?.displayed?.page !== 1) return;
-  $("#intro-label").textContent = "Перед главою";
-  $("#intro-line").textContent = intro.notes.map((n) => n[0]).join(" · ");
-  $("#intro-notes").replaceChildren(
-    ...intro.notes.map(([head, text]) => {
-      const p = document.createElement("p");
-      const b = document.createElement("b");
-      b.textContent = /[.!?:]$/.test(head) ? head : `${head}.`;
-      p.append(b, ` ${text}`);
-      return p;
-    }),
-  );
-  $("#intro").classList.remove("hidden", "open");
-  introTurns = 0;
-  introPlace = rendition?.currentLocation?.()?.start?.cfi || "";
-  introMark(intro.key);
-  window.ReadingTime?.count("intro-shown"); // seen vs opened on /admin/reader «Функції»
-}
-$("#intro-open").addEventListener("click", () => {
-  if ($("#intro").classList.toggle("open")) window.ReadingTime?.count("intro-read");
-  $("#intro-notes").scrollTop = 0;
+window.showRecap = showRecap;
+// How far into the open book, for the «⋯» row (the home list's percentage may be an opening behind).
+window.recapPct = () => (rendition ? readingProgress(rendition.currentLocation?.())?.pct : undefined);
+$("#recap-open").addEventListener("click", showRecap);
+$("#recap-x").addEventListener("click", hideRecapCard);
+$("#recap-dialog").addEventListener("click", (e) => {
+  if (e.target.closest("[data-rc-close]")) $("#recap-dialog").close();
 });
-$("#intro-x").addEventListener("click", hideIntro);
 
 // ---------- The start screen's book (Max 2026-12-02: «Чорна рада», offered, never added by itself) ----------
 // «Почати читати» under it (home.js startHtml) leaves its name in localStorage; its first opening then shows a small
@@ -1031,7 +1018,7 @@ function welcomeCheck(location) {
   welcomeHintDue = false;
   welcomeTurns = 0;
   welcomePlace = here;
-  hideIntro();
+  hideRecapCard();
   box.classList.remove("hidden");
   try {
     localStorage.setItem(WELCOME_HINT, "shown");
@@ -1518,7 +1505,7 @@ function onRelocated(location) {
   if (current) window.reader.savePosition(current.posKey, location.start.cfi, readingProgress(location));
   if (current?.protected) reportChapter(location.start?.index);
   updateProgress(location);
-  introCheck(location);
+  recapCheck(location);
   welcomeCheck(location);
   doneCheck(bookEnd(location));
   // While scrolling, a selection may move off screen and back; its toolbar is pinned at the bottom anyway.

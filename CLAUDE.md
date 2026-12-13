@@ -95,8 +95,7 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
   кидають книжки», «Що натискають»; a new control gets a Ukrainian name in `UI_NAMES` (server/admin.js).
   «Функції» (Max 2026-11-19: «що у нас і як користуються»): every reader feature as one row (`FEATURES` in
   server/admin.js: tap names for `use`, and `seen` where the reader is shown it first), readers 7 / 30 days, taps,
-  Max's own apart (`uiMax`, kept out of `ui`). Hand counts beside the taps: `intro-shown` / `intro-read` /
-  `intro-gone`, `gloss-book` (a book opened with underlines on; `gloss-nohl` = a device with no CSS Highlight, iOS before 17.2, no underlines), `toc-go`, `search-run` / `search-go` (once an
+  Max's own apart (`uiMax`, kept out of `ui`). Hand counts beside the taps: `recap-shown` / `recap-gone`, `gloss-book` (a book opened with underlines on; `gloss-nohl` = a device with no CSS Highlight, iOS before 17.2, no underlines), `toc-go`, `search-run` / `search-go` (once an
   opening), `psearch` / `psearch-pick` (the panel), `look-<setting>` and `look-gloss-<level>`. A new feature gets a
   row in `FEATURES`, and a hand count when no tap shows it.
 - The reader's own stats are in the reader (Max 2026-11-20, «щоб воно не відправляло на сайт»): «Адмінка» in the
@@ -735,14 +734,22 @@ A flag only when Max asks for one, or when the change could break what readers u
   stays whole, so «В нотатки» saves the whole passage.
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
-- «Перед главою» (Max 2026-11-19, flag `chapter-intro`, `GET /api/guide/intro?book&href&snip&pct`, renderer.js
-  `introCheck`): up to 3 notes for the chapter the reader is in, like an annotated edition's (history, customs,
-  references, earlier threads; `INTRO`): never what happens, no hints that something matters, never «ви» (Max:
-  «самопомічник», not «ти міг пропустити»). A small card at the page's foot on a chapter's first page only (Max
-  2026-12-02: «У цій главі», the card in the middle of a chapter when a book opened, «не зайшло»); a tap opens the notes, × hides; once a chapter a device (`chytai:intro-seen`), gone after 3 page turns. A
-  chapter = a spine file (`epubParts` `hrefs`), cut into 24,000-character pieces; Opus once a piece for every reader of
-  the same file (~$0.04–0.09), same caps as above. Leaving a book (`auto=1`) makes the saved place's notes and, near a
-  chapter's end, the next one's. Try a prompt: `.tmp/recap-try/try2.js` on Max's Mac (key from .env).
+- «Перед главою» (chapter notes, flag `chapter-intro`) was taken out on 2026-12-13 (Max: «викидай»); `/api/guide/intro`
+  answers `none` for old pages. Don't bring it back unasked.
+- «Що було досі» (Max 2026-12-13, variant А + Р1 of canvas Cfo1b6gUUvTuumF3h9jkPU; `server/recap.js`, renderer.js
+  «Що було досі»): what happened in an e-book up to the reader's page, only when asked; never paper books (Max: «щоб не
+  вигадувати»). `GET /api/recap/offer?book&href&snip&pct` = `due` when the account had not opened the book 7+ days
+  (`u.opened`; `markOpened` keeps the gap an hour in `u.recapGap`, since /api/book and PUT /position set `opened` first)
+  and 10%+ is read, not finished; due starts the retellings in the background. Then the card at the page's foot
+  (`#recap-card`, the shell «Перед главою» had; waits under a notice; gone after 3 turns or ×), a tap = sheet
+  `#recap-dialog` («Коротко», «Перед цією сторінкою»), which polls `GET /api/recap` (`building` → `recap {all, last}`).
+  The book's «⋯» row «Що було досі» (`bm-recap`) from 3%. How: bookguide's 24,000-character pieces; Sonnet retells each
+  piece before the place once for every reader of the file (`g.sums`, `SUM`), Opus writes the recap from the retellings
+  plus the raw text of the current piece up to the place (`RECAP`, JSON, nothing past the place, no outside knowledge,
+  no «ви»), kept by piece + 3,000-character step (`g.sofar`, 120 a book). Caps $3 a day for all (Telegram once), $1.5 a
+  reader, Max none; stats day `recap`. Taps `recap-shown`, `act-recap-open`, `act-recap-hide`, `recap-gone`, `bm-recap`.
+  Try locally: a fake `ANTHROPIC_BASE_URL` answering by the system prompt's start («Below is one part», «A reader comes
+  back»), and set the users doc's `opened[book]` 10 days back.
 - A wrong or needless meaning Max reports in a free-shelf book (bug reports): `free/glossary-fixes.json`, per book
   `drop` (a dictionary word with all its forms, or one form) and `set` (form → [meaning, level, word]; give every
   form of the word the same meaning), laid over the kept list by `/api/glossary` (`glossFixed`); the file on the
@@ -1334,7 +1341,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   the page turns it into `a.bk` (`Mentions.prep/post` in renderer.js / paper.js `md`), a tap opens the card. A kept
   explanation (`PUT /chats`, paper chats too) without links goes to Haiku (`CHATS_PROMPT`) for `{q, title, author}`;
   `q` = the words as written, linked on the page at render, the stored text never changes. The book's text: Haiku
-  reads each «Перед главою» piece once for all readers (`TEXT_PROMPT`, `DATA_DIR/mentions/text/<guide key>.json`,
+  reads each bookguide piece (`guide.units`) once for all readers (`TEXT_PROMPT`, `DATA_DIR/mentions/text/<guide key>.json`,
   180 days unused); a title from the text is underlined and kept only when the catalog has that book by its author
   (`mentions.textShown`; Max 2026-12-08, bot id 148, variant Б of canvas Y2UfYySqW1pEcahyhDbfL3: «читають «Апостолів»»
   in a church was a book; `/api/mentions/text` answers `building` while it asks the catalog; older text-only titles that

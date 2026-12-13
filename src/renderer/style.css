@@ -619,14 +619,14 @@ body[data-theme="dark"] .cover { background: hsl(var(--hue) 18% 30%); color: hsl
    Serif 4 + Onest, rules; the reader's own accent is ochre. Turn 4 adds the dark theme, the book menu,
    «Нещодавно видалені». Everything below overrides the older home screen.
    =================================================================================================== */
-#shell, #book-menu, #trash-dialog, #about-dialog, #cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), #settings, #book-edit, #notice, #paper-found, #paper-page, #paper-ask, #paper-mark, #rd-dialog {
+#shell, #book-menu, #trash-dialog, #about-dialog, #cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), #settings, #book-edit, #notice, #paper-found, #paper-page, #paper-ask, #paper-mark, #rd-dialog, #recap-dialog {
   --r-paper: #f7f4ee; --r-menu: #fbf9f5; --r-ink: #1b1a17; --r-ink2: #6b675f; --r-ink3: #8a857b; --r-rule: #e4dfd5;
   --r-head: #1b1a17; --r-sline: #c9c3b6; --r-dash: #b9b2a3; --r-ochre: #9a6418; --r-ochre-h: #7f5212; --r-bar: #b5803a;
   --r-track: #e4dfd5; --r-btn: #ffffff; --r-red: #a63a2a; --r-toast: #1b1a17; --r-toast-fg: #f7f4ee; --r-toast-btn: #e2b26b;
   --r-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --r-sans: "Onest Variable", Onest, -apple-system, BlinkMacSystemFont, sans-serif;
 }
-body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-theme="dark"] #trash-dialog, body[data-theme="dark"] #about-dialog, body[data-theme="dark"] #cover-dialog, body[data-theme="dark"] :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), body[data-theme="dark"] #settings, body[data-theme="dark"] #book-edit, body[data-theme="dark"] #notice, body[data-theme="dark"] #paper-found, body[data-theme="dark"] #paper-page, body[data-theme="dark"] #paper-ask, body[data-theme="dark"] #paper-mark, body[data-theme="dark"] #rd-dialog {
+body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-theme="dark"] #trash-dialog, body[data-theme="dark"] #about-dialog, body[data-theme="dark"] #cover-dialog, body[data-theme="dark"] :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), body[data-theme="dark"] #settings, body[data-theme="dark"] #book-edit, body[data-theme="dark"] #notice, body[data-theme="dark"] #paper-found, body[data-theme="dark"] #paper-page, body[data-theme="dark"] #paper-ask, body[data-theme="dark"] #paper-mark, body[data-theme="dark"] #rd-dialog, body[data-theme="dark"] #recap-dialog {
   --r-paper: #1a1916; --r-menu: #24221e; --r-ink: #ece6da; --r-ink2: #a39d91; --r-ink3: #8a847a; --r-rule: #2f2c27;
   --r-head: #8a847a; --r-sline: #4a463f; --r-dash: #5a554c; --r-ochre: #d9a35a; --r-ochre-h: #e6b674; --r-bar: #c98f3f;
   --r-track: #36332d; --r-btn: #1a1916; --r-red: #e07a68; --r-toast: #ece6da; --r-toast-fg: #1a1916; --r-toast-btn: #9a6418;
@@ -1648,24 +1648,19 @@ button.nx-th { flex-direction: column; gap: 0; }
   g.note-ul.m-fill rect { fill: var(--m-note-c); fill-opacity: var(--m-note-a); }
   g.note-ul.m-fill .comment-mark { display: none; }
 
-  /* «Перед главою» (renderer.js intro): a card at the page's foot, the notes open under its line. */
-  #intro, #hint-card {
+  /* «Що було досі» (renderer.js recap): a card at the page's foot when a book opens after a break; a tap opens the sheet. */
+  #recap-card, #hint-card {
     position: fixed; z-index: 10; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto;
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; color: var(--m-ink); background: var(--m-sheet);
     border: 1px solid var(--m-rule); border-radius: 14px; box-shadow: var(--m-shadow); font-family: var(--m-sans); animation: m-up .22s ease-out;
   }
-  #intro.hidden, body.library-open #intro, body:not(.reading) #intro, #hint-card.hidden, body.library-open #hint-card, body:not(.reading) #hint-card { display: none; }
-  #intro-open { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 12px 0 12px 16px; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  #intro-label { font: 600 11px/1.3 var(--m-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--m-ochre); }
-  #intro-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 16px/1.4 var(--m-serif); }
-  #intro-x { margin: 2px 2px 0 0; color: var(--m-ink2); }
-  #intro-x svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-  #intro-notes { display: none; grid-column: 1 / -1; max-height: min(55vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 6px; }
-  #intro.open #intro-notes { display: block; }
-  #intro.open #intro-line { display: none; }
-  #intro-notes p { margin: 0 0 12px; font: 16px/1.5 var(--m-serif); }
-  #intro-notes b { font-weight: 600; }
-  /* «Прочитано» (renderer.js done): the small card at the last page (the shell of #intro), then the whole screen. */
+  #recap-card.hidden, body.library-open #recap-card, body:not(.reading) #recap-card, #hint-card.hidden, body.library-open #hint-card, body:not(.reading) #hint-card { display: none; }
+  #recap-open { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 12px 0 12px 16px; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #recap-label { font: 600 11px/1.3 var(--m-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--m-ochre); }
+  #recap-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 16px/1.4 var(--m-serif); }
+  #recap-x { margin: 2px 2px 0 0; color: var(--m-ink2); }
+  #recap-x svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  /* «Прочитано» (renderer.js done): the small card at the last page (the shell of #recap-card), then the whole screen. */
   #hint-open { margin: 0; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 12px 0 12px 16px; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   #hint-open { cursor: default; }
   #hint-label { font: 600 11px/1.3 var(--m-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--m-ochre); }
@@ -1698,7 +1693,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   #done-left { margin-top: 18px; padding: 6px 0; background: none; border: 0; font: 13px var(--m-sans); color: var(--m-ink3); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   #done-left[hidden] { display: none; }
   @media (max-width: 760px) {
-    body.chrome-shown #intro, body:not(.panel-hidden) #intro, body:has(#msheet:not(.hidden)) #intro, body:has(#sel-toolbar:not(.hidden)) #intro { display: none; }
+    body.chrome-shown #recap-card, body:not(.panel-hidden) #recap-card, body:has(#msheet:not(.hidden)) #recap-card, body:has(#sel-toolbar:not(.hidden)) #recap-card { display: none; }
     body.chrome-shown #hint-card, body:not(.panel-hidden) #hint-card, body:has(#msheet:not(.hidden)) #hint-card { display: none; }
   }
 
@@ -2122,8 +2117,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pp-row { display: flex; justify-content: space-between; border: none; border-top: 1px solid var(--r-rule); background: none; color: var(--r-ink); font: 500 15px var(--r-sans); padding: 14px 0; cursor: pointer; }
 
 /* «Це вона?» and the question card */
-#paper-found, #paper-page, #paper-ask, #rd-dialog { background: var(--r-paper); color: var(--r-ink); font-family: var(--r-sans); border: none; border-radius: 10px; width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px 24px; }
-#paper-found::backdrop, #paper-page::backdrop, #paper-ask::backdrop, #rd-dialog::backdrop { background: rgba(27, 26, 23, .45); }
+#paper-found, #paper-page, #paper-ask, #rd-dialog, #recap-dialog { background: var(--r-paper); color: var(--r-ink); font-family: var(--r-sans); border: none; border-radius: 10px; width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px 24px; }
+#paper-found::backdrop, #paper-page::backdrop, #paper-ask::backdrop, #rd-dialog::backdrop, #recap-dialog::backdrop { background: rgba(27, 26, 23, .45); }
 .pf-wait { display: flex; align-items: center; gap: 10px; margin: 6px 0; color: var(--r-ink2); }
 .pf-h { margin: 0 0 12px; font: 600 20px var(--r-serif); }
 .pf-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--r-rule); }
@@ -2163,7 +2158,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   .pp-acts > * { flex: 0 0 auto; padding: 12px 26px; }
 }
 @media (max-width: 760px) {
-  #paper-found, #paper-page, #paper-ask, #rd-dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 16px 16px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 18px); }
+  #paper-found, #paper-page, #paper-ask, #rd-dialog, #recap-dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 16px 16px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 18px); }
   #paper-ask[open] { height: calc(100dvh - env(safe-area-inset-top) - 56px); max-height: none; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
   .r-mine .r-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; margin-right: -20px; padding-right: 20px; }
   .r-mine .r-tabs::-webkit-scrollbar { display: none; }
@@ -2709,7 +2704,17 @@ button.rs-row { cursor: pointer; }
 .pg-photo { width: 100%; justify-content: flex-start; gap: 10px; align-items: center; }
 .pg-photo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .pg-hint { margin: 0; font-size: 13px; color: var(--r-ink2); }
-#paper-found, #rd-dialog { max-height: 92dvh; overflow-y: auto; }
+#paper-found, #rd-dialog, #recap-dialog { max-height: 92dvh; overflow-y: auto; }
+/* «Що було досі» (renderer.js recap): the sheet, «Коротко» and «Перед цією сторінкою». */
+#recap-dialog .rc-head { display: flex; align-items: flex-start; gap: 8px; }
+#recap-dialog .rc-head > div { flex: 1; min-width: 0; }
+#recap-dialog h2 { margin: 0; font: 400 25px/1.2 var(--r-serif); }
+#recap-dialog .rc-sub { margin: 4px 0 0; font: 13px/1.4 var(--r-sans); color: var(--r-ink2); }
+#recap-dialog .rc-x { width: 44px; height: 44px; margin: -8px -10px 0 0; display: flex; align-items: center; justify-content: center; border: none; background: none; color: var(--r-ink2); cursor: pointer; }
+#recap-dialog .rc-x svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#recap-dialog h3 { margin: 18px 0 8px; font: 600 11px/1.3 var(--r-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--r-ochre); }
+#recap-dialog .rc-p { margin: 0 0 10px; font: 17px/1.5 var(--r-serif); }
+#recap-dialog .rc-wait { margin: 18px 0 6px; font: 15px/1.5 var(--r-sans); color: var(--r-ink2); }
 .pf-card { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: end; padding-bottom: 16px; border-bottom: 1px solid var(--r-rule); }
 .pf-card .r-cover { width: 64px; }
 .pf-card .r-cover-t, .pf-card .r-cover-a { display: none; }
@@ -3306,3 +3311,5 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
   #shell.solo .r-psolo-back { display: flex; position: absolute; left: 14px; top: calc(env(safe-area-inset-top) + 21px); margin: 0; }
   #shell.solo.panel-open #shell-main { transform: translateX(100vw); box-shadow: none; }
 }
+/* A notice («Продовжуєте з iPhone…») takes the page's foot: the «Що було досі» card waits under it. */
+body:has(#notice:not(.hidden)) #recap-card { visibility: hidden; }

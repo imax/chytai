@@ -1747,6 +1747,8 @@
     // «Зробити непрочитаною» (Max 2026-12-06): a read book, in the book's «⋯» and in «Мої книжки» and a folder's menu.
     $("#bm-unread").hidden = !b.finished || !window.reader.libraryFinished;
     $("#bm-nowoff").hidden = !!menuIn || page !== "home" || !nowPaths.has(b.path);
+    // «Що було досі» (Max 2026-12-13, renderer.js showRecap): the book's own «⋯», an e-book read 3% or more.
+    $("#bm-recap").hidden = !menuIn || !window.showRecap || b.paper || b.protected || !/\.epub$/i.test(b.path) || !((window.recapPct?.() ?? b.pct ?? 0) >= 3);
     // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js), only in the book's own menu and
     // only when the book has them (Max 2026-12-02: in «⋯», not in «Про книжку»).
     const parts = () => {
@@ -2019,7 +2021,7 @@
   // The guide (Max 2026-11-18, server/bookguide.js): what the book is and why it is worth reading, in place of the
   // site's description. Made the first time someone asks (a few seconds), then kept for every reader
   // of the same file. The recap of a started book («де ви зупинилися, що було досі, хто тут хто») went on 2026-11-19 (Max: it only
-  // retold what he read the day before); «Перед главою» shows in the book itself (renderer.js `intro`).
+  // retold what he read the day before); «Що було досі» came back on 2026-12-13 only when asked (renderer.js showRecap).
   let aboutSeq = 0;
   async function showGuide(b, d, opened) {
     if (!guided(b)) return;
@@ -2114,6 +2116,7 @@
     if (!b) return;
     menuIn = null;
     if (act === "about") return showAbout(b);
+    if (act === "recap") return window.showRecap?.();
     if (act === "index" || act === "moreread") return window.Readers?.part(b, act === "index" ? "index" : "more");
     if (act === "abandon") return abandon(b, !b.abandoned);
     if (act === "finished") return markRead(b);
