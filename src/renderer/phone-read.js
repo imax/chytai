@@ -504,7 +504,6 @@
     }
     body.dataset.margins = settings.margins || "normal";
     applyTheme();
-    if ("gloss" in patch) for (const c of rendition?.getContents() || []) window.Gloss?.mark(c);
     if ("mentions" in patch) window.Mentions?.remark();
     if (marginsChanged) resizeView();
     if (columnChanged) window.DeskRead?.columnChanged();

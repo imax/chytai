@@ -1288,7 +1288,6 @@
     // «Хочу прочитати» (GET /api/want): the site's want shelf with where to get each book; null when there is none.
     // «Спільнота» (GET /api/community): other readers' «Читаю» on the site, without one's own books; null offline.
     community: () => viewed("/api/community").catch(() => null),
-    wantShelf: () => viewed("/api/want/shelf").catch(() => null),
     want: (again) => viewed("/api/want", `/api/want${again ? "?again=1" : ""}`).catch(() => null),
     // The kept answer of a top part at once, no server (the home's blocks draw it while the server is asked; Max
     // 2026-12-13: «Хочу прочитати» came only seconds after the home). undefined = none kept here.
@@ -1296,7 +1295,6 @@
     // «Домашня бібліотека» (shelves.js, server/shelves.js): one's own library and friends' ones added by their links.
     shelves: () => viewed("/api/shelves"),
     shelfNew: () => ok(api("POST", "/api/shelves", {})),
-    shelfGet: (id) => viewed(`/api/shelves/${encodeURIComponent(id)}`),
     // about, add, drop (places; `dropBooks` the same books, which the server goes by).
     shelfChange: (id, change) => {
       const one = `/api/shelves/${encodeURIComponent(id)}`;
@@ -1325,11 +1323,6 @@
         return r || { ok: true, n, added: change.add?.length || 0, queued: true };
       });
     },
-    shelfDelete: (id) =>
-      write("DELETE", `/api/shelves/${encodeURIComponent(id)}`, undefined, async (r) => {
-        await editView("/api/shelves", (d) => void (d.mine = (d.mine || []).filter((x) => x.id !== id)));
-        return r || { ok: true, queued: true };
-      }),
     shelfShare: (id, fresh = false) => ok(api("POST", `/api/shelves/${encodeURIComponent(id)}/share`, { fresh })),
     shelfKick: (id, who) => ok(api("DELETE", `/api/shelves/${encodeURIComponent(id)}/seen/${encodeURIComponent(who)}`)),
     shelfRead: (photoOrText) => ok(api("POST", "/api/shelves-read", photoOrText instanceof Blob ? photoOrText : { text: photoOrText })),
@@ -1369,7 +1362,6 @@
     talks: () => viewed("/api/talks"),
     talksOf: (book, all = false) => viewed(`/api/talks/book?${book ? `path=${encodeURIComponent(book)}` : "free=1"}${all ? "&all=1" : ""}`),
     talkSave: (id, talk) => ok(api("PUT", `/api/talks/${encodeURIComponent(id)}`, talk)),
-    talkDelete: (id) => ok(api("DELETE", `/api/talks/${encodeURIComponent(id)}`)),
     // «Що нового» (GET /api/news): the reader's lines of the site's «Що нового», newest first; null when there is none.
     news: () => viewed("/api/news").catch(() => null),
     // «Нотатки» (scratch.js, server/scratch.js): topics with thoughts and books; an error's words come as the Error's.
@@ -1419,7 +1411,6 @@
         return { item: await scrEdit(id, (it) => (it.thoughts = (it.thoughts || []).filter((t) => t.id !== tid))) };
       });
     },
-    scratchState: (id, state) => window.reader.scratchPatch(id, { state }),
     // body: { mention, on } | { book, on } | { wanted: i, on, title } | { no: i, title } | { state }.
     scratchPatch: (id, body) =>
       write("PATCH", `/api/scratch/${encodeURIComponent(id)}`, body, async (r) => {
@@ -1458,13 +1449,9 @@
       }),
     // One book's notes and explanations, in short (GET /api/notes/book).
     bookNotes: (name) => viewed(`/api/notes/book?path=${encodeURIComponent(name)}`),
-    // «Словничок»: how far the book's list is (GET /api/glossary/status); null offline.
     // «Адмінка» (owner only): the whole reader's stats (GET /api/admin), null when it fails; switching one account off.
     admin: () => api("GET", "/api/admin").then((r) => (r.ok ? r.json() : null)).catch(() => null),
     adminOff: (id, off) => api("POST", "/api/admin/off", { id, off }).then((r) => r.json()).catch(() => null),
-    glossaryStatus: (name) => api("GET", `/api/glossary/status?book=${encodeURIComponent(name)}`).then((r) => r.json()).catch(() => null),
-    // «Підготувати словничок»: the list starts at the reader's place (POST /api/glossary/start).
-    glossaryStart: (name, pct) => api("POST", "/api/glossary/start", { book: name, pct }).then((r) => r.json()).catch(() => null),
     libraryDeleteBook: async (name) => {
       await api("DELETE", `/api/books/${encodeURIComponent(name)}`);
       idb("books", "readwrite", (s) => s.delete(name)).catch(() => {});

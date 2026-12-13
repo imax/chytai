@@ -266,12 +266,6 @@ body[data-theme="dark"] { color-scheme: dark; }
   background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
   display: flex; flex-direction: column; max-height: calc(100% - 60px);
 }
-#search .search-bar { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-#search .search-field { display: contents; }
-#search-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 14px; padding: 4px; }
-#search-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
-#search .search-bar button { border: none; background: none; cursor: pointer; color: var(--muted); font-size: 15px; padding: 2px 6px; border-radius: 5px; }
-#search .search-bar button:hover { background: var(--accent-soft); color: var(--fg); }
 #search-results { list-style: none; margin: 0; padding: 4px; overflow-y: auto; }
 #search-results:empty { display: none; }
 #search-results li { padding: 7px 9px; border-radius: 6px; cursor: pointer; font-family: Georgia, serif; font-size: 13px; line-height: 1.45; }
@@ -322,8 +316,6 @@ body.not-owner .shared-setting { display: none !important; }
   #btn-search:not(.hidden) { display: inline-flex !important; align-items: center; justify-content: center; }
   #btn-search.hidden { display: none !important; }
   #search { top: calc(52px + env(safe-area-inset-top)); left: 8px; right: 8px; width: auto; max-width: none; max-height: 60dvh; }
-  #search-input { font-size: 16px; }
-  #search-input::-webkit-search-cancel-button { display: none; } /* the bar has its own ✕ */
   body.reading:not(.chrome-shown) #search { top: 8px; }
   #layout { height: auto; position: absolute; top: calc(44px + env(safe-area-inset-top)); bottom: 0; left: 0; right: 0; }
   /* Reading a book: the page takes the whole screen, a tap in the middle brings the toolbar back over it. */
@@ -395,7 +387,7 @@ body.not-owner .shared-setting { display: none !important; }
   dialog menu button { padding: 9px 16px; font-size: 16px; }
   @keyframes sheet-in { from { transform: translateY(100%); } }
   @keyframes sheet-out { to { transform: translateY(100%); } }
-  dialog label input, dialog label select, dialog label textarea, #search-input { font-size: 16px; }
+  dialog label input, dialog label select, dialog label textarea { font-size: 16px; }
 
   #search { right: 8px; left: 8px; width: auto; max-width: none; }
   .empty-box { padding: 24px; margin: 16px; }
@@ -427,14 +419,10 @@ body[data-theme="dark"] #tip { background: #48484a; }
 #shell button { text-align: left; cursor: pointer; }
 #shell .m { color: var(--muted); font-size: 12px; }
 #shell .t { font-family: Georgia, serif; font-size: 15px; line-height: 1.3; }
-.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.accent { color: var(--accent); }
 .pill { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 6px 16px; font-size: 14px; white-space: nowrap; }
 .pill.small { padding: 5px 12px; font-size: 13px; flex: none; }
 
 .home-head { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 24px; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
-.brand img { width: 30px; height: 30px; border-radius: 7px; }
 .round { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 18px; background: transparent; font-size: 17px; color: var(--muted); text-align: center !important; padding: 0; }
 #home-body { display: flex; flex-direction: column; gap: 28px; }
 .home-own { margin: 0; }
@@ -494,7 +482,6 @@ body[data-theme="dark"] .cover { background: hsl(var(--hue) 18% 30%); color: hsl
 .home-wait .spinner { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 
 @media (max-width: 760px) {
-  .wide-only { display: none !important; }
   /* Toasts and notices sit above the tab bar while the home screen is open. */
   body.library-open #toast, body.library-open #notice { bottom: calc(76px + env(safe-area-inset-bottom)); }
   /* The rows of the wide layout dissolve; sections stack in the phone mock-up's order. */
@@ -503,10 +490,8 @@ body[data-theme="dark"] .cover { background: hsl(var(--hue) 18% 30%); color: hsl
 
 /* ---------- Home screen on a wider screen: the desktop mock-up of 2026-10-15 ---------- */
 @media (min-width: 761px) {
-  .narrow-only { display: none !important; }
 
   .progress.thin { flex: 1; height: 3px; }
-  .gear { width: 20px; text-align: center; color: var(--muted); font-size: 16px; }
 
   #shell-main { left: 232px; }
   #shell-views { top: 44px; bottom: 0; }
@@ -592,16 +577,11 @@ body[data-theme="dark"] .cover { background: hsl(var(--hue) 18% 30%); color: hsl
 /* A book's menu on Головна. */
 .tile { position: relative; -webkit-touch-callout: none; }
 #book-menu .share-book { margin-top: -6px; font-weight: 400; color: var(--muted); }
-.bm-list, .bm-confirm { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
+.bm-list { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 .bm-list button { text-align: left; background: none; border: none; border-radius: 8px; padding: 10px 8px; font-size: 15px; color: var(--fg); cursor: pointer; }
 .bm-list button:hover { background: var(--accent-soft); }
 .bm-list button[hidden] { display: none; }
 #book-menu .danger { color: #c0392b; }
-.bm-confirm { display: none; gap: 10px; }
-#book-menu.confirm .bm-list { display: none; }
-#book-menu.confirm .bm-confirm { display: flex; }
-.bm-confirm p { margin: 0; color: var(--muted); }
-.danger-fill { background: #c0392b; color: #fff; border: none; border-radius: 8px; padding: 10px 14px; font-size: 15px; cursor: pointer; }
 .home-trash { margin: 8px 0 0; text-align: center; }
 #shell .home-trash .link { font-size: 13px; color: var(--muted); }
 #trash-list { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
@@ -619,14 +599,14 @@ body[data-theme="dark"] .cover { background: hsl(var(--hue) 18% 30%); color: hsl
    Serif 4 + Onest, rules; the reader's own accent is ochre. Turn 4 adds the dark theme, the book menu,
    «Нещодавно видалені». Everything below overrides the older home screen.
    =================================================================================================== */
-#shell, #book-menu, #trash-dialog, #about-dialog, #cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), #settings, #book-edit, #notice, #paper-found, #paper-page, #paper-ask, #paper-mark, #rd-dialog {
+#shell, #book-menu, #trash-dialog, #about-dialog, #cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), #settings, #book-edit, #notice, #paper-found, #paper-page, #paper-mark, #rd-dialog {
   --r-paper: #f7f4ee; --r-menu: #fbf9f5; --r-ink: #1b1a17; --r-ink2: #6b675f; --r-ink3: #8a857b; --r-rule: #e4dfd5;
   --r-head: #1b1a17; --r-sline: #c9c3b6; --r-dash: #b9b2a3; --r-ochre: #9a6418; --r-ochre-h: #7f5212; --r-bar: #b5803a;
   --r-track: #e4dfd5; --r-btn: #ffffff; --r-red: #a63a2a; --r-toast: #1b1a17; --r-toast-fg: #f7f4ee; --r-toast-btn: #e2b26b;
   --r-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --r-sans: "Onest Variable", Onest, -apple-system, BlinkMacSystemFont, sans-serif;
 }
-body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-theme="dark"] #trash-dialog, body[data-theme="dark"] #about-dialog, body[data-theme="dark"] #cover-dialog, body[data-theme="dark"] :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), body[data-theme="dark"] #settings, body[data-theme="dark"] #book-edit, body[data-theme="dark"] #notice, body[data-theme="dark"] #paper-found, body[data-theme="dark"] #paper-page, body[data-theme="dark"] #paper-ask, body[data-theme="dark"] #paper-mark, body[data-theme="dark"] #rd-dialog {
+body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-theme="dark"] #trash-dialog, body[data-theme="dark"] #about-dialog, body[data-theme="dark"] #cover-dialog, body[data-theme="dark"] :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), body[data-theme="dark"] #settings, body[data-theme="dark"] #book-edit, body[data-theme="dark"] #notice, body[data-theme="dark"] #paper-found, body[data-theme="dark"] #paper-page, body[data-theme="dark"] #paper-mark, body[data-theme="dark"] #rd-dialog {
   --r-paper: #1a1916; --r-menu: #24221e; --r-ink: #ece6da; --r-ink2: #a39d91; --r-ink3: #8a847a; --r-rule: #2f2c27;
   --r-head: #8a847a; --r-sline: #4a463f; --r-dash: #5a554c; --r-ochre: #d9a35a; --r-ochre-h: #e6b674; --r-bar: #c98f3f;
   --r-track: #36332d; --r-btn: #1a1916; --r-red: #e07a68; --r-toast: #ece6da; --r-toast-fg: #1a1916; --r-toast-btn: #9a6418;
@@ -758,15 +738,6 @@ body[data-theme="dark"] .r-pill { font-weight: 600; }
 #book-menu .bm-list button.danger { color: var(--r-red); border-top: 1px solid var(--r-rule); }
 #book-menu .bm-list button[hidden] { display: none; }
 /* «Словничок» in the book's menu (2026-11-18): how far the book's list is; not a button. */
-#book-menu .bm-gloss { display: flex; flex-direction: column; gap: 3px; padding: 9px 16px 11px; font: 14px var(--r-sans); color: var(--r-ink); }
-#book-menu .bm-gloss[hidden] { display: none; }
-#book-menu .bm-gloss b { font-weight: 500; }
-#book-menu .bm-gloss small { font-size: 13px; color: var(--r-ink2); }
-#book-menu .bm-gloss-bar { height: 3px; margin-top: 5px; background: var(--r-track); border-radius: 2px; overflow: hidden; }
-#book-menu .bm-gloss-bar i { display: block; height: 100%; background: var(--r-bar); }
-#book-menu .bm-gloss.go { padding: 0; }
-#book-menu .bm-gloss-go { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-#book-menu .bm-gloss-go small { font-size: 14px; color: var(--r-ochre); font-weight: 400; }
 #book-menu .bm-list button.bm-go:not([hidden]) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 #book-menu .bm-list button.bm-go small { font-size: 14px; color: var(--r-ochre); font-weight: 400; }
 #book-menu menu { display: none; }
@@ -915,7 +886,6 @@ body[data-theme="dark"] #settings menu button.primary, body[data-theme="dark"] #
   #book-menu .bm-head p { margin: 2px 0 0; font-size: 13px; color: var(--r-ink2); }
   #book-menu:not(.pop) .bm-list button { padding: 15px 0; font-size: 16px; border-bottom: 1px solid var(--r-rule); }
   #book-menu:not(.pop) .bm-list button.danger { border-top: none; }
-  #book-menu:not(.pop) .bm-gloss:not(.go) { padding: 15px 0; font-size: 16px; border-bottom: 1px solid var(--r-rule); }
   #book-menu:not(.pop) menu { display: block; margin: 16px 0 0; padding: 0; }
   #book-menu:not(.pop) menu button { width: 100%; border: 1px solid var(--r-ink); border-radius: 999px; background: none; color: var(--r-ink); padding: 13px; font: 500 15px var(--r-sans); text-align: center; }
   #trash-dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; max-height: 90vh; border-radius: 14px 14px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 12px); }
@@ -1327,10 +1297,9 @@ body.not-owner #r-pnav-admin, body.not-owner #r-pnav-lib { display: none !import
 .r-scr-foot .r-pill-line { margin-left: auto; }
 /* «Нотатки» (Max 2026-11-25, variant A «Теми»; scratch.js): search, thoughts, a book's rows, a book's notes. */
 .nx-search { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 9px 12px; border: 1px solid var(--r-rule); border-radius: 12px; color: var(--r-ink3); }
-#scr-found:not(:empty) { margin-bottom: 8px; }
 .nx-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none; }
 .nx-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; padding: 0; font: 16px var(--r-sans); color: var(--r-ink); }
-.nx-brow, .nx-hit, button.nx-th { display: flex; gap: 14px; width: 100%; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); text-align: left; font: inherit; cursor: pointer; }
+.nx-brow, button.nx-th { display: flex; gap: 14px; width: 100%; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); text-align: left; font: inherit; cursor: pointer; }
 .nx-brow > .r-cover { width: 46px; flex: none; box-shadow: var(--r-cshadow); align-self: flex-start; }
 .nx-brow > .r-cover .r-cover-t, .nx-bookhead > .r-cover .r-cover-t { font-size: 8px; left: 4px; right: 4px; top: 5px; }
 .nx-brow > .r-cover .r-cover-a, .nx-bookhead > .r-cover .r-cover-a { display: none; }
@@ -1343,7 +1312,6 @@ body.not-owner #r-pnav-admin, body.not-owner #r-pnav-lib { display: none !import
 .nx-q > span.nx-own { background: none; padding: 0; }
 .nx-q em { display: block; font: 400 14px/1.45 var(--r-sans); font-style: normal; color: var(--r-ink2); margin-top: 4px; }
 .nx-q em b { font-weight: 600; color: var(--r-ink); }
-.nx-hit { flex-direction: column; gap: 2px; }
 .nx-th { padding: 12px 0; border-bottom: 1px solid var(--r-rule); }
 button.nx-th { flex-direction: column; gap: 0; }
 .nx-th p { margin: 0; font: 400 17px/1.45 var(--r-serif); color: var(--r-ink); overflow-wrap: anywhere; }
@@ -1383,7 +1351,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 .nx-note .nx-q { margin-top: 0; }
 .nx-acts2 { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 12px; border-bottom: 1px solid var(--r-rule); font-size: 13px; color: var(--r-ink3); }
 .nx-acts2 .r-link { font-size: 14px; }
-@media (hover: hover) { .nx-brow:hover b, .nx-hit:hover .nx-bm { color: var(--r-ochre); } }
+@media (hover: hover) { .nx-brow:hover b { color: var(--r-ochre); } }
 .r-scr-skip { color: var(--r-ink2); text-decoration: none; padding: 10px 0; }
 .r-scr-was { font-size: 14px; color: var(--r-ink2); }
 @media (max-width: 760px) { .r-scr-back { display: none; } }
@@ -1416,11 +1384,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 .r-want-m { color: var(--r-ink2); }
 /* The search that adds books (bot №59): the field of «Додати книжку», its catalog rows under «Уже у списку». */
 .r-want-q { margin: -6px 0 26px; max-width: 720px; }
-#r-wfound .r-frows { max-width: 720px; }
 /* One row of covers a part (want.js `fold`): later rows 0 high and clipped, «Ще N →» under it. */
 .r-want-asides { display: flex; gap: 14px; align-items: baseline; }
-#r-wfound .r-frows { margin-bottom: 34px; }
-#r-wfound .r-empty { margin: 4px 0 34px; }
 @media (max-width: 760px) {
   .r-want-g { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; }
   .r-want-go { padding: 6px 0; margin: -6px 0; }
@@ -1503,8 +1468,6 @@ button.nx-th { flex-direction: column; gap: 0; }
   #shell.panel-open #shell-main, #shell.panel-drag #shell-main { border-radius: 14px 0 0 14px; overflow: hidden; box-shadow: -10px 0 30px rgba(27, 26, 23, .16); }
   #shell.panel-drag #shell-main { transition: none; }
   #shell.page-drag #shell-main { transition: none; }
-  #shell-main.slide-from-right { animation: r-slide-r .26s cubic-bezier(.2, .8, .2, 1); }
-  #shell-main.slide-from-left { animation: r-slide-l .26s cubic-bezier(.2, .8, .2, 1); }
   /* The page beside, while going between «Мої книжки» and «Додати книжку» (home.js underPage). */
   #shell-under { position: absolute; inset: 0; z-index: 2; background: var(--r-paper); overflow: hidden; pointer-events: none; }
   #shell #shell-under[data-page] #home-body { padding: 22px 20px 40px; gap: 22px; }
@@ -1542,8 +1505,7 @@ button.nx-th { flex-direction: column; gap: 0; }
    search over the whole screen. Written for a phone; since turn 10 a computer starts from the same tokens and
    pieces, and the block after this one puts them in their places on a wide screen.
    =================================================================================================== */
-#m-top, #m-bottom, #m-findbar, #msheet, .ps-title, .ps-action, #btn-panel-close svg, #search-cancel, #search-clear,
-#search .search-mag, #search-sum, #search-results .sg-head, #search-results .sg-more, #sel-toolbar small,
+#m-top, #m-bottom, #m-findbar, #msheet, .ps-title, .ps-action, #btn-panel-close svg, #search-sum, #search-results .sg-head, #search-results .sg-more, #sel-toolbar small,
 .card .where, .card .ask, .card .forget, .m-dnav, .m-dl, #mlook, #ps-esc, #panel-grip, .sr-nav, #sel-toolbar kbd, .mn-here { display: none; }
 
 @media all {
@@ -2072,7 +2034,6 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pp-step input::-webkit-inner-spin-button, .pp-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 #pp-page { width: 64px; font: 600 22px var(--r-serif); padding: 0 0 2px; }
 .pp-of { color: var(--r-ink2); font-size: 14px; white-space: nowrap; }
-#pp-pages { width: 52px; font: 15px var(--r-sans); color: var(--r-ink2); border-bottom-color: var(--r-sline); }
 .pp-ch { display: flex; align-items: baseline; gap: 10px; font-size: 12px; color: var(--r-ink3); flex: 1 1 100%; }
 .pp-ch input { flex: 1; min-width: 0; text-align: left; font: 14px var(--r-sans); padding: 2px 0; border-bottom-color: var(--r-sline); }
 .pp-acts { display: flex; gap: 10px; }
@@ -2111,8 +2072,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pp-row { display: flex; justify-content: space-between; border: none; border-top: 1px solid var(--r-rule); background: none; color: var(--r-ink); font: 500 15px var(--r-sans); padding: 14px 0; cursor: pointer; }
 
 /* «Це вона?» and the question card */
-#paper-found, #paper-page, #paper-ask, #rd-dialog { background: var(--r-paper); color: var(--r-ink); font-family: var(--r-sans); border: none; border-radius: 10px; width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px 24px; }
-#paper-found::backdrop, #paper-page::backdrop, #paper-ask::backdrop, #rd-dialog::backdrop { background: rgba(27, 26, 23, .45); }
+#paper-found, #paper-page, #rd-dialog { background: var(--r-paper); color: var(--r-ink); font-family: var(--r-sans); border: none; border-radius: 10px; width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px 24px; }
+#paper-found::backdrop, #paper-page::backdrop, #rd-dialog::backdrop { background: rgba(27, 26, 23, .45); }
 .pf-wait { display: flex; align-items: center; gap: 10px; margin: 6px 0; color: var(--r-ink2); }
 .pf-h { margin: 0 0 12px; font: 600 20px var(--r-serif); }
 .pf-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--r-rule); }
@@ -2125,25 +2086,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pf-sub { display: block; margin-top: 2px; font-size: 13px; font-style: italic; color: var(--r-ink2); }
 .pf-row .r-pill { padding: 9px 18px; font-size: 14px; }
 .pf-asis { margin-top: 14px; font-size: 14px; color: var(--r-ink2); text-align: left; }
-#paper-ask[open] { display: flex; flex-direction: column; height: min(720px, 86vh); padding: 20px 22px 18px; }
-.pa-head { display: flex; align-items: center; gap: 16px; }
-.pa-head h2 { margin: 0; font: 600 21px var(--r-serif); }
-.pa-head h2 { flex: 1; }
-.pa-head .pp-x { margin-left: 0; }
-.pp-x:focus, .pa-save:focus { outline: none; }
-.pa-save { border: none; background: none; color: var(--r-ochre); font: 500 14px var(--r-sans); cursor: pointer; }
-.pa-where { margin: 8px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--r-ink); font-size: 12px; color: var(--r-ink3); }
-#pa-thread { flex: 1; overflow-y: auto; padding: 14px 0; -webkit-overflow-scrolling: touch; }
-.pa-quote { margin: 0 0 14px; font: italic 16px/1.45 var(--r-serif); color: var(--r-ink2); }
-.pa-question { margin: 16px 0 8px; font: 16px/1.4 var(--r-serif); }
-.pa-question:first-child { margin-top: 0; }
-.pa-question span { display: block; margin-bottom: 4px; font: 600 10px var(--r-sans); text-transform: uppercase; letter-spacing: .14em; color: var(--r-ochre); }
-#pa-thread .answer { font: 15px/1.6 var(--r-sans); }
-#pa-thread .answer strong { font-weight: 600; }
-#pa-thread .error { color: var(--r-red); }
-#pa-form { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--r-ink); padding: 6px 0; }
-#pa-q { flex: 1; min-width: 0; border: none; background: transparent; outline: none; color: var(--r-ink); font: 16px var(--r-serif); padding: 4px 0; }
-#pa-form button { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--r-rule); color: var(--r-ink2); font-size: 16px; cursor: pointer; flex: none; }
+.pp-x:focus { outline: none; }
 
 @media (min-width: 761px) {
   #shell[data-page="paper"] #home-body { padding-top: 12px; }
@@ -2152,8 +2095,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   .pp-acts > * { flex: 0 0 auto; padding: 12px 26px; }
 }
 @media (max-width: 760px) {
-  #paper-found, #paper-page, #paper-ask, #rd-dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 16px 16px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 18px); }
-  #paper-ask[open] { height: calc(100dvh - env(safe-area-inset-top) - 56px); max-height: none; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+  #paper-found, #paper-page, #rd-dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 16px 16px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 18px); }
   .r-mine .r-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; margin-right: -20px; padding-right: 20px; }
   .r-mine .r-tabs::-webkit-scrollbar { display: none; }
   .r-frow-two .r-frow-go { font-size: 12.5px; }
@@ -2216,7 +2158,6 @@ button.nx-th { flex-direction: column; gap: 0; }
 
 .pp-chat-img { float: right; width: 40px; height: 54px; object-fit: cover; border-radius: 4px; margin: 2px 0 4px 12px; }
 .pp-chat::after { content: ""; display: block; clear: both; }
-.pa-img { display: block; max-width: 100%; max-height: 38vh; margin: 4px auto 14px; border-radius: 8px; }
 #paper-mark { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; background: #111; color: #f2efe8; font-family: var(--r-sans); }
 #paper-mark[open] { display: flex; flex-direction: column; }
 #paper-mark::backdrop { background: #111; }
@@ -2259,8 +2200,6 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pp-ask.pp-noteform textarea::placeholder { color: var(--r-ink3); }
 .pp-ask.pp-noteform .pp-ask-row { display: flex; }
 
-@keyframes r-slide-r { from { transform: translateX(var(--slide-from, 40%)); } to { transform: none; } }
-@keyframes r-slide-l { from { transform: translateX(var(--slide-from, -40%)); } to { transform: none; } }
 
 /* Loading home (Max 2026-11-03): the page's shape with covers shimmering, instead of grey boxes. */
 .r-skel { display: block; animation: none; }
@@ -2408,9 +2347,6 @@ body.offline #ask-book .st-go { background: var(--m-off); color: var(--m-ink3); 
   #panel #cards .card .followup { margin: 4px 0 0; padding: 0; }
 }
 /* The bottom bar keeps three buttons (Max 2026-11-03); the «Аа» rules below stay for the top bar on a phone. */
-#m-look { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: none; background: none; color: var(--m-ink); cursor: pointer; }
-#m-look .m-aa { font: 400 20px/22px var(--m-serif); }
-@media (min-width: 761px) { #m-top #m-look { display: none; } }
 /* The card's row never squeezes «Пояснити»: the links give way first (Max 2026-11-03, iPhone). */
 html body #sel-toolbar:not(.mark) .st-row .st-link { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 9px 7px; }
 html body #sel-toolbar:not(.mark) .st-row .pp-tool { flex: none; }
@@ -2580,19 +2516,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 input, textarea, select, [contenteditable], #pdf-container, .card, .answer, #notes,
 .tk-a, .tk-q p, .tk-sel, .mn-q, #paper-found .pf-t, .pf-sub, .pp-note-t, .pp-note-c, .pp-scan-text, .r-scr-about, .r-scr-said, .r-scr-why, .nx-q, .nx-th p, .nx-ai { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
-/* «Словничок» (gloss.js): an old word's meaning in a small card over the word, the reader's own card look. */
-#gloss-tip {
-  position: fixed; z-index: 25; max-width: min(320px, calc(100vw - 16px)); padding: 10px 14px; border: 1px solid var(--m-sline); border-radius: 12px;
-  background: var(--m-card); color: var(--m-ink); font: 400 16px/1.4 var(--m-serif); box-shadow: 0 8px 24px -6px rgba(27, 26, 23, .3);
-  animation: fade-in 0.12s ease;
-}
-#gloss-tip.hidden { display: none; }
-#gloss-tip b { font-weight: 600; }
-/* «Більше не показувати» (Словничок 2): under the meaning, small, on the right. */
-#gloss-tip .gl-know {
-  display: block; margin: 6px -6px -6px auto; min-height: 32px; padding: 0 6px; border: 0; background: none;
-  font: 500 13px var(--m-sans); color: var(--m-ochre); cursor: pointer;
-}
 /* A selected word's meaning on the selection's card (renderer.js wordCard): the word, then its meaning. */
 #sel-toolbar .st-word { margin: 0 4px 2px 0; font: 400 16px/1.4 var(--m-serif); color: var(--m-ink); }
 #sel-toolbar .st-word b { font-weight: 600; }
@@ -2710,7 +2633,6 @@ button.rs-row { cursor: pointer; }
 /* «Згадані книжки» (mentions.js): a book's title in an explanation, the card's lines, the list in «Нотатки». */
 .answer a.bk { color: var(--r-ochre, var(--m-bar, #9a6418)); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 .mn-from { margin: 12px 0 0; font-size: 14px; color: var(--r-ink2); }
-.mn-wait { display: flex; align-items: center; gap: 8px; }
 .mn-on { margin: 16px 0 0; font-size: 15px; color: var(--r-ink2); }
 .mn-dropp { margin: 10px 0 0; font-size: 14px; }
 /* «Додати в тему» on a mentioned book's card (mentions.js, variant A): the row, the topics unfolded, «Тема: … ×». */
@@ -2744,13 +2666,10 @@ button.rs-row { cursor: pointer; }
 .sh-fan .r-cover-t, .sh-fan .r-cover-a, .sh-rrow .r-cover-t, .sh-rrow .r-cover-a { display: none; }
 .sh-x { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sh-chev { color: var(--r-ink3); font-size: 20px; }
-.sh-new { margin: 16px 0 34px; }
-.sh-hint { margin-top: 14px; }
 .sh-up { margin: 0 0 10px; }
 .sh-up .r-link { font-size: 14px; color: var(--r-ink2); }
 .sh-acts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 20px; }
 .sh-acts .r-link { font-size: 14px; color: var(--r-ink2); }
-.sh-on { color: var(--r-ink2); font-size: 14px; }
 .sh-rev { margin-bottom: 26px; }
 .sh-rrow { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--r-rule); cursor: pointer; }
 .sh-rrow .r-cover { width: 36px; box-shadow: none; }
@@ -2767,7 +2686,6 @@ button.rs-row { cursor: pointer; }
 .sh-way span { display: flex; flex-direction: column; gap: 2px; }
 .sh-way b { font-weight: 500; font-size: 15px; }
 .sh-way small { color: var(--r-ink2); font-size: 13px; }
-#shelf-dialog .sh-name { margin: 0 0 4px; }
 .sh-paste { width: 100%; box-sizing: border-box; font: 16px/1.5 var(--r-sans); padding: 12px 14px; border: 1px solid var(--r-sline); border-radius: 12px; background: var(--r-btn); color: var(--r-ink); resize: vertical; margin-bottom: 8px; user-select: text; -webkit-user-select: text; }
 .sh-link { display: flex; gap: 10px; align-items: center; }
 #shelf-dialog .sh-link .lb-q { margin: 0; flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; }
@@ -2779,23 +2697,19 @@ button.rs-row { cursor: pointer; }
 .sh-copy svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sh-copy:disabled { opacity: .5; cursor: default; }
 .sh-sh { margin: 22px 0 4px; }
-.sh-del { margin-top: 18px !important; }
-.sh-del .r-link { color: var(--r-ink2); }
 #shelf-dialog .sh-who label { cursor: default; }
 #shelf-dialog .sh-who small { margin-left: 0; padding-left: 0; }
 #shelf-dialog .sh-who .r-link { margin-left: auto; font-size: 13px; color: var(--r-ink2); }
 #shelf-dialog h2 + #sd-sub[hidden] + #sd-body { margin-top: 16px; }
 /* The top of one's own shelf (Max 2026-11-28, variant A with his changes): name and a pencil, one grey line, «+ Додати
    книжки» and «Поділитися» in one row, the search like «Хочу прочитати»'s. */
-.sh-top { display: flex; align-items: center; gap: 6px; }
-.sh-top .sh-h { min-width: 0; }
 .sh .sh-sub { margin-bottom: 14px; }
 .sh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 0 0 20px; }
 .sh-search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .sh-search { margin: 0 0 22px; max-width: 560px; }
 .sh-search svg { stroke: var(--r-ink2); }
 @media (max-width: 760px) {
-  .sh .sh-up, .sh .sh-top { display: none; }
+  .sh .sh-up { display: none; }
 }
 /* A shelf's own words (the owner's, under the name) and their field in the pencil's sheet. */
 .sh .sh-about { margin: -6px 0 16px; font: 15px/1.5 var(--r-serif, var(--r-sans)); color: var(--r-ink); white-space: pre-line; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
@@ -3152,14 +3066,6 @@ button.rs-row { cursor: pointer; }
 .dk-nums { display: flex; gap: 22px; margin: 8px 0 14px; }
 .dk-num b { display: block; font: 400 22px/1.15 var(--r-serif); white-space: nowrap; }
 .dk-num small { font-size: 12px; color: var(--r-ink2); }
-.dk-time { margin: -6px 0 12px; font-size: 13px; color: var(--r-ink2); }
-.dk-bars { display: flex; align-items: flex-end; gap: 6px; height: 66px; margin-bottom: 10px; }
-.dk-bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.dk-bar i { width: 100%; border-radius: 2px; background: var(--r-strip); opacity: .75; }
-.dk-bar small { font-size: 11px; color: var(--r-ink2); }
-.hb-stat .dk-nums { margin-top: 4px; }
-.hb-stat .dk-bars { margin-bottom: 0; }
-.hb-stat .dk-none { margin: 4px 0 0; }
 .hb-talks .tk-row, .dk-side .tk-row { width: calc(100% + 20px); background: none; text-align: left; color: var(--r-ink); font: inherit; cursor: pointer; }
 .hb-b.unavailable { opacity: .5; }
 /* «Мої книжки» on the home (Max 2026-12-13, variant А2): the state on the cover, «⋯» a circle in its top corner. */

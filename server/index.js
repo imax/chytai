@@ -213,7 +213,7 @@ function userState(name) {
 // shows (Max first, then everyone, switched on /admin/jobs without a deploy). A minute old at most; one entry per
 // account, so bounded by the accounts.
 const flagsKept = new Map(); // acct -> { list, at }
-// «Словничок» to the free shelf's classics (server/glossary.js; flag `glossary`).
+// The kept «Словничок» lists of the free shelf's classics (server/glossary.js): the one-word card reads them.
 const glossary = new (require("./glossary").Glossary)({ dir: path.join(DATA_DIR, "glossary") });
 // «Словничок 2» (Max 2026-11-17, for everyone): Opus's list with levels and every form; a book that has it shows it.
 const glossaryV2 = new (require("./glossary").Glossary)({ dir: path.join(DATA_DIR, "glossary-v2"), v2: true });
@@ -255,103 +255,13 @@ function namesOnOpen(req, name, file) {
   console.log(`names: ${own && !same ? req.lib.id : "shelf"} ${book}`);
   g.start(book, own && !same ? file : path.join(freeDir(book), book));
 }
-// A reader's own uploads: a list per library, in its folder (gone with the book or the account).
+// A reader's own uploads: a list per library, in its folder (gone with the book or the account). «Словничок» is gone
+// (Max 2026-12-05): no list is made any more; the kept ones still give the one-word card its meaning (/api/glossary).
 const glossLibs = new Map();
-const glossOf = (lib) => glossLibs.get(lib.id) || glossLibs.set(lib.id, new (require("./glossary").Glossary)({ dir: lib.glossary, maxCalls: GLOSS_UPLOAD_CALLS })).get(lib.id);
-const GLOSS_UPLOAD_CALLS = 60; // ~$1 at most a book («Лис Микита» took 46)
-const GLOSS_UPLOAD_DAY = 10; // books a day, all readers together
-const GLOSS_UPLOAD_ACCOUNT = 3; // books a day, one reader
-// An upload by a school classic's author gets its «Словничок» by itself (Max, 2026-11-16, a school's abridged PDF).
-// The same work the free shelf has (title and author) takes that book's list at no cost: the list is by words, so an
-// abridged text finds its words in it. Else one is made, within the caps above. `force`: a thread's request
-// (/agent/glossary), past the author check and the caps.
-async function glossUpload(lib, name, { force = false } = {}) {
-  const g = glossOf(lib);
-  if (!/\.epub$/i.test(name) || g.get(name) || !fs.existsSync(bookFile(lib, name))) return { skipped: "no epub or made" };
-  const b = (await scanLibrary(lib)).find((x) => path.basename(x.path) === name);
-  if (!b) return { skipped: "not in library" };
-  const { classic, key } = require("./glossary");
-  if (!force && !classic(b.authors)) return { skipped: "not a classic" };
-  const words = (s) => key(s).replace(/[^\p{L}]+/gu, " ").trim();
-  const t = words(b.title);
-  const surnames = (b.authors || []).map((a) => words(a).split(" ")).flat().filter((w) => w.length > 2);
-  const same = freeShelf.find((f) => {
-    const ft = words(f.title);
-    return ft && t && (t === ft || t.startsWith(`${ft} `) || ft.startsWith(`${t} `)) && glossary.get(f.name) && (f.authors || []).some((a) => words(a).split(" ").some((w) => surnames.includes(w)));
-  });
-  if (same) {
-    g.link(name, same.name);
-    console.log(`glossary upload: ${lib.id} ${name} = ${same.name}`);
-    return { same: same.name };
-  }
-  const day = statsDay();
-  const d = ((state.stats ??= { since: day, days: {} }).days[day] ??= { explains: 0, users: {}, guests: 0, models: {} });
-  const n = (d.glossUp ??= { n: 0, accts: {} });
-  if (!force && (n.n >= GLOSS_UPLOAD_DAY || (n.accts[lib.id] || 0) >= GLOSS_UPLOAD_ACCOUNT)) return { skipped: "cap" };
-  n.n++;
-  n.accts[lib.id] = (n.accts[lib.id] || 0) + 1;
-  saveState();
-  console.log(`glossary upload: ${lib.id} ${name} (${b.title} / ${(b.authors || []).join(", ")})`);
-  return { started: g.start(name, bookFile(lib, name)) };
-}
-// «Словничок» for every book (Max 2026-11-18): a book with no list gets one by parts once the reader presses
-// «Підготувати словничок» in its menu (`POST /api/glossary/start`; not by itself, Max), then as it is read
-// (server/glossary.js `ahead`). A reader's own EPUB keeps it in accounts/<id>/glossary/v2/, a free-shelf book in
-// DATA_DIR/glossary-v2/ once for everyone. Not for publishers' books, nor for a book that has a list already (the
-// classics' first list, a full «Словничок 2»). Opus (~$0.25 a part of 15,000 characters) for a reader's first
-// LAZY_OPUS_BOOKS own books (`state.glossOpus[acct]`), Sonnet after; Max always Opus («мені Opus залиш»); a free-shelf
-// book always Opus (one list for all, not counted). LAZY_DAY_USD a day for all together, LAZY_ACCOUNT_USD a reader
-// (Max has none); Telegram once when the day's is spent.
-const LAZY_DAY_USD = 20;
-const LAZY_ACCOUNT_USD = 5;
-const LAZY_OPUS_BOOKS = 3;
+const glossOf = (lib) => glossLibs.get(lib.id) || glossLibs.set(lib.id, new (require("./glossary").Glossary)({ dir: lib.glossary })).get(lib.id);
+// Lists made by parts while «Словничок» was on for every book (2026-11-18 – 12-05), kept in accounts/<id>/glossary/v2/.
 const lazyLibs = new Map();
 const lazyOf = (lib) => lazyLibs.get(lib.id) || lazyLibs.set(lib.id, new (require("./glossary").Glossary)({ dir: path.join(lib.glossary, "v2"), v2: true })).get(lib.id);
-// Which list a book has or will get: { g, book, file, classic } or null.
-function lazyTarget(lib, name) {
-  if (!name || !/\.epub$/i.test(name) || protectedNames().includes(name)) return null;
-  if (isFree(name)) {
-    if (glossary.get(name)) return null; // a classic with its first list
-    const f = freeShelf.find((x) => x.name === name);
-    return { g: glossaryV2, book: name, file: path.join(freeDir(name), name), classic: require("./glossary").classic(f?.authors) };
-  }
-  if (!lib || !fs.existsSync(bookFile(lib, name)) || glossOf(lib).get(name)) return null;
-  return { g: lazyOf(lib), book: name, file: bookFile(lib, name), classic: false };
-}
-// `start`: the reader pressed the button; else only a list already started goes on.
-function glossLazy(lib, who, name, pct, { owner = false, start = false } = {}) {
-  if (!process.env.ANTHROPIC_API_KEY) return Promise.resolve({ off: true });
-  const t = lazyTarget(lib, name);
-  if (!t) return Promise.resolve({ none: true });
-  const G = require("./glossary");
-  let model = t.g.get(t.book)?.model || t.g.running.get(t.book)?.model;
-  if (!model) {
-    if (!start) return Promise.resolve({ none: true });
-    const count = !owner && !isFree(name);
-    const used = (count && state.glossOpus?.[who]) || [];
-    model = !count || used.includes(name) || used.length < LAZY_OPUS_BOOKS ? G.MODEL_V2 : G.MODEL;
-    if (count && model === G.MODEL_V2 && !used.includes(name)) ((state.glossOpus ??= {})[who] = [...used, name]), saveState();
-  }
-  const day = statsDay();
-  const d = ((state.stats ??= { since: day, days: {} }).days[day] ??= { explains: 0, users: {}, guests: 0, models: {} });
-  const z = (d.glossLazy ??= { cost: 0, accts: {} });
-  const allow = () => {
-    if (z.cost >= LAZY_DAY_USD) {
-      if (!z.told) (z.told = true), saveState(), telegram(`Словничок: сьогодні вже $${LAZY_DAY_USD} на нові книжки, решта завтра.`);
-      return false;
-    }
-    return owner || (z.accts[who] || 0) < LAZY_ACCOUNT_USD;
-  };
-  const spend = (c) => {
-    z.cost = Math.round((z.cost + c) * 10000) / 10000;
-    z.accts[who] = Math.round(((z.accts[who] || 0) + c) * 10000) / 10000;
-    saveState();
-  };
-  return t.g.ahead(t.book, t.file, pct, { classic: t.classic, spend, allow, model }).then((r) => {
-    if (r.started) console.log(`glossary lazy: ${lib && !isFree(name) ? lib.id : "shelf"} ${name} parts ${r.started.join(",")} (${model})`);
-    return r;
-  });
-}
 function readerFlags(acct) {
   const kept = flagsKept.get(acct);
   const key = state.accounts[acct]?.key;
@@ -399,7 +309,6 @@ function settingsFor(req) {
     ...(req.share ? { share: { from: accountName(req.share.acct), until: req.share.expires } } : {}),
     // Printing those gives the current chapter, not the whole book (renderer.js, «Print»).
     freeBooks: freeShelf.map((f) => f.name),
-    glossaries: [...new Set([...glossary.books(), ...glossaryV2.books(), ...glossaryNames.books(), ...(!req.guest && req.lib ? glossOf(req.lib).books() : [])])],
     noFileBooks: freeShelf.filter((f) => !fileAllowed(f.name)).map((f) => f.name),
     // Publishers' books: no print, no copy beyond a quote (server/protected.js).
     protectedBooks: protectedNames(),
@@ -1181,11 +1090,6 @@ function currentGuest(req) {
   return id;
 }
 
-function startGuest(req, res) {
-  const id = crypto.randomBytes(12).toString("hex");
-  res.setHeader("Set-Cookie", cookieHeader(req, GUEST_COOKIE, `${id}.${sign(`guest:${id}`)}`, 30));
-}
-
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // «Увійти»: the site's sign-in, which comes back here with a ticket. The app opens every address that is
@@ -1406,30 +1310,6 @@ app.use((req, res, next) => {
     res.json({ ...glossary.status(), v2: glossaryV2.status(), names: glossaryNames.status() });
   });
   // ?find=<word>: what the kept passages say for it (to see a bad card's source).
-  // Readers' uploads: GET ?uploads=1 lists the uploaded EPUBs by school classics' authors and what they have;
-  // POST {"acct":"<id>","book":"<file>"} makes that one's (past the caps; only with Max's OK in the thread).
-  app.get("/agent/glossary/uploads", ok, async (req, res) => {
-    const { classic } = require("./glossary");
-    const out = [];
-    for (const id of Object.keys(state.accounts || {})) {
-      const lib = libOf(id);
-      if (!fs.existsSync(lib.dir)) continue;
-      const g = glossOf(lib);
-      for (const b of await scanLibrary(lib).catch(() => [])) {
-        const name = path.basename(b.path);
-        if (!/\.epub$/i.test(name) || !classic(b.authors)) continue;
-        const made = g.get(name);
-        out.push({ acct: id, book: name, title: b.title, authors: b.authors, made: made ? made.same || Object.keys(made.forms || {}).length : null, cost: made?.cost, running: g.running.get(name) || null });
-      }
-    }
-    res.json(out);
-  });
-  app.post("/agent/glossary/uploads", ok, express.json(), async (req, res) => {
-    const acct = String(req.body?.acct || "");
-    const book = safeBookName(req.body?.book);
-    if (!book || !state.accounts?.[acct]) return res.status(400).json({ error: "acct and book" });
-    res.json(await glossUpload(libOf(acct), book, { force: true }).catch((err) => ({ error: err.message })));
-  });
   // «Згадані книжки» over the explanations kept before the links (server/mentions.js): GET how far, POST {"run":true}
   // (or {"run":true,"acct":"<id>"} for one account) starts it; only with Max's OK in the thread.
   app.get("/agent/mentions", ok, (req, res) => res.json(mentionsFill));
@@ -3244,40 +3124,6 @@ api.get("/book", (req, res) => {
   res.sendFile(file);
 });
 
-// Where the reader is in a book (POST { book, pct }): a started list's part there and the next ones are made if missing.
-// «Словничок» is gone for everyone (Max 2026-12-05: «Імена й поняття» in its place): no new lists, none underlined.
-// Kept lists still give the one-word card its meaning (/api/glossary); a thread can still make one (/agent/glossary).
-const GLOSS_OFF = true;
-api.post("/glossary/at", (req, res) => {
-  if (GLOSS_OFF) return res.json({ off: true });
-  const name = safeBookName(req.body?.book);
-  const lib = req.guest ? null : req.lib;
-  glossLazy(lib, req.acct || "guest", name, Number(req.body?.pct) || 0, { owner: !!req.owner })
-    .then((r) => res.json({ ...r, progress: lazyTarget(lib, name)?.g.progress(name) || null }))
-    .catch((err) => res.json({ error: err.message }));
-});
-// «Підготувати словничок» in the book's menu (POST { book, pct }): the list starts where the reader is.
-api.post("/glossary/start", (req, res) => {
-  if (GLOSS_OFF) return res.json({ off: true });
-  if (req.guest) return res.status(401).json({ error: "sign in" });
-  const name = safeBookName(req.body?.book);
-  glossLazy(req.lib, req.acct, name, Number(req.body?.pct) || 0, { owner: !!req.owner, start: true })
-    .then((r) => res.json({ ...r, progress: lazyTarget(req.lib, name)?.g.progress(name) || null }))
-    .catch((err) => res.json({ error: err.message }));
-});
-// The book menu's line (Max 2026-11-18: «готуємо, готово, скільки слів і пояснень»): how far the book's list is.
-api.get("/glossary/status", (req, res) => {
-  const name = safeBookName(req.query.book);
-  if (!name) return res.status(404).json({});
-  const own = !isFree(name) && req.lib && glossOf(req.lib).get(name);
-  const shelf = isFree(name) ? name : own?.same;
-  const first = shelf ? glossary.get(shelf) : own;
-  const lazy = lazyTarget(req.guest ? null : req.lib, name);
-  const p = (shelf && glossaryV2.progress(shelf)) || lazy?.g.progress(name) || (first ? { covered: 1, words: Object.keys(first.forms || {}).length } : null);
-  const names = (shelf ? glossaryNames.get(shelf)?.names : name && !isFree(name) && req.lib && namesOf(req.lib).get(name)?.names) || {};
-  res.json({ ...(p || { none: true, possible: !!lazy && !req.guest && !!process.env.ANTHROPIC_API_KEY }), names: new Set(Object.values(names).map((v) => v[1] || v[0])).size });
-});
-
 // A free-shelf classic's «Словничок»: { form: meaning } (server/glossary.js); guests read these books too.
 // Max's corrections to a free-shelf book's list (free/glossary-fixes.json, from his bug reports): words that need no
 // meaning go, a wrong meaning is set, one meaning for every form of a word (2026-11-19: «ґевалам», «ґевала», «ґевали»
@@ -5015,7 +4861,6 @@ api.put("/books/:name", uploadGuard, uploadBody, async (req, res) => {
   titleFromPages(req, name).finally(() => {
     tellSite(req.acct);
     guideOnAdd(req, name);
-    if (lang === "uk" && !GLOSS_OFF) glossUpload(req.lib, name).catch((err) => console.error("glossary upload:", name, err.message));
   });
 });
 

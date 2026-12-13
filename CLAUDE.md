@@ -646,60 +646,25 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 ## «Словничок» in the reader's classics (`server/glossary.js`, `src/renderer/gloss.js`)
 
-- Gone for everyone (Max 2026-12-05, «Імена й поняття» in its place): `GLOSS_OFF` in server/index.js (no lists by
-  parts, none for uploads), gloss.js `enabled()` false (nothing underlined, no «Аа» row, no «⋯» row). Kept lists and
-  names still give a selected word's card its meaning. What follows is how it worked; don't bring it back unasked.
-
-- A free-shelf book (`free/shelf.json`) gets once a list of old, dialect and historical words with a few words of
-  meaning (Sonnet, ~28 calls a novel; `DATA_DIR/glossary/<book>.json`). The page underlines them with a CSS Custom
-  Highlight (no DOM change: positions and notes stay) and a tap or click shows the meaning; «Аа» → «Словничок»
-  turns it off (`gloss`, per device). For everyone, guests too (Max 2026-11-16; the flag `glossary` is gone). A book
-  shows it as soon as its JSON exists, so a new book's list goes live when it is made.
-- Make one book's (only with Max's OK in the thread, one book at a time): `curl -s https://app.chytai.org.ua/agent/glossary
-  -H "$H" -H 'content-type: application/json' -d '{"book":"kulish-chorna-rada.epub"}'`; `GET` the same address
-  for what is made (forms, cost) and what runs; `{"book":…,"tidy":true}` reruns only `clean()` (names, common words,
-  meanings that repeat the word) on the kept list, no model; `{"book":…,"strict":true}` sends only word + meaning to
-  Sonnet (`STRICT`, 300 a call) to drop what a teenager knows (Max 2026-11-16: «їх», «зблизька», «сказать би»); a new
-  book's build runs both. A word is underlined the first time in a chapter only.
-  «Чорна рада»: 28 calls $0.54 (2026-11-15), strict $0.11 (2026-11-16), 1,191 words. Locally without a key: a JSON in `<DATA_DIR>/glossary/`.
-  Max said «по всім словник» for the school list's books (2026-11-16): every Ukrainian classic on the shelf that is in
-  «Шкільна програма» has one (14 books $4.9; a novel $0.4–1.2, a short story $0.03).
-- Readers' uploads (Max 2026-11-16, a school's abridged PDF): an uploaded Ukrainian EPUB by a school classic's author
-  (`CLASSICS` in glossary.js, `classic(authors)`) gets one by itself after `titleFromPages` (`glossUpload` in
-  server/index.js; Max 2026-11-17 kept it: «словник класно працював»), kept in the library's folder (`accounts/<id>/glossary/`, gone with the book or the account). The
-  same work as a free-shelf book (title + surname) takes that book's list at no cost (`{ same }`); else a build, at most
-  60 calls a book, 10 books a day, 3 a reader. The page asks `/api/glossary` for every own EPUB it opens (a list made
-  after the page loaded shows too). See them: `GET /agent/glossary/uploads`; make one past the caps (a classic by
-  someone else, only with Max's OK): `POST /agent/glossary/uploads {"acct":"<id>","book":"<file>"}`.
-- «Словничок 2» (Max 2026-11-17, for everyone, no flag): Opus reads the text (`PROMPT_V2`), gives each
-  word a level (1 = the sentence is unclear without it, 2 = a hint helps) and its dictionary form; `sweep()` then has
-  Haiku add the book's other forms of each word (the old list's misses were mostly forms). Kept apart in
-  `DATA_DIR/glossary-v2/<book>.json` (`forms: {form: [meaning, level, word]}`); `/api/glossary` gives it, with
-  `levels` and `words`, to everyone (guests too) for a book that has one; others keep the first list. «Аа» → «Менше» (level 1) / «Більше» / «Ні» (`gloss` = on / more
-  / off); «Більше не показувати» (was «Знаю це слово»; often a phrase) on the card keeps the word in `glossKnown` (account, 3000 at most) and every form of it goes.
-  One selected word (renderer.js `wordCard`, signed-in readers): its meaning on the selection's card, from the book's list, else
-  `POST /api/word` (server/word.js, Sonnet low effort, ~1 s; one word = one meaning in a book, Max 2026-11-17: the first answer is kept by book + word for every reader and every sentence, `DATA_DIR/word-kept.json`, 5,000 at most). Proactive hints for
-  ordinary books (who/what, notes) were tried and Max said no (2026-11-17: «трошки нахабно»). Make one book's (Max's
-  OK; «Чорна рада» ≈ $6–7): `POST /agent/glossary {"book":"…","v2":true}`; status under `v2` in `GET /agent/glossary`. Homographs (Max 2026-11-17: «знай», «стіл» explained in a sense the book doesn't use): after a build `homographs()` has Sonnet list words with a common sense, finds up to 6 of the book's sentences for each, spread over the book, and drops a form whose meaning is wrong in a third of them or more (2+ sentences, never over a quarter of the list; Max 2026-11-17, «махнув рукою» ≠ «вирушив»); by hand `{"book":…,"v2":true,"homographs":true}` (`"dry":true` = only show, ~$0.3 a novel). Then `plain()` (Max 2026-11-17: паливода → «гульвіса, шибайголова»): Sonnet rewrites an explanation that uses words as hard as the word itself (`PLAIN`), once for every form sharing it; by hand `{"book":…,"v2":true,"plain":true}` (`dry` too). All prompts ask for everyday words. One-word answers (word.js, wordahead.js) go through `tidy()`: first line, no English notes after a Ukrainian meaning; a capitalised word gets the `NAME` prompt (only what the sentence shows, never a guessed kinship). Each Opus answer is kept in `<book>.json.parts/` as it comes, so a restart
-  (any thread's deploy) loses nothing: 30 s after start `resume()` goes on with the kept answers paid for already.
-  Words ahead (2026-11-17, prepared meanings for the passages around the reader, then underlined) were taken out the
-  same day (Max: «одна штука замість двох»; they underlined «ліки», «демони» and saved ~1 s on one selected word in
-  five for 3× the cost): don't bring them back. Improve «Словничок» instead. The reader's «Адмінка» «Одне слово» = selected
-  words, how many were in the book's list (`word-list`), and the cost.
-- Every book (Max 2026-11-18, «Level up your reading»; not only old words): an EPUB with no list gets a «Словничок 2»
-  list by parts once the reader presses «Словничок · Підготувати» in the book's menu (`POST /api/glossary/start {book,
-  pct}`; Max: not by itself). `ahead` / `lazyPart` in glossary.js, `glossLazy` in server/index.js. Then the page sends
-  where the reader is (`POST /api/glossary/at`, gloss.js `at`, every 2%; a book with no list answers `none` and the page
-  stops asking): the part there and the next 2 (15,000 characters each, ~$0.25 on Opus) are made if missing, then
-  sweep, homographs and plain on the new forms only (`only`). Model chosen at the start and kept (`model` in the
-  list): a reader's first 3 own books Opus (`LAZY_OPUS_BOOKS`, `state.glossOpus[acct]`), then Sonnet; Max always Opus
-  (Max 2026-11-18); a free-shelf book Opus, one list for all, not counted. A school classic takes PROMPT_V2, any
-  other book PROMPT_ANY (terms, allusions, foreign phrases, realia, idioms; meanings in Ukrainian whatever the book's
-  language; Max 2026-11-22: no coarse words whose sense is plain, no place names, never «тут:»). Kept with `lazy`, `of`, `done`, `covered`: own books in `accounts/<id>/glossary/v2/`, the free shelf in
-  `glossary-v2/`. Not for publishers' books or a book with a list already. Caps: $20 a day for all (`LAZY_DAY_USD`,
-  Telegram once), $5 a reader (`LAZY_ACCOUNT_USD`, Max none); stats day `glossLazy`. The book menu shows it after
-  «Про книжку» (`glossLine` in home.js, `GET /api/glossary/status`: covered, words, names, building), not «Аа».
-  `app.chytai.org.ua/?new` shows the empty shelf's start screen over one's own books (Max, to look at it).
+- Gone for everyone (Max 2026-12-05, «Імена й поняття» in its place); the code that made lists for readers, underlined
+  words and showed the menu row was taken out on 2026-12-13 (no lists by parts, none for uploads, no
+  `/api/glossary/start|at|status`, no `/agent/glossary/uploads`). What stays: the lists made before (free-shelf classics
+  in `DATA_DIR/glossary/` and `glossary-v2/`, readers' own in `accounts/<id>/glossary/` and `…/glossary/v2/`) and the
+  book's names; `/api/glossary` gives them (v2 flattened to `{form: meaning}`, minus forms that are names, Max's
+  `free/glossary-fixes.json` laid over) and gloss.js `lookup` puts a selected word's or name's meaning on the
+  selection's card at once. Don't bring the underlines back unasked.
+- One selected word (renderer.js `wordCard`, signed-in readers): from the book's kept list, else `POST /api/word`
+  (server/word.js, Sonnet low effort, ~1 s; one word = one meaning in a book, Max 2026-11-17: the first answer is kept
+  by book + word for every reader and every sentence, `DATA_DIR/word-kept.json`, 5,000 at most). A capitalised word
+  gets the `NAME` prompt (only what the sentence shows, never a guessed kinship); answers go through `tidy()`. The
+  reader's «Адмінка» «Одне слово» = selected words, how many were in the book's list (`word-list`), and the cost.
+  Proactive hints and words prepared ahead were tried and Max said no (2026-11-17): don't bring them back.
+- A free-shelf list by hand, still possible (only with Max's OK in the thread, one book at a time):
+  `curl -s https://app.chytai.org.ua/agent/glossary -H "$H" -H 'content-type: application/json' -d '{"book":"kulish-chorna-rada.epub"}'`
+  (`"v2":true` = Opus's levelled list, then `sweep()`, `homographs()`, `plain()`; `"tidy"`, `"strict"`, `"homographs"`,
+  `"plain"`, `"dry"` rerun one step); `GET` the same address = what is made and what runs. Each Opus answer is kept in
+  `<book>.json.parts/`, so a restart loses nothing (`resume()` 30 s after start). Locally: a JSON in `<DATA_DIR>/glossary/`.
+- `app.chytai.org.ua/?new` shows the empty shelf's start screen over one's own books (Max, to look at it).
 - «Про книжку» that helps to read (Max 2026-11-18, `server/bookguide.js`, `GET /api/guide?book&title&author`, home.js
   `showGuide`): «Про книжку» and «Чому варто читати» (`BEFORE`, `BEFORE_V`, Opus once a book, for any EPUB; made when
   the book opens, renderer.js after `bookOpened`, or «Про книжку» does; a v1 answer is made again then). No site

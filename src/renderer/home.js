@@ -138,7 +138,6 @@
   const offNow = (b) => (settings.nowOff?.[b.path] || 0) >= (b.openedAt || 1);
   const inNow = (b) => isReading(b) && !offNow(b);
   let nowPaths = new Set(); // what «Читаю зараз» shows now: the book menu's row
-  const isNewBook = (b) => !b.finished && !b.abandoned && !b.started && !(b.pct > 0);
   // Progress sits on the cover itself: a thin bar while reading, a small mark when finished. A line of text
   // under each cover took height and said little (Max).
   // Design v2: a 3px strip at the cover's foot, full for a book read to the end.
@@ -1650,48 +1649,6 @@
   // On a phone a sheet from the bottom; with a mouse a small menu by the ⋯ or where the right click was.
   // A phone (or a tablet) or a computer, for «на телефоні» under the book's title in its menu.
   const deviceWord = () => (matchMedia("(pointer: coarse)").matches ? "на телефоні" : "на комп'ютері");
-  // «Словничок» in the book's menu, after «Про книжку» (Max 2026-11-18: «готуємо, готово, скільки слів і пояснень»):
-  // how much of the book its list covers, its words and the book's people and places. Asked each time the menu opens.
-  // A book with none gets «Підготувати словничок» (Max: the reader asks for it, it isn't made by itself).
-  async function glossLine(b) {
-    const el = $("#bm-gloss");
-    el.hidden = true;
-    el.innerHTML = "";
-    el.classList.remove("go");
-    return; // «Словничок» gone (Max 2026-12-05): no row in the menu
-    if (!/\.epub$/i.test(b.path || "") || b.protected || !window.reader.glossaryStatus) return;
-    let p;
-    try {
-      p = await window.reader.glossaryStatus(b.path);
-    } catch {
-      return;
-    }
-    if (menuBook !== b || !p || (p.none && !p.possible)) return;
-    if (p.none || (p.error && !p.words && !p.building)) {
-      el.innerHTML = `<button type="button" class="bm-gloss-go" data-act="gloss-start" title="Пояснимо складні слова, терміни й алюзії, поки читаєте">Словничок<small>Підготувати</small></button>`;
-      el.classList.add("go");
-      el.hidden = false;
-      el.firstChild.onclick = async () => {
-        el.firstChild.disabled = true;
-        const r = await window.reader.glossaryStart(b.path, b.pct || 0);
-        if (menuBook !== b) return;
-        if (!r || r.error || r.capped || r.none || r.off) {
-          el.innerHTML = `<span class="bm-gloss-t">${r?.capped ? "Сьогодні вже забагато, спробуйте завтра." : "Не вдалося. Спробуйте ще раз згодом."}</span>`;
-          el.classList.remove("go");
-          return;
-        }
-        glossLine(b);
-      };
-      return;
-    }
-    const pct = Math.round((p.covered || 0) * 100);
-    const done = !p.lazy && pct >= 100;
-    const count = [p.words ? `${p.words} ${plural(p.words, "слово", "слова", "слів")}` : "", p.names ? `${p.names} ${plural(p.names, "ім'я", "імені", "імен")}` : ""].filter(Boolean).join(" і ");
-    // By parts as the book is read: «готово 30% книжки» grows while one reads on.
-    const state = p.building && !count ? "готуємо…" : done ? "готово" : p.building ? `готуємо · ${pct}% книжки` : `готово ${pct}% книжки`;
-    el.innerHTML = `<span class="bm-gloss-t"><b>Словничок</b> · ${esc(state)}</span>${count ? `<small>Пояснено ${esc(count)}</small>` : ""}${done ? "" : `<span class="bm-gloss-bar"><i style="width:${Math.max(pct, p.building ? 3 : 0)}%"></i></span>`}`;
-    el.hidden = false;
-  }
   // In a book (its «⋯» at the top: a paper book's page, an e-book's bar; Max 2026-12-02) the menu also has «Пошук у
   // книжці» (an e-book on a phone) and the marks: «Позначити прочитаною» / «Оцінити» and «Позначити покинутою» /
   // «Повернути в «Читаю»». The home screen's menu has neither (Max 2026-12-02).
@@ -1733,7 +1690,6 @@
     // Inside a book the menu is for reading only (Max 2026-12-02, variant В of canvas XEz5admGp3bUz4uCj473qf): the
     // book's name, cover, folder and «Видалити» stay in «Мої книжки»'s menu.
     if (menuIn) for (const id of ["bm-edit", "bm-cover-find", "bm-epub", "bm-folder", "bm-aside", "bm-delete"]) $("#" + id).hidden = true;
-    glossLine(b);
     const marks = !!menuIn && !!window.reader.libraryFinished;
     $("#bm-finished").hidden = !marks;
     // One row for both marks (Max 2026-12-03, bot №20: nine in ten want stars, one in ten to leave the book): «Оцінити

@@ -520,7 +520,6 @@ function styleContents(contents) {
     doc.head.appendChild(colors);
   }
   colors.textContent = themeCss(resolvedTheme()) + "\n" + askCss(resolvedTheme());
-  window.Gloss?.style(contents);
   window.Mentions?.style(contents);
   window.Pics?.style(contents);
   if (!doc.documentElement.lang) doc.documentElement.lang = book?.packaging?.metadata?.language || "en";
@@ -621,11 +620,10 @@ async function openEpub(payload, { posKey, source }) {
   };
   followFontLoad(rendition);
   rendition.hooks.content.register(styleContents);
-  rendition.hooks.content.register((contents) => window.Gloss?.mark(contents));
   rendition.hooks.content.register((contents) => window.Mentions?.mark(contents));
   rendition.hooks.content.register((contents) => window.Pics?.mark(contents));
   rendition.hooks.content.register(askBlocks);
-  window.Gloss?.load(payload.path, () => rendition?.getContents());
+  window.Gloss?.load(payload.path);
   window.Mentions?.load(payload.path, () => rendition?.getContents());
   window.Readers?.load(payload.path, () => renderAbout());
   rendition.hooks.content.register((contents) => contents.on("linkClicked", rememberReturn));
@@ -672,8 +670,8 @@ async function openEpub(payload, { posKey, source }) {
   rendition.on("keydown", (e) => window.Pics?.isOpen() || (window.DeskRead?.key(e), e.defaultPrevented || window.Shell?.key(e), window.DeskRead?.escFull(e)));
   window.DeskRead?.watchFrames(rendition);
   rendition.on("click", (e) => {
-    // A click on a word of the «Словничок» shows its meaning (gloss.js); a touch tap comes through onTouchEnd.
-    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) window.Pics?.tap(e.clientX, e.clientY, e.view?.document) || askTap(e.clientX, e.clientY, e.view?.document) || window.Gloss?.tap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document);
+    // A click on a picture, a put-away explanation or a mentioned book; a touch tap comes through onTouchEnd.
+    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) window.Pics?.tap(e.clientX, e.clientY, e.view?.document) || askTap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document);
     // A plain click inside the page clears the selection. Touch taps are handled in onTouchEnd:
     // iOS Safari does not deliver clicks on plain text to the iframe's document listener.
     setTimeout(() => {
@@ -1423,10 +1421,6 @@ function onRelocated(location) {
   doneCheck(bookEnd(location));
   // While scrolling, a selection may move off screen and back; its toolbar is pinned at the bottom anyway.
   if (!scrolled()) hideSelToolbar();
-  window.Gloss?.hide();
-  // «Словничок» is made by parts as the book is read: where the reader is now (before the locations exist, by chapter).
-  const n = book?.spine?.length || book?.spine?.spineItems?.length || 0;
-  window.Gloss?.at(readingProgress(location)?.pct ?? (n && Number.isInteger(location.start?.index) ? Math.round((location.start.index / n) * 100) : NaN));
   // On a computer the mouse shows and hides the header (desk-read.js); a relayout must not take it away.
   if (!window.DeskRead?.mouseChrome()) toggleChrome(false);
 }
@@ -1537,8 +1531,7 @@ function onTouchEnd(e) {
     // On a phone a tap on the page puts the open panel away first (Max, 2026-11-01).
     if (panelOverPage()) return closeSheets();
     if (window.Pics?.tap(t.clientX, t.clientY, e.view?.document)) return;
-    if (askTap(t.clientX, t.clientY, e.view?.document)) return window.Gloss?.hide();
-    if (window.Gloss?.tap(t.clientX, t.clientY, e.view?.document)) return;
+    if (askTap(t.clientX, t.clientY, e.view?.document)) return;
     if (window.Mentions?.tap(t.clientX, t.clientY, e.view?.document)) return;
     tapToPage(t, e.view);
   }
