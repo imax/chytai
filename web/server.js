@@ -3979,7 +3979,7 @@ app.get("/", (req, res) => {
   // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
   const played = f ? [] : homeQuizzes();
   const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
-  res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), ask: flags.on("ask", req.user), events: f ? null : homeEvents(req), quiz, smart: smartOn(req), examples: smartOn(req) ? homeExamples() : [] }));
+  res.send(pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz }));
 });
 
 // «Не обов'язково купувати» (/libraries/kyiv, Max 2026-12-03: «показати людям, що модні або нові книжки можна знайти в
@@ -4310,93 +4310,19 @@ const foundCount = (r) => r.hits.length + r.authors.length + r.readers.length + 
 // Search as you type asks for every pause in typing; only the query the reader stopped at is counted: the page
 // sends it to /api/searched (app.js), and the count of results is taken from here, from the last few queries.
 const lastFound = new Map();
-// The homepage's box (and /search, its results' own page) also takes a request in one's own words: words that ask for
-// a book («щось як Мураками…») and that no book answers put «Порадити книжки» (/ask) over the results (intent.js;
-// Max, 2026-11-13). Nothing is asked of Claude until the reader presses it. The header's box stays a plain search.
-const { intent } = require("./intent");
-const smartOn = (req) => flags.on("smart-search", req.user);
-// Examples in the homepage box, changing (Max, 2026-11-13: «приклади, які змінюються і показують, що можна запитати …
-// більш конкретно», then from history, then the mix): of every 10, 4 requests, 4 books, 1 author, 1 genre or series,
-// things a reader could well type («приклади, які в теорії людина може написати», not an author one reader once
-// looked up). Requests: short ones readers asked on /ask (their answers are public; taking one opens the kept answer
-// at once), then a few of ours. Books, authors, genres: what most readers have now (social.starts' pool, ≥2 readers;
-// authors only from it; books from it first), and the month's searches made twice or more, shown as what they found (a book's title, a
-// series), not as typed («becomin»). Built in the background every 10 minutes (~1 s of searches, off the homepage).
-const ASK_EXAMPLES = ["щось як Мураками, але коротше", "детективи, схожі на Ріццолі й Айлс", "щось легке й смішне на вихідні", "щось як «Сапієнс», але про Україну"];
-const EXAMPLE_MAX = 34;
-const EXAMPLE_SLOTS = ["ask", "book", "ask", "book", "author", "ask", "book", "ask", "book", "kind"];
-let examples = [];
-const homeExamples = () => examples;
-const foundAs = (q, seriesNames) => {
-  const nq = normQ(q);
-  if (nq.length < 3) return null;
-  const fit = nameFit(nq);
-  const series = seriesNames.find((n) => fit(n));
-  if (series) return { kind: "kind", text: series };
-  const hit = searchHits({}, q)[0];
-  return hit && fit(hit.book.title) ? { kind: "book", text: hit.book.title } : null;
-};
-const buildExamples = () => {
-  const fit = (t) => t && t.length <= EXAMPLE_MAX;
-  const asked = asker
-    .recent(80)
-    .map((o) => o.text.replace(/\s+/g, " ").trim())
-    .filter((t) => t.length >= 12 && intent(t) === "ask");
-  const seriesNames = [...new Set([...store.series.values()].map((x) => x.name).filter(Boolean))];
-  const found = admin
-    .searches(30)
-    .top.filter((r) => r.hits > 0 && r.n >= 2)
-    .map((r) => foundAs(r.q, seriesNames))
-    .filter(Boolean);
-  social.starts();
-  const pool = social.startPool || {};
-  const of = (kind) => found.filter((x) => x.kind === kind).map((x) => x.text);
-  const texts = (list) => (list || []).map((x) => x.text);
-  const bins = {
-    ask: [...asked.slice(0, 8), ...ASK_EXAMPLES],
-    // Ukrainian titles first: a Latin one reads as someone else's search.
-    book: [...texts(pool.books), ...of("book")].sort((a, b) => !/[а-яіїєґ]/i.test(a) - !/[а-яіїєґ]/i.test(b)),
-    author: [...texts(pool.ua), ...texts(pool.other)],
-    kind: [...texts(pool.genres), ...of("kind")],
-  };
-  const seen = new Set();
-  for (const k in bins) bins[k] = bins[k].filter((t) => fit(t) && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
-  const out = [];
-  // Two rounds of ten when there is enough of everything, else one.
-  for (const slot of [...EXAMPLE_SLOTS, ...EXAMPLE_SLOTS]) {
-    const t = bins[slot].shift();
-    if (t) out.push(t);
-    if (out.length === 10 && !(bins.ask.length >= 4 && bins.book.length >= 4 && bins.author.length && bins.kind.length)) break;
-  }
-  examples = out;
-};
-if (bg.ROLE !== "jobs") {
-  const run = () => {
-    try {
-      buildExamples();
-    } catch (e) {
-      console.error("home examples:", e.message);
-    }
-  };
-  setTimeout(run, 8000).unref();
-  setInterval(run, 10 * 60000).unref();
-}
-const askFor = (req, text, results) => (smartOn(req) && text && !req.query.plain ? { askText: text, askMode: intent(text, { answered: results.outside === false }) } : {});
 app.get("/search", (req, res) => {
-  const full = String(req.query.q || "").trim().slice(0, 1500);
-  const q = full.slice(0, 100);
+  const q = String(req.query.q || "").trim().slice(0, 100);
   const results = searchAll(req, q);
   if (q) admin.searched(req, req.user?.id, q, foundCount(results));
-  res.send(pages.searchPage({ q, user: req.user, results: { ...results, ...askFor(req, full, results) }, smart: smartOn(req) }));
+  res.send(pages.searchPage({ q, user: req.user, results }));
 });
 // The same results as an HTML fragment, for search as you type.
 app.get("/api/search", (req, res) => {
-  const full = String(req.query.q || "").trim().slice(0, 1500);
-  const q = full.slice(0, 100);
+  const q = String(req.query.q || "").trim().slice(0, 100);
   const results = searchAll(req, q);
   lastFound.delete(q), lastFound.set(q, foundCount(results));
   if (lastFound.size > 500) lastFound.delete(lastFound.keys().next().value);
-  res.set("Cache-Control", "no-store").send(pages.searchResults({ q, user: req.user, ...results, ...(req.query.home ? askFor(req, full, results) : {}) }));
+  res.set("Cache-Control", "no-store").send(pages.searchResults({ q, user: req.user, ...results }));
 });
 // Books that exist but are not on Chytai, for a search that found none here (pages.outsideResults; Max, 2026-10-30):
 // the known works of our authors (Wikidata), then Google Books and Open Library, five at most, none we have after all.

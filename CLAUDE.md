@@ -361,19 +361,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   comes (`/api/search/outside?after=1`: «Немає на Chytai, можна додати», or the link / by-hand form), since that is how a
   missing book gets added (Max 2026-11-22, «my struggle»). It offers only Ukrainian or English books (Google's edition
   language, Open Library's work languages; Max 2026-11-23, bot №43: a German «Call the Midwife» became a book).
-- Off since 2026-11-15, code kept: the homepage box (and /search) takes a request too (flag `smart-search`, `web/intent.js`, no model): cue words
-  (`CUES`) and no book has every word → «Порадити книжки» first, Enter presses it (POST /ask); many words and no book
-  → only a line. Variant B (Max chose it on a design canvas): «Порадити книжки ↵» takes the place of «Enter ↵» in the
-  field (`body.asking`), the line under it offers «Шукати як назву» (`plain=1`). The box is a growing textarea; app.js
-  sends `home=1` to `/api/search`. While it is empty, examples fade in and lift away
-  every 4 s, a whole phrase (`.ex-line` over the field, app.js; Max chose design F): a tap on one, or →, makes it the
-  query. `buildExamples()` in server.js, in the background every 10 min (~1 s, never on a request): of every 10, 4
-  requests (short ones from /ask, same text = kept answer at once; then `ASK_EXAMPLES`), 4 books, 1 author, 1 genre or
-  series (Max's mix, `EXAMPLE_SLOTS`), things anyone could type: `social.startPool` (≥2 readers) first, then searches
-  made twice+ shown as what they found (`foundAs`), not the typed fragment. Fits a 360 px phone (`EXAMPLE_MAX`).
+- The homepage box that took a request in one's own words (flag `smart-search`, `web/intent.js`, examples fading in
+  the field; off since 2026-11-15) was taken out of the code on 2026-12-13: the box is a plain search.
 - While Claude answers (20–30 s), the waiting page shows one line that changes every 4.5 s (`ASK_STEPS` in pages.js, like
-  the book page's overview), then the whole answer (Max 2026-11-13: not the books one by one). A missed request or a
-  search taken for one: add or drop a cue, try with `node -e 'console.log(require("./web/intent").intent("…"))'`.
+  the book page's overview), then the whole answer (Max 2026-11-13: not the books one by one).
 
 ## Квізи (`web/quiz.js`, /quiz)
 

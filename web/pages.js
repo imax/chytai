@@ -1763,7 +1763,7 @@ function aboutBand(back = "", top = false) {
   <a class="btn primary" rel="nofollow" href="${attr(back ? `/login?next=${encodeURIComponent(back)}` : "/login")}">Доєднатися</a>
 </section>`;
 }
-function readPage({ og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], ask = false, events = null, quiz = null, smart = false, examples = [] }) {
+function readPage({ og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
   const advice = (p) => `<article class="advice">
@@ -1782,8 +1782,8 @@ function readPage({ og = "", reading = [], user, f, filters, picks, finish, ua, 
 ${!user && !f ? aboutBand("", true) : ""}
 <section class="hero">
   <h1>Я шукаю</h1>
-  <form class="search-box big" action="/search" role="search">${smart ? bigBox("", false, examples) : plainBox()}<span class="enter">Enter ↵</span>${smart ? askIn : ""}</form>
-  ${smart ? askHint : ask && f ? `<p class="ask-link">Або <a class="text-link" href="/ask">напишіть, що вам сподобалось</a>, і порадимо книжки.</p>` : ""}
+  <form class="search-box big" action="/search" role="search">${plainBox()}<span class="enter">Enter ↵</span></form>
+  ${f ? `<p class="ask-link">Або <a class="text-link" href="/ask">напишіть, що вам сподобалось</a>, і порадимо книжки.</p>` : ""}
   ${chips}
 </section>
 <div id="live" data-block="search"></div>
@@ -2182,49 +2182,25 @@ function libraryFreePage({ og = "", user, list, libs }) {
 
 // ---- search (/search) ----
 
-function searchPage({ q, user, results, smart = false }) {
+function searchPage({ q, user, results }) {
   const body = `
-<form class="search-box big query" action="/search" role="search">${smart ? bigBox(results.askText || q, !q) : plainBox(q, !q)}<span class="enter">Enter ↵</span>${smart ? askIn : ""}</form>
-${smart ? askHint : ""}
+<form class="search-box big query" action="/search" role="search">${plainBox(q, !q)}<span class="enter">Enter ↵</span></form>
 <div id="live" data-block="search">${searchResults({ q, user, ...results })}</div>`;
   return layout({ title: q ? `${q} · Пошук` : "Пошук", body, user, path: "/search", q });
 }
 
 // The results in groups (books, authors, readers) with «схоже» on the side; also served alone by
 // /api/search for search as you type.
-// The homepage's box, also on /search: one line that grows when the words do (a request in one's own words, intent.js).
-// examples: what the placeholder shows in turn (app.js), a search and a request alternately.
-const bigBox = (value, focus = false, examples = []) => `<textarea name="q" rows="1" enterkeyhint="search" placeholder="${attr(examples[0] || "Напишіть, що шукаєте або хочете почитати")}"${examples.length > 1 ? ` data-examples="${attr(JSON.stringify(examples))}"` : ""} aria-label="Напишіть, що шукаєте або хочете почитати" autocomplete="off" spellcheck="false"${focus ? " autofocus" : ""}>${esc(value)}</textarea>`;
-// Variant B (Max, 2026-11-13, canvas «Розумний пошук: варіанти»): when the words ask for books, «Порадити книжки ↵»
-// takes the place of «Enter ↵» in the field and the line under it offers «Шукати як назву» (app.js, body.asking).
-const askIn = `<button type="button" class="btn primary small ask-in" hidden><span class="wide-only">Порадити книжки ↵</span><span class="narrow-only">Порадити</span></button>`;
-const askHint = `<p class="ask-link"><a class="when-idle text-link" href="/ask">Напишіть, що хочете почитати →</a><span class="when-ask">Схоже на прохання: Enter попросить поради. <button type="button" class="text-link" data-plain>Шукати як назву</button></span></p>`;
-// Without the flag `smart-search`: the plain one line, as before.
 const plainBox = (value = "", focus = false) => `<input type="search" name="q"${value ? ` value="${attr(value)}"` : ""} placeholder="назва, автор, жанр або видавництво" aria-label="Пошук" autocomplete="off"${focus ? " autofocus" : ""}>`;
-// askMode (intent.js): "ask" — the words ask for books and no book answers them: «Порадити книжки» comes first and
-// Enter presses it; "maybe" — many words no book answers: offered in one line under the results' count.
-// enter: Enter presses it (only for "ask"; a long title we lack is still a search).
-const askGo = (text, primary, enter = primary) =>
-  primary
-    ? `<form method="post" action="/ask" class="ask-go"${enter ? " data-primary" : ""} data-block="ask-go"><input type="hidden" name="text" value="${attr(text)}"><button class="btn primary">Порадити книжки</button><span class="small muted">Claude добере з каталогу</span></form>`
-    : `<form method="post" action="/ask" class="ask-go-line" data-block="ask-go"><input type="hidden" name="text" value="${attr(text)}"><span class="small muted">Це опис, а не назва?</span> <button class="text-link small">Порадити книжки</button></form>`;
-function searchResults({ q, user, hits = [], authors = [], readers = [], shelves = [], lists = [], similar = [], tag = "", outside = false, askText = "", askMode = "", near = [], nearAuthors = [], nearShelves = [], under = {} }) {
+function searchResults({ q, user, hits = [], authors = [], readers = [], shelves = [], lists = [], similar = [], tag = "", outside = false, near = [], nearAuthors = [], nearShelves = [], under = {} }) {
   if (!q.trim()) return "";
   const n = hits.length + authors.length + readers.length + shelves.length + lists.length;
-  // A request: no Google, Open Library or «полиці» for it, only the button and what the catalog had for its words.
-  if (askMode === "ask") {
-    outside = false;
-    if (!n) return askGo(askText, true);
-  }
-  const askTop = askMode ? askGo(askText, askMode === "ask") : "";
   const addLink = user ? `<a class="text-link" href="/add?text=${attr(encodeURIComponent(q))}">Додати книжку, якої ще немає на Chytai</a>` : "";
   // No book on Chytai answers the query: the books that exist elsewhere, loaded after the page (outsideResults;
   // Max, 2026-10-30), in place of the «Додати» link.
   const elsewhere = `<div class="outside" data-src="/api/search/outside?${attr(new URLSearchParams({ q }).toString())}"></div>`;
   // Not a dead end (usability review 2026-10-28: «щось легке на вихідні» found nothing and left nothing to do):
   // the home page's shelves, for those who search for a mood rather than a title.
-  // Many words and nothing here at all: the button, big, but Enter doesn't press it; the books elsewhere under it.
-  if (!n && askTop) return `${askGo(askText, true, askMode === "ask")}${elsewhere}`;
   // Nothing has every word: the books with most of them first (server.js searchAll `near`).
   const nearNames = [
     ...nearAuthors.map((a) => `<a class="name-row" href="${attr(a.href)}"><b>${esc(a.name)}</b><span>${books(a.books)}</span></a>`),
@@ -2240,9 +2216,6 @@ function searchResults({ q, user, hits = [], authors = [], readers = [], shelves
     return `${nearRows ? `${nearRows}<div class="outside" data-src="/api/search/outside?${attr(new URLSearchParams({ q, after: "1" }).toString())}"></div>` : elsewhere}
 <p class="found muted">Шукаєте не книжку, а настрій? Почніть з полиць:</p>
 <nav class="read-chips">${[["/", "Що почитати"], ["/?f=short", "Коротке"], ["/?f=ua", "Українські автори"], ["/?f=fiction", "Художнє"], ["/?f=nonfiction", "Нон-фікшн"]].map(([h, t]) => `<a class="chip" href="${h}">${t}</a>`).join("")}</nav>`;
-  if (askMode === "ask") return `${askTop}
-<p class="found">У каталозі за цими словами: ${count(n, "збіг", "збіги", "збігів")}</p>
-<div class="split"><div>${hits.length ? `<div class="rows">${hits.slice(0, 5).map((h) => bookRow(h.book, { meta: readersMeta(h.book.id), action: h.entry ? myStatus(h.entry) : "" })).join("")}</div>` : ""}</div><aside></aside></div>`;
   // Publishers, authors and lists: over the books, or under them when only the books have the words whole
   // (server.js `under`: «кава» puts Кавагуті and Кавабата under the books about coffee).
   const blocks = [
@@ -2251,7 +2224,7 @@ function searchResults({ q, user, hits = [], authors = [], readers = [], shelves
     { key: "lists", html: lists.length ? `<section class="block">${label(`Списки · ${lists.length}`)}<div class="lgrid">${lists.map(listCard).join("")}</div></section>` : "" },
   ].filter((b) => b.html);
   const place = (below) => blocks.filter((b) => !under[b.key] === !below).map((b) => b.html).join("\n    ");
-  return `${askMode === "maybe" ? askTop : ""}<p class="found">${count(n, "збіг", "збіги", "збігів")}${tag ? ` · жанр «${GENRES.includes(tag) ? `<a class="text-link" href="/genre/${attr(genreSlug(tag))}">${esc(tag)}</a>` : esc(tag)}»` : ""}</p>
+  return `<p class="found">${count(n, "збіг", "збіги", "збігів")}${tag ? ` · жанр «${GENRES.includes(tag) ? `<a class="text-link" href="/genre/${attr(genreSlug(tag))}">${esc(tag)}</a>` : esc(tag)}»` : ""}</p>
 <div class="split">
   <div>
     ${place(false)}

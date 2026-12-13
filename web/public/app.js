@@ -619,65 +619,7 @@
   };
   outside(document);
   const liveSearch = (box, live, browse) => {
-    const input = $("input, textarea", box);
-    // The homepage's box (a textarea, one line that grows) also takes a request in one's own words (intent.js):
-    // the results then start with «Порадити книжки», and Enter presses it.
-    const big = input.tagName === "TEXTAREA";
-    // «Порадити книжки ↵» in the field and the line under it follow the results: a request puts body.asking on.
-    // «Шукати як назву» turns it off for these words (`plain`), until they change.
-    let plain = false;
-    const askIn = $(".ask-in", box);
-    // The button narrows the field: its height is measured again.
-    const asking = () => big && (document.body.classList.toggle("asking", !!$("form[data-primary]", live)), grow());
-    if (askIn) askIn.hidden = false;
-    askIn?.addEventListener("click", () => box.requestSubmit());
-    for (const b of $$("[data-plain]")) b.addEventListener("click", () => ((plain = true), (last = null), run(), input.focus()));
-    if (big) input.addEventListener("input", () => (plain = false));
-    const grow = () => ((input.style.height = "auto"), (input.style.height = `${input.scrollHeight}px`));
-    // While the box is empty, examples come and go in it, a whole phrase at a time (Max, 2026-11-13, design F): a line
-    // over the field (.ex-line), not the placeholder, so it can fade and be tapped. A tap on it, or →, makes it the
-    // query; the mouse over it holds it.
-    const examples = big && input.dataset.examples ? JSON.parse(input.dataset.examples) : [];
-    if (examples.length > 1) {
-      input.placeholder = "";
-      const ex = document.createElement("span");
-      ex.className = "ex-line";
-      ex.setAttribute("aria-hidden", "true");
-      input.after(ex);
-      // The same size as what one types (phones force fields to 16px, against iPhone's zoom).
-      ex.style.fontSize = getComputedStyle(input).fontSize;
-      let k = 0, held = false;
-      const show = () => {
-        ex.textContent = examples[k];
-        ex.className = "ex-line";
-        void ex.offsetWidth;
-        ex.classList.add("on");
-      };
-      const sync = () => (ex.hidden = !!input.value);
-      const take = () => {
-        input.value = examples[k];
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
-      };
-      show();
-      sync();
-      input.addEventListener("input", sync);
-      ex.addEventListener("click", take);
-      ex.addEventListener("mouseenter", () => (held = true));
-      ex.addEventListener("mouseleave", () => (held = false));
-      input.addEventListener("keydown", (e) => e.key === "ArrowRight" && !input.value && (e.preventDefault(), take()));
-      setInterval(() => {
-        if (input.value || document.hidden || held) return;
-        ex.classList.replace("on", "off");
-        setTimeout(() => ((k = (k + 1) % examples.length), show()), 380);
-      }, 4000);
-    }
-    if (big) {
-      grow();
-      input.addEventListener("input", grow);
-      input.addEventListener("keydown", (e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), box.requestSubmit()));
-    }
+    const input = $("input", box);
     const onSearch = location.pathname === "/search";
     const home = { url: location.href, title: document.title };
     let timer, ctrl, pushed = false, last = onSearch ? input.value.trim() : "";
@@ -689,8 +631,7 @@
     const flush = (pos) => {
       clearTimeout(logTimer);
       const fresh = pending && pending !== logged;
-      // A request went to /ask (it keeps its own); only searches are counted here.
-      if ((fresh || (pos && logged)) && !$("[data-primary]", live)) navigator.sendBeacon?.("/api/searched", new URLSearchParams({ q: fresh ? pending : logged, ...(pos ? { pick: pos } : {}), ...(fresh ? {} : { again: 1 }) }));
+      if (fresh || (pos && logged)) navigator.sendBeacon?.("/api/searched", new URLSearchParams({ q: fresh ? pending : logged, ...(pos ? { pick: pos } : {}), ...(fresh ? {} : { again: 1 }) }));
       logged = pending || logged;
       pending = "";
     };
@@ -722,9 +663,8 @@
       if (!q) return (live.innerHTML = ""), show("");
       ctrl = new AbortController();
       try {
-        const r = await fetch(`/api/search?${new URLSearchParams(big ? { q, home: 1, ...(plain ? { plain: 1 } : {}) } : { q })}`, { signal: ctrl.signal });
+        const r = await fetch(`/api/search?${new URLSearchParams({ q })}`, { signal: ctrl.signal });
         live.innerHTML = await r.text();
-        asking();
         outside(live);
         show(q);
         clearTimeout(logTimer);
@@ -749,16 +689,12 @@
       clearTimeout(timer);
       last = null;
       await run();
-      $("form[data-primary]", live)?.requestSubmit();
     });
-    // «Можна й своїми словами: «…»»: the example goes into the box.
-    for (const b of $$("[data-fill]")) b.addEventListener("click", () => ((input.value = b.dataset.fill), big && grow(), input.focus(), (last = null), run()));
     return { input, run: () => ((last = null), run()) };
   };
   const box = $("form.search-box");
   const live = $("#live");
   if (box && live) liveSearch(box, live, $$("#browse"));
-  if (box && live && $("textarea", box)) document.body.classList.toggle("asking", !!$("form[data-primary]", live));
   const find = $("header form.find");
   const main = $("main");
   if (find && main) {
