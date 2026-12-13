@@ -1291,6 +1291,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader «Згадані книжки» (Max 2026-11-26, variant А + 1 of canvas Tr7MtCsSnwRHxpKUgyDuTS; `server/mentions.js`,
   `src/renderer/mentions.js`): books named in explanations and in the book's text. Opus writes a work's title as
   `[«Уліссі»](book:Джеймс Джойс|Улісс)` (src/ai.js systemPrompt: text as in the sentence, target author|nominative);
+  it also names the book an idea in its answer comes from or is best read in, in that very sentence, 0–2 an answer,
+  never a list or a «read more» line (Max 2026-12-13, bot №20, variant А of canvas V4SPsMbR8TjhXasUDsgoS9: Гоббс → «Левіафан»);
   the page turns it into `a.bk` (`Mentions.prep/post` in renderer.js / paper.js `md`), a tap opens the card. A kept
   explanation (`PUT /chats`, paper chats too) without links goes to Haiku (`CHATS_PROMPT`) for `{q, title, author}`;
   `q` = the words as written, linked on the page at render, the stored text never changes. The book's text: Haiku
