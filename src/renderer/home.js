@@ -226,8 +226,62 @@
     if (!phone() || isOpen() || settings.guest) return;
     if (page !== "home") setPage("home", { push: false });
     show("home");
-    panel(true);
+    if (!solo()) panel(true);
   }
+  // A trial (Max 2026-12-13, «просто хоум-скрін», flag reader-solo, Max only for now): on a phone only the home, no panel,
+  // no «+» and no swipes. The avatar «М» in the header, where «+» was, opens a sheet (the «Я» sheet of 2026-11-29 – 12-02)
+  // with Пошук, Додати книжку, the panel's pages whose home block is off, Що нового, Налаштування, Кошик and Адмінка.
+  // «Пошук» is the panel over the whole screen with only its field (style.css `#shell.solo`).
+  const solo = () => phone() && !settings.guest && !!settings.flags?.includes("reader-solo");
+  const MS_ICON = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
+    add: '<path d="M12 5v14M5 12h14"/>',
+    mine: '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
+    want: '<path d="M7 4h10v16l-5-4-5 4z"/>',
+    lib: '<path d="M4 4v16M9 4v16M14 5l4 15M3 20h18"/>',
+    mentions: '<path d="M7 8h10M7 12h10M7 16h6"/><rect x="3" y="4" width="18" height="16" rx="2"/>',
+    scratch: '<path d="M4 7h6l2 2h8v10H4z"/>',
+    talks: '<path d="M5 5h14v10H10l-5 4z"/>',
+    journey: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    news: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+    trash: '<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    admin: '<path d="M4 20h16M6 16l4-5 3 3 5-7"/>',
+  };
+  // The panel's pages and the home block that leads to each: a row in the sheet only while that block is off.
+  const MS_PAGES = [["mine", "mine", "Мої книжки"], ["want", "want", "Хочу прочитати"], ["lib", "lib", "Домашня бібліотека"], ["mentions", "ment", "Згадані книжки"], ["scratch", "topics", "Книжкові теми"], ["talks", "talks", "Розмови"], ["journey", "diary", "Щоденник"]];
+  function meSheet() {
+    const on = homeOn();
+    const row = (k, t, sub = "") => `<button type="button" id="me-${k}" data-ms="${k}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${MS_ICON[k]}</svg></span><b>${t}${sub ? `<small>${sub}</small>` : ""}</b><i>›</i></button>`;
+    const pages = MS_PAGES.filter(([pg, blk]) => !on.includes(blk) && (pg !== "lib" || settings.owner)).map(([pg, , t]) => row(pg, t));
+    $("#ms-name").textContent = settings.user || "";
+    $("#ms-rows").innerHTML = [
+      row("search", "Пошук"),
+      row("add", "Додати книжку"),
+      ...pages,
+      row("news", "Що нового"),
+      row("settings", "Налаштування"),
+      trashCount ? row("trash", "Кошик", `${trashCount} ${plural(trashCount, "книжка", "книжки", "книжок")}`) : "",
+      settings.owner ? row("admin", "Адмінка") : "",
+    ].join("");
+    $("#me-sheet").showModal();
+  }
+  $("#ms-rows").addEventListener("click", (e) => {
+    const k = e.target.closest("[data-ms]")?.dataset.ms;
+    if (!k) return;
+    if (k === "search") {
+      // Shut at once, not after the sheet's animation: the dialog gives the focus back to the avatar as it shuts, and
+      // the field must take it within the tap, or a phone shows no keyboard.
+      HTMLDialogElement.prototype.close.call($("#me-sheet"));
+      if (page !== "home") setPage("home");
+      panel(true);
+      return $("#r-pq").focus();
+    }
+    $("#me-sheet").close();
+    if (k === "settings") return openSettings();
+    if (k === "trash") return openTrash();
+    setPage(k);
+  });
   // The avatar's menu on a computer: the panel's rows under the bar; any tap elsewhere or a page puts it away.
   function menu(open = !$("#shell").classList.contains("menu-open")) {
     $("#shell").classList.toggle("menu-open", open && !phone());
@@ -269,7 +323,9 @@
     for (const b of document.querySelectorAll(".r-pnav [data-page], .r-top-talks")) b.classList.toggle("on", b.dataset.page === part);
     const shelf = settings.owner ? window.Shelves?.lib?.() : null;
     $("#r-n-lib").textContent = shelf?.books?.length || "";
-    $("#r-avatar").textContent = (settings.user || "Ч").trim()[0].toUpperCase();
+    const letter = (settings.user || "Ч").trim()[0].toUpperCase();
+    $("#r-avatar").textContent = letter;
+    for (const a of document.querySelectorAll(".r-hava")) a.textContent = letter;
     $("#r-me-name").textContent = settings.user || "";
   }
   // The catalog in «Пошук» (Max 2026-12-09, bot №7, variant А of canvas CM9benx84rXs2c1CzXSYRG: «Пошук по каталогу
@@ -400,6 +456,7 @@
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
+    $("#shell").classList.toggle("solo", !settings.guest && !!settings.flags?.includes("reader-solo")); // the trial, phone only (style.css)
     renderPanel();
     // Typing the page or a note on a paper book's page: the library arriving again must not redraw it under the finger.
     if (page === "paper" && document.activeElement?.closest?.(".pp") && homeHtml) return;
@@ -1407,7 +1464,7 @@
     const x = e.touches[0].clientX;
     const open = $("#shell").classList.contains("panel-open");
     const app = document.documentElement.classList.contains("in-app");
-    const ok = phone() && isOpen() && !document.querySelector("dialog[open]");
+    const ok = phone() && isOpen() && !document.querySelector("dialog[open]") && !solo();
     const kind = !ok ? null
       : open ? "panel"
       : app && page === "add" && x < EDGE ? "back"
@@ -1535,6 +1592,7 @@
     if (el.dataset.act === "mine-look") return window.Folders?.fresh(), lookSheet();
     if (el.dataset.act === "trash") return panel(false), openTrash();
     if (el.dataset.act === "panel") return panel();
+    if (el.dataset.act === "me") return meSheet();
     if (el.dataset.act === "news-x") return newsDone(), renderHome();
     if (el.dataset.act === "src-set") return sheet("Налаштування", sourcesHtml());
     if (el.dataset.act === "home-set") return homeSheet();
@@ -2262,13 +2320,14 @@
     if (isOpen() && page === "shelves" && window.Shelves.back()) return true;
     if (isOpen() && page !== "home") return backHome(), true;
     if (!isOpen() && current && !settings.guest) return panelFromBook(), true;
+    if (isOpen() && page === "home" && solo()) return false;
     if (isOpen() && page === "home" && swiped === "left") return panel(true), true;
     if (isOpen() && page === "home" && swiped === "right" && !settings.guest) return slidePage("add") || setPage("add"), true;
     return false;
   };
 
   window.Shell = {
-    show, hide, panelFromBook, lookSheet, refresh, key, when, setAside, rcover, card, mark, head, sheet, bookGrid, viewSwitch, view: () => homeView, showAbout, bookMenu, openPaper, aboutBlock, loadAbout,
+    show, hide, panelFromBook: () => !solo() && panelFromBook(), lookSheet, refresh, key, when, setAside, rcover, card, mark, head, sheet, bookGrid, viewSwitch, view: () => homeView, showAbout, bookMenu, openPaper, aboutBlock, loadAbout,
     open: (path) => (panel(false), openBook(path)),
     book: (path) => lib?.books.find((b) => b.path === path) || null,
     books: () => lib?.books || [],

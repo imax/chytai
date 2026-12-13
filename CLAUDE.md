@@ -1164,6 +1164,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
   a title (`.r-head-*`). A computer: the panel always on, the page right of it, no headers (`.r-jh` titles). A book's edge
   swipe and Android's back open the panel over «Мої книжки» (`panelFromBook`). A new page = a panel row, only by Max.
+  A trial (Max 2026-12-13, «просто хоум-скрін»; flag `reader-solo`, owner): a phone with the flag has no ☰, panel, «+» or
+  edge swipes (`#shell.solo`, home.js `solo()`): the avatar «М» (`.r-hava`, `data-act="me"`) where «+» was opens
+  `#me-sheet` (`meSheet`: Пошук, Додати книжку, the panel pages whose home block is off (`MS_PAGES`), Що нового,
+  Налаштування, Кошик, Адмінка; taps `me-*`); «Пошук» = the panel over the whole screen with only its field and ‹
+  (`.r-psolo-back`). Android's back from a book goes home without the panel. Try locally: a stub site answering
+  `/api/reader-flags` with `{"flags":["reader-solo"]}`.
   The computer (Max 2026-12-07, variant Б «Робочий стіл» + Ч1 «Розмови» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
   `#r-panel` is a 64 px bar on top by CSS (logo, search, `.r-top-only` «Розмови» `#r-top-talks` and «+ Додати книжку»
   `#r-top-add`, the avatar `.r-pme`); the avatar opens the other rows as a menu (home.js `menu()`, `#shell.menu-open`,
