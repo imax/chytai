@@ -1260,6 +1260,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `diary`, book "" (`{id, day, min, path | title, author, cover, href, at}`, 5,000 a reader, private): `GET /api/diary`,
   `PUT /api/diary/:id` (the page makes the id, so offline = the same PUT later: web-bridge.js `diaryPut` / `diaryDelete`
   with `apply`; `/api/diary` is a kept part), `DELETE /api/diary/:id` (`store.items.del`). Days are the device's own.
+  The page asks `/api/diary` again when the block is drawn a minute after the last ask and when the app comes back on
+  screen (Max 2026-12-13: the iPhone showed what was there before the Android's entry).
   The home's block (key `diary`; on by default where `stat` was): the week's time in its title («Щоденник · 3 год 25 хв», Monday–Sunday, Max 2026-12-13: «як у інших»; no line under it but
   for an empty week) and a cover
   row: the week's books with their time, then «Читаю зараз» (`Shell.nowBooks`) with «+ записати», last «Інша книжка».

@@ -46,8 +46,10 @@
   let journey = null; // this month's counts at the page's foot
   const where = () => $("#shell")?.dataset.page;
   const redraw = () => (where() === "home" || where() === "journey") && S()?.rerender();
+  let lastAt = 0; // when the entries were last asked: another device may have written since (Max 2026-12-13, iPhone after Android)
   async function load() {
     asked = true;
+    lastAt = Date.now();
     try {
       const r = await window.reader.diary();
       data = Array.isArray(r?.entries) ? r.entries : [];
@@ -58,7 +60,9 @@
   }
   document.addEventListener("chytai:view", (e) => e.detail === "/api/diary" && load());
   document.addEventListener("chytai:synced", () => asked && load());
-  const ensure = () => asked || load();
+  // Asked again when drawn a minute after the last ask, and when the app comes back to the screen.
+  const ensure = () => (!asked || Date.now() - lastAt > 60000) && load();
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && asked && Date.now() - lastAt > 5000 && load());
   const list = () => (Array.isArray(data) ? data : []);
 
   // A book of an entry: the library's when it has the path, else what the entry keeps.
