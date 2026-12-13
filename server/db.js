@@ -244,24 +244,10 @@ function open(dataDir) {
     return { linked: false };
   }
 
-  // ---- once: state.json into the database ----
-  // The file is read whole, its notes and talks go to items, the rest to docs, all in one transaction. state.json
-  // itself stays on the volume as it was and is never written again: an older version of the reader, if ever
-  // put back, starts from it instead of from nothing (scripts/reader-db-to-state.js brings it up to date first).
+  // ---- a fresh database (a test, a new machine): its first state, written whole ----
   function migrate(state) {
-    tx(() => {
-      for (const [acct, u] of Object.entries(state.users || {})) {
-        for (const kind of KINDS) {
-          for (const [book, list] of Object.entries(u?.[kind] || {})) {
-            (list || []).forEach((item, i) => q.itemPut.run(acct, kind, book, itemId(item, i), i, pack(item)));
-          }
-          if (u) delete u[kind];
-        }
-      }
-      q.metaSet.run("migrated", new Date().toISOString());
-    });
+    q.metaSet.run("migrated", new Date().toISOString());
     persist(state, { all: true });
-    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
   }
 
   return {
@@ -269,8 +255,6 @@ function open(dataDir) {
     KINDS,
     migrated: () => !!q.metaGet.get("migrated")?.value,
     meta: { get: (k) => q.metaGet.get(k)?.value ?? null, set: (k, v) => q.metaSet.run(k, String(v)) },
-    // Books with a quote: a paper book's note marked «Цитата», an e-book's saved passage (not the reader's own «mine:» note).
-    quoteBooks: () => db.prepare("SELECT DISTINCT acct, book FROM items WHERE kind = 'notes' AND ((book LIKE 'paper-%' AND json_extract(value, '$.quote') = 1) OR (book NOT LIKE 'paper-%' AND json_extract(value, '$.cfi') NOT LIKE 'mine:%'))").all(),
     loadState,
     persist,
     migrate,

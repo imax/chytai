@@ -61,7 +61,6 @@ npm run web            # http://localhost:8080
 fly launch --copy-config --no-deploy   # один раз
 fly secrets set ANTHROPIC_API_KEY=… READER_PASSWORD=… READER_SECRET=…
 fly deploy
-node scripts/upload-books.mjs https://chytai.fly.dev "~/Library/Mobile Documents/com~apple~CloudDocs/Books"
 ```
 
 Машина засинає, коли нею ніхто не користується, і прокидається на перший запит за кілька секунд.
@@ -89,7 +88,7 @@ fly machine restart -a chytai-web
 
 Або зі знімка Fly: `fly volumes snapshots list <vol>` і `fly volumes create web_data --snapshot-id <id> -a chytai-web`.
 
-Дані Читалки з 05.11.2026 — у базі `/data/reader.db` (`server/db.js`): налаштування, позиції, акаунти, сесії, статистика, а нотатки, збережені пояснення й питання до паперових книжок — рядком на кожну. Відновлюється так само, як база сайту (`restore/reader.db`, `-a chytai`). Старий `state.json` лишився на томі як був і більше не пишеться. Повернути версію Читалки до бази можна лише після `node /app/scripts/reader-db-to-state.js /data` на машині: він пише свіжий `state.json` з бази.
+Дані Читалки з 05.11.2026 — у базі `/data/reader.db` (`server/db.js`): налаштування, позиції, акаунти, сесії, статистика, а нотатки, збережені пояснення й питання до паперових книжок — рядком на кожну. Відновлюється так само, як база сайту (`restore/reader.db`, `-a chytai`). Старий `state.json` лишився на томі як був, Читалка його більше не читає.
 
 ### Пошта і помилки
 
@@ -156,6 +155,4 @@ EPUB і PDF відкриваються напряму. У PDF текст вид�
 - `src/ai.js` — запит до Claude API (промпт, модель, стрімінг).
 - `src/library.js` — сканування папок і метадані книжок.
 - `src/convert.js` — конвертація не-EPUB форматів через `ebook-convert` з Calibre.
-- `scripts/upload-books.mjs` — завантаження книжок із папки до веб-бібліотеки.
-- `scripts/move-to-chytai.sh` — разовий переїзд зі старого Fly-застосунку ai-reader-max на chytai.
 - `build/icon.svg`, `build/icon.png` — іконка.

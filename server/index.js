@@ -33,7 +33,6 @@ const PORT = Number(process.env.PORT) || 8080;
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, "data");
 const BOOKS_DIR = path.join(DATA_DIR, "books");
 const REFLOW_DIR = path.join(DATA_DIR, "reflow");
-const STATE_FILE = path.join(DATA_DIR, "state.json");
 const SECRET = process.env.READER_SECRET || "";
 const WEB_URL = (process.env.WEB_URL || "https://chytai.org.ua").replace(/\/$/, "");
 const COOKIE = "reader_acct";
@@ -101,42 +100,13 @@ const USER_KEYS = new Set(Object.keys(USER_DEFAULTS));
 // state.shared holds the model settings and, being the owner's from before accounts, his library's
 // bookMeta and added; other libraries keep theirs in state.libs[id].
 // Since 2026-11-05 all of it lives in DATA_DIR/reader.db (server/db.js): the small part in memory, written row by
-// row when it changes; notes, kept explanations and paper-book questions only in the database. The first start
-// with it reads state.json once and moves everything over (at the end of this file, before listen).
+// row when it changes; notes, kept explanations and paper-book questions only in the database. A fresh database
+// is marked as such at the end of this file, before listen (until then nothing is written).
 const store = require("./db").open(DATA_DIR);
-let state = { shared: {}, users: {}, guestUsage: {} };
-if (store.migrated()) {
-  state = { shared: {}, users: {}, guestUsage: {}, ...store.loadState() };
-} else {
-  try {
-    state = { shared: {}, users: {}, guestUsage: {}, ...JSON.parse(fs.readFileSync(STATE_FILE, "utf8")) };
-  } catch {
-    /* first start */
-  }
-}
+const state = { shared: {}, users: {}, guestUsage: {}, ...(store.migrated() ? store.loadState() : {}) };
 state.accounts ??= {};
 state.libs ??= {};
 state.opds ??= {}; // token -> { acct, created, used, downloads }: the address of an account's OPDS catalog (server/opds.js)
-
-// 2026-10-22: from names under one family password to accounts. The names were tests (Max), except his
-// own, which becomes the owner's account; the rest stay in state.legacyUsers, unused.
-if (!state.accountsSince) {
-  const legacy = state.users || {};
-  state.legacyUsers = legacy;
-  state.users = legacy[OWNER_LEGACY_NAME] ? { [OWNER_ID]: legacy[OWNER_LEGACY_NAME] } : {};
-  for (const a of Object.values(state.shared.added || {})) if (a.by === OWNER_LEGACY_NAME) a.by = OWNER_ID;
-  for (const d of Object.values(state.stats?.days || {})) {
-    if (d.users?.[OWNER_LEGACY_NAME]) (d.users[OWNER_ID] = (d.users[OWNER_ID] || 0) + d.users[OWNER_LEGACY_NAME]), delete d.users[OWNER_LEGACY_NAME];
-  }
-  state.accountsSince = new Date().toISOString();
-}
-
-// 2026-10-16: the theme now follows the phone's light/dark setting by default. Everyone who had
-// picked light or dark (the only ways to get dark before) moves to it once; sepia stays.
-if (!state.themeAuto) {
-  for (const u of Object.values(state.users)) if (u.theme === "light" || u.theme === "dark") u.theme = "auto";
-  state.themeAuto = true;
-}
 
 // Writes what changed since the last save (server/db.js persist), a moment after the last change.
 let saveTimer = null;
@@ -147,7 +117,7 @@ function saveState() {
 function flushState() {
   clearTimeout(saveTimer);
   saveTimer = null;
-  if (!store.migrated()) return; // before the move from state.json nothing is written (migrateState writes it all)
+  if (!store.migrated()) return; // a fresh database is written whole once, at the end of the start
   store.persist(state);
 }
 // A deploy stops the machine: what changed in the last moment is written first.
@@ -322,7 +292,7 @@ function guestState(id) {
   return g;
 }
 
-// Daily counters survive restarts (state.json) so a redeploy doesn't reset the demo budget.
+// Daily counters survive restarts (reader.db) so a redeploy doesn't reset the demo budget.
 function guestUsage() {
   const day = new Date().toISOString().slice(0, 10);
   if (state.guestUsage?.day !== day) state.guestUsage = { day, total: 0, guests: {}, ips: {} };
@@ -2294,33 +2264,6 @@ async function sendQuotes(acct, name) {
   const res = await fetch(`${WEB_URL}/api/reader-quotes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key: state.accounts[acct].key, book, quotes: quotesOf(acct, name) }), signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`${res.status}`);
 }
-// The quotes kept before this went to the site, once (2: e-books' saved passages too).
-setTimeout(async () => {
-  if (store.meta.get("quotes:sent2")) return;
-  try {
-    const books = new Set(store.quoteBooks().map(({ acct, book }) => `${acct}\t${book.replace(/#reflow$/, "")}`));
-    for (const k of books) {
-      const [acct, name] = k.split("\t");
-      if (state.accounts[acct]?.key) await sendQuotes(acct, name);
-    }
-    store.meta.set("quotes:sent2", new Date().toISOString());
-  } catch (err) {
-    console.error("reader-quotes (all):", err.message);
-  }
-}, 90 * 1000).unref();
-
-// Once (Max 2026-12-05): «Оцінити книжку» marked Max's book read at 20% before the fix; only that very mark goes.
-setTimeout(() => {
-  if (store.meta.get("fix:unfinish-1205")) return;
-  const name = "Володимир Куліш - Слово про будинок «Слово».epub";
-  const u = state.users?.owner;
-  if (u?.finished?.[name] === 1796498199420) {
-    delete u.finished[name];
-    saveState();
-    console.log("fix: unfinished", name);
-  }
-  store.meta.set("fix:unfinish-1205", new Date().toISOString());
-}, 20 * 1000).unref();
 
 // «Читаю зараз» on the site follows the reader (Max, 2026-11-01: «Автоматом встановлювати Читаю зараз з
 // читалки»): a book read here for a few minutes goes to the site once a day; the site puts it on «Читаю зараз»
@@ -4458,8 +4401,8 @@ api.post("/paper/:name/seen", guestsCannot("Без входу паперових
 // talk so far so «Уточнити» can go on: u.paperChats[name] = [{ id, turns: [{ q, a }], messages, sel, page, at }].
 const CHATS_MAX = 300;
 const CHAT_BYTES = 200 * 1024;
-// The small picture of a question's page lives in a file of its own, not in state.json, which is written
-// whole on every change (Max 2026-11-05): accounts/<id>/paper-img/<book hex>-<chat id>.jpg.
+// The small picture of a question's page lives in a file of its own, not in the database, which keeps
+// small rows (Max 2026-11-05): accounts/<id>/paper-img/<book hex>-<chat id>.jpg.
 const PAPER_IMG = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/;
 const paperImgFile = (acct, name, id) => path.join(ACCOUNTS_DIR, acct, "paper-img", `${name.slice(6, 16)}-${id}.jpg`);
 function savePaperImg(acct, name, id, img) {
@@ -4472,26 +4415,6 @@ function savePaperImg(acct, name, id, img) {
 }
 function dropPaperImgs(acct, name, chats) {
   for (const c of chats || []) if (c?.imgFile) fs.rmSync(paperImgFile(acct, name, c.id), { force: true });
-}
-// Once: the pictures kept inside state.json before move out into files.
-{
-  let moved = 0;
-  for (const [acct, u] of Object.entries(state.users || {})) {
-    if (!ACCOUNT_ID.test(acct)) continue;
-    for (const [name, list] of Object.entries(u.paperChats || {})) {
-      if (!paper.NAME.test(name)) continue;
-      for (const c of list || []) {
-        if (!c?.img) continue;
-        try {
-          if (savePaperImg(acct, name, c.id, c.img)) (c.imgFile = true), moved++;
-          delete c.img;
-        } catch (err) {
-          console.error("paper img move:", err.message);
-        }
-      }
-    }
-  }
-  if (moved) console.log(`paper: ${moved} pictures moved out of state.json`), saveState();
 }
 api.get("/paper/:name/chats", guestsCannot("Без входу паперових книжок немає."), (req, res) => {
   const list = bookItems(req, "paperChats", req.params.name);
@@ -4869,13 +4792,8 @@ app.use((err, req, res, _next) => {
 // The reader's disk and memory near their limit: a message to the owner (storage.js), checked while it runs.
 storage.watch(() => storage.problems(storage.now(DATA_DIR, ["reader.db"]), "Читалка"), (subject, text) => alertOwner(subject, text));
 
-// Once: state.json into reader.db (server/db.js). Here at the end, after every one-time fix above ran on the
-// state as read from the file (the paper-book pictures moved out, 2026-11-05), and before any request.
-if (!store.migrated()) {
-  const t = Date.now();
-  store.migrate(state);
-  console.log(`state.json moved into reader.db in ${Date.now() - t} ms`);
-}
+// A fresh database (a test, a new machine): its first state is written whole, then row by row (server/db.js).
+if (!store.migrated()) store.migrate(state);
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Chytai web on http://0.0.0.0:${PORT}, books in ${BOOKS_DIR}`);
