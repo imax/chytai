@@ -88,6 +88,19 @@ const ENGLISH_PROMPT = `You get a written work by its Ukrainian title and author
 If the work has no English edition you are sure of, or you don't know the work, answer {"title": "", "author": ""}.
 Answer with JSON only: {"title": "...", "author": "..."}.`;
 
+// A mentioned work the catalog lacks (Max 2026-12-13, bot reports №17 and №21, variant Б of canvas KmfRwDUWg3EKMP2MX6brrZ):
+// its card shows the original title, the author as original editions print it and the year, with a cover found by them,
+// so the book can be found anywhere; the Ukrainian title (as the explanation gives it) goes under it.
+const ORIG_PROMPT = `You get a written work by the title and author a Ukrainian text gives it (and maybe its original title). Say how the work is known in its own language.
+- "title": its original title as first published; for a language not written in Latin, Cyrillic or Greek letters, its usual English title.
+- "author": the author's name as the original editions print it ("" for an anonymous work).
+- "year": the year it was first published, a number, or null when unsure.
+- "lang": the original language, an ISO 639-1 code.
+- "en_title", "en_author": its usual English edition's title and the author's name as English editions print it; "" when the original is English or you know no English edition.
+If you don't know the work, or it is not a written work, answer {"title": ""}.
+Answer with JSON only: {"title": "...", "author": "...", "year": 1748, "lang": "fr", "en_title": "...", "en_author": "..."}.`;
+const ORIG_AT_ONCE = 3;
+
 const textOf = (m) => (m.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
 const json = (t) => {
   const s = String(t || "");
@@ -116,8 +129,9 @@ function tidy(list, text, skip) {
 }
 
 class Mentions {
-  constructor({ dir, apiKey, find, guide }) {
+  constructor({ dir, apiKey, find, guide, covers = async () => "" }) {
     this.dir = dir;
+    this.covers = covers; // (title, author) → the site's /t/ copy of a cover, or ""
     this.textDir = path.join(dir, "text");
     this.apiKey = apiKey;
     this.find = find; // catalogFind(q) of server/index.js
@@ -130,6 +144,7 @@ class Mentions {
       this.cat = {};
     }
     this.asking = new Map(); // key -> promise
+    this.origAsking = new Map(); // key -> promise (origin)
     this.running = new Map(); // book key:piece -> true
     this.failed = new Map();
     this.catTimer = 0;
@@ -207,7 +222,8 @@ class Mentions {
         }
         if (book) break;
       }
-      this.cat[k] = { at: Date.now(), book: book ? { href: book.href, title: book.title, author: book.author || "", year: book.year || null, cover: book.cover || "" } : null };
+      const o = this.cat[k]?.o; // the original, found once (origin): kept while the catalog still lacks the book
+      this.cat[k] = { at: Date.now(), book: book ? { href: book.href, title: book.title, author: book.author || "", year: book.year || null, cover: book.cover || "" } : null, ...(!book && o !== undefined ? { o } : {}) };
       this.saveCat();
       return this.cat[k].book;
     })().finally(() => this.asking.delete(k));
@@ -307,12 +323,66 @@ class Mentions {
     const c = this.cat[k];
     if (!c || c.book || c.en !== undefined || !/[а-яіїєґ]/i.test(title)) return null;
     c.en = false;
-    const en = await this.english(title, author, orig, opts).catch(() => null);
+    // The original's answer (origin) names the English edition already: no second call.
+    const o = c.o;
+    const en = o?.en || (o && o.lang === "en" ? { title: o.title, author: o.author } : null) || (o === undefined ? await this.english(title, author, orig, opts).catch(() => null) : null);
     if (!en) return this.saveCat(), null;
     const book = await this.match(en.title, en.author).catch(() => null);
     if (book?.href) this.remember(title, author, book);
     else this.saveCat();
     return book?.href ? this.cat[k].book : null;
+  }
+  // What the card of a title the catalog lacks shows (ORIG_PROMPT): { title, author, year, lang, en: {title, author} |
+  // null, cover } of the original, null when Haiku doesn't know the work, undefined while not asked (or the catalog has
+  // the book, or wasn't asked yet). Once a title for every reader, kept in cat.json with the miss; `allow` = the caps.
+  origin(title, author, orig = "", { allow = () => true, spend = () => {} } = {}) {
+    const k = keyOf(title, author);
+    const c = this.cat[k];
+    if (!c || c.book) return Promise.resolve(undefined);
+    if (c.o !== undefined) return Promise.resolve(c.o);
+    if (this.origAsking.has(k)) return this.origAsking.get(k);
+    if (!this.apiKey || this.origAsking.size >= ORIG_AT_ONCE || !allow()) return Promise.resolve(undefined);
+    const work = (async () => {
+      const m = await this.client().messages.create({
+        model: MODEL,
+        max_tokens: 300,
+        system: [{ type: "text", text: ORIG_PROMPT, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: JSON.stringify({ title, author, orig }) }],
+      });
+      spend(measure(m.model, m.usage).cost);
+      const a = json(textOf(m));
+      const t = clip(a?.title, 200);
+      let o = null;
+      if (t) {
+        const enT = clip(a?.en_title, 200);
+        const enA = clip(a?.en_author, 150);
+        const year = Number(a?.year);
+        o = {
+          title: t,
+          author: clip(a?.author, 150),
+          year: Number.isInteger(year) && year > 0 && year <= new Date().getFullYear() ? year : null,
+          lang: clip(a?.lang, 5).toLowerCase(),
+          // Latin letters only: a Cyrillic answer is no English edition (as `english`).
+          en: enT && enA && !/[а-яіїєґёыэъ]/i.test(enT + enA) && norm(enT) !== norm(t) ? { title: enT, author: enA } : null,
+          cover: "",
+        };
+        // The cover by the original's title, else by the English edition's.
+        o.cover = (await this.covers(o.title, o.author).catch(() => "")) || (o.en ? await this.covers(o.en.title, o.en.author).catch(() => "") : "");
+      }
+      const now = this.cat[k];
+      if (now && !now.book) now.o = o;
+      this.saveCat();
+      return o;
+    })()
+      .catch((err) => (console.error(`mentions origin «${title}»: ${err.message}`), undefined))
+      .finally(() => this.origAsking.delete(k));
+    this.origAsking.set(k, work);
+    return work;
+  }
+  // The original kept for a title, if any (no call): for lists.
+  originKnown(title, author) {
+    const c = this.cat[keyOf(title, author)];
+    return c && !c.book && c.o ? c.o : null;
   }
   // The English edition's { title, author } of a work, or null (ENGLISH_PROMPT).
   async english(title, author, orig = "", { spend = () => {} } = {}) {

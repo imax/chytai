@@ -594,7 +594,7 @@
   function mentCardHtml() {
     const m = window.Scratch?.recentMentions?.(4);
     if (m && !m.length) return "";
-    const rows = (m || []).map(({ p, e }) => dkRow(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || null), e.title, `з «${lib.books.find((b) => b.path === p)?.title || ""}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)).join("");
+    const rows = (m || []).map(({ p, e }) => dkRow(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, `з «${lib.books.find((b) => b.path === p)?.title || ""}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)).join("");
     return dkCard("Згадані нещодавно", dkAll("mentions"), rows || `<p class="dk-none"><span class="spinner"></span></p>`);
   }
   function topicsCardHtml() {
@@ -687,7 +687,7 @@
       ment() {
         const ment = window.Scratch?.recentMentions?.(12) || [];
         const n = window.Scratch?.mentionsCount?.() || 0;
-        return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || null), e.title, `з «${short(lib.books.find((b) => b.path === p)?.title || "")}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
+        return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, `з «${short(lib.books.find((b) => b.path === p)?.title || "")}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
       },
       topics() {
         const topics = window.Scratch?.topicsBrief?.() || [];

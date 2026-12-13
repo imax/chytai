@@ -1304,7 +1304,13 @@ A flag only when Max asks for one, or when the change could break what readers u
   book with CSS Highlight `bk` (never the DOM), «Налаштування» → «Згадані книжки» Підкреслювати / Ні (`#set-mentions`, `mentions`, per device; out of «Аа» since Max 2026-12-08: «Аа» is only how the text looks). The
   catalog match (`catalogFind`, title start + surname; a title with no author only whole, `fitsTitle`: «біблію» was «Біблія комедії», bot №38) is kept for all in `DATA_DIR/mentions/cat.json` (20k, not found
   asked again after 30 days; a card whose Cyrillic title found nothing asks Haiku for the English edition once a
-  book, `mentions.viaEnglish`, bot №4 2026-12-08). A reader's list = items kind `mentions` per book (`{id, title, author, chats, text, gone}`,
+  book, `mentions.viaEnglish`, bot №4 2026-12-08). A title still not found gets its original (Max 2026-12-13, bot №17/№21,
+  variant Б of canvas KmfRwDUWg3EKMP2MX6brrZ): `mentions.origin` asks Haiku once a title for all (`ORIG_PROMPT`: title,
+  author, year, lang, English edition), then a cover by it from the site's `/api/reader-covers` (`mentionCover`, the
+  first /t/ copy), kept as `o` on the miss in cat.json (null = Haiku doesn't know); 3 at once, the mentions caps;
+  started by the card, by a new title in `keepMentions` and by `/api/mentions` (a few a call). The card shows the
+  original (`original` in `/api/mentions/card` and each list entry; lists and home rows take its cover); its English
+  edition saves `viaEnglish` and `wantnew` their Haiku call. A reader's list = items kind `mentions` per book (`{id, title, author, chats, text, gone}`,
   not in `tally`); `GET /api/mentions[?book]`, the card `GET /api/mentions/card` («Де взяти» from the site's
   `/api/reader-want` with `hrefs`), «Хочу прочитати» `POST /api/mentions/want` (site `/api/reader-wantit`),
   «Прибрати зі згаданих» `DELETE /api/mentions?book&id`. «Додати в тему» on the card (Max 2026-11-28, variant A of canvas

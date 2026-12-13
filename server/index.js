@@ -4146,7 +4146,17 @@ api.delete("/talks/:id", guestsCannot("Без входу розмов немає
 // kept per reader as items kind "mentions", one list a book they were met in. Caps for Haiku on the text:
 // MENTIONS_DAY_USD a day for all, MENTIONS_ACCOUNT_USD a reader (guests together), Max none; stats day `mentions`.
 const mentionsLib = require("./mentions");
-const mentions = new mentionsLib.Mentions({ dir: path.join(DATA_DIR, "mentions"), apiKey: process.env.ANTHROPIC_API_KEY, find: (q) => catalogFind(q), guide });
+// A cover for a mentioned work the catalog lacks, by its original title (mentions.origin): the site's first /t/ copy
+// from /api/reader-covers (book.ua, Open Library, Google Books; the same author), as «Знайти обкладинку».
+async function mentionCover(title, author) {
+  const r = await fetch(`${WEB_URL}/api/reader-covers?${new URLSearchParams({ title, author })}`, { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) return "";
+  const c = ((await r.json()).covers || []).find((x) => typeof x.full === "string" && x.full.startsWith(`${WEB_URL}/t/`));
+  return c?.full || "";
+}
+const mentions = new mentionsLib.Mentions({ dir: path.join(DATA_DIR, "mentions"), apiKey: process.env.ANTHROPIC_API_KEY, find: (q) => catalogFind(q), guide, covers: mentionCover });
+// The original of a title the catalog lacks, in the background (lists, the card): the account's mentions caps.
+const mentionOrigin = (acct, f) => mentions.origin(f.title, f.author, f.orig || "", mentionCaps({ acct, owner: acct === OWNER_ID })).catch(() => {});
 setTimeout(() => mentions.cleanup(), 90000).unref();
 setInterval(() => mentions.cleanup(), 86400000).unref();
 const MENTIONS_DAY_USD = 3;
@@ -4179,7 +4189,7 @@ function keepMentions(acct, book, found, where) {
   if (!found.length) return;
   const list = store.items.list(acct, "mentions", book);
   if (mentionsLib.addTo(list, found, where)) store.items.save(acct, "mentions", book, list), list.some(whyTodo) && mentionWhysLater(acct, book);
-  for (const f of found) if (mentions.known(f.title, f.author) === undefined) mentions.match(f.title, f.author, f.orig).catch(() => {});
+  for (const f of found) if (mentions.known(f.title, f.author) === undefined) mentions.match(f.title, f.author, f.orig).then((b) => b || mentionOrigin(acct, f), () => {});
 }
 // A kept explanation: its links (Opus writes them since 2026-11-26) go into the list.
 function chatMentions(req, book, chat) {
@@ -4202,7 +4212,7 @@ function unchatMentions(req, book, chatId) {
 // A title in a reader's list: from an explanation, added by hand, or from the text when the catalog has it by its author
 // (mentions.textShown; text-only titles kept before 2026-12-08 that don't pass stay stored, unshown).
 const mentionShown = (e) => !e.gone && (e.chats?.length > 0 || !!e.hand || mentions.textShown(e) === true);
-const mentionOut = (e) => ({ id: e.id, title: e.title, author: e.author, orig: e.orig || "", why: e.why || "", at: e.at, last: e.last || e.at, chats: e.chats, text: e.text, cat: mentions.known(e.title, e.author) });
+const mentionOut = (e) => ({ id: e.id, title: e.title, author: e.author, orig: e.orig || "", why: e.why || "", at: e.at, last: e.last || e.at, chats: e.chats, text: e.text, cat: mentions.known(e.title, e.author), original: mentions.originKnown(e.title, e.author) });
 // A why for each title of a book's list (Max 2026-12-03: «Згадані книжки» as the book's «Ще почитати», one a row with
 // why it is there). The book's «Ще почитати» (server/readers.js) gives it when it has the same title; else Opus, once
 // a title (mentions.whys), from the explanation's paragraph or the text round it. Queued after new titles come and
@@ -4545,6 +4555,8 @@ api.get("/mentions", (req, res) => {
   let whys = false;
   for (const [b, list] of Object.entries(all)) {
     for (const e of list) if (!e.gone && asked < 20 && mentions.known(e.title, e.author) === undefined) asked++, mentions.match(e.title, e.author, e.orig).catch(() => {});
+    // Not in the catalog and no original yet (bot №17): looked for a few at a time (ORIG_AT_ONCE), the page asks again.
+    for (const e of list) if (!e.gone && asked < 20 && mentions.known(e.title, e.author) === null && mentions.cat[mentionsLib.keyOf(e.title, e.author)]?.o === undefined && mentionShown(e)) mentionOrigin(req.acct, e), mentions.origAsking.has(mentionsLib.keyOf(e.title, e.author)) && asked++;
     const shown = list.filter(mentionShown);
     if (!shown.length) continue;
     books[b] = shown.map(mentionOut);
@@ -4635,15 +4647,18 @@ api.get("/mentions/card", async (req, res) => {
   const href = clean(req.query.href, 500);
   try {
     cat = href ? { href } : await mentions.match(title, author, clean(req.query.orig, 200));
-    // Only in English in the catalog (bot №4): Haiku names the English edition once a book.
+    // Not in the catalog: the original (bot №17/№21), whose answer also names the English edition; only in English in
+    // the catalog (bot №4): that edition is looked for once a book.
     if (!href && !cat?.href && !req.guest) {
       const caps = mentionCaps(req);
+      await mentions.origin(title, author, clean(req.query.orig, 200), caps);
       if (caps.allow()) cat = (await mentions.viaEnglish(title, author, clean(req.query.orig, 200), { spend: caps.spend })) || cat;
     }
   } catch {}
+  const original = cat?.href ? null : mentions.originKnown(title, author);
   // Asked for already and still looked for (or not found): «✓ У «Хочу прочитати»».
   const pending = !cat?.href && !req.guest && (userState(req.acct).wantNew || []).some((e) => sameWant(e, title, author));
-  if (!cat?.href || req.guest || !state.accounts[req.acct]?.key) return res.json({ cat, book: null, ...(pending ? { pending } : {}) });
+  if (!cat?.href || req.guest || !state.accounts[req.acct]?.key) return res.json({ cat, book: null, ...(original ? { original } : {}), ...(pending ? { pending } : {}) });
   try {
     const r = await fetch(`${WEB_URL}/api/reader-want`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key: state.accounts[req.acct].key, hrefs: [cat.href] }), signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -4735,6 +4750,10 @@ api.post("/mentions/wantnew", noScratch, (req, res) => {
   let e = list.find((x) => sameWant(x, title, author));
   if (!e) {
     e = { t: title, a: author, o: clean(req.body?.orig, 200), at: Date.now() };
+    // The original's answer names the English edition already (mentions.origin): no Haiku call for it.
+    const og = mentions.originKnown(title, author);
+    if (og?.en) e.en = og.en;
+    else if (og?.lang === "en" && og.author) e.en = { title: og.title, author: og.author };
     list.unshift(e);
     list.splice(WANTNEW_MAX);
     saveState();

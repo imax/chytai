@@ -208,7 +208,7 @@
   const mentCount = (mb) => new Set(mb.flatMap(([, l]) => l.map((e) => e.cat?.href || e.id))).size;
   const knyh = (n) => `${n} ${plural(n, "книжка", "книжки", "книжок")}`;
   const mfan = (l) => `<span class="r-scr-fan n${Math.min(3, l.length)}" aria-hidden="true">${l.slice(0, 3).map(mcover).join("")}</span>`;
-  const mcover = (e) => window.Shell.rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || null);
+  const mcover = (e) => window.Shell.rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null);
   const mhow = (e) => [e.chats?.length ? "пояснення" : "", e.text?.length ? "у тексті" : ""].filter(Boolean).join(" · ");
   const mchap = (e) => e.text?.[0]?.c || e.chats?.[0]?.c || "";
   const mrow = (e, p, chap = true) => `<button type="button" class="nx-brow" data-scr-ment="${esc(p)}" data-scr-mid="${esc(e.id)}">${mcover(e)}<span class="nx-bx"><b>${esc(e.title)}</b><span class="nx-bm">${esc(e.author || e.cat?.author || "")}${e.cat === null ? `<span class="mn-none">${e.author || e.cat?.author ? " · " : ""}немає на Chytai</span>` : ""}</span><span class="nx-bs">${esc([mhow(e), chap ? mchap(e) : ""].filter(Boolean).join(" · "))}</span></span></button>`;

@@ -2131,6 +2131,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pf-x { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .pf-t { font: 600 16px/1.25 var(--r-serif); }
 .pf-a { font-size: 13px; color: var(--r-ink2); }
+/* A mentioned book the catalog lacks, shown by its original (mentions.js): its Ukrainian and English titles under it. */
+.pf-sub { display: block; margin-top: 2px; font-size: 13px; font-style: italic; color: var(--r-ink2); }
 .pf-row .r-pill { padding: 9px 18px; font-size: 14px; }
 .pf-asis { margin-top: 14px; font-size: 14px; color: var(--r-ink2); text-align: left; }
 #paper-ask[open] { display: flex; flex-direction: column; height: min(720px, 86vh); padding: 20px 22px 18px; }
@@ -2586,7 +2588,7 @@ html body .r-list .r-t, html body .r-list .r-a { display: block; grid-column: 2;
    iframe of its own, so this does not touch it. */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, select, [contenteditable], #pdf-container, .card, .answer, #notes,
-.tk-a, .tk-q p, .tk-sel, .mn-q, .pp-note-t, .pp-note-c, .pp-scan-text, .r-scr-about, .r-scr-said, .r-scr-why, .nx-q, .nx-th p, .nx-ai { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.tk-a, .tk-q p, .tk-sel, .mn-q, #paper-found .pf-t, .pf-sub, .pp-note-t, .pp-note-c, .pp-scan-text, .r-scr-about, .r-scr-said, .r-scr-why, .nx-q, .nx-th p, .nx-ai { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
 /* «Словничок» (gloss.js): an old word's meaning in a small card over the word, the reader's own card look. */
 #gloss-tip {

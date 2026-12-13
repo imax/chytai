@@ -350,9 +350,18 @@ window.Mentions = (() => {
     const draw = (data) => {
       const cat = data ? data.cat : m.cat;
       const b = data?.book || null;
+      // Not in the catalog, its original known (Max 2026-12-13, bot №17/№21, variant Б of canvas KmfRwDUWg3EKMP2MX6brrZ):
+      // the card is the original's (title, author, year, cover), with the Ukrainian title (as the explanation gives
+      // it) and, for an original not in English, the English edition's title under it, so the book can be found.
+      const og = !cat?.href ? data?.original || m.original || null : null;
+      const same = (x, y) => String(x || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "") === String(y || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+      const sub = og
+        ? (og.lang !== "uk" && !same(og.title, m.title) ? `<span class="pf-sub">Українською: «${esc(m.title)}»</span>` : "") +
+          (og.en && og.lang !== "en" ? `<span class="pf-sub">Англійською: «${esc(og.en.title)}»</span>` : "")
+        : "";
       let top = `<p class="mn-from">${esc(from)}</p>${placed ? `<div id="mn-where">${whereHtml(m.src)}</div>` : ""}`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
-      const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">Цієї книжки немає на Chytai.</p>` : "";
+      const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
       // No «Де взяти» here (Max 2026-11-27, bot №89: a mentioned book's card is not a shop; «Хочу прочитати» has it).
       const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
       const page = cat?.href ? `<p class="pf-page"><a href="${esc(cat.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
@@ -360,7 +369,8 @@ window.Mentions = (() => {
       d.mention = m;
       d.mentionCat = cat || null;
       const topic = guest() ? "" : mentionTopics.html();
-      window.Paper.card({ title: cat?.title || m.title, author: cat?.author || m.author, cover: cat?.cover || "", href: cat?.href || "", year: cat?.year || null }, { top, noAdd: true, foot: topic + none + want + page + drop });
+      const shown = og ? { title: og.title, author: og.author || m.author, cover: og.cover || "", href: "", year: og.year || null } : { title: cat?.title || m.title, author: cat?.author || m.author, cover: cat?.cover || "", href: cat?.href || "", year: cat?.year || null };
+      window.Paper.card(shown, { top, sub, noAdd: true, foot: topic + none + want + page + drop });
     };
     draw(null);
     mentionTopics.load(m);
