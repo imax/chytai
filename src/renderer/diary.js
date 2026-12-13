@@ -96,7 +96,7 @@
     const week = sum(list().filter((e) => e.day >= from));
     const today = sum(list().filter((e) => e.day === dayOf()));
     tiles = weekBooks();
-    const line = data === "fail" ? "" : week ? `<p class="dy-line"><b>${hm(week)}</b> за тиждень${today ? ` · сьогодні ${hm(today)}` : ""}</p>` : `<p class="dy-line">${tiles.length ? "Цього тижня ще не записано" : "Записуйте, скільки читали: у Читалці чи ні."}</p>`;
+    const line = data === "fail" ? "" : week ? `<p class="dy-line dy-sum"><b>${hm(week)}</b> за тиждень${today ? ` · сьогодні ${hm(today)}` : ""}</p>` : `<p class="dy-line">${tiles.length ? "Цього тижня ще не записано" : "Записуйте, скільки читали: у Читалці чи ні."}</p>`;
     const tile = (b, i) => `<button type="button" class="hb-b dy-q" data-dy-tile="${i}" data-act="dy-tile">${b.cover}<span class="hb-t">${esc(b.title)}</span>${b.min ? `<span class="hb-s">${hm(b.min)}</span>` : `<span class="dy-qs">+ записати</span>`}</button>`;
     const other = `<button type="button" class="hb-b dy-q dy-other" data-act="dy-other"><span class="r-cover dy-plus">${PLUS}</span><span class="hb-t">${tiles.length ? "Інша книжка" : "Записати читання"}</span></button>`;
     return `${line}<div class="hb-row dy-row">${tiles.map(tile).join("")}${other}</div>`;
