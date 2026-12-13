@@ -3233,6 +3233,10 @@ button.rs-row { cursor: pointer; }
 .dy-stv, .dy-dd { margin: 0; }
 .dy-dd:focus-within { outline: 2px solid var(--r-ochre); outline-offset: 2px; }
 .dy-dd svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.dy-done { display: flex; align-items: baseline; gap: 12px; margin: -8px 0 20px; color: var(--r-ink2); font: 15px/1.5 var(--r-sans); }
+.dy-spark { display: flex; align-items: flex-end; gap: 2px; height: 18px; }
+.dy-spark i { width: 6px; border-radius: 1px; background: var(--r-strip, var(--r-ochre)); opacity: .6; }
+.dy-spark i.now { opacity: 1; }
 .dy-go { display: flex; align-items: center; gap: 16px; margin: 26px 0 8px; }
 .dy-go .r-pill { flex: 1; padding: 13px 22px; font-size: 16px; }
 .dy-go .r-pill[disabled] { opacity: .5; }

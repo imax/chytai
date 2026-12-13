@@ -152,10 +152,24 @@
       top = `<div class="hb-row dy-pick">${tiles.map((x, i) => `<button type="button" class="hb-b dy-pb${x.k === k ? " on" : ""}" data-dy-pick="${i}">${x.cover}<span class="hb-t">${esc(x.title)}</span></button>`).join("")}
         <button type="button" class="hb-b dy-pb dy-other" data-act="dy-find"><span class="r-cover dy-plus">${LOUPE}</span><span class="hb-t">Інша книжка</span></button></div>`;
     } else top = `<div class="dy-book">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span><button type="button" class="r-link" data-act="dy-find">Змінити</button></div>`;
-    return `<div class="dy-rec">${top}
+    return `<div class="dy-rec">${top}${b && !rec.pick ? doneHtml(b) : ""}
       <div class="dy-one"><div class="dy-st"><button type="button" data-dy-step="-1" aria-label="Менше"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12"/></svg></button><label class="dy-stv"><input id="dy-min" inputmode="numeric" enterkeyhint="done" maxlength="4" value="${rec.min}" aria-label="Хвилин" /><span>хв</span></label><button type="button" data-dy-step="1" aria-label="Більше"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M9 3v12"/></svg></button></div>
         <label class="dy-chip dy-dd"><span id="dy-dayt">${esc(dayName(rec.day))}</span>${DOWN}<select id="dy-day" aria-label="Коли">${dayOptions()}</select></label></div>
       <div class="dy-go">${rec.id ? `<button type="button" class="r-link dy-del" data-act="dy-delete">Видалити</button>` : ""}<button type="button" class="r-pill" data-act="dy-save"${b ? "" : " disabled"}>${rec.id ? "Зберегти" : "Записати"}</button></div></div>`;
+  }
+  // What is written for the book (Max 2026-12-13: the tile says ~4 h, the sheet should too): the week's time in one
+  // line, its days as small bars beside it (Max: «ін лайн»), no labels, from its first entry of the last 4 weeks (at least a week) to today.
+  function doneHtml(b) {
+    const k = keyOf(b);
+    const mine = list().filter((e) => keyOf(e) === k && e.id !== rec.id && e.day >= daysAgo(27));
+    const week = mine.filter((e) => e.day >= weekStart());
+    if (!week.length) return "";
+    const first = mine.reduce((a, e) => (e.day < a ? e.day : a), dayOf());
+    const n = Math.max(7, Math.round((asDate(dayOf()) - asDate(first)) / DAY) + 1);
+    const per = Array.from({ length: n }, (_, i) => sum(mine.filter((e) => e.day === daysAgo(n - 1 - i))));
+    const top = Math.max(30, ...per);
+    const bars = per.map((v, i) => `<i class="${i === n - 1 ? "now" : ""}" style="height:${v ? Math.round((v / top) * 16) + 2 : 1}px"></i>`).join("");
+    return `<p class="dy-done"><span>Цього тижня: ${hm(sum(week))}</span><span class="dy-spark" aria-hidden="true">${bars}</span></p>`;
   }
   // The search: one's books by title or author, the catalog's, and the words themselves as a title.
   function findHtml() {

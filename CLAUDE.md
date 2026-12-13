@@ -1272,7 +1272,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   makes, at each GET, one entry a book a day from `days[d].readBooks[acct]` (the active seconds), from 3 minutes, no paper
   books; id `a<YYYYMMDD><sha1 of the name, 10>`, `auto: true`, nothing kept. A PUT with that id (changed) is a kept entry
   that wins; a DELETE of it keeps `{id, day, gone}` (GET drops it). The page writes «у Читалці» under such a row; the
-  sheet's starting time ignores them (`lastMin`).
+  sheet's starting time ignores them (`lastMin`). Under the sheet's book: «Цього тижня: 3 год 43 хв» with that book's days as
+  small bars in the same line, no labels, from its first entry of the last 4 weeks (7 days at least) to today (`doneHtml`,
+  Max 2026-12-13: «ін лайн»); none this week = no line.
   The home's block (key `diary`; on by default where `stat` was): the week's time in its title («Щоденник · 3 год 25 хв», Monday–Sunday, Max 2026-12-13: «як у інших»; no line under it but
   for an empty week) and a cover
   row: the week's books with their time, then «Читаю зараз» (`Shell.nowBooks`) with «+ записати», last «Інша книжка».
