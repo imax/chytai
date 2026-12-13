@@ -99,7 +99,9 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
   opening), `psearch` / `psearch-pick` (the panel), `look-<setting>` and `look-gloss-<level>`. A new feature gets a
   row in `FEATURES`, and a hand count when no tap shows it.
 - The reader's own stats are in the reader (Max 2026-11-20, «щоб воно не відправляло на сайт»): «Адмінка» in the
-  panel, Max only (`settings.owner`; app.chytai.org.ua/admin or /?admin opens it). `GET /api/admin` (owner session) =
+  panel, Max only (`settings.owner`; app.chytai.org.ua/admin or /?admin opens it). The counting itself (explanations,
+  reading time, pages, taps, the daily Claude budget, `collectStats()`) is `server/stats.js`; index.js calls its
+  `init()` once and keeps only the routes. `GET /api/admin` (owner session) =
   `collectStats()` with titles from the reader's own libraries and the day's cost of one word; `POST /api/admin/off`
   switches an account off. «Читачі» shows the device last used (`accounts[id].dev`, deviceOf, from `/api/reading`). Drawn by `src/renderer/admin-view.js` (home.js page `admin`), plain text, no links to the
   site. The site's /admin/reader is gone (Max 2026-11-20; it redirects here); its Огляд keeps the reader's four tiles
