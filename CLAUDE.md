@@ -1101,11 +1101,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   An App.js change reaches iPhones over the air and Android by a new APK.
 - Reader's purpose (Max 2026-11-18): «Level up your reading», reading books that feel too hard. Not in the reader's UI
   any more: minutes («Цей тиждень»: «хвилини не про це»), printing a book, «Дати почитати» links, OPDS in settings
-  (the server keeps `/api/opds` and `/api/shares` for links already made). An empty shelf shows `startHtml()` (home.js; under its buttons «Або почніть з класики» offers one book, «Чорна рада» `START_BOOK`, with «Почати читати»: never put in «Мої книжки» by itself, opening it takes it, Max 2026-12-02; its first opening shows the card «Спробуйте · Торкніться підкресленого слова або виділіть речення.», renderer.js `welcomeCheck`, localStorage `chytai:welcome-hint`, taps `act-welcome-open` / `welcome-hint`); its «Як це працює» opens
+  (links to one book and `/api/opds` / `/api/shares` were taken out on 2026-12-13; only the `/opds/<token>` feed of an address made before still answers). An empty shelf shows `startHtml()` (home.js; under its buttons «Або почніть з класики» offers one book, «Чорна рада» `START_BOOK`, with «Почати читати»: never put in «Мої книжки» by itself, opening it takes it, Max 2026-12-02; its first opening shows the card «Спробуйте · Торкніться підкресленого слова або виділіть речення.», renderer.js `welcomeCheck`, localStorage `chytai:welcome-hint`, taps `act-welcome-open` / `welcome-hint`); its «Як це працює» opens
   page `how` (`howHtml`, one phone screen about paper books, photo `src/renderer/how-paper.jpg`).
   The old hidden screens (Пошук, Клуб, Бібліотека with folders and filters, all notes, «Хочу прочитати», the tab bar, the
   API key field) were taken out of the page on 2026-11-18; library-view.js keeps only the list, adding books
-  (`Library.add`) and «Назва, автор, обкладинка». Their server routes (`/api/wish`, `/api/club`, `/api/notes/all`) stay.
+  (`Library.add`) and «Назва, автор, обкладинка». Of their server routes only `/api/club` stays (`/api/wish`, `/api/notes/all`, `/api/library/seen` went on 2026-12-13).
 - Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, the free shelf, the catalog, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;

@@ -43,15 +43,7 @@ const OWNER_ID = "owner"; // web/store.js OWNER
 const OWNER_LEGACY_NAME = process.env.READER_OWNER_NAME || "Макс"; // Max's name under the family password
 const ACCOUNT_ID = /^(?:owner|[a-f0-9]{16})$/;
 const ACCOUNTS_DIR = path.join(DATA_DIR, "accounts");
-// A link to one book for one person (Max, 2026-10-22): it opens without an account, on the first device
-// that opens it and no other, for SHARE_DAYS, until its owner switches it off; read only, a few
-// explanations a day. A reader has at most SHARE_MAX links at a time.
-const SHARE_COOKIE = "reader_share";
 const FREE_COOKIE = "reader_free"; // the free-shelf book a guest reads without an account
-const DEVICE_COOKIE = "reader_device";
-const SHARE_DAYS = 30;
-const SHARE_MAX = 5;
-const SHARE_EXPLAIN_LIMIT = 20;
 // Guests (the /demo) get their own cookie.
 const GUEST_COOKIE = "reader_guest";
 const GUEST_ENABLED = process.env.GUEST_MODE !== "off";
@@ -125,7 +117,6 @@ if (store.migrated()) {
 state.accounts ??= {};
 state.libs ??= {};
 state.opds ??= {}; // token -> { acct, created, used, downloads }: the address of an account's OPDS catalog (server/opds.js)
-state.shares ??= {}; // token -> { acct, book, for, created, expires, device, off, opened, usage: { day, n }, reader: { positions, … } }
 
 // 2026-10-22: from names under one family password to accounts. The names were tests (Max), except his
 // own, which becomes the owner's account; the rest stay in state.legacyUsers, unused.
@@ -183,7 +174,6 @@ function saveBookItems(req, kind, book, list) {
     u[kind] ??= {};
     if (list.length) u[kind][book] = list;
     else delete u[kind][book];
-    if (req.share) saveState();
     return;
   }
   store.items.save(req.acct, kind, book, list);
@@ -303,9 +293,8 @@ function settingsFor(req) {
     demoBook: state.shared.demoBook || "",
     demoDefault: demoBooks(true)[0]?.name || "",
     ...(req.guest
-      ? { lastBook: (demo.some((d) => d.name === u.lastBook) ? u.lastBook : demo[0]?.name) || null, guestLimit: req.share ? { used: shareUsage(req.share).n, limit: SHARE_EXPLAIN_LIMIT } : { used: guestUsage().guests[req.guest] || 0, limit: GUEST_LIMIT } }
+      ? { lastBook: (demo.some((d) => d.name === u.lastBook) ? u.lastBook : demo[0]?.name) || null, guestLimit: { used: guestUsage().guests[req.guest] || 0, limit: GUEST_LIMIT } }
       : {}),
-    ...(req.share ? { share: { from: accountName(req.share.acct), until: req.share.expires } } : {}),
     // Printing those gives the current chapter, not the whole book (renderer.js, «Print»).
     freeBooks: freeShelf.map((f) => f.name),
     noFileBooks: freeShelf.filter((f) => !fileAllowed(f.name)).map((f) => f.name),
@@ -321,8 +310,6 @@ const guests = new Map(); // guest id -> { positions, lastBook, ...settings }
 const GUEST_MAX = 5000;
 
 function guestState(id) {
-  // Someone reading by a link keeps their place on the server, with the link.
-  if (id.startsWith("share:")) return (state.shares[id.slice(6)].reader ??= { positions: {} });
   let g = guests.get(id);
   if (!g) {
     if (guests.size >= GUEST_MAX) guests.delete(guests.keys().next().value); // oldest first
@@ -456,9 +443,8 @@ function trimAccountRequest(request) {
   return request;
 }
 
-// What a guest may open: the book of their link, or the demo.
+// What a guest may open: the free book they came for, or the demo.
 function guestBooks(req) {
-  if (req.share) return [{ dir: libOf(req.share.acct).dir, name: req.share.book }];
   if (req.free) return [{ dir: freeDir(req.free), name: req.free }];
   return demoBooks();
 }
@@ -1130,7 +1116,7 @@ app.get("/auth", async (req, res) => {
 });
 app.post("/logout", (req, res) => {
   endSession(req);
-  res.setHeader("Set-Cookie", [cookieHeader(req, COOKIE, "", 0), cookieHeader(req, GUEST_COOKIE, "", 0), cookieHeader(req, OLD_COOKIE, "", 0), cookieHeader(req, SHARE_COOKIE, "", 0), cookieHeader(req, FREE_COOKIE, "", 0)]);
+  res.setHeader("Set-Cookie", [cookieHeader(req, COOKIE, "", 0), cookieHeader(req, GUEST_COOKIE, "", 0), cookieHeader(req, OLD_COOKIE, "", 0), cookieHeader(req, FREE_COOKIE, "", 0)]);
   res.redirect("/login");
 });
 
@@ -1145,7 +1131,7 @@ app.get("/free/:name", (req, res) => {
   if (!name || !isFree(name)) return res.redirect("/");
   const open = `/?open=${encodeURIComponent(name)}`;
   if (currentAccount(req)) return res.redirect(open); // the shelf's copy, nothing to copy any more
-  if (!GUEST_ENABLED || currentShare(req)) return res.redirect(`/login?next=${encodeURIComponent(`/free/${encodeURIComponent(name)}`)}`);
+  if (!GUEST_ENABLED) return res.redirect(`/login?next=${encodeURIComponent(`/free/${encodeURIComponent(name)}`)}`);
   const cookies = [cookieHeader(req, FREE_COOKIE, `${name}.${sign(`free:${name}`)}`, 30)];
   const guest = currentGuest(req);
   if (guest) guestState(guest).lastBook = name;
@@ -1174,52 +1160,6 @@ function currentFree(req) {
   const expected = name && sign(`free:${name}`);
   return expected && sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected)) && isFree(name) ? name : null;
 }
-
-// ---------- Links to one book ----------
-
-const shareActive = (sh) => !!sh && !sh.off && sh.expires > Date.now() && fs.existsSync(path.join(libOf(sh.acct).dir, sh.book)) && !state.accounts[sh.acct]?.off;
-function shareUsage(sh) {
-  const day = statsDay();
-  if (sh.usage?.day !== day) sh.usage = { day, n: 0 };
-  return sh.usage;
-}
-function signedCookie(req, name, kind) {
-  const raw = parseCookies(req)[name];
-  const i = raw ? raw.lastIndexOf(".") : -1;
-  if (i < 0) return null;
-  const v = raw.slice(0, i);
-  const sig = raw.slice(i + 1);
-  const expected = sign(`${kind}:${v}`);
-  return /^[\w-]{16,32}$/.test(v) && sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected)) ? v : null;
-}
-// The link this device reads by, while it still works here.
-function currentShare(req) {
-  const token = signedCookie(req, SHARE_COOKIE, "share");
-  const sh = token && state.shares[token];
-  if (!shareActive(sh) || sh.device !== signedCookie(req, DEVICE_COOKIE, "device")) return null;
-  return Object.assign(sh, { token });
-}
-const sharePage = (req, title, text) => loginPage(req, `${title} ${text}`);
-
-app.get("/s/:token", (req, res) => {
-  const token = String(req.params.token);
-  const sh = state.shares[token];
-  if (!shareActive(sh)) return res.status(404).type("html").send(sharePage(req, "Посилання вже не діє.", "Попросіть того, хто його надіслав, зробити нове."));
-  const acct = currentAccount(req);
-  if (acct === sh.acct) return res.redirect(`/?open=${encodeURIComponent(sh.book)}`); // the owner trying their own link
-  if (acct) return res.type("html").send(loginPage(req, "Це посилання для читання без акаунта, а ви вже в Читалці під своїм. Відкрийте його на іншому пристрої.", { button: { href: "/", label: "Відкрити мою бібліотеку" } }));
-  let device = signedCookie(req, DEVICE_COOKIE, "device");
-  if (sh.device && sh.device !== device) return res.status(403).type("html").send(sharePage(req, "Це посилання вже відкрили на іншому пристрої.", "Попросіть нове посилання для цього пристрою."));
-  const cookies = [];
-  if (!device) {
-    device = crypto.randomBytes(12).toString("base64url");
-    cookies.push(cookieHeader(req, DEVICE_COOKIE, `${device}.${sign(`device:${device}`)}`, 400));
-  }
-  if (!sh.device) Object.assign(sh, { device, opened: Date.now() }), saveState();
-  cookies.push(cookieHeader(req, SHARE_COOKIE, `${token}.${sign(`share:${token}`)}`, SHARE_DAYS), cookieHeader(req, GUEST_COOKIE, "", 0));
-  res.setHeader("Set-Cookie", cookies);
-  res.redirect("/");
-});
 
 // The site's «Вийти на всіх пристроях», or a deleted account: every reader session of the account ends.
 // Signed with that account's key (the HMAC the site gave the reader at sign-in).
@@ -1429,8 +1369,7 @@ app.get("/api/site-link", async (req, res) => res.set("Cache-Control", "no-store
 
 app.use((req, res, next) => {
   const acct = currentAccount(req);
-  const share = acct ? null : currentShare(req);
-  const guest = acct ? null : share ? `share:${share.token}` : currentGuest(req);
+  const guest = acct ? null : currentGuest(req);
   if (!acct && !guest) {
     if (req.path.startsWith("/api/")) return res.status(401).json({ error: "login" });
     if (req.path === "/" && req.method === "GET") return signedOutPage(req, res);
@@ -1449,8 +1388,7 @@ app.use((req, res, next) => {
   req.owner = acct === OWNER_ID;
   req.user = acct ? accountName(acct) : "Гість";
   req.guest = guest;
-  req.share = share;
-  req.free = guest && !share ? currentFree(req) : null;
+  req.free = guest ? currentFree(req) : null;
   // A free book's guest reads; explanations and notes come with an account.
   if (req.free && req.method !== "GET" && /^\/api\/(explain|notes)/.test(req.path)) return res.status(403).json({ error: "Пояснення і нотатки працюють після входу." });
   req.lib = acct ? libOf(acct) : null;
@@ -1548,7 +1486,7 @@ api.patch("/settings", (req, res) => {
   }
   // The shops and branches are the site's (Max 2026-11-28: one choice for the site and the reader): sent there at once.
   if (placesChanged && !req.guest) (u.placesAt = Date.now()), sendPlaces(req.acct);
-  if (!req.guest || req.share) saveState();
+  if (!req.guest) saveState();
   res.json(settingsFor(req));
 });
 function sendPlaces(acct) {
@@ -2146,15 +2084,15 @@ api.put("/position", (req, res) => {
   u.positions[bookPath] = cfi;
   if (!req.guest) (u.posAt ??= {})[bookPath] = { at, dev, from: placeFrom(req.get("user-agent")) };
   (u.opened ??= {})[name] = Date.now();
-  if (!req.guest && !req.share) noteReadingNow(req.acct, name);
+  if (!req.guest) noteReadingNow(req.acct, name);
   if (u.setAside) delete u.setAside[name];
   // How far in and which chapter, for the home screen: the position itself is a CFI it cannot read.
   if (Number.isFinite(pct)) {
     const at = Math.max(0, Math.min(100, Math.round(pct)));
     (u.progress ??= {})[name] = { pct: at, cov: covered(u.progress[name], at), chapter: typeof chapter === "string" ? chapter.slice(0, 200) : "", ...(typeof snip === "string" && snip ? { snip: snip.slice(0, 80) } : {}), ...(Number.isInteger(part) && Number.isInteger(parts) && part > 0 && part <= parts && parts < 10000 ? { part, parts } : {}) };
   }
-  if (!req.guest && !req.share && Number.isInteger(req.body.page) && Number.isInteger(req.body.pages)) countPages(req.acct, name, req.body.page, { pages: req.body.pages, step: PAGE_STEP.book, at, timed: true });
-  if (!req.guest || req.share) saveState();
+  if (!req.guest && Number.isInteger(req.body.page) && Number.isInteger(req.body.pages)) countPages(req.acct, name, req.body.page, { pages: req.body.pages, step: PAGE_STEP.book, at, timed: true });
+  if (!req.guest) saveState();
   res.json({ ok: true });
 });
 
@@ -2164,11 +2102,6 @@ const NOTE_TEXT_MAX = 4000;
 
 api.get("/notes", (req, res) => {
   res.json({ notes: bookItems(req, "notes", String(req.query.path || "")) });
-});
-
-// Every note of this reader, for the home screen's Нотатки: { "<book>": [note, …] }.
-api.get("/notes/all", (req, res) => {
-  res.json({ books: allBookItems(req, "notes") });
 });
 
 // The panel's search goes past titles: the reader's notes and talks with Claude (server/search.js).
@@ -2294,7 +2227,6 @@ async function dropDeletedAccounts() {
       delete state.libs[id];
       if (state.glossOpus) delete state.glossOpus[id];
       store.items.dropAccount(id);
-      for (const [t, sh] of Object.entries(state.shares)) if (sh.acct === id) delete state.shares[t];
       libs.delete(id);
       console.log(`account ${id} deleted on the site: its reader data is gone too`);
     }
@@ -2481,7 +2413,7 @@ api.get("/library", async (req, res) => {
   if (req.guest) {
     const demo = guestBooks(req);
     const allowed = new Set(demo.map((d) => path.join(d.dir, d.name)));
-    const scanned = await library.scan([...new Set(demo.map((d) => d.dir))], req.share ? libOf(req.share.acct).cache : path.join(DATA_DIR, "demo-cache.json"));
+    const scanned = await library.scan([...new Set(demo.map((d) => d.dir))], path.join(DATA_DIR, "demo-cache.json"));
     books = scanned.filter((b) => allowed.has(b.path)).map((b) => ({ ...b, dir: path.dirname(b.path) }));
   } else {
     books = (await scanLibrary(req.lib)).map((b) => ({ ...b, dir: req.lib.dir }));
@@ -2570,7 +2502,7 @@ api.get("/book", (req, res) => {
   u.lastBook = name;
   (u.opened ??= {})[name] = Date.now();
   if (u.setAside) delete u.setAside[name];
-  if (!req.guest || req.share) saveState();
+  if (!req.guest) saveState();
   try {
     namesOnOpen(req, name, file);
   } catch (err) {
@@ -2646,7 +2578,7 @@ api.post("/pbook-read", async (req, res) => {
   res.status(204).end();
 });
 
-// ---------- Home screen: covers, "new arrivals" seen, the wish list ----------
+// ---------- Home screen: covers ----------
 
 // The cover image inside an EPUB, cached on the volume by file name, size and date; PDFs have none.
 const COVER_DIR = path.join(DATA_DIR, "covers");
@@ -2922,56 +2854,6 @@ api.post("/cover/pick", guestsCannot("Без входу не можна змін
   }
 });
 
-// The address of the reader's OPDS catalog: GET /api/opds { url }, POST /api/opds makes a new one (the old stops).
-const opdsUrl = (req, token) => (token ? `${publicOrigin(req)}/opds/${token}` : null);
-const myOpds = (req) => Object.keys(state.opds).find((t) => state.opds[t].acct === req.acct);
-api.get("/opds", guestsCannot("Без входу каталогу немає."), (req, res) => res.json({ url: opdsUrl(req, myOpds(req)) }));
-api.post("/opds", guestsCannot("Без входу каталогу немає."), (req, res) => {
-  for (const t of Object.keys(state.opds)) if (state.opds[t].acct === req.acct) delete state.opds[t];
-  const token = crypto.randomBytes(18).toString("base64url");
-  state.opds[token] = { acct: req.acct, created: Date.now() };
-  saveState();
-  console.log("opds address", req.acct);
-  res.json({ url: opdsUrl(req, token) });
-});
-
-// Links to one book: GET /api/shares?path=<book>, POST /api/shares { path, for }, DELETE /api/shares/<token>.
-const shareView = (req, token, sh) => ({ token, url: `${publicOrigin(req)}/s/${token}`, for: sh.for, created: sh.created, expires: sh.expires, opened: sh.opened || 0, active: shareActive(sh) });
-const mySharesOf = (req) => Object.entries(state.shares).filter(([, sh]) => sh.acct === req.acct);
-api.get("/shares", guestsCannot("Гість не може ділитися книжками."), (req, res) => {
-  const name = safeBookName(req.query.path);
-  res.json({ shares: mySharesOf(req).filter(([, sh]) => sh.book === name && !sh.off && sh.expires > Date.now()).map(([t, sh]) => shareView(req, t, sh)), max: SHARE_MAX });
-});
-api.post("/shares", guestsCannot("Гість не може ділитися книжками."), (req, res) => {
-  const name = safeBookName(req.body?.path);
-  const who = clean(req.body?.for, 60);
-  if (!name || !fs.existsSync(bookFile(req.lib, name))) return res.status(404).json({ error: "Книжки немає на сервері." });
-  if (!who) return res.status(400).json({ error: "Напишіть, для кого посилання." });
-  if (mySharesOf(req).filter(([, sh]) => shareActive(sh)).length >= SHARE_MAX) return res.status(400).json({ error: `Діючих посилань може бути до ${SHARE_MAX}. Вимкніть якесь старе.` });
-  const token = crypto.randomBytes(12).toString("base64url");
-  const sh = (state.shares[token] = { acct: req.acct, book: name, for: who, created: Date.now(), expires: Date.now() + SHARE_DAYS * 86400000, device: null });
-  saveState();
-  res.json({ share: shareView(req, token, sh) });
-});
-api.delete("/shares/:token", guestsCannot("Гість не може ділитися книжками."), (req, res) => {
-  const sh = state.shares[req.params.token];
-  if (!sh || sh.acct !== req.acct) return res.status(404).json({ error: "Немає такого посилання." });
-  sh.off = Date.now();
-  saveState();
-  res.json({ ok: true });
-});
-
-// "Позначити переглянутими" on the new arrivals.
-api.post("/library/seen", (req, res) => {
-  const u = req.guest ? guestState(req.guest) : userState(req.acct);
-  for (const p of Array.isArray(req.body?.paths) ? req.body.paths : []) {
-    const name = safeBookName(p);
-    if (name) (u.seen ??= {})[name] = Date.now();
-  }
-  if (!req.guest || req.share) saveState();
-  res.json({ ok: true });
-});
-
 // «Прибрати з читання»: a book opened only to try it stops counting as one you read, for you alone.
 api.post("/library/aside", (req, res) => {
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
@@ -2979,7 +2861,7 @@ api.post("/library/aside", (req, res) => {
   if (!name) return res.status(400).json({ error: "bad request" });
   (u.setAside ??= {})[name] = Date.now();
   if (u.lastBook === name) u.lastBook = null;
-  if (!req.guest || req.share) saveState();
+  if (!req.guest) saveState();
   res.json({ ok: true });
 });
 
@@ -3011,7 +2893,7 @@ function siteBook(req, name) {
   return { name, title: info.title || "", authors: Array.isArray(info.authors) ? info.authors : info.author ? [info.author] : [], ...(u.paper?.[name]?.href ? { href: u.paper[name].href } : {}) };
 }
 async function siteRead(req, name, extra = {}) {
-  if (req.guest || req.share || !state.accounts[req.acct]?.key) return null;
+  if (req.guest || !state.accounts[req.acct]?.key) return null;
   const book = siteBook(req, name);
   try {
     const r = await fetch(`${WEB_URL}/api/reader-read`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key: state.accounts[req.acct].key, book, ...extra }), signal: AbortSignal.timeout(15000) });
@@ -3044,7 +2926,7 @@ api.post("/library/finished", async (req, res) => {
     delete u.abandoned?.[name];
     delete u.unfinished?.[name];
   }
-  if (!req.guest || req.share) saveState();
+  if (!req.guest) saveState();
   if (req.body?.done === false) return res.json({ ok: true });
   const site = await siteRead(req, name, { peek: true });
   // Read on the site with stars or words already: nothing more to ask at the end.
@@ -3068,8 +2950,8 @@ api.post("/library/abandoned", async (req, res) => {
     (u.abandoned ??= {})[name] = had || { at: Date.now() };
     readingSince.delete(`${req.acct}\t${name}`); // a new sitting of 5 minutes brings it back, not the one before
   } else if (u.abandoned) delete u.abandoned[name];
-  if (!req.guest || req.share) saveState();
-  if (req.guest || req.share || !state.accounts[req.acct]?.key || (on && had) || (!on && !had)) return res.json({ ok: true });
+  if (!req.guest) saveState();
+  if (req.guest || !state.accounts[req.acct]?.key || (on && had) || (!on && !had)) return res.json({ ok: true });
   try {
     const r = await fetch(`${WEB_URL}/api/reader-abandon`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key: state.accounts[req.acct].key, book: siteBook(req, name), ...(on ? {} : { off: true, was: had.was || "", now: !!had.now }) }), signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(`site ${r.status}`);
@@ -4223,23 +4105,6 @@ api.get("/scratch/:id/photo", noScratch, (req, res) => {
   res.type("jpeg").sendFile(f);
 });
 
-api.get("/wish", (req, res) => res.json({ wish: req.guest ? [] : userState(req.acct).wish || [] }));
-api.post("/wish", guestsCannot("Без входу список бажаного недоступний."), (req, res) => {
-  const title = clean(req.body?.title, 300);
-  if (!title) return res.status(400).json({ error: "Вкажіть назву." });
-  const u = userState(req.acct);
-  const item = { id: crypto.randomBytes(6).toString("hex"), title, author: clean(req.body?.author, 300), addedAt: Date.now() };
-  u.wish = [item, ...(u.wish || [])].slice(0, 500);
-  saveState();
-  res.json({ item, wish: u.wish });
-});
-api.delete("/wish/:id", guestsCannot("Без входу список бажаного недоступний."), (req, res) => {
-  const u = userState(req.acct);
-  u.wish = (u.wish || []).filter((w) => w.id !== req.params.id);
-  saveState();
-  res.json({ wish: u.wish });
-});
-
 // Guests read the demo book and nothing else: no uploads, no edits, no shared caches.
 api.put("/books/:name", guestsCannot("Без входу не можна додавати книжки. Увійдіть, щоб завантажити свою."));
 api.patch("/books/:name", guestsCannot("Без входу не можна редагувати книжки."));
@@ -4488,7 +4353,6 @@ function forgetBook(lib, acct, name) {
   store.items.dropBook(acct, "notes", name);
   store.items.dropBook(acct, "notes", `${name}#reflow`);
   tellQuotes(acct, name);
-  for (const [t, sh] of Object.entries(state.shares)) if (sh.acct === acct && sh.book === name) delete state.shares[t];
   const key = customCoverKey(name);
   if (fs.existsSync(lib.covers)) for (const f of fs.readdirSync(lib.covers)) if (f.split(".")[0] === key) fs.rmSync(path.join(lib.covers, f), { force: true });
   glossOf(lib).drop(name);
@@ -4948,16 +4812,7 @@ api.post("/explain", async (req, res) => {
       console.error("paper background:", err.message);
     }
   }
-  if (req.share) {
-    const usage = shareUsage(req.share);
-    if (usage.n >= SHARE_EXPLAIN_LIMIT) {
-      send({ type: "error", message: `За цим посиланням можна ${SHARE_EXPLAIN_LIMIT} пояснень на день, на сьогодні вони закінчились. Книжку можна читати далі.` });
-      return res.end();
-    }
-    usage.n++;
-    saveState();
-    trimGuestRequest(request);
-  } else if (req.guest) {
+  if (req.guest) {
     const denied = guestExplainAllowed(req);
     if (denied) {
       send({ type: "error", message: denied });
