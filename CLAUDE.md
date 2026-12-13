@@ -1569,5 +1569,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader: on a phone every `<dialog>` is a sheet from the bottom edge, and a swipe down closes it (Max 2026-11-26;
   `swipe` in src/renderer/motion.js: only from the sheet's scrolled top, not in a field or a sideways row). A dialog
   must be in index.html when motion.js runs.
+- Reader: a button in the notice («Повернути», «Відкрити») goes into `#notice` itself, beside `.notice-text`, never
+  inside it (it wrapped onto a line of its own, bot №15); `showNotice` drops the last one. Deleting a thing a tap can
+  hit by mistake (a paper book's note, bot №19) gives «Повернути» there and deletes on the server after 8 s.
 - Reader: the app's own UI can't be selected (`body` has `user-select: none`, end of `src/renderer/style.css`). Text a
   reader may copy (a new note, answer or field) goes into the list of selectable classes there.

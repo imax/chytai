@@ -771,7 +771,7 @@ async function openEpub(payload, { posKey, source }) {
   opened.locations.generate(1600).then(() => {
     if (book !== opened) return;
     book.locationsReady = true; // before this, length() counts only the chapters done so far
-    const location = rendition?.currentLocation();
+    const location = locNow();
     updateProgress(location);
     if (current && location?.start) window.reader.savePosition(current.posKey, location.start.cfi, readingProgress(location));
     addTocPages(book).then(() => window.PhoneRead?.ticks());
@@ -1189,7 +1189,7 @@ const BACK_SHOWN_MS = 30 * 1000;
 
 function rememberReturn(at) {
   // Still the page with the link: epub.js only starts moving after this event.
-  const cfi = at || rendition?.currentLocation()?.start?.cfi;
+  const cfi = at || locNow()?.start?.cfi;
   if (!cfi) return;
   returnCfi = cfi;
   returnTurns = 0;
@@ -1213,9 +1213,17 @@ function returnTurned() {
 // навігації, тут теж») returns to this device's own place. Asked again after the book opened (a sleeping server, a book
 // left open): it moves only when the reader is still on the page it was asked from.
 const PLACE_FROM = { iphone: "iPhone", ipad: "iPad", android: "Android", mac: "Mac", computer: "комп'ютера" };
-window.readerPlace = () => rendition?.currentLocation()?.start?.cfi || null;
+// A rendition closing or not shown yet has no manager: epub.js's currentLocation() throws then (bot №14, Android).
+function locNow() {
+  try {
+    return rendition?.currentLocation() || null;
+  } catch {
+    return null;
+  }
+}
+window.readerPlace = () => locNow()?.start?.cfi || null;
 function onPage(cfi) {
-  const loc = rendition?.currentLocation();
+  const loc = locNow();
   if (!loc?.start || !cfi) return !loc?.start;
   try {
     const c = new ePub.CFI();
@@ -1230,14 +1238,14 @@ async function placeFromOther(from, back) {
   // The page number once the book's pages are counted (a second or two after it opens).
   for (let i = 0; i < 12 && !book?.locationsReady && current === forBook; i++) await new Promise((r) => setTimeout(r, 250));
   if (current !== forBook) return;
-  const page = window.PhoneRead?.pageOf(rendition?.currentLocation()?.start?.cfi)?.page;
+  const page = window.PhoneRead?.pageOf(locNow()?.start?.cfi)?.page;
   showNotice(`Продовжуєте з ${PLACE_FROM[from] || "іншого пристрою"}${page ? `: стор. ${page}` : ""}.`, false);
   window.ReadingTime?.count("place-other");
 }
 window.reader.onBookPlace?.((p) => {
   if (!rendition || current?.path !== p.path || current.pdf || !onPage(p.back)) return;
   // Already there (the settings brought the newer place before the book's own answer): back = this device's place.
-  const here = rendition.currentLocation()?.start?.cfi;
+  const here = locNow()?.start?.cfi;
   const back = here && !onPage(p.cfi) ? here : p.here;
   rendition.display(p.cfi).then(() => placeFromOther(p.from, back));
 });
@@ -3010,6 +3018,8 @@ let noticeTimer = 0;
 function showNotice(text, busy) {
   const box = $("#notice");
   box.querySelector(".notice-text").textContent = text;
+  // A notice's button sits beside the text, never on a line of its own under it (bot №15); the next notice drops it.
+  box.querySelectorAll(":scope > .notice-link").forEach((l) => l.remove());
   box.classList.toggle("busy", busy);
   box.classList.remove("hidden");
   clearTimeout(noticeTimer);
@@ -3022,7 +3032,7 @@ function noticeLink(href, label) {
   a.href = href;
   a.textContent = label;
   a.className = "notice-link";
-  $("#notice .notice-text").append(" ", a);
+  $("#notice").append(a);
 }
 window.reader.onTogglePanel(() => showPanel(document.body.classList.contains("panel-hidden")));
 

@@ -875,10 +875,26 @@
     if (e.target.closest("[data-about-toggle]")) return openAbout(false);
     const del = e.target.closest("[data-pp-del]");
     if (del) {
+      // Deleted on the server only once the notice is gone, and «Повернути» in it brings the note back: «Видалити» sits
+      // under «стор. N» when the row wraps, and a tap meant for the page took the note (bot №19).
       const id = del.dataset.ppDel;
+      const was = notes;
+      const path = book.path;
       notes = notes.filter((n) => n.id !== id);
       window.Shell.rerender();
-      return window.reader.notesDelete(book.path, id).catch(() => {});
+      const gone = setTimeout(() => window.reader.notesDelete(path, id).catch(() => {}), 8000);
+      showNotice("Нотатку видалено", false);
+      const undo = document.createElement("button");
+      undo.className = "link notice-link";
+      undo.textContent = "Повернути";
+      undo.dataset.act = "pp-note-undo";
+      undo.onclick = () => {
+        clearTimeout(gone);
+        $("#notice").classList.add("hidden");
+        if (book?.path === path) (notes = was), window.Shell.rerender();
+      };
+      $("#notice").append(undo);
+      return;
     }
     // «Цитата» / «Не цитата» among a note's actions (Max 2026-11-04: not a switch in the new note's form).
     const q = e.target.closest("[data-pp-quote]");

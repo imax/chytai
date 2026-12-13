@@ -223,7 +223,7 @@
       S().rerender();
       $("#notice").classList.add("hidden");
     };
-    $("#notice .notice-text")?.append(" ", undo);
+    $("#notice").append(undo);
   }
 
   // «+ Нова папка»: a few words, Claude ticks the books that fit, «Створити» keeps the ticked ones there.

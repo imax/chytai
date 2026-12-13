@@ -19,6 +19,16 @@
     document.body.classList.add("library-open");
     $("#home").scrollTop = 0;
     load();
+    if (page === "home") homeFresh();
+  }
+  // Back on the home (from a book or another page): its «Хочу прочитати» and «Згадані книжки» are asked again, so a book
+  // wanted or met meanwhile shows without opening «Усі» first (bot №18). Only lists asked before, at most every 15 s.
+  let freshAt = 0;
+  function homeFresh() {
+    if (settings.guest || Date.now() - freshAt < 15000) return;
+    freshAt = Date.now();
+    if (window.Want?.loaded?.()) window.Want.refresh();
+    if (window.Scratch?.recentMentions?.(1)) window.Scratch.warm();
   }
 
   function hide() {
@@ -184,6 +194,7 @@
     if (next === "lib") window.Shelves?.ensure?.();
     if (next === "shelves") window.Shelves.enter();
     if (next === "admin") loadAdmin();
+    if (next === "home" && page !== "home") homeFresh();
     const was = page;
     page = next;
     $("#shell").dataset.page = page;
@@ -654,7 +665,8 @@
     if (on.includes("stat")) journeyOnce();
     const all = (to) => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="hb-all-${to}">Усі</button>`;
     const sec = (cls, title, aside, inner) => `<section class="hb${cls}">${head(title, aside)}${inner}</section>`;
-    const tile = (cover, t, sub, attrs, cls = "") => `<button type="button" class="hb-b${cls}" ${attrs}>${cover}<span class="hb-t">${esc(t)}</span>${sub ? `<span class="hb-s">${esc(sub)}</span>` : ""}</button>`;
+    // One's own books keep their «⋯» (bot №16, as the list's rows): beside the line under the title.
+    const tile = (cover, t, sub, attrs, cls = "", menu = "") => `<button type="button" class="hb-b${cls}" ${attrs}>${cover}<span class="hb-t">${esc(t)}</span>${menu ? `<span class="hb-m"><span class="hb-s">${esc(sub)}</span>${menu}</span>` : sub ? `<span class="hb-s">${esc(sub)}</span>` : ""}</button>`;
     const row = (tiles) => `<div class="hb-row">${tiles.join("")}</div>`;
     const short = (s) => (s.length > 34 ? `${s.slice(0, 32)}…` : s);
     const blocks = {
@@ -665,7 +677,7 @@
         const rest = keep.filter((b) => !nowPaths.has(b.path));
         const shown = (rest.length ? rest : keep).slice(0, 12);
         const sub = (b) => (b.finished ? "Прочитана" : b.abandoned ? "Покинута" : b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : b.pct > 0 ? `${b.pct}%` : "");
-        return sec(" hb-mine", `Мої книжки · ${keep.length}`, all("mine"), shown.length ? row(shown.map((b) => tile(rcover(b), b.title, sub(b), `data-open="${esc(b.path)}" data-act="hb-mine"`, b.unavailable ? " unavailable" : ""))) : `<p class="r-empty">Тут поки порожньо.</p>`);
+        return sec(" hb-mine", `Мої книжки · ${keep.length}`, all("mine"), shown.length ? row(shown.map((b) => tile(rcover(b), b.title, sub(b), `data-open="${esc(b.path)}" data-act="hb-mine"`, b.unavailable ? " unavailable" : "", more(b)))) : `<p class="r-empty">Тут поки порожньо.</p>`);
       },
       want() {
         const W = window.Want;
@@ -1955,7 +1967,7 @@
       $("#notice").classList.add("hidden");
       nowOff(b, false);
     };
-    $("#notice .notice-text").append(" ", undo);
+    $("#notice").append(undo);
   }
   async function unread(b, on) {
     b = lib.books.find((x) => x.path === b.path) || b;
@@ -1980,7 +1992,7 @@
       $("#notice").classList.add("hidden");
       unread(b, false);
     };
-    $("#notice .notice-text").append(" ", undo);
+    $("#notice").append(undo);
   }
   // «Позначити покинутою» under the stars (bot №20): a book marked read before goes back to unread first.
   window.abandonBook = async (path) => {
@@ -2020,7 +2032,7 @@
       $("#notice").classList.add("hidden");
       abandon(b, false);
     };
-    $("#notice .notice-text").append(" ", undo);
+    $("#notice").append(undo);
   }
   // EPUBs from their text, paper books from their title and author (Max 2026-11-20).
   const guided = (b) => !!window.reader.bookGuide && (b.paper || /\.epub$/i.test(b.path || ""));
@@ -2150,7 +2162,7 @@
     undo.className = "link notice-link";
     undo.textContent = "Скасувати";
     undo.onclick = () => restoreBook(b.path).then(() => $("#notice").classList.add("hidden"));
-    $("#notice .notice-text").append(" ", undo);
+    $("#notice").append(undo);
   });
 
   async function pdfToEpub(b) {
@@ -2232,7 +2244,7 @@
   let tilePress = null;
   let tilePressed = false;
   $("#shell").addEventListener("touchstart", (e) => {
-    const t = e.target.closest(".tile, .home-hero, .r-card[data-open], .r-row");
+    const t = e.target.closest(".tile, .home-hero, .r-card[data-open], .r-row, .hb-mine .hb-b[data-open]");
     if (!t || settings.guest) return;
     tilePressed = false;
     tilePress = setTimeout(() => {
@@ -2243,12 +2255,12 @@
   }, { passive: true });
   for (const type of ["touchend", "touchmove", "touchcancel"]) $("#shell").addEventListener(type, () => clearTimeout(tilePress), { passive: true });
   $("#shell").addEventListener("click", (e) => {
-    if (!tilePressed || !e.target.closest(".tile, .home-hero, .r-card[data-open], .r-row")) return;
+    if (!tilePressed || !e.target.closest(".tile, .home-hero, .r-card[data-open], .r-row, .hb-mine .hb-b[data-open]")) return;
     tilePressed = false;
     e.stopImmediatePropagation();
   }, true);
   $("#shell").addEventListener("contextmenu", (e) => {
-    const t = e.target.closest(".tile, .home-hero, .r-card[data-open], .r-row");
+    const t = e.target.closest(".tile, .home-hero, .r-card[data-open], .r-row, .hb-mine .hb-b[data-open]");
     if (!t || settings.guest || !lib?.books.some((b) => b.path === t.dataset.open)) return;
     e.preventDefault();
     bookMenu(t.dataset.open, { x: e.clientX, y: e.clientY });

@@ -1148,7 +1148,7 @@
         document.getElementById("notice").classList.add("hidden");
         openServerBook(done[done.length - 1].path);
       };
-      text.append(" ", open);
+      document.getElementById("notice").append(open);
     }
     return added > 0;
   }

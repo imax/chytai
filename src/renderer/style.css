@@ -776,7 +776,7 @@ body[data-theme="dark"] .r-pill { font-weight: 600; }
 
 /* Toast */
 #notice { background: var(--r-toast); color: var(--r-toast-fg); border: none; border-radius: 999px; padding: 14px 24px; font-family: var(--r-sans); align-items: center; }
-#notice .notice-link, #notice button.notice-link { color: var(--r-toast-btn) !important; font-weight: 500; margin-left: 28px; }
+#notice .notice-link, #notice button.notice-link { color: var(--r-toast-btn) !important; font-weight: 500; margin-left: 14px; flex: none; }
 #notice .spinner { border-color: var(--r-toast-fg); border-right-color: transparent; }
 /* «← Назад» over a notice (the place from another device comes with both): lifted above it, never under it. */
 body.reading:has(#notice:not(.hidden)) #btn-back { bottom: calc(84px + env(safe-area-inset-bottom)); }
@@ -3169,6 +3169,10 @@ button.rs-row { cursor: pointer; }
 .hb-stat .dk-none { margin: 4px 0 0; }
 .hb-talks .tk-row, .dk-side .tk-row { width: calc(100% + 20px); background: none; text-align: left; color: var(--r-ink); font: inherit; cursor: pointer; }
 .hb-b.unavailable { opacity: .5; }
+.hb-b .hb-m .hb-s { margin-top: 0; }
+.hb-b .hb-m { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 22px; margin-top: -2px; }
+.hb-b .hb-m .r-more { position: static; display: flex; flex: none; width: 26px; height: 22px; margin-right: -6px; background: none; }
+.hb-b .hb-m .r-more i { background: var(--r-ink3); }
 .dk-side .tk-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
 .dk-side .tk-row .r-cover { width: 30px; }
 .dk-side .tk-rt b { font: 400 15px/1.3 var(--r-serif); }
