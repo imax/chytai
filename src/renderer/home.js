@@ -676,10 +676,8 @@
     if (!phoneAsked) (phoneAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
     const all = (to) => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="hb-all-${to}">Усі</button>`;
     const sec = (cls, title, aside, inner) => `<section class="hb${cls}">${head(title, aside)}${inner}</section>`;
-    // One's own books keep their «⋯» (bot №16, as the list's rows): beside the line under the title.
-    const tile = (cover, t, sub, attrs, cls = "", menu = "") => `<button type="button" class="hb-b${cls}" ${attrs}>${cover}<span class="hb-t">${esc(t)}</span>${menu ? `<span class="hb-m"><span class="hb-s">${esc(sub)}</span>${menu}</span>` : sub ? `<span class="hb-s">${esc(sub)}</span>` : ""}</button>`;
+    const tile = (cover, t, sub, attrs, cls = "") => `<button type="button" class="hb-b${cls}" ${attrs}>${cover}<span class="hb-t">${esc(t)}</span>${sub ? `<span class="hb-s">${esc(sub)}</span>` : ""}</button>`;
     const row = (tiles) => `<div class="hb-row">${tiles.join("")}</div>`;
-    const short = (s) => (s.length > 34 ? `${s.slice(0, 32)}…` : s);
     const blocks = {
       // The books «Читаю зараз» shows are left out (as from the grid before), unless nothing else would show.
       mine() {
@@ -687,8 +685,10 @@
         if (!books.length) return "";
         const rest = keep.filter((b) => !nowPaths.has(b.path));
         const shown = (rest.length ? rest : keep).slice(0, 12);
-        const sub = (b) => (b.finished ? "Прочитана" : b.abandoned ? "Покинута" : b.paper ? `Паперова${b.page ? ` · стор. ${b.page}` : ""}` : b.pct > 0 ? `${b.pct}%` : "");
-        return sec(" hb-mine", `Мої книжки · ${keep.length}`, all("mine"), shown.length ? row(shown.map((b) => tile(rcover(b), b.title, sub(b), `data-open="${esc(b.path)}" data-act="hb-mine"`, b.unavailable ? " unavailable" : "", more(b)))) : `<p class="r-empty">Тут поки порожньо.</p>`);
+        // Max 2026-12-13 (variant А2 of canvas S4K3vHs734htYaBYzxXizy): no line under the title; the state is a label on
+        // the cover, like «Паперова», and «⋯» a small circle in its corner (a long press opens the menu too).
+        const tag = (b) => (b.finished ? doneMark() : b.abandoned ? `<span class="pp-ctag hb-tag-off">Покинута</span>` : b.paper ? `<span class="pp-ctag">Паперова</span>` : b.pct > 0 ? `<span class="pp-ctag hb-tag-pct">${b.pct}%</span>` : "");
+        return sec(" hb-mine", `Мої книжки · ${keep.length}`, all("mine"), shown.length ? row(shown.map((b) => tile(rcover(b) + tag(b) + more(b), b.title, "", `data-open="${esc(b.path)}" data-act="hb-mine"`, b.unavailable ? " unavailable" : ""))) : `<p class="r-empty">Тут поки порожньо.</p>`);
       },
       want() {
         const W = window.Want;
@@ -698,7 +698,7 @@
       ment() {
         const ment = window.Scratch?.recentMentions?.(12) || [];
         const n = window.Scratch?.mentionsCount?.() || 0;
-        return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, `з «${short(lib.books.find((b) => b.path === p)?.title || "")}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
+        return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, "", `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
       },
       comm() {
         const bs = commBooks();

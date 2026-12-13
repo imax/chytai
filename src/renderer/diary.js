@@ -1,7 +1,7 @@
 // «Щоденник» (Max 2026-12-13, Г + З3 + С1 of canvas 6RFGyKLcKpBNQDbT8QMRas; in place of «Статистика»: «вираховані
 // хвилини … фігня»): what the reader read and how long, written by hand, a book of the reader's or any other (a paper
 // book read elsewhere, «Dungeon Crawler Carl»). No part of the day, no pages (Max: «мене атакує ADHD»).
-// - The home's block (key `diary`): «7 год 10 хв за тиждень · сьогодні 25 хв» and a row of covers: the week's books
+// - The home's block (key `diary`): the week's time in its title («Щоденник · 7 год 10 хв») and a row of covers: the week's books
 //   with their time, then «Читаю зараз» with «+ записати», last «Інша книжка». A cover opens «Записати читання».
 // - «Записати читання» (#r-sheet): the book (already picked), one row «− 25 хв +» (5 min a step; the number can be
 //   typed) and the day («Сьогодні ▾», the last two weeks), «Записати». «Змінити» / «Інша книжка» = a search: one's
@@ -91,12 +91,12 @@
     return out.slice(0, 12);
   }
   // The block's line and row (the phone's block, the computer's card).
+  // The week's time stands in the block's title, as the other blocks' counts do (Max 2026-12-13): «Щоденник · 3 год 25 хв».
+  const weekMin = () => sum(list().filter((e) => e.day >= weekStart()));
+  const title = () => (weekMin() ? `Щоденник · ${hm(weekMin())}` : "Щоденник");
   function inner() {
-    const from = weekStart();
-    const week = sum(list().filter((e) => e.day >= from));
-    const today = sum(list().filter((e) => e.day === dayOf()));
     tiles = weekBooks();
-    const line = data === "fail" ? "" : week ? `<p class="dy-line dy-sum"><b>${hm(week)}</b> за тиждень${today ? ` · сьогодні ${hm(today)}` : ""}</p>` : `<p class="dy-line">${tiles.length ? "Цього тижня ще не записано" : "Записуйте, скільки читали: у Читалці чи ні."}</p>`;
+    const line = data === "fail" || weekMin() ? "" : `<p class="dy-line">${tiles.length ? "Цього тижня ще не записано" : "Записуйте, скільки читали: у Читалці чи ні."}</p>`;
     const tile = (b, i) => `<button type="button" class="hb-b dy-q" data-dy-tile="${i}" data-act="dy-tile">${b.cover}<span class="hb-t">${esc(b.title)}</span>${b.min ? `<span class="hb-s">${hm(b.min)}</span>` : `<span class="dy-qs">+ записати</span>`}</button>`;
     const other = `<button type="button" class="hb-b dy-q dy-other" data-act="dy-other"><span class="r-cover dy-plus">${PLUS}</span><span class="hb-t">${tiles.length ? "Інша книжка" : "Записати читання"}</span></button>`;
     return `${line}<div class="hb-row dy-row">${tiles.map(tile).join("")}${other}</div>`;
@@ -105,12 +105,12 @@
   function block() {
     ensure();
     if (data === null) return "";
-    return `<section class="hb dy-block"><div class="r-sec-head"><h2>Щоденник</h2>${allBtn("hb")}</div>${inner()}</section>`;
+    return `<section class="hb dy-block"><div class="r-sec-head"><h2>${title()}</h2>${allBtn("hb")}</div>${inner()}</section>`;
   }
   function card() {
     ensure();
     if (data === null) return "";
-    return `<section class="dk-card dy-card"><div class="dk-ch"><h2>Щоденник</h2>${allBtn("dk")}</div>${inner()}</section>`;
+    return `<section class="dk-card dy-card"><div class="dk-ch"><h2>${title()}</h2>${allBtn("dk")}</div>${inner()}</section>`;
   }
 
   // ---------- «Записати читання» ----------

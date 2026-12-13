@@ -1199,7 +1199,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   a saved `stat` (the old «Статистика») is read and kept as `diary`),
   `homeBlocks()` = settings `home` {order, off} (account; server PATCH keeps known keys; a key the saved order lacks takes
   its default place and state). The phone draws them in that order after «Читаю зараз» (always first): «Мої книжки · N»
-  is a cover row too (12, minus `nowPaths`, `keepBook`), its «Усі» opens page `mine` (`minePageHtml`: the grid / list /
+  is a cover row too (12, minus `nowPaths`, `keepBook`; Max 2026-12-13, variant А2 of canvas S4K3vHs734htYaBYzxXizy: no line
+  under the title, the state a label on the cover like «Паперова», «⋯» a circle in its corner; a mention's tile has no «з «…»»), its «Усі» opens page `mine` (`minePageHtml`: the grid / list /
   folders and the sliders' sheet as the home had them; header `.r-head-k`; a folder opened there goes back to it,
   `backTo`); «Щоденник» = `Diary.block()` (diary.js), «Розмови» = `Talks.brief()` rows (a tap =
   `Talks.pick(book)` + page `talks`), «Домашня бібліотека» `Shelves.lib()`, «Вільна полиця» the newest not taken. Grey
@@ -1252,7 +1253,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `diary`, book "" (`{id, day, min, path | title, author, cover, href, at}`, 5,000 a reader, private): `GET /api/diary`,
   `PUT /api/diary/:id` (the page makes the id, so offline = the same PUT later: web-bridge.js `diaryPut` / `diaryDelete`
   with `apply`; `/api/diary` is a kept part), `DELETE /api/diary/:id` (`store.items.del`). Days are the device's own.
-  The home's block (key `diary`; on by default where `stat` was): «N за тиждень · сьогодні M» (Monday–Sunday) and a cover
+  The home's block (key `diary`; on by default where `stat` was): the week's time in its title («Щоденник · 3 год 25 хв», Monday–Sunday, Max 2026-12-13: «як у інших»; no line under it but
+  for an empty week) and a cover
   row: the week's books with their time, then «Читаю зараз» (`Shell.nowBooks`) with «+ записати», last «Інша книжка».
   A cover opens «Записати читання» (#r-sheet, class `dy-sheet`, `.dy-rec`, home.js's sheet handler steps aside): the book
   with «Змінити», one row «− 25 хв +» (5 min a step, the number typed; starts at the book's last time) and the day
