@@ -292,22 +292,29 @@
           for (const [n, x] of lent) if (x.queue || x.due) parts.push(`${lentSaid(x)} <span class="muted">${names([n])}</span>`);
           return `<span><a href="${esc(l.records[0].url)}" target="_blank" rel="noopener">${esc(l.name)}</a>: ${parts.length ? parts.join(" · ") : `<span class="muted">усі примірники видані</span>`}</span>`;
         };
-        libs.sort((a, b) => b.on.length - a.on.length);
-        const others = libs.length ? `${libs.map(city).join(` <span class="muted">·</span> `)} <details class="where-more"><summary>які</summary>${libs.map(detail).join("")}</details>` : "";
+        // Only cities where a copy is there now: one with every copy lent is not named (Max 2026-12-13, bot №24:
+        // «подробно мені пояснює, де немає»).
+        const here = libs.filter((x) => x.on.length || x.held.length).sort((a, b) => b.on.length - a.on.length);
+        const others = here.length ? `${here.map(city).join(` <span class="muted">·</span> `)} <details class="where-more"><summary>які</summary>${here.map(detail).join("")}</details>` : "";
         const wrap = (what) => `<div class="where-row"><span class="where-kind">Бібліотеки</span><span class="where-what">${what}</span></div>`;
         // The reader's own branches (places.js): the libraries row stays last (Max 2026-11-30: «не зміщував порядок»).
-        // One of theirs has it: only theirs, no other library. None of theirs has it: theirs first with «немає» or till
-        // when it is lent (Max 2026-11-30: «Це те, що я хочу знати»), the other libraries on a line under «Інші:».
+        // One of theirs has it: only theirs, no other library. None of theirs has it: theirs where every copy is lent,
+        // with till when (Max 2026-11-30: «Це те, що я хочу знати»), then the other libraries under «Інші:». A branch
+        // without the book is not named (Max 2026-12-13); nothing anywhere = no row.
         const short = (s) => ((t) => t.charAt(0).toUpperCase() + t.slice(1))(s.replace(/^Бібліотека ім\. Лесі Українки \(/, "Центральна (").replace(/^бібліотека\s+/i, ""));
         const has = picks.filter((p) => p.state === "on" || p.state === "held").sort((a, b) => (a.state === "on" ? 0 : 1) - (b.state === "on" ? 0 : 1));
+        const lent = picks.filter((p) => p.state === "out" || p.state === "queue");
         const name = (p) => `<b>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(short(p.branch))}</a>` : esc(short(p.branch))}</b>`;
-        const said = (p) => (p.state === "on" ? `<span class="ok">, на полиці</span>` : p.state === "held" ? `<span class="muted">, є</span>` : `<span class="muted">, ${p.state === "none" ? "немає" : esc(lentSaid(p))}</span>`);
+        const said = (p) => (p.state === "on" ? `<span class="ok">, на полиці</span>` : p.state === "held" ? `<span class="muted">, є</span>` : `<span class="muted">, ${esc(lentSaid(p))}</span>`);
         const own = (ps) => ps.map((p) => name(p) + said(p)).join(` <span class="muted">·</span> `);
         const row = has.length
           ? wrap(own(has))
-          : picks.length
-            ? wrap(own(picks) + (others ? `<span class="where-sub">Інші: ${others}</span>` : ""))
-            : wrap(others);
+          : lent.length
+            ? wrap(own(lent) + (others ? `<span class="where-sub">Інші: ${others}</span>` : ""))
+            : others
+              ? wrap(others)
+              : "";
+        if (!row) return;
         const foot = $(".where-foot", where);
         if (foot) foot.insertAdjacentHTML("beforebegin", row);
         else where.insertAdjacentHTML("beforeend", row);

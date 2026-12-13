@@ -1489,9 +1489,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   stock it leads its row in bold, the row's usual two shops after it, nothing folds (Max 2026-11-30: «теж не ховати»); `/api/libraries/:id`
   marks one's own branches `mine`; the libraries row stays last and, when one of theirs holds it, names only those
   (Max 2026-11-30: «не зміщував порядок», no other library, nothing folds for a library); none of theirs has it:
-  theirs first, bold, «немає» or «видана до …», the others on a line «Інші: …» (`/api/libraries/:id?mine=1` →
-  `{list, mine}`, `libraries.pickedAll`: state `none` only when the library answered; the reader card's `libNone`);
-  none of theirs = as before. Under it «Ваші: … · змінити» or «Оберіть свої…». One's own shelf: chip «Є у ваших · N»
+  theirs lent first, bold, «видана до …», the others on a line «Інші: …» (`/api/libraries/:id?mine=1` →
+  `{list, mine}`, `libraries.pickedAll`); a library without a copy is never named, own or not (Max 2026-12-13, bot
+  №24: «подробно мені пояснює, де немає»); none = no row. No «Ваші: …» line under it (Max, same day: it repeated on
+  every page); only a reader who picked nothing gets «Оберіть свої…». One's own shelf: chip «Є у ваших · N»
   (`yoursOf` in server.js, want rows only, libraries from the cache + `libraries.fill`).
 - «Формати» (Max 2026-11-28, variant Б of canvas SqmWq3J5cbW2yAgofvw5g7, hotsyk: «шукаю тільки epub»): `formats` in the
   same choice (column `reader_places.formats`, codes paper / epub / pdf / kindle / audio / app, `places.FORMATS`); the

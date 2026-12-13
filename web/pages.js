@@ -818,7 +818,8 @@ function mine(book, entry, user, now = false, readUrl = "") {
 // app.js from /api/libraries).
 // «Мої книгарні й бібліотеки» (`places`, places.js; Max 2026-11-28, variant C): when a reader's own shop has the book in
 // stock, they come first in their row, in bold; nothing folds (Max 2026-11-30: «теж не ховати»). The libraries row
-// stays last and names only the reader's branches when one holds it (app.js). When none of theirs has it, as before. A line under it names theirs, «змінити».
+// stays last and names only the reader's branches when one holds it (app.js); a library without it is not named (Max
+// 2026-12-13, bot №24: «подробно мені пояснює, де немає»). No line under it naming theirs.
 // «Формати» (places.js, Max 2026-11-28, variant Б): an e-book row says its files («EPUB, PDF», «лише Kindle», «у
 // застосунку»); with formats picked one's own rows are only those in them, and formats without shops = any shop.
 function where(book, ukrlib = null, sluhay = null, bookflow = null, places = null) {
@@ -920,11 +921,11 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   // BookFlow (bookflow.js): a copy a reader lends, one price for any book; last, right above the libraries
   // (app.js adds them), the other way to borrow. All copies out is still a row (Max 2026-11-17).
   if (bookflow) rows.push(row("Напрокат", `<a href="${attr(bookflow.url)}" target="_blank" rel="noopener">BookFlow</a>${bookflow.free ? `<span class="ok">, є вільна</span>` : `<span class="muted">, зараз усі в читачів</span>`}${bookflow.once ? `<span class="muted">, ${bookflow.once} ₴ за книжку</span>` : ""}`));
-  // Under it, which places are the reader's, or how to pick them (a signed-in reader only).
-  const myLibs = places?.libs || [];
-  const theirs = [[...myShops, ...(myLibs.length ? [count(myLibs.length, "бібліотека", "бібліотеки", "бібліотек")] : [])].join(", "), myFormats.length ? require("./places").only(myFormats) : ""].filter(Boolean);
+  // Under it, only for a signed-in reader who has picked nothing yet: how to pick them. Once picked, no line naming
+  // them (Max 2026-12-13, bot №24: «подробний список ваші, які повторюються на кожному екрані»); /settings/places changes them.
+  const picked = myShops.length || (places?.libs || []).length || myFormats.length;
   const change = `/settings/places?back=${encodeURIComponent(book.href || "")}`;
-  const foot = !places ? "" : theirs.length ? `<p class="where-foot small muted">Ваші: ${esc(theirs.join(" · "))} · <a class="text-link" href="${attr(change)}">змінити</a></p>` : `<p class="where-foot small muted"><a class="text-link" href="${attr(change)}">Оберіть свої книгарні й бібліотеки</a>, і вони будуть тут першими.</p>`;
+  const foot = !places || picked ? "" : `<p class="where-foot small muted"><a class="text-link" href="${attr(change)}">Оберіть свої книгарні й бібліотеки</a>, і вони будуть тут першими.</p>`;
   const src = ` data-src="/api/libraries/${attr(encodeURIComponent(book.id))}?mine=1"`;
   return `<div class="where${rows.length ? "" : " hidden"}" data-block="where"${src}><span class="where-label">Де взяти</span>${rows.join("")}${foot}</div>`;
 }
