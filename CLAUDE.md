@@ -1110,7 +1110,12 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, the free shelf, the catalog, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
-  a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`), rows Мої книжки ·
+  a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`; words no note has
+  (3+ letters, signed in, online) ask «За змістом» 0.5 s after the word results (Max 2026-12-14, variant Б of canvas
+  PRPjxwt4tVgjLV1aHubkyS): `POST /api/search/meaning {q, books:[{p,t}]}` = search.js `searchMeaning`, Haiku over
+  `meaningCorpus` (notes + explanations, newest first, cached block), up to 8 hits `meaning: true`; 30 a reader a day,
+  300 for all (Telegram once), Max none, `{capped:true}` past them; stats day `meaning`; taps `search-meaning`,
+  `act-mean-hit`), rows Мої книжки ·
   Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Згадані книжки
   (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Книжкові теми · Щоденник (page `journey`) · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Видалені книжки (was «Кошик», Max 2026-12-13; only when any); the avatar with
   «Налаштування» at its foot (`.r-pme`). A phone: the home header is ☰ (`.r-panel-btn`) · logo · the circled «+»
@@ -1122,7 +1127,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   edge swipes (`#shell.solo`, home.js `solo()`): the avatar «М» (`.r-hava`, `data-act="me"`) where «+» was opens
   `#me-sheet` (`meSheet`: Пошук, Додати книжку, Що нового, Налаштування, Видалені книжки (only when any), Адмінка: fixed rows,
   a switched-off home block never comes back here, Max 2026-12-13; taps `me-*`); «Пошук» = the panel over the whole screen with only its field and ‹
-  (`.r-psolo-back`). Android's back from a book goes home without the panel. Try locally: a stub site answering
+  (`.r-psolo-back`); with the field empty it is the notes wall (home.js `wallHtml`, `loadNotes`): `GET /api/search/notes`
+  (every note, newest first, 3,000; a kept part, `searchNotes` in web-bridge.js), a cover row filtering by book
+  (`wall-book`), cards opening the note's place (`wall-note`), «Ще N» (`wall-more`). Android's back from a book goes home without the panel. Try locally: a stub site answering
   `/api/reader-flags` with `{"flags":["reader-solo"]}`.
   The computer (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
   `#r-panel` is a 64 px bar on top by CSS (logo, search, «+ Додати книжку»

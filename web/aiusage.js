@@ -51,6 +51,7 @@ const LABELS = {
   "reader:wordahead": "Читалка: слова наперед",
   "reader:scratch": "Читалка: Scratchpad",
   "reader:mentions": "Читалка: згадані книжки",
+  "reader:search": "Читалка: пошук за змістом",
   "reader:shelves": "Читалка: полиці з фото й списків",
   "reader:folders": "Читалка: папки в «Мої книжки»",
   "reader:readers": "Читалка: «Імена й поняття» і «Ще почитати»",

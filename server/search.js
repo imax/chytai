@@ -95,4 +95,92 @@ function searchReader(u, query, books) {
   return [...hits.filter((h) => h.kind !== "mention").slice(0, MAX_HITS), ...ment];
 }
 
-module.exports = { searchReader, words, fold };
+// «За змістом» (Max 2026-12-14, variant Б of canvas PRPjxwt4tVgjLV1aHubkyS): when a reader's words are in none of their
+// notes (a quote half remembered, or kept in another language: «диктатура» for «dictatorship»), Haiku reads the
+// notes and the passages of their explanations and names the ones that mean it. The list goes first with a cache
+// mark, so asking again within minutes reads it from the cache; the question goes after it.
+const MEANING_MODEL = "claude-haiku-5-5";
+const MEANING_CHARS = 300000; // the newest things first, up to about 100k tokens
+const MEANING_MAX = 8;
+const MEANING_PROMPT = `Ти шукаєш у збережених читачем нотатках і поясненнях. Нижче їхній список: кожен рядок починається ключем у квадратних дужках, далі книжка, місце і текст (часто англійською). Потім іде запит читача: він пам'ятає зміст, а не слова, і може писати іншою мовою, ніж текст.
+Знайди рядки, які означають те, що читач шукає: та сама думка, образ, тема чи людина, хоч би й іншими словами чи іншою мовою. Найближчі перші, не більше ${MEANING_MAX}. Рядок лише зі спільним словом, але про інше, не бери. Нічого близького: порожній список.
+Відповідай лише JSON: {"keys":["n3","c12"]}.`;
+const PHOTO = /^(обведене на фото|сторінка з фото|фото сторінки)$/i;
+
+// The lines Haiku reads and what each key stands for. titles: { book name: title } from the page.
+function meaningCorpus(u, titles = {}) {
+  const all = [];
+  for (const [book, list] of Object.entries(u.notes || {})) {
+    for (const n of list || []) {
+      const text = plain(n?.text);
+      if (!text) continue;
+      const c = plain(n.comment);
+      all.push({ kind: "note", book, n, at: n.createdAt || 0, line: `«${text.slice(0, 600)}»${c ? ` — думка: ${c.slice(0, 300)}` : ""}`, where: n.chapter || "" });
+    }
+  }
+  for (const [key, kind] of [["paperChats", "paperChat"], ["chats", "chat"]]) {
+    for (const [book, list] of Object.entries(u[key] || {})) {
+      if (!Array.isArray(list)) continue;
+      for (const c of list) {
+        if (!c || typeof c !== "object") continue;
+        const turns = Array.isArray(c.turns) ? c.turns : [];
+        let sel = plain(c.sel || c.text || c.selection);
+        if (PHOTO.test(sel)) sel = "";
+        const q = plain(turns[0]?.q);
+        const a = plain(turns[0]?.a || (typeof c.answer === "string" ? c.answer : ""));
+        const line = [sel && `«${sel.slice(0, 300)}»`, q && `питання: ${q.slice(0, 200)}`, `пояснення: ${a.slice(0, sel ? 200 : 400)}`].filter(Boolean).join(" · ");
+        all.push({ kind, book, n: c, at: c.at || c.createdAt || 0, line, where: c.chapter || (c.page ? `стор. ${c.page}` : "") });
+      }
+    }
+  }
+  all.sort((x, y) => (y.at || 0) - (x.at || 0));
+  const keys = new Map();
+  const lines = [];
+  let size = 0;
+  for (const it of all) {
+    const key = `${it.kind === "note" ? "n" : "c"}${keys.size + 1}`;
+    const t = String(titles[it.book.replace(/#reflow$/, "")] || "").slice(0, 120);
+    const line = `[${key}] ${t || "книжка"}${it.where ? `, ${it.where}` : ""}: ${it.line.replace(/\s+/g, " ")}`;
+    if (size + line.length > MEANING_CHARS) break;
+    size += line.length + 1;
+    keys.set(key, it);
+    lines.push(line);
+  }
+  return { text: lines.join("\n"), keys };
+}
+
+// Hits in searchReader's shape, the best first; spend(usd) after the call.
+async function searchMeaning(u, query, { titles, apiKey, spend = () => {} } = {}) {
+  const q = String(query || "").trim().slice(0, 300);
+  if (!q || !apiKey) return [];
+  const { text, keys } = meaningCorpus(u, titles);
+  if (!keys.size) return [];
+  const Anthropic = require("@anthropic-ai/sdk");
+  const { measure } = require("./aimeter");
+  const m = await new Anthropic({ apiKey }).messages.create({
+    model: MEANING_MODEL,
+    // Haiku 5.5 thinks by default and the thinking counts toward max_tokens; a list of keys needs none.
+    max_tokens: 400,
+    thinking: { type: "disabled" },
+    system: MEANING_PROMPT,
+    messages: [{ role: "user", content: [{ type: "text", text, cache_control: { type: "ephemeral" } }, { type: "text", text: `Запит читача: ${q}` }] }],
+  });
+  spend(measure(m.model || MEANING_MODEL, m.usage).cost);
+  const raw = (m.content || []).map((c) => c.text || "").join("");
+  let got = [];
+  try {
+    got = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)).keys;
+  } catch {}
+  const ws = words(q);
+  return [...new Set(Array.isArray(got) ? got.map(String) : [])].map((k) => keys.get(k)).filter(Boolean).slice(0, MEANING_MAX).map((it) => {
+    const c = it.n;
+    const base = { kind: it.kind, book: it.book, id: String(c.id || ""), cfi: c.cfi || "", posKey: c.posKey || "", where: it.where, at: it.at, meaning: true };
+    if (it.kind === "note") return { ...base, quote: plain(c.text).slice(0, 200), field: "text", text: snippet(plain(c.text), ws, 260) };
+    const turns = Array.isArray(c.turns) ? c.turns : [];
+    const sel = plain(c.sel || c.text || c.selection);
+    const a = plain(turns[0]?.a || (typeof c.answer === "string" ? c.answer : ""));
+    return { ...base, quote: PHOTO.test(sel) ? "" : sel.slice(0, 200), field: "a", text: snippet(a, ws, 200) };
+  });
+}
+
+module.exports = { searchReader, searchMeaning, meaningCorpus, words, fold };

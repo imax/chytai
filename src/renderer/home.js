@@ -264,6 +264,8 @@
       HTMLDialogElement.prototype.close.call($("#me-sheet"));
       if (page !== "home") setPage("home");
       panel(true);
+      loadNotes();
+      renderPanel();
       return $("#r-pq").focus();
     }
     $("#me-sheet").close();
@@ -298,12 +300,14 @@
       const hits = books.filter((b) => matches(b, q)).slice(0, 30);
       html = foundHtml(q, hits, deepHtml(q, books), deep.q === q || deep.offline || q.length < 2 || !window.reader.searchMine);
     }
+    const wall = !q && solo() ? wallHtml(books) : "";
     // «Нещодавно відкриті» is gone (variant А, Max 2026-11-28): the same books as «Читаю зараз».
-    const all = `${html}\u0000${books.length}|${trashCount}|${page}|${settings.user}|${window.Shelves?.lib?.()?.books?.length}`;
+    const all = `${html || wall}\u0000${books.length}|${trashCount}|${page}|${settings.user}|${window.Shelves?.lib?.()?.books?.length}`;
     if (all === panelHtml) return;
     panelHtml = all;
-    $("#r-pfound").innerHTML = html;
-    $("#r-pfound").classList.toggle("hidden", !q);
+    $("#r-pfound").innerHTML = html || wall;
+    $("#r-pfound").classList.toggle("hidden", !q && !wall);
+    $("#r-pfound").classList.toggle("r-pwall", !q && !!wall);
     $("#r-n-books").textContent = books.length || "";
     $("#r-pnav-trash").hidden = !trashCount;
     $("#r-n-trash").textContent = trashCount || "";
@@ -356,12 +360,14 @@
     const free = freeOf().filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && !mine.has(b.path) && matches(b, q));
     const rows = catRows(q, hits);
     const cat = found.get(q);
-    if (!hits.length && !free.length && !more && ownDone && rows && !rows.length)
+    const mean = meaningHtml(q);
+    if (!hits.length && !free.length && !more && ownDone && rows && !rows.length && !mean)
       return `<p class="r-pnone">Нічого не знайшлося.</p><p class="r-pnone r-ppaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
     const limit = catAll === q ? 99 : 5;
     const catBody = rows ? (rows.length ? rows.slice(0, limit).join("") + (rows.length > limit ? `<button type="button" class="r-link r-pmore" data-act="pcat-all">Ще ${rows.length - limit}</button>` : "") : `<p class="r-pnone">Нічого.</p>`)
       : q.length < 2 || !window.reader.catalogFind ? "" : cat?.error ? `<p class="r-pnone">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p>` : `<p class="r-pnone">Шукаю в каталозі…</p>`;
     return (hits.length ? `<h3 class="r-phead">Книжки</h3>${hits.map(prow).join("")}` : "")
+      + mean
       + (free.length ? `<h3 class="r-phead">Вільна полиця · ${free.length}</h3>` + free.map((b) => `<button type="button" class="r-pcat" data-open="${esc(b.path)}">${rcover(b)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc(author(b))}</span></span></button>`).join("") : "")
       + (catBody ? `<h3 class="r-phead">Каталог Chytai${rows?.length ? ` · ${rows.length}` : ""}</h3>${catBody}` : "")
       + more;
@@ -387,6 +393,7 @@
         deep = { q, hits: [], offline: true };
       }
       after();
+      if (after === renderPanel) askMeaning();
     }, 250);
   }
   const KINDS = { note: "Нотатки", chat: "Пояснення", paperChat: "Пояснення", mention: "Згадані книжки" };
@@ -403,14 +410,86 @@
     for (const label of [...new Set(Object.values(KINDS))]) {
       const rows = deep.hits.filter((h) => KINDS[h.kind] === label && byPath.has(h.book));
       if (!rows.length) continue;
-      html += `<h3 class="r-phead">${label}</h3>` + rows.map((h) => {
-        const b = byPath.get(h.book);
-        const i = deep.hits.indexOf(h);
-        const said = h.kind !== "note" && (h.field === "a" || h.field === "q") && h.quote ? `<span class="r-phit-q">${esc(h.quote)}</span>` : "";
-        return `<button type="button" class="r-phit" data-hit="${i}"><span class="r-phit-b">${esc(b.title)}${h.where ? ` · ${esc(h.where)}` : ""}</span>${said}<span class="r-phit-t${h.field === "text" || h.field === "sel" ? " quote" : ""}">${markWords(h.text, q)}</span></button>`;
-      }).join("");
+      html += `<h3 class="r-phead">${label}</h3>` + rows.map((h) => hitRow(h, byPath.get(h.book), q, `data-hit="${deep.hits.indexOf(h)}"`)).join("");
     }
     return html;
+  }
+  function hitRow(h, b, q, attr) {
+    const said = h.kind !== "note" && (h.field === "a" || h.field === "q") && h.quote ? `<span class="r-phit-q">${esc(h.quote)}</span>` : "";
+    return `<button type="button" class="r-phit" ${attr}><span class="r-phit-b">${esc(b.title)}${h.where ? ` · ${esc(h.where)}` : ""}</span>${said}<span class="r-phit-t${h.field === "text" || h.field === "sel" ? " quote" : ""}">${markWords(h.text, q)}</span></button>`;
+  }
+
+  // «За змістом» (Max 2026-12-14, variant Б of canvas PRPjxwt4tVgjLV1aHubkyS): the words are in none of the notes (a
+  // quote half remembered, or kept in English), so the server asks Haiku which notes and explanations mean it
+  // (POST /api/search/meaning). Once a query; the answer is kept for the session.
+  const meant = new Map(); // query -> "…" | { hits } | { none: true }
+  let meanTimer = 0;
+  function askMeaning() {
+    clearTimeout(meanTimer);
+    const q = norm($("#r-pq").value);
+    if (settings.guest || q.length < 3 || deep.q !== q || deep.offline || meant.has(q) || !window.reader.searchMeaning) return;
+    if (deep.hits.some((h) => h.kind === "note")) return;
+    meanTimer = setTimeout(() => {
+      if (norm($("#r-pq").value) !== q) return;
+      meant.set(q, "…");
+      window.ReadingTime?.count("search-meaning");
+      const books = myBooks().map((b) => ({ p: b.path, t: b.title }));
+      window.reader.searchMeaning($("#r-pq").value.trim(), books)
+        .then((d) => meant.set(q, d?.capped ? { none: true } : { hits: d?.hits || [] }))
+        .catch(() => meant.delete(q))
+        .finally(() => norm($("#r-pq").value) === q && renderPanel());
+    }, 500);
+  }
+  function meaningHtml(q) {
+    const m = meant.get(q);
+    if (!m || m.none) return "";
+    const head = `<p class="r-pnone">У нотатках такого слова немає.</p><h3 class="r-phead r-pmean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>За змістом</h3>`;
+    if (m === "…") return `${head}<p class="r-pnone">Шукаю за змістом…</p>`;
+    const byPath = new Map(myBooks().map((b) => [b.path, b]));
+    const rows = m.hits.map((h, i) => [h, i]).filter(([h]) => byPath.has(h.book));
+    return head + (rows.length ? rows.map(([h, i]) => hitRow(h, byPath.get(h.book), q, `data-act="mean-hit" data-i="${i}"`)).join("") : `<p class="r-pnone">Нічого.</p>`);
+  }
+
+  // The search page with nothing typed (Max 2026-12-14, variant Б): every note of one's books, the newest first; the
+  // covers above narrow it to one book. GET /api/search/notes, a part kept on the device (web-bridge.js CORE).
+  let notesAll = null;
+  let notesAt = 0;
+  let notesBook = "";
+  let notesLimit = 60;
+  let notesAsking = false;
+  function loadNotes() {
+    if (settings.guest || notesAsking || !window.reader.searchNotes || Date.now() - notesAt < 60000) return;
+    notesAsking = true;
+    const fill = (d) => {
+      if (!Array.isArray(d?.notes)) return;
+      notesAll = d.notes;
+      renderPanel();
+    };
+    if (!notesAll) window.reader.kept?.("/api/search/notes").then(fill);
+    window.reader.searchNotes()
+      .then((d) => (fill(d), (notesAt = Date.now())))
+      .catch(() => {})
+      .finally(() => (notesAsking = false));
+  }
+  function wallHtml(books) {
+    if (!notesAll) return loadNotes(), "";
+    const byPath = new Map(books.map((b) => [b.path, b]));
+    const list = notesAll.filter((n) => byPath.has(n.book));
+    if (!list.length) return "";
+    const order = [...new Set(list.map((n) => n.book))];
+    if (notesBook && !order.includes(notesBook)) notesBook = "";
+    const shown = notesBook ? list.filter((n) => n.book === notesBook) : list;
+    const tile = (p) => {
+      const b = byPath.get(p);
+      return `<button type="button" class="r-pnb${notesBook === p ? " on" : ""}" data-act="wall-book" data-p="${esc(p)}">${rcover(b)}<span>${esc(b.title)}</span></button>`;
+    };
+    const rows = shown.slice(0, notesLimit).map((n) => {
+      const b = byPath.get(n.book);
+      return `<button type="button" class="r-pnote" data-act="wall-note" data-i="${notesAll.indexOf(n)}"><span class="r-pnote-t">${esc(n.text)}</span>${n.comment ? `<span class="r-pnote-c">${esc(n.comment)}</span>` : ""}<span class="r-pnote-b">${rcover(b)}${esc(b.title)}${n.where && n.where !== b.title ? ` · ${esc(n.where)}` : ""}</span></button>`;
+    }).join("");
+    return `<div class="r-pnbs"><button type="button" class="r-pnb r-pnb-all${notesBook ? "" : " on"}" data-act="wall-book" data-p=""><b>${list.length}</b><span>Усі</span></button>${order.map(tile).join("")}</div>`
+      + `<h3 class="r-phead">Нотатки · ${shown.length}</h3>${rows}`
+      + (shown.length > notesLimit ? `<button type="button" class="r-link r-pmore" data-act="wall-more">Ще ${shown.length - notesLimit}</button>` : "");
   }
   // «/» and ⌘F off a book: the panel's «Пошук».
   function find() {
@@ -446,6 +525,7 @@
     if (!lib) return; // the skeleton stays until the library arrives
     $("#shell").dataset.page = page;
     $("#shell").classList.toggle("solo", !settings.guest && !!settings.flags?.includes("reader-solo")); // the trial, phone only (style.css)
+    $("#r-pq").placeholder = solo() ? "Цитата, книжка чи автор" : "Пошук"; // the search page (variant Б) says what it finds
     renderPanel();
     // Typing the page or a note on a paper book's page: the library arriving again must not redraw it under the finger.
     if (page === "paper" && document.activeElement?.closest?.(".pp") && homeHtml) return;
@@ -1583,6 +1663,10 @@
     if (el.dataset.take) return takeBook(el.dataset.take, el);
     if (el.dataset.catCard != null) return catalogCard(Number(el.dataset.catCard));
     if (el.dataset.act === "pcat-all") return (catAll = norm($("#r-pq").value)), (panelHtml = ""), renderPanel();
+    if (el.dataset.act === "wall-book") return (notesBook = el.dataset.p === notesBook ? "" : el.dataset.p), (notesLimit = 60), renderPanel(), $("#r-pfound").scrollTo?.(0, 0);
+    if (el.dataset.act === "wall-more") return (notesLimit += 120), renderPanel();
+    if (el.dataset.act === "wall-note") return go(notesAll?.[Number(el.dataset.i)]);
+    if (el.dataset.act === "mean-hit") return go(meant.get(norm($("#r-pq").value))?.hits?.[Number(el.dataset.i)]);
     if (el.dataset.page) {
       const to = el.dataset.page;
       // «+» and «‹» between «Мої книжки» and «Додати книжку» slide the other page in from its side (phone).

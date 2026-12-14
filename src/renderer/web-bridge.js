@@ -471,7 +471,7 @@
   // card) the last VIEW_MAX.
   const VIEW_MAX = 150;
   const VIEW_DAYS = 60;
-  const CORE = /^\/api\/(want|want\/shelf|want\/libraries|shelves|scratch|scratch\/topics|mentions|journey|diary|community)$/;
+  const CORE = /^\/api\/(want|want\/shelf|want\/libraries|shelves|scratch|scratch\/topics|mentions|journey|diary|community|search\/notes)$/;
   let me = "";
   kvGet("me").then((v) => (me = me || v || ""));
   let views = null; // url -> when kept
@@ -686,6 +686,7 @@
       await viewed("/api/mentions").catch(() => null);
       await viewed("/api/journey").catch(() => null);
       await viewed("/api/diary").catch(() => null);
+      await viewed("/api/search/notes").catch(() => null);
       // Through the service worker, which keeps the site's covers (sw.js THUMBS); four at a time.
       const list = [...new Set(covers)].filter((c) => /\/t\/\d+\//.test(c)).slice(0, 600);
       const cache = await caches.open("chytai-thumbs").catch(() => null);
@@ -1681,6 +1682,10 @@
     paperScan: async (kind, blob, learn = "") => (await api("POST", `/api/paper/scan?${new URLSearchParams({ kind, ...(learn ? { learn } : {}) })}`, blob)).json(),
     // «Про книжку» of a paper book before it is added (the cover's card): { before } / { building } / { none }.
     paperGuide: async (title, author, peek = false) => (await api("GET", `/api/guide?${new URLSearchParams({ paper: "1", title, author: author || "", ...(peek ? { peek: "1" } : {}) })}`)).json(),
+    // The search page with nothing typed: every note, the newest first (a part kept on the device).
+    searchNotes: () => viewed("/api/search/notes"),
+    // «За змістом»: { hits } or { capped }.
+    searchMeaning: async (q, books) => (await api("POST", "/api/search/meaning", { q, books })).json(),
     catalogFind: async (q) => (await api("GET", `/api/find?${new URLSearchParams({ q })}`)).json(),
     libraryAbandoned: (name, on) => api("POST", "/api/library/abandoned", { path: name, on }),
     libraryFinished: (name, done, auto) => api("POST", "/api/library/finished", { path: name, done, ...(auto ? { auto: true } : {}) }),

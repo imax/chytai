@@ -23,7 +23,7 @@ const { checkUpload } = require("./content");
 const { createProtected } = require("./protected");
 const paper = require("./paper");
 const storage = require("./storage");
-const { searchReader } = require("./search");
+const { searchReader, searchMeaning } = require("./search");
 const { landingPage: renderLanding, PICTURES: LANDING_PICTURES } = require("./landing");
 
 const ROOT = path.join(__dirname, "..");
@@ -2082,6 +2082,61 @@ api.get("/search", (req, res) => {
   const mine = Object.fromEntries(store.KINDS.map((k) => [k, allBookItems(req, k)]));
   if (!req.guest) mine.mentions = Object.fromEntries(Object.entries(store.items.books(req.acct, "mentions")).map(([b, l]) => [b, l.filter(mentionShown).map(mentionOut)]));
   res.json({ hits: searchReader({ ...u, ...mine }, q) });
+});
+// The search page with nothing typed (Max 2026-12-14, variant Б of canvas PRPjxwt4tVgjLV1aHubkyS): every note of the
+// reader's books, the newest first, as the hits of a search are, plus its thought.
+api.get("/search/notes", (req, res) => {
+  const out = [];
+  for (const [book, list] of Object.entries(allBookItems(req, "notes"))) {
+    for (const n of list || []) {
+      if (!n?.text) continue;
+      out.push({ kind: "note", book, id: String(n.id || ""), cfi: n.cfi || "", posKey: n.posKey || "", where: n.chapter || "", at: n.createdAt || 0, text: String(n.text).slice(0, 1200), comment: String(n.comment || "").slice(0, 600) });
+    }
+  }
+  out.sort((x, y) => y.at - x.at);
+  res.json({ notes: out.slice(0, 3000) });
+});
+// «За змістом»: the words are in no note, so Haiku looks for the meaning among the notes and the explanations
+// (server/search.js searchMeaning). 30 a reader a day, 300 for all, Max none; stats day `meaning`.
+const MEANING_DAY = 300;
+const MEANING_ACCOUNT_DAY = 30;
+const meaningDay = () => {
+  const day = statsDay();
+  const d = ((state.stats ??= { since: day, days: {} }).days[day] ??= { explains: 0, users: {}, guests: 0, models: {} });
+  return (d.meaning ??= { n: 0, cost: 0, accts: {} });
+};
+api.post("/search/meaning", async (req, res) => {
+  const q = String(req.body?.q || "").trim().slice(0, 300);
+  if (req.guest || !q) return res.json({ hits: [] });
+  if (!process.env.ANTHROPIC_API_KEY || aiBudgetDenied(req)) return res.json({ hits: [], capped: true });
+  const z = meaningDay();
+  if (!req.owner) {
+    if (z.n >= MEANING_DAY) {
+      if (!z.told) (z.told = true), saveState(), telegram(`Пошук за змістом: сьогодні вже ${MEANING_DAY}, решта завтра.`);
+      return res.json({ hits: [], capped: true });
+    }
+    if ((z.accts[req.acct] || 0) >= MEANING_ACCOUNT_DAY) return res.json({ hits: [], capped: true });
+  }
+  const titles = {};
+  for (const b of Array.isArray(req.body?.books) ? req.body.books.slice(0, 1000) : []) if (b && typeof b.p === "string" && typeof b.t === "string") titles[b.p.slice(0, 500)] = b.t.slice(0, 200);
+  const u = userState(req.acct);
+  const mine = Object.fromEntries(store.KINDS.map((k) => [k, allBookItems(req, k)]));
+  try {
+    const hits = await searchMeaning({ ...u, ...mine }, q, {
+      titles,
+      apiKey: process.env.ANTHROPIC_API_KEY,
+      spend: (usd) => {
+        z.n++;
+        z.cost = Math.round((z.cost + usd) * 10000) / 10000;
+        z.accts[req.acct] = (z.accts[req.acct] || 0) + 1;
+        saveState();
+      },
+    });
+    res.json({ hits });
+  } catch (err) {
+    console.error(`search meaning: ${err.message}`);
+    res.status(502).json({ error: "meaning failed" });
+  }
 });
 
 api.post("/notes", (req, res) => {

@@ -56,6 +56,7 @@ check "/api/mentions/where?book=x&id=y" 401
 check "/api/readers?book=x.epub" 401
 check "/api/scratch/topics" 401
 check "/api/notes/book?path=x.epub" 401
+check "/api/search/notes" 401
 check /api/admin 401
 check /how-paper.jpg 200
 

@@ -980,6 +980,27 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-phit-t.quote::after { content: "»"; }
 .r-phit mark { background: rgba(225, 170, 60, .35); color: inherit; border-radius: 2px; padding: 0 1px; }
 .r-phit:hover .r-phit-b { color: var(--r-ochre); }
+/* «За змістом» (Max 2026-12-14, variant Б of canvas PRPjxwt4tVgjLV1aHubkyS): Haiku found it by meaning. */
+.r-pmean { display: flex; align-items: center; gap: 6px; color: var(--r-ochre); }
+.r-pmean svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* The search page with nothing typed: the notes of all books, the covers above narrow them to one book. */
+.r-pnbs { display: flex; gap: 8px; overflow-x: auto; margin: 2px -22px 4px; padding: 6px 22px 4px; scrollbar-width: none; }
+.r-pnbs::-webkit-scrollbar { display: none; }
+.r-pnb { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; border: none; background: none; color: var(--r-ink2); font: 11px var(--r-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.r-pnb .r-cover { width: 46px; border-radius: 2px; }
+.r-pnb .r-cover-t, .r-pnb .r-cover-a { display: none; }
+.r-pnb > span:last-child { width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.r-pnb-all b { width: 46px; aspect-ratio: 2 / 3; display: flex; align-items: center; justify-content: center; border-radius: 2px; background: var(--r-chip); color: var(--r-ink); font: 600 13px var(--r-sans); }
+.r-pnb.on { color: var(--r-ink); font-weight: 600; }
+.r-pnb.on .r-cover, .r-pnb-all.on b { outline: 2px solid var(--r-ink); outline-offset: 2px; }
+.r-pnb-all.on b { background: var(--r-ink); color: var(--r-paper); }
+.r-pnote { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-pline); background: none; color: var(--r-ink); text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.r-pnote-t { font: 17px/1.45 var(--r-serif); display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.r-pnote-c { font: italic 14px/1.4 var(--r-serif); color: var(--r-ink2); }
+.r-pnote-b { display: flex; align-items: center; gap: 8px; font: 13px var(--r-sans); color: var(--r-ink2); min-width: 0; }
+.r-pnote-b .r-cover { width: 18px; flex: none; border-radius: 1px; box-shadow: none; }
+.r-pnote-b .r-cover-t, .r-pnote-b .r-cover-a { display: none; }
+@media (hover: hover) { .r-pnote:hover .r-pnote-b { color: var(--r-ochre); } }
 .r-pspace { flex: 1; }
 .r-pfeedback { padding-top: 16px; border-top: 1px solid var(--r-pline); font-size: 13px; color: var(--r-link); text-decoration: none; }
 .r-pfeedback:hover { color: var(--r-ochre); }
@@ -3136,6 +3157,7 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
   body.update-ready #shell.solo .r-head-home .r-hava { margin-left: 10px; }
   #shell.solo #r-panel { width: 100vw; padding-left: 62px; }
   #shell.solo #r-panel :is(.r-pnav, .r-pspace, .r-pme) { display: none !important; }
+  #shell.solo #r-pfound { margin-left: -40px; }
   #shell.solo .r-psolo-back { display: flex; position: absolute; left: 14px; top: calc(env(safe-area-inset-top) + 21px); margin: 0; }
   #shell.solo.panel-open #shell-main { transform: translateX(100vw); box-shadow: none; }
 }
