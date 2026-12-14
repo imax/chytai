@@ -1149,6 +1149,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   `.r-now-pips`. The page's html doesn't depend on the slide shown: `nowSync` (a captured scroll listener, and after each
   `renderHome`) moves the dot and the head «⋯»'s `data-menu`, and scrolls back to the book shown before a redraw (`nowAt`).
   Taps `now-swipe`.
+  The pages a home block's «Усі» opens (`mine`, `want`, `mentions`; Max 2026-12-14, «на згаданих майже 300») have a
+  search under the title from 13 books (home.js `qField` / `qWords` / `qFits`, `pageQ` per page, reset when the page
+  opens anew): the words (title or author, an original's too) show the hits as one list (`Want.found`, scratch.js
+  `mentionsHtml`; «Мої книжки» every book whatever the switches, no folders). Typing redraws only `.r-pgq-body`
+  (`patchQ`), also when the page is drawn anew meanwhile, so the field keeps the keyboard. No field on the home itself.
   «Мої книжки» (`homePageHtml`) = Читаю зараз · «Мої книжки · N» (`mineHtml`: files and the paper books one reads, minus
   the books «Читаю зараз» shows (Max 2026-12-10; `nowOutOfMine` hides their cards by `nowPaths` after each draw and
   `fitNow`, unless nothing else would show; N and «Папки» stay the whole library), tabs
@@ -1234,7 +1239,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   (a hidden native select over «Сьогодні ▾»: the last 14 days), one «Записати». «Змінити» / «Інша книжка» = «Що читали?»:
   one's books, the catalog (`catalogFind`), «Записати як назву». The notice «Записано: …» has «Скасувати».
   The page (`journey`, panel row «Щоденник», header «+» `.dy-hadd`, a computer's «+ Записати»): the month line, «Цей
-  тиждень» bars (Mon–Sun), the days with their rows (a row = «Змінити запис», «Видалити»), «Раніше», and «Читалка рахує
+  тиждень» bars (Mon–Sun; ‹ ›, a swipe across it and ← → go to earlier weeks back to the first entry's: «Минулий
+  тиждень», then «30 листопада – 6 грудня», Max 2026-12-14; a day's bar scrolls to its entries), the days with their rows (a row = «Змінити запис», «Видалити»), «Раніше», and «Читалка рахує
   сама» this month: explanations, notes, finished, pages from `GET /api/journey` (Max 2026-12-13: keep the counts, drop
   every guessed minute). Under it the old «Статистика»'s «По місяцях» (each month's books as covers, «N книг · M
   прочитано · пояснень · нотаток») and «Книжки · N» (most asked first, a bar of explanations), no minutes (diary.js

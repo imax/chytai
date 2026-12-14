@@ -173,6 +173,13 @@
     return none + (out || (books.length ? `<p class="r-want-p">У вибраних місцях книжок з «Хочу прочитати» немає.</p>` : ""));
   }
 
+  // The page's search (home.js `qField`, Max 2026-12-14): every wanted book with the words, once, in one grid.
+  function found(fits) {
+    if (!books) return blocks();
+    const hits = books.map((b, i) => [b, i]).filter(([b]) => fits(b));
+    return hits.length ? sec("found", grid(hits)) : `<p class="r-want-p">Нічого не знайшлося.</p>`;
+  }
+
   // «Мої книгарні»: a book counts when it or its other version (original, translation) is in stock in a picked shop;
   // under the cover the lowest such price, and the shop's name when the reader picked several.
   // With «Формати» only the rows in them; formats without shops = every shop.
@@ -496,5 +503,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { blocks, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, books: () => books || [], refresh: () => load(), warm };
+  window.Want = { blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, books: () => books || [], refresh: () => load(), warm };
 })();

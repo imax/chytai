@@ -96,6 +96,7 @@
   let onlyHere = flagOf("chytai-home-only-here");
   const onHere = (b) => !!b.onDevice && !b.paper; // the file is on this device: opens without a network
   let libQ = ""; // the search in «Домашня бібліотека»
+  const pageQ = {}; // the search on «Мої книжки», «Хочу прочитати», «Згадані книжки» (qField): page -> the words typed
   // Мої книжки as covers or as a list (Max 2026-11-04: a label on the cover hides part of the title).
   // «Папки» (folders.js) is a third look, for every signed-in reader with 6+ books.
   let homeView = (() => { try { return ["list", "fold"].find((v) => v === localStorage.getItem("chytai-home-view")) || "grid"; } catch { return "grid"; } })();
@@ -194,6 +195,7 @@
     if (next === "admin") loadAdmin();
     if (next === "home" && page !== "home") homeFresh();
     const was = page;
+    if (was !== next && !(was === "folder" && next === "mine")) delete pageQ[next]; // a page opened anew starts with no search
     page = next;
     $("#shell").dataset.page = page;
     panel(false);
@@ -454,6 +456,8 @@
     // The library comes twice (the saved copy, then the server's) and again when the app comes back to the
     // front: drawing the same covers anew made them flicker, so an unchanged screen is left alone.
     if (html === homeHtml) return page === "home" && (nowSync(true), nowOutOfMine()), tourLater();
+    // Typing in the page's search (`qField`): only what is under the field changes.
+    if (drawn.page === page && document.activeElement?.matches?.(".r-pgq-in") && patchQ(html)) return;
     homeHtml = html;
     // Going to «Додати книжку» and back drew every cover anew: each one showed its typographic stand-in for a
     // moment before the picture came (Max 2026-11-05, «подьоргування»). The page left is kept as it was and put
@@ -540,10 +544,31 @@
   }
   // «Мої книжки»' own page (Max 2026-12-12, 1А of canvas 8fje34izivLreAThYFzwSw): the phone's home shows them as one row
   // and «Усі» opens this, every book as the home showed them before: the sliders' sheet, covers, list or folders.
+  // A search over its books (Max 2026-12-14): the words show every book of one's that has them, as covers or the list,
+  // whatever the two switches hide; no folders while searching.
   function minePageHtml() {
     const books = myBooks();
-    const mine = books.length ? (look(books) === "fold" ? window.Folders.html(books, null, () => mineHtml(books, null), mineLook(books)) : mineHtml(books, null)) : `<p class="r-empty">Тут поки порожньо.</p>`;
-    return `<section class="r-minep"><h1 class="r-jh">Мої книжки</h1>${mine}</section>`;
+    const hits = qWords("mine").length ? books.filter((b) => qFits("mine", `${b.title} ${(b.authors || []).join(" ")}`)) : null;
+    const mine = !books.length ? `<p class="r-empty">Тут поки порожньо.</p>` : hits ? (hits.length ? mineHtml(hits, null, true) : `<p class="r-empty">Нічого не знайшлося.</p>`) : look(books) === "fold" ? window.Folders.html(books, null, () => mineHtml(books, null), mineLook(books)) : mineHtml(books, null);
+    return `<section class="r-minep"><h1 class="r-jh">Мої книжки</h1>${qField("mine", books.length, "Шукати в моїх книжках")}<div class="r-pgq-body">${mine}</div></section>`;
+  }
+  // The search on a page a home block's «Усі» opens (Max 2026-12-14, «на згаданих майже 300 книжок»): «Мої книжки»,
+  // «Хочу прочитати», «Згадані книжки». The library's field under the title, from 13 books; the words (title or
+  // author) show only the books that have them, as one list. Typing redraws only what is under the field
+  // (`.r-pgq-body`), so the field keeps the finger and the keyboard; so does the page drawn anew meanwhile.
+  const qWords = (p) => norm(pageQ[p]).split(" ").filter(Boolean);
+  const qFits = (p, text) => ((t) => qWords(p).every((w) => t.includes(w)))(norm(text));
+  const qField = (p, n, hint) => (n > 12 || pageQ[p] ? `<label class="r-search sh-search r-pgq">${LOUPE}<input class="r-pgq-in" type="search" placeholder="${hint}" autocomplete="off" enterkeyhint="search" value="${esc(pageQ[p] || "")}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "");
+  function patchQ(html) {
+    const live = $("#home-body .r-pgq-body");
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    const fresh = t.content.querySelector(".r-pgq-body");
+    if (!live || !fresh) return false;
+    live.replaceWith(fresh);
+    homeHtml = html;
+    drawn = { page, html };
+    return true;
   }
   // The home's blocks (Max 2026-12-12: «можеш міняти порядок цих блоків, можеш включати, вимикати»): the reader's
   // order and switches, settings `home` {order, off}; a key the saved order lacks takes its default place and state.
@@ -797,6 +822,12 @@
       <div class="r-grid">${cards.join("")}</div><div class="sh-foot">${add}${share}</div></section>`;
   }
   const LOUPE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>`;
+  $("#home-body").addEventListener("input", (e) => {
+    if (!e.target.matches(".r-pgq-in")) return;
+    if (!pageQ[page]) window.ReadingTime?.count(`pgq-${page}`); // once a search: the first letter
+    pageQ[page] = e.target.value;
+    if (!patchQ(pageHtml())) renderHome();
+  });
   // The library's search: only the cards' visibility changes, the page's HTML is remembered as drawn (like a filter).
   $("#home-body").addEventListener("input", (e) => {
     if (!e.target.matches(".r-lib-q")) return;
@@ -1028,16 +1059,17 @@
     f.querySelectorAll(".r-card[data-open]").forEach((c) => c.classList.toggle("g-now", nowPaths.has(c.dataset.open)));
     f.classList.toggle("no-now", myBooks().some((b) => keepBook(b) && !nowPaths.has(b.path)));
   }
-  function mineHtml(books, cur) {
+  function mineHtml(books, cur, all = false) {
     // The cover on top only opens the book (no long press).
     // Every book is drawn once and the two switches only hide cards: drawing the grid anew on each switch reloaded
     // all the covers, which flickered on a slow connection (Max).
-    const m = mineLook(books);
-    const lst = look(books) === "list";
+    // `all`: a search's books, every one shown (minePageHtml).
+    const m = all ? { title: `${books.length} ${plural(books.length, "книжка", "книжки", "книжок")}`, aside: lookBtn } : mineLook(books);
+    const lst = homeView === "list";
     const gcls = (b) => (b.finished ? " g-done" : b.abandoned ? " g-left" : "") + (onHere(b) ? "" : " g-away");
     return `<section class="r-mine">${head(m.title, books.length ? m.aside : "", !cur)}
-      <div class="r-filtered${hideRead ? " hide-read" : ""}${onlyHere ? " only-here" : ""}"><div class="r-grid${lst ? " r-list" : ""}">${lst && books.length ? listHead() : ""}${(lst ? [...books].sort(sorters[homeSort] || sorters.opened) : books).map((b) => card(b, lst ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div></div>
-      <p class="r-empty r-mine-none"${books.some(keepBook) ? ' style="display:none"' : ""}>Тут поки порожньо.</p></section>`;
+      <div class="r-filtered${hideRead && !all ? " hide-read" : ""}${onlyHere && !all ? " only-here" : ""}"><div class="r-grid${lst ? " r-list" : ""}">${lst && books.length ? listHead() : ""}${(lst ? [...books].sort(sorters[homeSort] || sorters.opened) : books).map((b) => card(b, lst ? rowCols(b) + rowStatus(b) : mark(b), true, gcls(b))).join("")}</div></div>
+      <p class="r-empty r-mine-none"${all || books.some(keepBook) ? ' style="display:none"' : ""}>Тут поки порожньо.</p></section>`;
   }
 
   // «Адмінка» (Max 2026-11-20): the owner's stats of the whole reader, drawn by admin-view.js from GET /api/admin.
@@ -1201,9 +1233,12 @@
     // A grey line under the title, as «Домашня бібліотека» has (Max 2026-12-02: «84 книжки»).
     const n = window.Want?.count?.() || 0;
     const sub = n ? `<p class="r-want-p sh-sub">${n} ${plural(n, "книжка", "книжки", "книжок")}</p>` : "";
-    return `<section class="r-want r-srch"><h1 class="r-jh">Хочу прочитати</h1>${sub}
-      <div class="r-src">${window.Want?.blocks?.(srcOrder(), srcOff()) || ""}</div>
-      <p class="r-src-set"><button type="button" class="r-link" data-act="src-set">Налаштування</button></p></section>`;
+    // A search over them (Max 2026-12-14): the books with the words, the original's title too, in one grid.
+    const body = qWords("want").length
+      ? window.Want?.found?.((b) => qFits("want", [b.title, b.author, ...(b.other || []).flatMap((v) => [v.title, v.author])].join(" "))) || ""
+      : `<div class="r-src">${window.Want?.blocks?.(srcOrder(), srcOff()) || ""}</div>
+      <p class="r-src-set"><button type="button" class="r-link" data-act="src-set">Налаштування</button></p>`;
+    return `<section class="r-want r-srch"><h1 class="r-jh">Хочу прочитати</h1>${sub}${qField("want", n, "Шукати в «Хочу прочитати»")}<div class="r-pgq-body">${body}</div></section>`;
   }
 
   // «Вільна полиця» is one row in «Де ще шукаємо»; it opens the whole shelf under the list (Max 2026-11-17:
@@ -2258,7 +2293,7 @@
   };
 
   window.Shell = {
-    show, hide, panelFromBook: () => !solo() && panelFromBook(), lookSheet, refresh, key, when, setAside, rcover, card, mark, head, sheet, bookGrid, viewSwitch, view: () => homeView, showAbout, bookMenu, openPaper, aboutBlock, loadAbout,
+    show, hide, panelFromBook: () => !solo() && panelFromBook(), lookSheet, qField, qWords, qFits, refresh, key, when, setAside, rcover, card, mark, head, sheet, bookGrid, viewSwitch, view: () => homeView, showAbout, bookMenu, openPaper, aboutBlock, loadAbout,
     open: (path) => (panel(false), openBook(path)),
     book: (path) => lib?.books.find((b) => b.path === path) || null,
     books: () => lib?.books || [],

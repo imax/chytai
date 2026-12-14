@@ -239,9 +239,20 @@
       return `${html}<div class="rd-rows">${l.map((e) => mwhy(e, p)).join("")}</div></section>`;
     }
     msrc = null;
-    html += `<p class="mn-lead">${knyh(mentCount(mb))} з пояснень і з тексту ваших книжок</p>`;
+    const n = mentCount(mb);
+    html += `<p class="mn-lead">${knyh(n)} з пояснень і з тексту ваших книжок</p>${window.Shell.qField("mentions", n, "Шукати в згаданих")}`;
+    // The search (home.js `qField`, Max 2026-12-14, «майже 300 книжок»): every title with the words, by title or
+    // author, its original's too, once, as one list (the card says where it was met).
+    if (window.Shell.qWords("mentions").length) {
+      const seen = new Set();
+      const hits = mb.flatMap(([p, l]) => l.map((e) => [e, p]))
+        .filter(([e]) => window.Shell.qFits("mentions", [e.title, e.author, e.cat?.title, e.cat?.author, e.original?.title, e.original?.author].filter(Boolean).join(" ")))
+        .sort((x, y) => lastOf(y[0]) - lastOf(x[0]))
+        .filter(([e]) => !seen.has(e.cat?.href || e.id) && seen.add(e.cat?.href || e.id));
+      return `${html}<div class="r-pgq-body">${hits.length ? `<div class="rd-rows">${hits.map(([e, p]) => mwhy(e, p)).join("")}</div>` : `<p class="r-empty">Нічого не знайшлося.</p>`}</div></section>`;
+    }
     // One row a book they were met in: its count, the first titles and their covers; a tap opens its list.
-    html += mb.map(([p, l]) => `<button type="button" class="r-scr-item" data-scr-msrc="${esc(p)}"><span class="r-scr-x"><b>${esc(libBook(p).title)}</b><span class="r-scr-m">${knyh(l.length)}: ${l.slice(0, 2).map((e) => `«${esc(e.title)}»`).join(", ")}${l.length > 2 ? "…" : ""}</span></span>${mfan(l)}</button>`).join("");
+    html += `<div class="r-pgq-body">${mb.map(([p, l]) => `<button type="button" class="r-scr-item" data-scr-msrc="${esc(p)}"><span class="r-scr-x"><b>${esc(libBook(p).title)}</b><span class="r-scr-m">${knyh(l.length)}: ${l.slice(0, 2).map((e) => `«${esc(e.title)}»`).join(", ")}${l.length > 2 ? "…" : ""}</span></span>${mfan(l)}</button>`).join("")}</div>`;
     return `${html}</section>`;
   }
   function openMention(p, id) {

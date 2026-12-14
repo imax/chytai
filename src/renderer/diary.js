@@ -343,6 +343,7 @@
 
   // ---------- The page ----------
   function enter() {
+    wk = 0;
     load();
     window.reader.journey?.().then((j) => ((journey = j || journey), where() === "journey" && S()?.render()));
   }
@@ -360,24 +361,31 @@
     if (!es.length) {
       h += data === "fail" ? `<p class="r-empty">Без мережі щоденника не показати.</p>` : `<p class="r-empty dy-empty">Записуйте, скільки читали: у Читалці чи ні.</p><p><button type="button" class="r-pill" data-act="dy-add">Записати читання</button></p>`;
     } else {
-      // «Цей тиждень»: Monday to Sunday, the days ahead blank.
-      const from = weekStart();
-      const week = es.filter((e) => e.day >= from);
+      // A week, Monday to Sunday, the days ahead blank: this one, or an earlier one by ‹ › or a swipe (Max 2026-12-14:
+      // on a Monday «Цей тиждень» is empty, «свайпнути на попередній тиждень»). A day's bar scrolls to its entries.
+      const weeks = weeksBack(es);
+      wk = Math.min(wk, weeks);
+      const from = weekFrom(wk);
       const days = Array.from({ length: 7 }, (_, i) => dayOf(new Date(asDate(from).getTime() + i * DAY)));
+      const week = es.filter((e) => e.day >= from && e.day <= days[6]);
       const per = days.map((d) => sum(es.filter((e) => e.day === d)));
       const top = Math.max(60, ...per);
       const today = dayOf();
       const bars = days.map((d, i) => {
         const v = per[i];
         const lab = v ? (v >= 60 ? `${Math.floor(v / 60)}:${pad(v % 60)}` : `${v}`) : "";
-        return `<span class="dy-bar${d === today ? " now" : ""}${d > today ? " ahead" : ""}"><em>${lab}</em><i style="height:${Math.round((v / top) * 70) + 2}px"></i><small>${d === today ? "сьогодні" : `${WD[asDate(d).getDay()]} ${asDate(d).getDate()}`}</small></span>`;
+        return `<span class="dy-bar${d === today ? " now" : ""}${d > today ? " ahead" : ""}"${v ? ` data-dy-day="${d}" role="button"` : ""}><em>${lab}</em><i style="height:${Math.round((v / top) * 70) + 2}px"></i><small>${d === today ? "сьогодні" : `${WD[asDate(d).getDay()]} ${asDate(d).getDate()}`}</small></span>`;
       }).join("");
-      h += `<section class="dy-week"><div class="r-sec-head plain"><h2>Цей тиждень</h2></div>${week.length ? `<p class="r-jw-line"><b>${hm(sum(week))}</b> · ${books(nBooks(week))}</p>` : `<p class="r-jw-line">Поки нічого.</p>`}<div class="dy-bars">${bars}</div></section>`;
+      const ARROW = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+      const nav = weeks ? `<span class="dy-wnav"><button type="button" data-act="dy-wprev" aria-label="Попередній тиждень"${wk >= weeks ? " disabled" : ""}>${ARROW("m14 6-6 6 6 6")}</button><button type="button" data-act="dy-wnext" aria-label="Наступний тиждень"${wk ? "" : " disabled"}>${ARROW("m10 6 6 6-6 6")}</button></span>` : "";
+      const none = wk ? "Нічого не записано." : "Поки нічого.";
+      h += `<section class="dy-week${slide ? ` dy-in-${slide}` : ""}"><div class="r-sec-head plain"><h2>${esc(weekName(wk, from, days[6]))}</h2>${nav}</div>${week.length ? `<p class="r-jw-line"><b>${hm(sum(week))}</b> · ${books(nBooks(week))}</p>` : `<p class="r-jw-line">${none}</p>`}<div class="dy-bars">${bars}</div></section>`;
+      slide = "";
       // The days, the newest first; a row opens its entry.
       const byDay = new Map();
       for (const e of [...es].sort(newest)) (byDay.get(e.day) || byDay.set(e.day, []).get(e.day)).push(e);
       const dayList = [...byDay.keys()];
-      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${byDay.get(d).map((e) => {
+      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g" data-dy-g="${d}"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${byDay.get(d).map((e) => {
         const b = bookOf(e);
         return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}${added(e)}</span></button>`;
       }).join("")}</div>`).join("");
@@ -391,6 +399,51 @@
     }
     return h + pastHtml() + `</section>`;
   }
+  // The weeks: 0 = this one; as far back as the first entry's week.
+  let wk = 0;
+  let slide = ""; // the week drawn next slides in from: "l" (an earlier one) or "r"
+  const weekFrom = (n) => dayOf(new Date(asDate(weekStart()).getTime() - n * 7 * DAY));
+  const weeksBack = (es) => {
+    const first = es.reduce((a, e) => (e.day < a ? e.day : a), dayOf());
+    return Math.max(0, Math.ceil(Math.round((asDate(weekStart()) - asDate(first)) / DAY) / 7));
+  };
+  function weekName(n, from, to) {
+    if (n === 0) return "Цей тиждень";
+    if (n === 1) return "Минулий тиждень";
+    const a = asDate(from);
+    const b = asDate(to);
+    const m = (d) => d.toLocaleDateString("uk-UA", { day: "numeric", month: "long" });
+    return a.getMonth() === b.getMonth() ? `${a.getDate()}–${m(b)}` : `${m(a)} – ${m(b)}`;
+  }
+  function toWeek(d) {
+    const n = Math.max(0, Math.min(weeksBack(list()), wk + d));
+    if (n === wk) return;
+    slide = d > 0 ? "l" : "r";
+    wk = n;
+    S()?.render();
+  }
+  // A swipe across the week: to the right = the week before, as a calendar's.
+  let touch = null;
+  document.addEventListener("touchstart", (e) => {
+    const w = e.target.closest?.(".dy-week");
+    touch = w && where() === "journey" && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (!touch) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.x;
+    const dy = t.clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) toWeek(dx > 0 ? 1 : -1), window.ReadingTime?.count("dy-week-swipe");
+  }, { passive: true });
+  // ← → on a computer, when no field or dialog has them.
+  document.addEventListener("keydown", (e) => {
+    if (where() !== "journey" || !["ArrowLeft", "ArrowRight"].includes(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+    if (!$("#home-body .dy-week") || document.body.classList.contains("reading")) return;
+    toWeek(e.key === "ArrowLeft" ? 1 : -1);
+  });
+
   // «По місяцях» and «Книжки» of the old «Статистика» (Max 2026-11-19; back under the diary, Max 2026-12-13): the
   // books read each month as covers, and every book read or asked about with its explanations. No minutes.
   function pastHtml() {
@@ -450,6 +503,20 @@
       return c.length ? open(c[0], { pick: true }) : open(null);
     }
     if (act === "dy-earlier") return (shownDays += 30), S()?.render();
+    if (act === "dy-wprev") return toWeek(1);
+    if (act === "dy-wnext") return toWeek(-1);
+  });
+  // A day's bar: its entries in the list under the week (more days drawn when it is further down).
+  document.addEventListener("click", (e) => {
+    const bar = e.target.closest?.("#home-body [data-dy-day]");
+    if (!bar) return;
+    const d = bar.dataset.dyDay;
+    const go = () => $(`#home-body [data-dy-g="${d}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if ($(`#home-body [data-dy-g="${d}"]`)) return go();
+    const n = new Set(list().filter((x) => x.day >= d).map((x) => x.day)).size;
+    shownDays = Math.max(shownDays, n + 1);
+    S()?.render();
+    requestAnimationFrame(go);
   });
 
   window.Diary = { block, card, html, enter, open };
