@@ -1213,6 +1213,20 @@ app.post("/api/site-admin/diary", express.json({ limit: "2mb" }), (req, res) => 
   if (typeof req.body.del === "string") diaryDelete(acct, req.body.del);
   res.json({ entries: diaryList(acct), put, today: statsDay() });
 });
+// How many diary entries each account has between two days (the site's giveaway, web/giveaway.js): one call for
+// every participant. Auto entries (diaryAuto) count like hand ones.
+app.post("/api/site-admin/diary-count", express.json({ limit: "1mb" }), (req, res) => {
+  if (!siteOwnerOk(req)) return res.status(403).json({ error: "key" });
+  const from = String(req.body?.from || "");
+  const to = String(req.body?.to || "");
+  if (!/^\d{4}-\d\d-\d\d$/.test(from) || !/^\d{4}-\d\d-\d\d$/.test(to)) return res.status(400).json({ error: "days" });
+  const counts = {};
+  for (const id of (Array.isArray(req.body.ids) ? req.body.ids : []).slice(0, 5000)) {
+    if (!ACCOUNT_ID.test(String(id))) continue;
+    counts[id] = diaryList(String(id)).filter((e) => e.day >= from && e.day <= to).length;
+  }
+  res.json({ counts });
+});
 function telegram(text) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chats = state.telegramChats || (state.telegramChat ? [state.telegramChat] : []);

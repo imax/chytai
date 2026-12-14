@@ -129,7 +129,7 @@ ${title}${cells}
   }
   // The file if it was made already (a crawler asking long after the page), else null.
   cardKept(name) {
-    if (!/^[ghklmpq][0-9a-f]{19}\.jpg$/.test(name)) return null;
+    if (!/^[ghklmpqr][0-9a-f]{19}\.jpg$/.test(name)) return null;
     const out = path.join(this.dir, name);
     return fs.existsSync(out) ? (this.used(out), out) : null;
   }
@@ -163,7 +163,7 @@ ${title}${cells}
       const cover = card.cover ? await this.jpeg(card.cover, out, tmp, 480) : null;
       if ((card.covers && !covers.length) || (kind === "book" && !cover)) return null;
       const body = CARDS[kind]({ ...card, covers, cover });
-      return await this.render(cardSvg(body, kind === "calendar" ? "green" : PAPER), out, tmp, this.fontEnv());
+      return await this.render(cardSvg(body, kind === "calendar" || kind === "giveaway" ? "green" : PAPER), out, tmp, this.fontEnv());
     } finally {
       for (const f of tmp) fs.rmSync(f, { force: true });
     }
@@ -227,7 +227,7 @@ ${title}${cells}
 }
 
 // ---- The cards' drawings (cardFile): SVG on 1200×630, the site's paper and fonts, as the stats card ----
-const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p", libraries: "l", quiz: "q" };
+const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p", libraries: "l", quiz: "q", giveaway: "r" };
 const CARD_LOOK = "2"; // a change to a drawing below takes a new number: every card gets a new name and is drawn again
 const PAPER = "#f7f4ee";
 const INK = "#1b1a17";
@@ -351,6 +351,13 @@ const CARDS = {
     texts([`${total} ${plural(total, "сучасна книжка", "сучасні книжки", "сучасних книжок")}`, "зараз на полиці в бібліотеці"], 80, 374, 42, `font-family="${SANS}" font-size="30" fill="${MUTED}"`) +
     fan(covers, { cx: 850, cw: 170, ch: 255, step: 78, top: 175, shadow: "p" }) +
     foot("chytai.org.ua/libraries"),
+  // The New Year giveaway (/rozihrash, Max 2026-12-14): { covers } (books readers know), on the calendar's green.
+  giveaway: ({ covers }) =>
+    kicker("Новорічний розіграш", 80, "#9fd3b0") +
+    texts(["5 сертифікатів", "Yakaboo", "по 1000 ₴"], 78, 222, 74, `font-family="${SERIF}" font-size="68" fill="#fff"`) +
+    texts(["Оцініть 5 книжок і ведіть", "щоденник читання в грудні"], 80, 430, 40, `font-family="${SANS}" font-size="28" fill="#cfe3d6"`) +
+    fan(covers, { cx: 920, cw: 180, ch: 270, step: 84, top: 160 }) +
+    foot("chytai.org.ua/rozihrash", 80, "#cfe3d6"),
   // /quiz and a quiz (Max 2026-12-08: «для маркетинг сторінок це маст хев»): { kicker, title, line, covers } (the quiz's
   // books; /quiz: the quizzes' first books).
   quiz: ({ kicker: k, title, line, covers }) => {

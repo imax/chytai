@@ -79,6 +79,8 @@ CREATE TABLE IF NOT EXISTS rated (reader TEXT NOT NULL, book TEXT NOT NULL, rati
 CREATE TABLE IF NOT EXISTS shelf_imports (reader TEXT NOT NULL, at TEXT NOT NULL, n INTEGER NOT NULL, source TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS rated_at ON rated (at);
 CREATE TABLE IF NOT EXISTS draws (week TEXT PRIMARY KEY, data TEXT NOT NULL);
+-- Who pressed «Беру участь» in a one-off giveaway (giveaway.js; the New Year one of 2026-12, Max 2026-12-14).
+CREATE TABLE IF NOT EXISTS giveaway (key TEXT NOT NULL, reader TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (key, reader));
 CREATE TABLE IF NOT EXISTS book_queue (id TEXT PRIMARY KEY, source TEXT NOT NULL, added TEXT NOT NULL, done TEXT, steps TEXT NOT NULL DEFAULT '{}', cost REAL NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS book_queue_done ON book_queue (done, added);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5 (id UNINDEXED, title, alt, author, series, extra, tokenize = 'unicode61 remove_diacritics 2');

@@ -3427,6 +3427,51 @@ ${past}`;
   return layout({ title: "Розіграш", user, path: DRAW_PATH, canonical: DRAW_PATH, noindex: true, description: "", body });
 }
 
+// ---- The New Year giveaway (giveaway.js, Max 2026-12-14): a landing to share. The rules are giveaway.md (one file, like
+// draw.md). A guest's card is the sign-in form itself (its next joins), so the press is the agreement and one letter's
+// code later they are back here, in. A joined reader sees both conditions as counts with where to do each.
+let giveawayRulesCache = { mtime: 0, html: "" };
+const gwDay = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("uk-UA", { timeZone: "UTC", day: "numeric", month: "long" });
+function giveawayPage({ user, g, st, open, count, stamp = "", google = false, og = "" }) {
+  const file = path.join(__dirname, "giveaway.md");
+  const mtime = fs.statSync(file).mtimeMs;
+  if (mtime !== giveawayRulesCache.mtime) giveawayRulesCache = { mtime, html: marked.parse(fs.readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "")) };
+  const join = `/do${g.path}-join`;
+  const closed = `<p class="draw-state">Участь закрита: умови треба було виконати до ${esc(gwDay(g.to))}.</p>`;
+  const row = (ok, what, have, need, href, link) => `<li class="${ok ? "ok" : ""}"><span class="gw-what">${what}</span><b>${have == null ? "…" : `${Math.min(have, need)} з ${need}`}</b>${ok ? "" : `<a class="text-link" href="${href}">${link}</a>`}</li>`;
+  const leave = `<form method="post" action="${g.path}/leave" class="draw-leave"><button class="text-link">Не брати участь</button></form>`;
+  const why = { "no mail": "Потрібна пошта, на неї прийде сертифікат.", "throwaway mail": "З тимчасовою поштою участі не беремо.", "same mailbox": "З цією поштою вже бере участь інший акаунт.", owner: "Організатор участі не бере." }[st.why];
+  const card = {
+    guest: open
+      ? `<form method="post" action="/login" class="form gw-mail">${hidden("next", join)}${hidden("t", stamp)}<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+  <label>Ваша пошта<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
+  <button class="btn primary" data-ev="gw-mail">Беру участь, погоджуюсь з правилами</button>
+</form><p class="muted small">Надішлемо код на пошту. Хто тут уперше, так і зареєструється.</p>${google ? `<p class="auth-or">або</p><a class="btn google" href="/login/google?next=${encodeURIComponent(join)}" data-ev="gw-google">${GOOGLE_G}Беру участь через Google</a>` : ""}`
+      : closed,
+    out: open ? `<form method="post" action="${g.path}/join"><button class="btn primary" data-ev="gw-join">Беру участь, погоджуюсь з правилами</button></form><p class="muted small">Тут <a class="text-link" href="#rules">правила</a>.</p>` : closed,
+    in: `<p class="draw-state ok">Ви берете участь</p>
+<ul class="gw-list">${row(st.rated >= g.needRated, "Оцінки за грудень", st.rated, g.needRated, "/add", "Додати книжки")}${row(st.diary >= g.needDiary, "Записи в щоденнику", st.diary, g.needDiary, "/diary", "Записати читання")}</ul>
+${why ? `<p class="draw-state">${why} <a class="text-link" href="/settings">Налаштування</a></p>` : st.done ? `<p class="gw-done">Умови виконано. Розіграш ${esc(gwDay(g.drawDay))} о ${g.drawTime}.</p>` : open ? `<p class="muted small">Є час до ${esc(gwDay(g.to))} включно.</p>` : ""}${open ? leave : ""}`,
+  }[st.state];
+  const step = (n, title, text, link = "") => `<li><span class="n">0${n}</span><div><h3>${title}</h3><p>${text}</p></div>${link}</li>`;
+  const body = `<section class="welcome draw gw">
+  <div class="welcome-intro">
+    <p class="kicker">Новорічний розіграш</p>
+    <h1>${g.prizes} сертифікатів Yakaboo по 1000 ₴</h1>
+    <p class="lead">Оцініть у грудні ${g.needRated} прочитаних книжок і запишіть читання в щоденник. ${esc(gwDay(g.drawDay))} розіграємо ${g.prizes} сертифікатів.</p>
+    <div class="draw-card gw-card" id="me">${card}${count >= 10 ? `<p class="draw-when">Беруть участь: ${count}</p>` : ""}</div>
+  </div>
+  <ol class="welcome-steps">
+    ${step(1, "Натисніть «Беру участь»", "Пошта або Google, якщо ви ще не з нами.")}
+    ${step(2, `Оцініть ${g.needRated} прочитаних книжок`, `До ${esc(gwDay(g.to))}. Нові на полиці чи ті, що вже там без оцінки. Імпорт з Goodreads теж рахується.`, `<a class="text-link" href="/add">Додати книжки →</a>`)}
+    ${step(3, "Запишіть читання в щоденник", "Хоча б один запис за грудень, на сайті чи в Читалці.", `<a class="text-link" href="/diary">Щоденник →</a>`)}
+    ${step(4, `Розіграш ${esc(gwDay(g.drawDay))}`, `${g.prizes} переможців обирає публічне випадкове число. Сертифікат приходить на пошту.`)}
+  </ol>
+</section>
+<section class="auth prose draw-rules" id="rules"><h2>Правила</h2>${giveawayRulesCache.html}</section>`;
+  return layout({ title: "Новорічний розіграш", user, path: g.path, canonical: g.path, og, description: `${g.prizes} сертифікатів Yakaboo по 1000 ₴ для тих, хто в грудні оцінить ${g.needRated} прочитаних книжок і запише читання в щоденник.`, body });
+}
+
 // ---- /add «Додати книжки» (design 4b of 2026-10-22, Max: «окрему сторінку для додавання, а не як зараз
 // захована в профіль»). Reachable any time: the menu, the shelf, /welcome, the welcome letter. Left: what
 // this is and the imports; right: a list to paste, one book per line, any shape. «Знайти книжки» shows
@@ -4572,6 +4617,6 @@ module.exports = {
   outsideResults,
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
   layout, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
-  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, drawPage, DRAW_PATH, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
+  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
   GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
 };

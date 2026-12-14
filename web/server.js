@@ -453,7 +453,7 @@ const listImage = new (require("./listimage").ListImage)({ dir: COVERS, thumbs, 
 // names its card's file (`ogUrl`, a hash of what it shows) and remembers the card; the picture is drawn when a
 // network first asks for it (`/og/c/<name>`), then kept. An unknown name or the day's cap: the page's old picture.
 const ogCards = new Map(); // name -> { kind, card, old }, the last 3,000 pages
-const WARM_OG = new Set(["calendar", "home", "market", "libraries"]);
+const WARM_OG = new Set(["calendar", "home", "market", "libraries", "giveaway"]);
 function ogUrl(kind, card, old = "/icon.png") {
   const name = listImage.cardName(kind, card);
   ogCards.delete(name);
@@ -1929,6 +1929,39 @@ app.get(pages.DRAW_PATH, (req, res) => {
 });
 app.post(`${pages.DRAW_PATH}/join`, signed, (req, res) => (draw.setJoined(req.user.id, true), res.redirect(pages.DRAW_PATH)));
 app.post(`${pages.DRAW_PATH}/leave`, signed, (req, res) => (draw.setJoined(req.user.id, false), res.redirect(pages.DRAW_PATH)));
+// The New Year giveaway (giveaway.js, Max 2026-12-14): a landing to share, «Беру участь» with the rules, the reader's
+// progress. A guest types a mail on the page itself (the /login form, next = /do/rozihrash-join) or goes by Google, and
+// lands back already in. The diary lives in the reader: counted there in one call.
+const { Giveaway, GIVEAWAY } = require("./giveaway");
+const giveaway = new Giveaway({ store, auth, ownerId: OWNER_ID, diaryCounts: async (ids, from, to) => (await readerAdmin("/diary-count", { ids, from, to })).counts || {} });
+let giveawayOgAt = null;
+function giveawayOg() {
+  if (!giveawayOgAt || Date.now() - giveawayOgAt.at > 60 * 60 * 1000) {
+    const covers = [];
+    for (const x of social.popular().known) {
+      const b = ukWork(x.book);
+      if (covers.length < 5 && b?.cover && !isRussian(b) && !covers.includes(b.cover)) covers.push(b.cover);
+    }
+    giveawayOgAt = { at: Date.now(), covers };
+  }
+  return giveawayOgAt.covers.length >= 3 ? ogUrl("giveaway", { covers: giveawayOgAt.covers }) : "";
+}
+const giveawayJoin = (req) => {
+  if (!giveaway.open || !giveaway.join(req.user.id)) return;
+  admin.event(req, req.user.id, "giveaway", "join");
+  admin.log(req.user.id, "giveaway", GIVEAWAY.key);
+};
+app.get(GIVEAWAY.path, async (req, res) => {
+  const st = await giveaway.status(req.user);
+  res.send(pages.giveawayPage({ user: req.user, g: GIVEAWAY, st, open: giveaway.open, count: giveaway.count(), stamp: auth.formStamp(), google: google.on(req.get("user-agent") || ""), og: giveawayOg() }));
+});
+app.post(`${GIVEAWAY.path}/join`, signed, (req, res) => (giveawayJoin(req), res.redirect(303, `${GIVEAWAY.path}#me`)));
+app.get(`/do${GIVEAWAY.path}-join`, signed, (req, res) => (giveawayJoin(req), res.redirect(`${GIVEAWAY.path}#me`)));
+app.post(`${GIVEAWAY.path}/leave`, signed, (req, res) => {
+  giveaway.leave(req.user.id);
+  admin.event(req, req.user.id, "giveaway", "leave");
+  res.redirect(303, GIVEAWAY.path);
+});
 app.get("/reader", (_req, res) => res.redirect(302, `${READER_URL}/`)); // shortcut to the reader (Max 2026-10-22)
 // The Mac app (mac/ in the repo); its DMG lives in GitHub Releases (.github/workflows/mac.yml).
 app.get("/mac", (req, res) => res.send(pages.macPage({ user: req.user })));
@@ -5439,7 +5472,7 @@ async function readerStats() {
 }
 // The reader's stats are in the reader itself, its «Адмінка» (Max 2026-11-20); old links go there.
 app.get("/admin/reader", (_req, res) => res.redirect(`${READER_URL}/admin`));
-app.get("/admin/readers", owner, (req, res) => res.send(readersPage({ user: req.user, stats: admin.stats(), layout: pages.layout, q: req.query.q, min: Number(req.query.books) || 0, sort: String(req.query.sort || "created"), page: req.query.page })));
+app.get("/admin/readers", owner, async (req, res) => res.send(readersPage({ user: req.user, stats: admin.stats(), layout: pages.layout, q: req.query.q, min: Number(req.query.books) || 0, sort: String(req.query.sort || "created"), page: req.query.page, giveaway: await giveaway.entrants(), g: GIVEAWAY })));
 // What the readers do on the site, in time order (Max, 2026-10-30), with the books' titles for book addresses.
 // What readers did (reader_log), for /admin/activity and, the last day of it, for Огляд.
 function activityFor(who, days) {

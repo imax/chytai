@@ -1147,7 +1147,21 @@ const readerRow = (r) => `<tr${r.owner ? ' class="owner"' : ""}>
 // /admin/readers: everyone, with a search by name or username, a books filter, sorting and pages of
 // fifty (Max, 2026-10-22: one table of everybody «unwieldy, а що буде коли їх буде пара сотень?»).
 const PAGE = 50;
-function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created", page = 1 }) {
+// The New Year giveaway (giveaway.js, Max 2026-12-14): every participant with both counts, those who met the
+// conditions first; null = the reader didn't answer the diary counts.
+const GW_WHY = { owner: "організатор", "no mail": "без пошти", "throwaway mail": "тимчасова пошта", "same mailbox": "та сама пошта, що в іншого" };
+function giveawayBlock(list, g) {
+  if (!list || !g) return "";
+  const done = list.filter((x) => x.done).length;
+  const cell = (have, need) => (have == null ? `<span class="muted">?</span>` : have >= need ? `${have} ✓` : `${have} з ${need}`);
+  return `<section class="gw-admin"><h2>Новорічний розіграш</h2>
+<p class="sub">Беруть участь ${list.length} · виконали умови ${done} · <a href="${g.path}">${g.path}</a></p>
+${list.length ? `<details${list.length <= 30 ? " open" : ""}><summary>Учасники</summary><div class="tbl"><table class="readers">
+<thead><tr><th>Читач</th><th>Натиснув</th><th>Оцінки</th><th>Щоденник</th><th>Умови</th></tr></thead>
+<tbody>${list.map((x) => `<tr><th><a href="/@${esc(x.reader.username)}">${esc(x.reader.name)}</a> <span class="muted">@${esc(x.reader.username)}</span></th><td>${short(x.at)}</td><td>${cell(x.rated, g.needRated)}</td><td>${cell(x.diary, g.needDiary)}</td><td>${x.why ? `<span class="muted">${GW_WHY[x.why] || esc(x.why)}</span>` : x.done ? "так" : "ще ні"}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
+</section>`;
+}
+function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created", page = 1, giveaway = null, g = null }) {
   const SORTS = { last: (a, b) => (b.last || "").localeCompare(a.last || "") || a.created.localeCompare(b.created), books: (a, b) => b.books - a.books || a.created.localeCompare(b.created), created: (a, b) => b.created.localeCompare(a.created), days: (a, b) => b.days - a.days || b.created.localeCompare(a.created) };
   if (!SORTS[sort]) sort = "created";
   min = [0, 1, 10].includes(min) ? min : 0;
@@ -1162,6 +1176,7 @@ function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created"
   const pager = pages > 1 ? `<p class="filter pager">${[...Array(pages)].map((_, i) => (i + 1 === page ? `<b>${i + 1}</b>` : `<a href="${url({ p: i + 1 })}">${i + 1}</a>`)).join(" ")}</p>` : "";
   const body = `<section class="admin">
 <section class="page-head"><div><h1>Читачі</h1><p class="sub">«Днів» — скільки різних днів читач був на сайті після реєстрації. Заголовки сортують таблицю.</p></div></section>
+${giveawayBlock(giveaway, g)}
 <form class="find admin-find" action="/admin/readers" role="search"><input type="search" name="q" value="${esc(q)}" placeholder="ім'я або нікнейм" autocomplete="off" aria-label="Пошук читача">${min ? `<input type="hidden" name="books" value="${min}">` : ""}${sort !== "created" ? `<input type="hidden" name="sort" value="${sort}">` : ""}</form>
 <p class="filter">${filters}${q ? ` · знайдено ${all.length} <a href="${url({ query: "" })}">скинути пошук</a>` : ""}</p>
 ${pager}
