@@ -1395,13 +1395,55 @@ app.get("/api/reader-find", (req, res) => {
 // `n` = how many readers have it on «Читаю». Two minutes' copy for all; the asker's own shelf filtered per request.
 // One book a reader, the «Читаю» marked last, as the feed (Max 2026-12-13, bot №27: a new reader marked five at once
 // and filled the row; «Читає він лише першу книгу»).
+// Books readers wrote into their diary (Max 2026-12-14: «можна ті, що люди додали через щоденник теж»), for the
+// homepage's «Читають зараз» and the reader's «Спільнота». The reader tells each change (POST /api/reader-diary), the
+// site's /diary tells itself (diaryCall): meta `diary:recent` keeps the last 14 days, the book only (no minutes), 1,000
+// entries at most. diaryRecent() = {id, day, at, reader} with the catalog's book: by the entry's link, else its title
+// and author (diaryFill); a minute's copy.
+const DIARY_DAYS = 14;
+function diaryNote(acct, { put = [], del = "" } = {}) {
+  const floor = new Date(Date.now() - DIARY_DAYS * 864e5).toISOString().slice(0, 10);
+  const fresh = put
+    .filter((e) => e && /^[a-z0-9]{6,40}$/.test(String(e.id || "")) && /^\d{4}-\d{2}-\d{2}$/.test(String(e.day || "")) && e.day >= floor && String(e.title || "").trim())
+    .map((e) => ({ acct, id: String(e.id), day: e.day, at: Number(e.at) || Date.now(), title: String(e.title).slice(0, 300), author: String(e.author || "").slice(0, 200), href: /^(https?:\/\/|\/)\S{1,600}$/.test(String(e.href || "")) ? String(e.href) : "" }));
+  if (!fresh.length && !del) return;
+  const gone = new Set([...fresh.map((e) => `${acct} ${e.id}`), ...(del ? [`${acct} ${del}`] : [])]);
+  const list = JSON.parse(store.db.get("diary:recent") || "[]").filter((e) => e.day >= floor && !gone.has(`${e.acct} ${e.id}`));
+  store.db.set("diary:recent", JSON.stringify([...list, ...fresh].sort((x, y) => x.at - y.at).slice(-1000)));
+  diaryRecentKept = null;
+}
+let diaryRecentKept = null;
+function diaryRecent() {
+  if (diaryRecentKept && Date.now() - diaryRecentKept.at < 60 * 1000) return diaryRecentKept.rows;
+  const rows = [];
+  for (const e of JSON.parse(store.db.get("diary:recent") || "[]")) {
+    const reader = auth.reader(e.acct);
+    if (!reader || reader.noindex || !reader.username) continue;
+    const href = (e.href ? e : diaryFill(e)).href || "";
+    const m = /\/book\/([^/?#]+)/.exec(href);
+    const id = m && store.resolve(decodeURIComponent(m[1]));
+    const book = id && store.book(id);
+    if (!book || isRussian(book) || store.entry(e.acct, id)?.status === "abandoned") continue;
+    rows.push({ id, day: e.day, at: new Date(e.at).toISOString(), reader });
+  }
+  diaryRecentKept = { at: Date.now(), rows };
+  return rows;
+}
+app.post("/api/reader-diary", (req, res) => {
+  const id = String(req.body?.id || "");
+  if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
+  diaryNote(id, { put: Array.isArray(req.body.put) ? req.body.put.slice(0, 50) : [], del: typeof req.body.del === "string" ? req.body.del.slice(0, 60) : "" });
+  res.json({ ok: true });
+});
 let communityKept = null;
 function communityRows() {
   if (communityKept && Date.now() - communityKept.at < 2 * 60 * 1000) return communityKept.rows;
   const when = (x) => x.entry.updated || x.entry.added || "";
   const last = new Map();
   const readersOf = new Map();
-  for (const x of social.all()) {
+  // A book written into the diary is that reader's «Читаю» as of the entry's time (Max 2026-12-14).
+  const diary = diaryRecent().map((d) => ({ id: d.id, reader: pub(d.reader), entry: { status: "reading", updated: d.at } }));
+  for (const x of [...social.all(), ...diary]) {
     if (x.entry.status !== "reading" || x.reader.noindex) continue;
     const id = store.canonical(x.id);
     (readersOf.get(id) || readersOf.set(id, new Set()).get(id)).add(x.reader.id);
@@ -3907,7 +3949,9 @@ function homeNow() {
     .readers()
     .filter((r) => !r.noindex && r.now)
     .flatMap((r) => nowFor(r.id).books.map((n) => ({ id: n.id, since: n.since || "", book: n.book, reader: { name: r.name, href: `/@${r.username}` } })))
-    .filter((n) => n.book.cover && n.since >= weekAgo)
+    // and books written into the diary that week (Max 2026-12-14)
+    .concat(diaryRecent().map((d) => ({ id: store.canonical(d.id), since: d.day, book: store.book(d.id), reader: { name: d.reader.name, href: `/@${d.reader.username}` } })))
+    .filter((n) => n.book?.cover && n.since >= weekAgo)
     .sort((a, b) => (a.since < b.since ? 1 : -1))
     .filter((n) => !seen.has(n.id) && seen.add(n.id))
     .slice(0, 12);
@@ -4070,6 +4114,7 @@ async function diaryCall(req, res, body) {
   if (!req.user) return res.status(401).json({ error: "signin" });
   try {
     const r = await readerAdmin("/diary", { id: req.user.id, ...body });
+    if (body.put?.length || body.del) diaryNote(req.user.id, body);
     res.set("Cache-Control", "no-store").json({ entries: r.entries.map(diaryFill), put: r.put });
   } catch (err) {
     console.log(`diary: ${err.message}`);

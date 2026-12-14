@@ -353,7 +353,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   автори», «Хочуть прочитати», «Безкоштовно» only under a chip. Taps per block: `taps` table, `page = '/'`.
   «Читають зараз» (Max 2026-12-03, bot №13, variant А): right after «Події», a cover row of readers' «Читаю зараз»
   (`homeNow` in server.js, 2 min cache; newest first, one per book, the reader's name under it, not the books above;
-  only books marked in the last 7 days (Max 2026-12-14); under 3 = no block; taps `reading`).
+  only books marked in the last 7 days (Max 2026-12-14), books readers wrote into «Щоденник» that week too (`diaryRecent` in
+  server.js: meta `diary:recent`, 14 days, the book only; the reader's diary PUT / DELETE posts to `/api/reader-diary`
+  (`tellDiary`), the site's /diary notes its own in `diaryCall`); under 3 = no block; taps `reading`).
   «Обговорюють зараз» is one line a topic (`clubRow(t, { tight: true })`), only topics active in the last 14 days
   (`club.lively`); none = no block. «Події» right after Для вас: three lines (Max 2026-11-23) of the next 14
   days (`homeEvents` in server.js: own shelf's authors, then author/festival/lecture before clubs; never one
@@ -1058,7 +1060,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader «Читаю зараз» on the site: after 5 minutes of reading a book today (`readBooks`), not on opening it (bot №72).
 - Reader home block «Спільнота» (Max 2026-12-13, «книжки, які читають інші»; key `comm`, on by default after «Згадані»):
   the site's `POST /api/reader-community {id, key}` = other readers' «Читаю» from `social.all()` (no «Покинуто», kids'
-  shelf, Russian; no noindex reader), newest first, one a book, minus every book on the asker's own shelf, one a reader (the «Читаю» marked last, bot №27); `n` = readers
+  shelf, Russian; no noindex reader) and books written into «Щоденник» in 14 days (`diaryRecent`, Max 2026-12-14), newest first, one a book, minus every book on the asker's own shelf, one a reader (the «Читаю» marked last, bot №27); `n` = readers
   with it on «Читаю»; 2 min cache. The reader's `GET /api/community` (2 min per account, a kept part offline). Tiles carry
   the reader's name; a tap = home.js `catalogCard(null, book, lead)` with «Читає X» (taps `act-comm-*`); «Усі» = the
   site's /community. Only «Читаю» (Max: rated or wanted books would need explaining). `homeBlocks` puts a key new since

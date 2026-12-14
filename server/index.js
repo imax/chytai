@@ -3384,16 +3384,28 @@ function diaryDelete(acct, id) {
   if (/^a\d{8}[a-f0-9]{10}$/.test(id)) store.items.put(acct, "diary", "", { id, day: `${id.slice(1, 5)}-${id.slice(5, 7)}-${id.slice(7, 9)}`, gone: true, at: Date.now() }, DIARY_MAX);
   else store.items.del(acct, "diary", "", id);
 }
+// The site's homepage «Читають зараз» and the reader's «Спільнота» count books written into the diary too (Max
+// 2026-12-14: «не обов'язково тільки ті, що електронно читають»): each change here goes to the site's
+// /api/reader-diary (the book only, no minutes), which keeps the last 14 days. The site's own /diary tells itself.
+function tellDiary(acct, body) {
+  const key = state.accounts[acct]?.key;
+  if (!key) return;
+  fetch(`${WEB_URL}/api/reader-diary`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key, ...body }), signal: AbortSignal.timeout(20000) })
+    .then((res) => res.ok || console.error(`reader-diary ${acct}: ${res.status}`))
+    .catch((err) => console.error(`reader-diary ${acct}:`, err.message));
+}
 api.get("/diary", guestsCannot("Без входу щоденника немає."), (req, res) => res.json({ entries: diaryList(req.acct) }));
 api.put("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
   const entry = diaryEntry(req.params.id, req.body);
   if (!entry) return res.status(400).json({ error: "bad request" });
   store.items.put(req.acct, "diary", "", entry, DIARY_MAX);
   res.json({ ok: true, entry, today: statsDay() });
+  tellDiary(req.acct, { put: [{ id: entry.id, day: entry.day, at: entry.at, title: entry.title, author: entry.author, href: entry.href || "" }] });
 });
 api.delete("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
   diaryDelete(req.acct, req.params.id);
   res.json({ ok: true });
+  tellDiary(req.acct, { del: req.params.id });
 });
 // «Згадані книжки» (Max 2026-11-26, variants А + 1; server/mentions.js, page src/renderer/mentions.js): the books named
 // in explanations (Opus's links) and in the book's text (Haiku, a chapter once for every reader of the same file),
