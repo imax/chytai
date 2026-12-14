@@ -75,6 +75,13 @@
   // What an entry keeps of a book: the path for one's own (with its title, if it goes), the catalog's page and cover.
   const pickOf = (b) => (b.path ? { path: b.path, title: b.title, author: b.author || "" } : { title: b.title, author: b.author || "", ...(b.href ? { href: b.href } : {}), ...(b.url ? { cover: b.url } : {}) });
   const sum = (es) => es.reduce((a, e) => a + (e.min || 0), 0);
+  // When a hand entry was written, under its minutes, only on its own day (Max 2026-12-13, bot №26: «легко загубитися
+  // чи я вже додав останню сесію»). The reader's own entries (`auto`) have no such time.
+  const added = (e) => {
+    if (e.auto || !e.at) return "";
+    const d = new Date(e.at);
+    return dayOf(d) === e.day ? `<small>${pad(d.getHours())}:${pad(d.getMinutes())}</small>` : "";
+  };
   const newest = (x, y) => (y.day === x.day ? (y.at || 0) - (x.at || 0) : y.day < x.day ? -1 : 1);
 
   // The week's books with their time (the last read first), then «Читаю зараз» with nothing written this week.
@@ -372,7 +379,7 @@
       const dayList = [...byDay.keys()];
       h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${byDay.get(d).map((e) => {
         const b = bookOf(e);
-        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}</span></button>`;
+        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}${added(e)}</span></button>`;
       }).join("")}</div>`).join("");
       if (dayList.length > shownDays) h += `<p class="dy-more"><button type="button" class="r-link" data-act="dy-earlier">Раніше</button></p>`;
     }

@@ -1027,11 +1027,11 @@ const serviceWorker = (() => {
     .replace("__VERSION__", version)
     .replace("__BUILT__", built)
     .replace("__ASSETS__", JSON.stringify(assets));
-  return source;
+  return { source, version };
 })();
 app.get("/sw.js", (_req, res) => {
   res.setHeader("Cache-Control", "no-cache");
-  res.type("application/javascript").send(serviceWorker);
+  res.type("application/javascript").send(serviceWorker.source);
 });
 
 // Where to go after signing in (a book from «Читати» on the site), kept in a cookie for the round trip.
@@ -1402,7 +1402,8 @@ function shelfPreview(req, key) {
 
 // Static renderer: index.html at /, its scripts next to it, node_modules at /node_modules
 // (so the renderer's ../../node_modules/… paths resolve, as they do under file:// in Electron).
-app.get("/", (_req, res) => res.sendFile(path.join(ROOT, "src", "renderer", "index.html")));
+// The page says its version, so a service worker of an older one that lacks the page serves the newer scripts with it (sw.js).
+app.get("/", (_req, res) => res.set("X-Reader-Version", serviceWorker.version).sendFile(path.join(ROOT, "src", "renderer", "index.html")));
 
 // ---------- API ----------
 

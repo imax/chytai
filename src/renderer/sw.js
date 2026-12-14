@@ -145,7 +145,17 @@ self.addEventListener("fetch", (event) => {
         if (hit && !hit.redirected && !hit.headers.get("X-Chytai-Landing")) return hit;
         const res = await fetch(req);
         // Signed out, / is the landing (server/index.js signedOutPage), never the reader's page to keep.
-        if (res.ok && url.pathname === "/" && !res.redirected && !res.headers.get("X-Chytai-Landing")) cache.put("/", res.clone()).catch(() => {});
+        if (res.ok && url.pathname === "/" && !res.redirected && !res.headers.get("X-Chytai-Landing")) {
+          // A page newer than this worker (it was installed while / was the landing, so it kept the scripts but not the
+          // page): its own scripts come with it, not this version's. 2026-12-13: an iPhone ran the new page with the old
+          // renderer.js («#intro-open» was null) and the reader stood blank. This version's files go, as in bringIn
+          // (web-bridge.js), and the page's are fetched and kept in their place until the new worker takes over.
+          const theirs = res.headers.get("X-Reader-Version");
+          if (theirs && theirs !== VERSION) {
+            await caches.delete(CACHE).catch(() => {});
+            await caches.open(CACHE).then((c) => c.put("/", res.clone())).catch(() => {});
+          } else cache.put("/", res.clone()).catch(() => {});
+        }
         return res;
       })(),
     );
