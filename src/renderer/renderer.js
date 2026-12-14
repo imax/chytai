@@ -1876,12 +1876,20 @@ function quoteSentences(q) {
 function shortQuote(q, open) {
   const words = (x) => x.split(/\s+/).length;
   if (words(q) <= 30) return q;
+  // The marks often start or end mid-sentence («…the gamble and secret of the chromosomes. In any case a challenge…»):
+  // such a piece is no whole sentence, so it is never the one shown (Max 2026-12-14: only the piece before the sentence
+  // he circled showed, and he took it for another passage).
   const ss = quoteSentences(q);
-  if (open) return ss.length > 1 ? `${ss[0]} …` : q; // still streaming in: its first sentence once it is whole
-  if (ss.length < 2) return q;
-  const [first, last] = [ss[0], ss[ss.length - 1]];
-  if (ss.length > 2 && words(first) + words(last) <= 45) return `${first} … ${last}`;
-  return `${first} …`;
+  const head = ss.length > 1 && /^(…|\.\.\.|[a-zа-яіїєґ])/u.test(ss[0]);
+  const tail = !open && ss.length > 1 && /(…|\.\.\.)$/.test(ss[ss.length - 1]);
+  const whole = ss.slice(head ? 1 : 0, tail ? -1 : undefined);
+  const pre = head ? "… " : "";
+  if (open) return whole.length > 1 ? `${pre}${whole[0]} …` : q; // still streaming in: its first whole sentence once it is whole
+  if (!whole.length) return q;
+  if (whole.length === 1) return head || tail ? `${pre}${whole[0]}${tail ? " …" : ""}` : q;
+  const [first, last] = [whole[0], whole[whole.length - 1]];
+  if (whole.length > 2 && words(first) + words(last) <= 45) return `${pre}${first} … ${last}`;
+  return `${pre}${first} …`;
 }
 function shortQuotes(text) {
   return String(text || "")

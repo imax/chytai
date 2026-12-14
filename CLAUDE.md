@@ -706,7 +706,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   path (paper.js `same`), never `===`; an answer streaming into it stopped on screen until the app was left (bot №31).
   A marked photo's answer opens with each passage in bold («**«…»**»); a passage of 30+ words is shortened in whole
   sentences only: the first … the last (3+ sentences, together ≤45 words), else the first and «…» (renderer.js
-  `shortQuotes`, Max 2026-12-13: «я памʼятаю сторінку», then: never cut a sentence); on screen only, the kept answer
+  `shortQuotes`, Max 2026-12-13: «я памʼятаю сторінку», then: never cut a sentence); a piece the mark cut mid-sentence
+  at either end («…the gamble …») is no sentence and never the one shown (2026-12-14: Max took it for another passage);
+  the prompt leaves out a line a mark's tail only touches; on screen only, the kept answer
   stays whole, so «В нотатки» saves the whole passage.
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
