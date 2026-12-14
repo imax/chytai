@@ -1039,7 +1039,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader «Читаю зараз» on the site: after 5 minutes of reading a book today (`readBooks`), not on opening it (bot №72).
 - Reader home block «Спільнота» (Max 2026-12-13, «книжки, які читають інші»; key `comm`, on by default after «Згадані»):
   the site's `POST /api/reader-community {id, key}` = other readers' «Читаю» from `social.all()` (no «Покинуто», kids'
-  shelf, Russian; no noindex reader), newest first, one a book, minus every book on the asker's own shelf; `n` = readers
+  shelf, Russian; no noindex reader), newest first, one a book, minus every book on the asker's own shelf, one a reader (the «Читаю» marked last, bot №27); `n` = readers
   with it on «Читаю»; 2 min cache. The reader's `GET /api/community` (2 min per account, a kept part offline). Tiles carry
   the reader's name; a tap = home.js `catalogCard(null, book, lead)` with «Читає X» (taps `act-comm-*`); «Усі» = the
   site's /community. Only «Читаю» (Max: rated or wanted books would need explaining). `homeBlocks` puts a key new since
@@ -1222,7 +1222,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   E-books read in the reader write themselves (Max 2026-12-13, round 4 of the canvas): `diaryAuto` in server/index.js
   makes, at each GET, one entry a book a day from `days[d].readBooks[acct]` (the active seconds), from 3 minutes, no paper
   books; id `a<YYYYMMDD><sha1 of the name, 10>`, `auto: true`, nothing kept. A PUT with that id (changed) is a kept entry
-  that wins; a DELETE of it keeps `{id, day, gone}` (GET drops it). The page writes «у Читалці» under such a row; the
+  that wins; a DELETE of it keeps `{id, day, gone}` (GET drops it). The page writes «у Читалці» under such a row, a hand entry its time under the minutes (only on its own day, bot №26); the
   sheet's starting time ignores them (`lastMin`). Under the sheet's book: «Цього тижня: 3 год 43 хв» with that book's days as
   small bars in the same line, no labels, from its first entry of the last 4 weeks (7 days at least) to today (`doneHtml`,
   Max 2026-12-13: «ін лайн»); none this week = no line.
@@ -1563,6 +1563,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `newer` (the button). `bringIn` asks update(), waits 8 s for a waiting worker, else deletes the old worker's cache
   `chytai-<its version>` and reloads: that worker then serves the server's new files (`chytai:fresh` in localStorage
   says which version the page runs). The log line adds `files=`, `server=` and `NO-REG`.
+  / answers `X-Reader-Version`: a worker that lacks / in its cache (installed while / was the landing) and gets a page of
+  another version empties its cache, so the page's own scripts come with it (2026-12-14: new page, old renderer.js, blank).
   Try locally: change a file in src/renderer, restart the reader, `chytaiUpdate.check()` then `.apply()`, in Chromium
   and in WebKit (recipe above).
 - Reader: covers the site sends the reader (`/api/reader-find`, `reader-want`, `reader-shelf`) are its /t/480 copies

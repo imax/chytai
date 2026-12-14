@@ -1393,22 +1393,30 @@ app.get("/api/reader-find", (req, res) => {
 // (social.all(): no «Покинуто», kids' shelf or Russian books), newest first, one a book, the books one has on one's own
 // shelf in any status left out; a reader hidden from search (noindex) stays out, as on the homepage's «Читають зараз».
 // `n` = how many readers have it on «Читаю». Two minutes' copy for all; the asker's own shelf filtered per request.
+// One book a reader, the «Читаю» marked last, as the feed (Max 2026-12-13, bot №27: a new reader marked five at once
+// and filled the row; «Читає він лише першу книгу»).
 let communityKept = null;
 function communityRows() {
   if (communityKept && Date.now() - communityKept.at < 2 * 60 * 1000) return communityKept.rows;
-  const by = new Map();
+  const when = (x) => x.entry.updated || x.entry.added || "";
+  const last = new Map();
+  const readersOf = new Map();
   for (const x of social.all()) {
     if (x.entry.status !== "reading" || x.reader.noindex) continue;
     const id = store.canonical(x.id);
+    (readersOf.get(id) || readersOf.set(id, new Set()).get(id)).add(x.reader.id);
+    const had = last.get(x.reader.id);
+    if (!had || when(x) > when(had)) last.set(x.reader.id, x);
+  }
+  const by = new Map();
+  for (const x of last.values()) {
+    const id = store.canonical(x.id);
     const book = store.book(id);
     if (!book) continue;
-    const at = x.entry.updated || x.entry.added || "";
+    const at = when(x);
     const had = by.get(id);
-    if (!had) by.set(id, { id, book, at, reader: x.reader, readers: new Set([x.reader.id]) });
-    else {
-      had.readers.add(x.reader.id);
-      if (at > had.at) Object.assign(had, { at, reader: x.reader });
-    }
+    if (!had) by.set(id, { id, book, at, reader: x.reader, readers: readersOf.get(id) });
+    else if (at > had.at) Object.assign(had, { at, reader: x.reader });
   }
   const rows = [...by.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 60);
   communityKept = { at: Date.now(), rows };
