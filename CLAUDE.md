@@ -381,7 +381,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   Changes wait in `ops` while offline and go on the next visit or when the tab comes back.
 - Page: phone one column («Записати читання» card, then the week and days); computer `.dy-cols`, the card right and
   sticky. Week bars Mon–Sun, ‹ › to earlier weeks, one scale (the longest day), days 14 then «Раніше». Reader's auto
-  entries show «у Читалці». Nav item «Щоденник», «щоденник» on one's own shelf, og picture `public/diary-og.jpg`.
+  entries show «у Читалці». Nav item «Щоденник», «щоденник» on one's own shelf, og picture `public/diary-og.jpg` (its words = the lead «Читай
+  більше зі щоденником.», Max 2026-12-14), the guests' band (`JOIN_PATHS`; ABOUT.band names «щоденник читання»).
   Taps blocks `diary`, `diary-days` (`dy-*` targets in admin.js).
 
 ## Квізи (`web/quiz.js`, /quiz)

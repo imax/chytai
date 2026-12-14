@@ -225,8 +225,8 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
   function mainHtml() {
     const es = list();
     const lock = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
-    if (!es.length) return "";
-    let h = ACCT ? "" : `<p class="dy-note">${lock}<span>Записи лише в цьому браузері. <a href="/login?next=%2Fdiary" data-ev="dy-login">Увійти</a>, щоб бачити їх всюди.</span></p>`;
+    // No entries yet: the empty week, so a computer's left column isn't a hole; no lock note (the card says it).
+    let h = ACCT || !es.length ? "" : `<p class="dy-note">${lock}<span>Записи лише в цьому браузері. <a href="/login?next=%2Fdiary" data-ev="dy-login">Увійти</a>, щоб бачити їх всюди.</span></p>`;
     const weeks = weeksBack(es);
     wk = Math.min(wk, weeks);
     const from = weekStart(wk);

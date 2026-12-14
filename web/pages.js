@@ -570,7 +570,7 @@ const adminNav = () => `<nav class="admin-nav">${ADMIN_TABS.map(([name, links, m
 // (readPage). Not search, sign-in, settings or a form (`join: false`, /calendar/add). On book pages the «Хочу
 // прочитати» block itself is not shown to guests. /calendar and /ask since 2026-11-30 (Max: «на
 // івентах немає? глянь інші сторінки теж»); not /updates or /market (Max, same day).
-const JOIN_PATHS = new Set(["/book", "/author", "/genre", "/publishers", "/@", "/lists", "/community", "/club", "/calendar", "/ask"]);
+const JOIN_PATHS = new Set(["/book", "/author", "/genre", "/publishers", "/@", "/lists", "/community", "/club", "/calendar", "/ask", "/diary"]);
 const joinBand = (back) => aboutBand(back);
 const SHOW_REVIEWS = false;
 // «AI-рекомендація» (advice.js): Claude's take on the book for this reader, by their own shelf, on a click.
@@ -1735,7 +1735,8 @@ const ABOUT = {
   title: "Проєкт для тих, хто любить книжки",
   lead: "Як Goodreads, тільки український.",
   // The band's words, no links under them (Max 2026-11-30: «Хай реєструються, потім все побачать»).
-  band: "Український Goodreads + читалка з AI-поясненнями. А також каталог видавництв, події, клуб Читай і багато іншого.",
+  // «щоденник читання» in place of «клуб Читай» (Max 2026-12-14, the site's /diary).
+  band: "Український Goodreads + читалка з AI-поясненнями. А також щоденник читання, каталог видавництв, події і багато іншого.",
   // «Рекомендації» = /ask, not «Добірки» (Max: «добірки на головній і так є»); the Goodreads import its own row.
   parts: [
     ["shelf", "Полиця", "Позначайте прочитане, ставте оцінки, пишіть пару слів."],
@@ -2129,7 +2130,7 @@ ${small ? `${catalog}
 function diaryPage({ user, reading = [], site }) {
   const data = JSON.stringify({ acct: user ? user.id : "", site, reading }).replace(/</g, "\\u003c");
   const body = `<div class="dy">
-<div class="dy-h"><h1>Щоденник читання</h1><p class="lead dy-lead${user ? " hidden" : ""}">Що читали і скільки. Без реєстрації.</p></div>
+<div class="dy-h"><h1>Щоденник читання</h1><p class="lead dy-lead${user ? " hidden" : ""}">Читай більше зі щоденником.</p></div>
 <div class="dy-cols">
 <aside class="dy-side" data-block="diary"><div class="dy-rec" id="dy-rec"></div>
 ${user ? "" : `<p class="dy-more" id="dy-more">Записи лишаються в цьому браузері. <a href="/login?next=%2Fdiary">Увійдіть</a>, якщо хочете бачити їх на телефоні й у Читалці.</p>`}</aside>
