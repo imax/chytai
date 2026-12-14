@@ -353,7 +353,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   автори», «Хочуть прочитати», «Безкоштовно» only under a chip. Taps per block: `taps` table, `page = '/'`.
   «Читають зараз» (Max 2026-12-03, bot №13, variant А): right after «Події», a cover row of readers' «Читаю зараз»
   (`homeNow` in server.js, 2 min cache; newest first, one per book, the reader's name under it, not the books above;
-  under 3 = no block; taps `reading`).
+  only books marked in the last 7 days (Max 2026-12-14); under 3 = no block; taps `reading`).
   «Обговорюють зараз» is one line a topic (`clubRow(t, { tight: true })`), only topics active in the last 14 days
   (`club.lively`); none = no block. «Події» right after Для вас: three lines (Max 2026-11-23) of the next 14
   days (`homeEvents` in server.js: own shelf's authors, then author/festival/lecture before clubs; never one

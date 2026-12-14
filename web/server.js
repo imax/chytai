@@ -3901,11 +3901,13 @@ let homeNowCache = null;
 function homeNow() {
   if (homeNowCache && Date.now() - homeNowCache.at < 2 * 60 * 1000) return homeNowCache.rows;
   const seen = new Set();
+  // Only books marked in the last 7 days (Max 2026-12-14): fewer than 3 of them = no block.
+  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const rows = auth
     .readers()
     .filter((r) => !r.noindex && r.now)
     .flatMap((r) => nowFor(r.id).books.map((n) => ({ id: n.id, since: n.since || "", book: n.book, reader: { name: r.name, href: `/@${r.username}` } })))
-    .filter((n) => n.book.cover)
+    .filter((n) => n.book.cover && n.since >= weekAgo)
     .sort((a, b) => (a.since < b.since ? 1 : -1))
     .filter((n) => !seen.has(n.id) && seen.add(n.id))
     .slice(0, 12);
