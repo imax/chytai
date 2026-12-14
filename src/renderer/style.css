@@ -3100,12 +3100,14 @@ button.rs-row { cursor: pointer; }
 .dy-bar.now small { color: var(--r-ink); font-weight: 600; }
 .dy-bar[data-dy-day] { cursor: pointer; }
 /* earlier weeks (Max 2026-12-14): ‹ › right of the week's name, and a swipe */
-.dy-week .r-sec-head { align-items: center; }
-.dy-wnav { display: flex; gap: 4px; margin-left: auto; }
-.dy-wnav button { display: grid; place-items: center; width: 34px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--r-ink); cursor: pointer; }
+.dy-week .r-sec-head { align-items: center; flex-wrap: nowrap; gap: 8px; }
+.dy-week .r-sec-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dy-wnav { display: flex; flex-shrink: 0; gap: 0; margin-left: auto; }
+.dy-wnav button { display: grid; place-items: center; width: 32px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--r-ink); cursor: pointer; }
 .dy-wnav button:hover:not(:disabled) { background: var(--r-rule); }
 .dy-wnav button:disabled { color: var(--r-ink3); opacity: .45; cursor: default; }
 .dy-wnav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 340px) { .dy-week .r-sec-head h2 { letter-spacing: .08em; } .dy-wnav button { width: 28px; } }
 .dy-week { touch-action: pan-y; }
 .dy-in-l .dy-bars, .dy-in-l .r-jw-line { animation: dy-in-l .22s ease-out; }
 .dy-in-r .dy-bars, .dy-in-r .r-jw-line { animation: dy-in-r .22s ease-out; }
