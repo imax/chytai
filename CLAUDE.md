@@ -1240,7 +1240,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   one's books, the catalog (`catalogFind`), «Записати як назву». The notice «Записано: …» has «Скасувати».
   The page (`journey`, panel row «Щоденник», header «+» `.dy-hadd`, a computer's «+ Записати»): the month line, «Цей
   тиждень» bars (Mon–Sun; ‹ ›, a swipe across it and ← → go to earlier weeks back to the first entry's: «Минулий
-  тиждень», then «30 листопада – 6 грудня», Max 2026-12-14; a day's bar scrolls to its entries), the days with their rows (a row = «Змінити запис», «Видалити»), «Раніше», and «Читалка рахує
+  тиждень», then «30 листопада – 6 грудня», Max 2026-12-14; a day's bar scrolls to its entries; one scale for all weeks, the longest day of all, so bars don't jump between weeks), the days with their rows (a row = «Змінити запис», «Видалити»), «Раніше», and «Читалка рахує
   сама» this month: explanations, notes, finished, pages from `GET /api/journey` (Max 2026-12-13: keep the counts, drop
   every guessed minute). Under it the old «Статистика»'s «По місяцях» (each month's books as covers, «N книг · M
   прочитано · пояснень · нотаток») and «Книжки · N» (most asked first, a bar of explanations), no minutes (diary.js

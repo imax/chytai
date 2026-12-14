@@ -369,7 +369,8 @@
       const days = Array.from({ length: 7 }, (_, i) => dayOf(new Date(asDate(from).getTime() + i * DAY)));
       const week = es.filter((e) => e.day >= from && e.day <= days[6]);
       const per = days.map((d) => sum(es.filter((e) => e.day === d)));
-      const top = Math.max(60, ...per);
+      // One scale for every week (Max 2026-12-14: the bars jumped in height between weeks): the longest day of all.
+      const top = Math.max(60, ...per, ...[...es.reduce((m, e) => m.set(e.day, (m.get(e.day) || 0) + (e.min || 0)), new Map()).values()]);
       const today = dayOf();
       const bars = days.map((d, i) => {
         const v = per[i];
