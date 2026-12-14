@@ -540,6 +540,26 @@
     }
   });
 
+  // «Щоденник» on a reader's page (pages.profileDiary): asked after the page, drawn in both places (phone, sidebar);
+  // the owner's «показувати всім» / «сховати» switches who sees it and draws it again.
+  const pdiary = async () => {
+    const slots = $$("[data-pdiary]");
+    if (!slots.length) return;
+    try {
+      const r = await fetch(slots[0].dataset.pdiary, { credentials: "same-origin" });
+      const html = r.ok ? await r.text() : "";
+      for (const s of slots) s.innerHTML = html;
+    } catch {}
+  };
+  pdiary();
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-pdiary-show]");
+    if (!b) return;
+    b.disabled = true;
+    await fetch("/api/diary/shown", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: !!b.dataset.pdiaryShow }) }).catch(() => {});
+    pdiary();
+  });
+
   // «Поділитися» on a list's page: the phone's own share sheet, else the address goes to the clipboard.
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-share]");

@@ -3288,14 +3288,14 @@ app.get("/@:username", (req, res) => {
   const part = restPart(req, res);
   const favN = own && !part ? lists.favOffer(reader.id) : 0;
   const favOffer = favN ? { n: favN, books: fanBooks(lists.favBooks(reader.id).map((id) => ({ id, book: store.book(id) })), 4) } : null;
-  if (own) return res.send(pages.libraryPage({ yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }) }));
+  if (own) return res.send(pages.libraryPage({ yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
   // Others don't see the parts of notes written in Russian (store.publicNote, Max 2026-11-23).
   // Nor anyone's private note («Для себе»).
   const shown = rows.map((r) => (r.memo || (r.note && publicNote(r.note) !== r.note) ? (({ memo, ...x }) => ({ ...x, note: publicNote(r.note || "") }))(r) : r));
   // The link's picture: the statistics page's (Max 2026-12-02).
   const card = part ? null : statsCard(reader, store.library(reader.id));
   const og = card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "";
-  res.send(pages.libraryPage({ og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows }));
+  res.send(pages.libraryPage({ og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
 });
 // «Статистика» of a shelf (pages.statsPage): open like the shelf itself; ?year= picks the year.
 app.get("/@:username/stats", (req, res) => {
@@ -4127,6 +4127,43 @@ async function diaryCall(req, res, body) {
   }
 }
 app.get("/api/diary", (req, res) => diaryCall(req, res, {}));
+// «Щоденник» on a reader's page (Max 2026-12-14): the owner always sees it there; others only once the owner chose
+// «показувати всім» (meta `diary:shown`, reader ids): the diary was private until then. The block comes after the
+// page (the reader may be asleep): GET /@nick/diary-part = its HTML, "" = none; others get a 2 minutes' copy.
+const diaryShownIds = () => new Set(JSON.parse(store.db.get("diary:shown") || "[]"));
+const diaryShown = (id) => diaryShownIds().has(id);
+const diaryParts = new Map();
+app.get("/@:username/diary-part", async (req, res) => {
+  const reader = auth.byUsername(req.params.username);
+  const own = !!reader && req.user?.id === reader.id && !("public" in req.query);
+  res.set("Cache-Control", "no-store").type("html");
+  if (!reader || (!own && !diaryShown(reader.id))) return res.send("");
+  const kept = !own && diaryParts.get(reader.id);
+  if (kept && Date.now() - kept.at < 2 * 60 * 1000) return res.send(kept.html);
+  try {
+    const r = await readerAdmin("/diary", { id: reader.id });
+    const site = (u) => (u && u.startsWith(`${SITE}/`) ? u.slice(SITE.length) : u);
+    const entries = r.entries.map(diaryFill).map((e) => ({ ...e, cover: site(e.cover), href: site(e.href) }));
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
+    const html = pages.profileDiary({ entries, today, own, shown: diaryShown(reader.id) });
+    if (!own) diaryParts.set(reader.id, { at: Date.now(), html });
+    if (diaryParts.size > 500) diaryParts.delete(diaryParts.keys().next().value);
+    res.send(html);
+  } catch (err) {
+    console.log(`diary part: ${err.message}`);
+    res.send("");
+  }
+});
+app.post("/api/diary/shown", (req, res) => {
+  if (!req.user) return res.status(401).json({ error: "signin" });
+  const ids = diaryShownIds();
+  if (req.body?.on) ids.add(req.user.id);
+  else ids.delete(req.user.id);
+  store.db.set("diary:shown", JSON.stringify([...ids]));
+  diaryParts.delete(req.user.id);
+  admin.event(req, req.user.id, "diary", req.body?.on ? "shown" : "hidden");
+  res.json({ ok: true, shown: ids.has(req.user.id) });
+});
 app.post("/api/diary", (req, res) => {
   const b = req.body || {};
   const put = Array.isArray(b.put) ? b.put.slice(0, 2000) : [];

@@ -388,6 +388,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   «Що читають інші» (Max 2026-12-14) under both columns: `homeNow(30)` (the homepage's «Читають зараз» over 30 days,
   since 7 gave under 3 books), minus the viewer's own, 6 covers, under 3 = no block.
   Taps blocks `diary`, `diary-days`, `diary-others` (`dy-*` targets in admin.js).
+- On a reader's page /@nick (Max 2026-12-14/15, `pages.profileDiary`): the week's time, bars Mon–Sun and the week's
+  books with their time (the week before when this one is empty). The owner always sees it, with «Бачите лише ви ·
+  показувати всім»; others only once the owner chose that (`POST /api/diary/shown {on}`, meta `diary:shown`, events
+  `diary` `shown|hidden`): the diary was private. Drawn after the page: `GET /@nick/diary-part` (HTML, "" = none;
+  others a 2 min copy), app.js fills `[data-pdiary]` (phone above the shelf, computer in the sidebar). Taps `profile-diary`.
 
 ## Квізи (`web/quiz.js`, /quiz)
 

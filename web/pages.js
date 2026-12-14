@@ -1375,7 +1375,7 @@ function twoParts(items, n, part) {
   return { first: html(items.slice(0, cut)), rest: cut < items.length ? ` data-rest="${items.length - cut}"` : "" };
 }
 
-function libraryPage({ og = "", yours = null, part = "", clubTopics = [], lists = [], savedLists = [], favOffer = null, rows, user, reader, own = false, mineIds = null, mineDirect = null, following = false, follows = { followers: [], following: [] }, now = null }) {
+function libraryPage({ og = "", yours = null, part = "", clubTopics = [], lists = [], savedLists = [], favOffer = null, rows, user, reader, own = false, mineIds = null, mineDirect = null, following = false, follows = { followers: [], following: [] }, now = null, diary = false }) {
   const year = new Date().getFullYear();
   // Stars in the row only for the reader's own entry of this very book (not one reached through a
   // translation or a series, where a rating would land on another book).
@@ -1446,11 +1446,14 @@ function libraryPage({ og = "", yours = null, part = "", clubTopics = [], lists 
       <p><b>${thisYear.filter((r) => isUk(r.book)).length}</b>українською</p>
       <p><b>${thisYear.filter((r) => r.note).length}</b>з нотатками</p>
     </div></div>` : "";
+  // «Щоденник» (profileDiary): a phone has it above the shelf, a computer in the sidebar; app.js fills both.
+  const diarySlot = (cls) => (diary ? `<div class="${cls}" data-pdiary="${attr(reader.href)}/diary-part${own ? "" : "?public"}"></div>` : "");
   const body = `
 ${pageHead({ crumbs: own ? "" : `<a href="/community">Читачі</a> / ${esc(reader.name)}`, kicker: own ? "Моя полиця" : "Полиця читача", title: esc(reader.name), sub, extra: nowBlock(now, { own }), action: own ? `<div class="acts own-acts"><a class="btn primary" href="/add">+ Додати книжки</a><a class="text-link small" href="/mcp">або голосом чи текстом у Claude чи ChatGPT</a></div>` : user?.id === reader.id ? "" : `<div class="acts">${followButton(reader, following, user)}</div>` })}
 <div class="split">
   <div>
     ${topLists}
+    ${diarySlot("pdy-top")}
     <div class="tabs-bar">
       <div class="tabs" data-filter="status" data-param="shelf">${tabs.map(([k, l, n]) => `<a class="tab${k === "" ? " on" : ""}" href="/@${attr(reader.username)}${k ? `?shelf=${k}` : ""}" data-v="${k}">${l} <span>${n}</span></a>`).join("")}</div>
     </div>
@@ -1468,6 +1471,7 @@ ${parts.first}
   </div>
   <aside>
     ${yearBlock}
+    ${diarySlot("pdy-side")}
     ${lists.length || own ? `<div class="side-own-lists${topLists ? " has-top" : ""}">${listsHead}${fav}${lists.length ? sideLists(lists, (l) => listMeta(l, { by: false })) : fav ? "" : `<p class="small muted">Складіть список книжок, щоб поділитися ним: «Найкраще про війну», «Для підлітків 12+»…</p>`}${savedLists.length ? `${label("Збережені списки")}${sideLists(savedLists, (l) => `${esc(l.reader.name)} · ${books(l.count)}`)}` : ""}</div>` : ""}
     ${clubTopics.length ? `<div class="side-club">${label("Теми в Клубі")}${sideLists(clubTopics, (t) => `${t.replies ? answers(t.replies) : "без відповідей"} · ${when({ updated: t.active })}`)}</div>` : ""}
     ${own ? `<dialog id="new-list"><div class="dlg-head"><h2>Новий список</h2><button type="button" class="dlg-x" data-close aria-label="Закрити">×</button></div>${newListForm()}</dialog>` : ""}
@@ -2141,6 +2145,46 @@ ${others.length ? `<section class="block read-row dy-others" data-block="diary-o
 </div>
 <script src="${ASSETS.diary}" defer></script>`;
   return layout({ title: "Щоденник читання", description: "Що читали і скільки, день за днем. Без реєстрації.", body, user, path: "/diary", canonical: "/diary", image: `${ORIGIN}${ASSETS.diaryOg}`, imageSize: [1200, 630], wide: true });
+}
+
+// «Щоденник» on a reader's page (/@nick, Max 2026-12-14): the week as on /diary (bars Mon–Sun, the time) and the
+// week's books with their time. Drawn by /@nick/diary-part after the page loads (the reader may be asleep), put by
+// app.js into the page's `[data-pdiary]` places. The week before stands in for an empty one; none = no block for
+// others, a line with «Записати» for the owner. `shown` = others see it (meta `diary:shown`), the owner switches it.
+function profileDiary({ entries = [], today, own = false, shown = false }) {
+  const add = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const mon = add(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7));
+  const of = (from) => entries.filter((e) => e.day >= from && e.day <= add(from, 6) && e.min > 0);
+  let from = mon;
+  let week = of(mon);
+  let when = "цього тижня";
+  if (!week.length && of(add(mon, -7)).length) [from, week, when] = [add(mon, -7), of(add(mon, -7)), "минулого тижня"];
+  if (!week.length && !own) return "";
+  const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} год${m % 60 ? ` ${m % 60} хв` : ""}` : `${m} хв`);
+  const total = week.reduce((s, e) => s + e.min, 0);
+  const per = Array.from({ length: 7 }, (_, i) => add(from, i)).map((d) => [d, week.filter((e) => e.day === d).reduce((s, e) => s + e.min, 0)]);
+  const top = Math.max(60, ...per.map(([, v]) => v));
+  const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
+  const bars = per.map(([d, v], i) => `<span class="dy-bar${d === today ? " cur" : ""}${d > today ? " ahead" : ""}"><em>${v ? (v >= 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}` : v) : ""}</em><i style="height:${Math.round((v / top) * 56) + 2}px"></i><small>${WD[i]}</small></span>`).join("");
+  const byBook = new Map();
+  for (const e of week) {
+    const k = `${e.title}\t${e.author || ""}`.toLowerCase();
+    const b = byBook.get(k) || { ...e, min: 0 };
+    b.min += e.min;
+    b.cover ||= e.cover;
+    b.href ||= e.href;
+    byBook.set(k, b);
+  }
+  const list = [...byBook.values()].sort((a, b) => b.min - a.min);
+  const row = (b) => {
+    const inner = `${cover({ title: b.title, cover: b.cover }, "xs")}<span><b>${esc(b.title)}</b>${b.author ? `<span class="by">${esc(byline(b.author))}</span>` : ""}<span class="meta">${hm(b.min)}</span></span>`;
+    return b.href ? `<a class="now-book" href="${attr(b.href.replace(/^https?:\/\/[^/]+/, ""))}">${inner}</a>` : `<span class="now-book">${inner}</span>`;
+  };
+  const who = own ? `<p class="small muted pdy-who">${shown ? "Бачать усі" : "Бачите лише ви"} · <button type="button" class="text-link" data-pdiary-show="${shown ? "" : "1"}">${shown ? "сховати" : "показувати всім"}</button></p>` : "";
+  const body = week.length
+    ? `<p class="pdy-sum"><b>${hm(total)}</b> ${when}</p><div class="dy-bars pdy-bars">${bars}</div><div class="pdy-books">${list.slice(0, 5).map(row).join("")}</div>${list.length > 5 ? `<p class="small muted">і ще ${count(list.length - 5, "книжка", "книжки", "книжок")}</p>` : ""}`
+    : `<p class="small muted pdy-sum">Цього тижня ще нічого. <a href="/diary">Записати</a></p>`;
+  return `<section class="pdy" data-block="profile-diary">${label("Щоденник", own ? `<a href="/diary">відкрити</a>` : "")}${body}${who}</section>`;
 }
 
 function libraryFreePage({ og = "", user, list, libs }) {
@@ -4491,6 +4535,7 @@ ${quizScore(quiz, run)}
 }
 
 module.exports = {
+  profileDiary,
   avail,
   libraryFreePage,
   diaryPage,

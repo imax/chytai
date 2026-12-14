@@ -1799,3 +1799,17 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
   .dy-side { position: static; margin-bottom: 34px; }
   .dy-bars { gap: 5px; }
 }
+/* «Щоденник» on a reader's page (pages.profileDiary): the phone above the shelf, the computer in the sidebar. */
+.pdy-top:empty, .pdy-side:empty { display: none; }
+.pdy-top { margin-bottom: 28px; }
+.pdy-side + * { margin-top: 40px; }
+.pdy > .label { margin-top: 0; }
+.pdy-sum { margin: 0; }
+.pdy-sum b { font: 600 22px/1.2 var(--serif); margin-right: 4px; }
+.pdy .pdy-bars { height: 92px; gap: 6px; margin-top: 6px; }
+.pdy-books { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.pdy-books .now-book .meta { display: block; margin-top: 2px; }
+.pdy-who { margin-top: 14px; }
+.pdy-who button { font-size: inherit; }
+@media (min-width: 961px) { .pdy-top { display: none; } }
+@media (max-width: 960px) { .pdy-side { display: none; } }
