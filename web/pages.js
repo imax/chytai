@@ -2127,7 +2127,7 @@ ${small ? `${catalog}
 // «Щоденник читання» (Max 2026-12-14, variant А + Д1 of canvas 7A1WpkN9Xq6RrFmNf7WojW): the page is drawn by
 // public/diary.js from the browser's copy (a guest's only copy) and, signed in, the account's diary. On a phone the
 // card «Записати читання» comes first; on a computer it stands on the right, the week and the days on the left.
-function diaryPage({ user, reading = [], site }) {
+function diaryPage({ user, reading = [], site, others = [] }) {
   const data = JSON.stringify({ acct: user ? user.id : "", site, reading }).replace(/</g, "\\u003c");
   const body = `<div class="dy">
 <div class="dy-h"><h1>Щоденник читання</h1><p class="lead dy-lead${user ? " hidden" : ""}">Читай більше зі щоденником.</p></div>
@@ -2136,6 +2136,7 @@ function diaryPage({ user, reading = [], site }) {
 ${user ? "" : `<p class="dy-more" id="dy-more">Записи лишаються в цьому браузері. <a href="/login?next=%2Fdiary">Увійдіть</a>, якщо хочете бачити їх на телефоні й у Читалці.</p>`}</aside>
 <div class="dy-main" id="dy-main" data-block="diary-days"></div>
 </div>
+${others.length ? `<section class="block read-row dy-others" data-block="diary-others">${label("Що читають інші", `<a href="/community">усі читачі</a>`)}<div class="grid six">${others.map((x) => card(x.book, { extra: `<p class="meta pop-n"><a href="${attr(x.reader.href)}">${esc(x.reader.name)}</a></p>` })).join("")}</div></section>` : ""}
 <script type="application/json" id="dy-data">${data}</script>
 </div>
 <script src="${ASSETS.diary}" defer></script>`;

@@ -3939,12 +3939,14 @@ function homeQuizzes() {
   homeQuizCache = { at: Date.now(), rows: quizzer.played(5) };
   return homeQuizCache.rows;
 }
-let homeNowCache = null;
-function homeNow() {
-  if (homeNowCache && Date.now() - homeNowCache.at < 2 * 60 * 1000) return homeNowCache.rows;
+const homeNowCache = {};
+// `days`: the homepage 7, /diary's «Що читають інші» 30 (fewer books are marked than the homepage needs).
+function homeNow(days = 7) {
+  const kept = homeNowCache[days];
+  if (kept && Date.now() - kept.at < 2 * 60 * 1000) return kept.rows;
   const seen = new Set();
   // Only books marked in the last 7 days (Max 2026-12-14): fewer than 3 of them = no block.
-  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const weekAgo = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
   const rows = auth
     .readers()
     .filter((r) => !r.noindex && r.now)
@@ -3955,7 +3957,7 @@ function homeNow() {
     .sort((a, b) => (a.since < b.since ? 1 : -1))
     .filter((n) => !seen.has(n.id) && seen.add(n.id))
     .slice(0, 12);
-  homeNowCache = { at: Date.now(), rows };
+  homeNowCache[days] = { at: Date.now(), rows };
   return rows;
 }
 app.get("/new", (req, res) => res.redirect(301, req.query.f ? `/?${new URLSearchParams({ f: String(req.query.f) })}` : "/"));
@@ -4102,7 +4104,10 @@ function diaryFill(e) {
 app.get("/diary", (req, res) => {
   // Signed in: the books on «Читаю» to pick from at once, before the diary's own.
   const reading = req.user ? store.library(req.user.id).filter((r) => r.status === "reading").slice(0, 8).map((r) => diaryBook(r.book)) : [];
-  res.send(pages.diaryPage({ user: req.user, reading, site: SITE }));
+  // «Що читають інші» (Max 2026-12-14): the homepage's «Читають зараз», minus one's own; under 3 = no block.
+  const me = req.user ? `/@${req.user.username}` : "";
+  const others = homeNow(30).filter((n) => n.reader.href !== me).slice(0, 6);
+  res.send(pages.diaryPage({ user: req.user, reading, site: SITE, others: others.length >= 3 ? others : [] }));
 });
 app.get("/api/diary/find", (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 100);
