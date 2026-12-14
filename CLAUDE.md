@@ -368,6 +368,22 @@ A flag only when Max asks for one, or when the change could break what readers u
 - While Claude answers (20–30 s), the waiting page shows one line that changes every 4.5 s (`ASK_STEPS` in pages.js, like
   the book page's overview), then the whole answer (Max 2026-11-13: not the books one by one).
 
+## Щоденник читання на сайті, /diary (`web/public/diary.js`, `diaryPage` in pages.js)
+
+- Max 2026-12-14, variant А of canvas 7A1WpkN9Xq6RrFmNf7WojW: the reader's «Щоденник» as a section of the site, no
+  sign-up needed. One diary for the site and the reader: it lives in the reader (items kind `diary`); the site asks
+  `POST ${READER_URL}/api/site-admin/diary {id, put, del}` with the owner's reader key (`readerAdmin`), for any reader id,
+  also one that never opened the reader. That route sits before the reader's sign-in wall (`/api/*` → 401 after it).
+- The site: `GET /api/diary`, `POST /api/diary {put | merge | del}` (signed in, else 401), `GET /api/diary/find?q=`
+  (catalog, 10 min cache). Entries without a cover get one from the catalog by title + author (`diaryFill`, an hour).
+- A guest's entries stay in localStorage `chytai-diary` {acct, entries, ops}; the first signed-in visit sends them
+  (`merge`, event `diary` `merge:N`, notice «Записи з цього браузера додано.»); another account's copy is dropped.
+  Changes wait in `ops` while offline and go on the next visit or when the tab comes back.
+- Page: phone one column («Записати читання» card, then the week and days); computer `.dy-cols`, the card right and
+  sticky. Week bars Mon–Sun, ‹ › to earlier weeks, one scale (the longest day), days 14 then «Раніше». Reader's auto
+  entries show «у Читалці». Nav item «Щоденник», «щоденник» on one's own shelf, og picture `public/diary-og.jpg`.
+  Taps blocks `diary`, `diary-days` (`dy-*` targets in admin.js).
+
 ## Квізи (`web/quiz.js`, /quiz)
 
 - Max 2026-12-08 (variant А of canvas NfALgj7KcLBd6zMXyDc9bj): a few questions about a topic, a book or a list; the end is

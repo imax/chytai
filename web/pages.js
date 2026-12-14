@@ -9,7 +9,7 @@ const crypto = require("crypto");
 // Static files are cached for an hour; their address carries a hash of the content so a deploy reaches
 // browsers at once.
 const asset = (name) => `/${name}?v=${crypto.createHash("sha1").update(fs.readFileSync(path.join(__dirname, "public", name))).digest("hex").slice(0, 8)}`;
-const ASSETS = { css: asset("style.css"), js: asset("app.js") };
+const ASSETS = { css: asset("style.css"), js: asset("app.js"), diary: asset("diary.js"), diaryOg: asset("diary-og.jpg") };
 // The public origin for canonical and Open Graph addresses (search engines want absolute ones).
 const ORIGIN = `https://${process.env.WEB_DOMAIN || "chytai.org.ua"}`;
 // Our own covers (/covers/…) need the site in front where a page is read elsewhere: Open Graph, JSON-LD.
@@ -117,6 +117,7 @@ const label = (text, aside = "") => `<div class="label"><h2>${text}</h2>${aside 
 const NAV = [
   ["/community", "Читачі", (p) => p === "/community" || p === "/@" || p === "/club"],
   ["/calendar", "Події", (p) => p === "/calendar"],
+  ["/diary", "Щоденник", (p) => p === "/diary"],
 ];
 
 // `wide`: the image is a wide picture (a list's), shown big in a shared link.
@@ -1412,7 +1413,7 @@ function libraryPage({ og = "", yours = null, part = "", clubTopics = [], lists 
     ...(common.length ? [["common", "Спільні", common.length]] : []),
     ["kids", "Дитяча полиця", kids.length],
   ].filter(([k, , n]) => !k || n || (own && ["read", "reading", "want"].includes(k)));
-  const sub = [books(mine.length), kids.length ? `${kids.length} на дитячій полиці` : "", count(read, "прочитана", "прочитані", "прочитаних"), thisYear.length ? `${thisYear.length} цього року` : "", read ? `<a href="${attr(reader.href)}/stats">статистика</a>` : "", common.length ? `<b>${common.length} ${plural(common.length, "спільна", "спільні", "спільних")} з вами</b>` : "", follows.followers.length ? `<a href="#follows">${count(follows.followers.length, "читач стежить", "читачі стежать", "читачів стежать")}</a>` : "", own ? joined(reader.created) : "", own ? `<a href="${attr(reader.href)}?public">як бачать інші</a> · <a href="/settings">налаштування</a>` : `<span class="muted">@${esc(reader.username)}</span>`, own ? "" : joined(reader.created)].filter(Boolean).join(" · ");
+  const sub = [books(mine.length), kids.length ? `${kids.length} на дитячій полиці` : "", count(read, "прочитана", "прочитані", "прочитаних"), thisYear.length ? `${thisYear.length} цього року` : "", read ? `<a href="${attr(reader.href)}/stats">статистика</a>` : "", own ? `<a href="/diary">щоденник</a>` : "", common.length ? `<b>${common.length} ${plural(common.length, "спільна", "спільні", "спільних")} з вами</b>` : "", follows.followers.length ? `<a href="#follows">${count(follows.followers.length, "читач стежить", "читачі стежать", "читачів стежать")}</a>` : "", own ? joined(reader.created) : "", own ? `<a href="${attr(reader.href)}?public">як бачать інші</a> · <a href="/settings">налаштування</a>` : `<span class="muted">@${esc(reader.username)}</span>`, own ? "" : joined(reader.created)].filter(Boolean).join(" · ");
   // Who follows this reader and whom they follow, as rows of names (Max, 2026-10-20: lists and counts are fine).
   const names = (list) => `<p class="small">${list.map((r) => `<a href="${attr(r.href)}">${esc(r.name)}</a>`).join(", ")}</p>`;
   const followBlock = follows.followers.length || follows.following.length ? `<div id="follows">${follows.followers.length ? `${label(own ? "Стежать за вами" : "Стежать", String(follows.followers.length))}${names(follows.followers)}` : ""}${follows.following.length ? `${label(own ? "Ви стежите за" : "Стежить за", String(follows.following.length))}${names(follows.following)}` : ""}</div>` : "";
@@ -2122,6 +2123,24 @@ ${small ? `${catalog}
 
 // Modern, popular books on the shelf now at Kyiv's central library or the central children's library (server.js
 // libraryFree), most readers first; a tab per library; the shops' price under a cover says what one saves.
+// «Щоденник читання» (Max 2026-12-14, variant А + Д1 of canvas 7A1WpkN9Xq6RrFmNf7WojW): the page is drawn by
+// public/diary.js from the browser's copy (a guest's only copy) and, signed in, the account's diary. On a phone the
+// card «Записати читання» comes first; on a computer it stands on the right, the week and the days on the left.
+function diaryPage({ user, reading = [], site }) {
+  const data = JSON.stringify({ acct: user ? user.id : "", site, reading }).replace(/</g, "\\u003c");
+  const body = `<div class="dy">
+<div class="dy-h"><h1>Щоденник читання</h1><p class="lead dy-lead${user ? " hidden" : ""}">Що читали і скільки. Без реєстрації.</p></div>
+<div class="dy-cols">
+<aside class="dy-side" data-block="diary"><div class="dy-rec" id="dy-rec"></div>
+${user ? "" : `<p class="dy-more" id="dy-more">Записи лишаються в цьому браузері. <a href="/login?next=%2Fdiary">Увійдіть</a>, якщо хочете бачити їх на телефоні й у Читалці.</p>`}</aside>
+<div class="dy-main" id="dy-main" data-block="diary-days"></div>
+</div>
+<script type="application/json" id="dy-data">${data}</script>
+</div>
+<script src="${ASSETS.diary}" defer></script>`;
+  return layout({ title: "Щоденник читання", description: "Що читали і скільки, день за днем. Без реєстрації.", body, user, path: "/diary", canonical: "/diary", image: `${ORIGIN}${ASSETS.diaryOg}`, imageSize: [1200, 630], wide: true });
+}
+
 function libraryFreePage({ og = "", user, list, libs }) {
   const name = (k) => libs.find((l) => l.key === k)?.name || k;
   const tile = (x) =>
@@ -4472,6 +4491,7 @@ ${quizScore(quiz, run)}
 module.exports = {
   avail,
   libraryFreePage,
+  diaryPage,
   shopSearch,
   statsPage,
   statsAll,

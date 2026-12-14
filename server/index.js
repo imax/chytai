@@ -1197,6 +1197,23 @@ app.post("/api/site-admin/telegram", express.json(), (req, res) => {
   }
   res.json({ ok: true, token: !!process.env.TELEGRAM_BOT_TOKEN });
 });
+// The site's /diary (Max 2026-12-14, variant А of canvas 7A1WpkN9Xq6RrFmNf7WojW): the same diary, asked for with the
+// owner's reader key like /api/site-admin, for any account by its id (the site's reader id is the account's id here),
+// also one that never opened the reader: its entries wait under that id. `put` = entries to keep (a guest's browser
+// entries on sign-in, 2,000 at most), `del` = an id. Answers the whole list.
+// Defined here, before the sign-in wall below; diaryEntry / diaryList / diaryDelete come later in the file.
+app.post("/api/site-admin/diary", express.json({ limit: "2mb" }), (req, res) => {
+  if (!siteOwnerOk(req)) return res.status(403).json({ error: "key" });
+  const acct = String(req.body?.id || "");
+  if (!ACCOUNT_ID.test(acct)) return res.status(400).json({ error: "id" });
+  let put = 0;
+  for (const e of (Array.isArray(req.body.put) ? req.body.put : []).slice(0, 2000)) {
+    const entry = diaryEntry(String(e?.id || ""), e);
+    if (entry) store.items.put(acct, "diary", "", entry, DIARY_MAX), put++;
+  }
+  if (typeof req.body.del === "string") diaryDelete(acct, req.body.del);
+  res.json({ entries: diaryList(acct), put, today: statsDay() });
+});
 function telegram(text) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chats = state.telegramChats || (state.telegramChat ? [state.telegramChat] : []);
@@ -3336,35 +3353,46 @@ function diaryAuto(acct) {
     for (const [name, sec] of Object.entries(d.readBooks?.[acct] || {})) {
       if (paper.NAME.test(name) || sec < DIARY_AUTO_MIN * 60) continue;
       const id = `a${day.replace(/-/g, "")}${crypto.createHash("sha1").update(name).digest("hex").slice(0, 10)}`;
-      out.push({ id, day, min: Math.round(sec / 60), path: name, title: bookInfo(acct, name).title || name, auto: true });
+      const info = bookInfo(acct, name);
+      out.push({ id, day, min: Math.round(sec / 60), path: name, title: info.title || name, author: info.authors[0] || "", auto: true });
     }
   }
   return out;
 }
-api.get("/diary", guestsCannot("Без входу щоденника немає."), (req, res) => {
-  const kept = store.items.list(req.acct, "diary", "");
+// One account's diary, as the reader's page and the site's /diary get it (kept entries win over the made ones).
+function diaryList(acct) {
+  const kept = store.items.list(acct, "diary", "");
   const ids = new Set(kept.map((e) => e.id));
-  res.json({ entries: [...kept.filter((e) => !e.gone), ...diaryAuto(req.acct).filter((e) => !ids.has(e.id))] });
-});
-api.put("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
-  const b = req.body || {};
+  return [...kept.filter((e) => !e.gone), ...diaryAuto(acct).filter((e) => !ids.has(e.id))];
+}
+// A checked entry from what a page sent, or null. The day is the page's own (its device's calendar).
+function diaryEntry(id, b) {
+  b = b || {};
   const day = String(b.day || "");
   const min = Math.round(Number(b.min));
-  const today = statsDay();
-  const ok = /^[a-z0-9]{6,40}$/.test(req.params.id) && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= statsDay(Date.now() + 86400000) && day >= statsDay(Date.now() - 800 * 86400000) && min >= 1 && min <= 1440;
+  const ok = /^[a-z0-9]{6,40}$/.test(id) && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= statsDay(Date.now() + 86400000) && day >= statsDay(Date.now() - 800 * 86400000) && min >= 1 && min <= 1440;
   const title = diaryText(b.title, 300);
-  if (!ok || !title) return res.status(400).json({ error: "bad request" });
+  if (!ok || !title) return null;
   const url = (x) => (typeof x === "string" && /^(https?:\/\/|\/)[^\s"'<>]{1,600}$/.test(x) ? x : "");
-  const entry = { id: req.params.id, day, min, title, author: diaryText(b.author, 200), at: Number.isFinite(b.at) ? b.at : Date.now() };
+  const entry = { id, day, min, title, author: diaryText(b.author, 200), at: Number.isFinite(b.at) ? b.at : Date.now() };
   if (typeof b.path === "string" && b.path && b.path.length < 400) entry.path = b.path;
   if (url(b.cover)) entry.cover = url(b.cover);
   if (url(b.href)) entry.href = url(b.href);
+  return entry;
+}
+function diaryDelete(acct, id) {
+  if (/^a\d{8}[a-f0-9]{10}$/.test(id)) store.items.put(acct, "diary", "", { id, day: `${id.slice(1, 5)}-${id.slice(5, 7)}-${id.slice(7, 9)}`, gone: true, at: Date.now() }, DIARY_MAX);
+  else store.items.del(acct, "diary", "", id);
+}
+api.get("/diary", guestsCannot("Без входу щоденника немає."), (req, res) => res.json({ entries: diaryList(req.acct) }));
+api.put("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
+  const entry = diaryEntry(req.params.id, req.body);
+  if (!entry) return res.status(400).json({ error: "bad request" });
   store.items.put(req.acct, "diary", "", entry, DIARY_MAX);
-  res.json({ ok: true, entry, today });
+  res.json({ ok: true, entry, today: statsDay() });
 });
 api.delete("/diary/:id", guestsCannot("Без входу щоденника немає."), (req, res) => {
-  if (/^a\d{8}[a-f0-9]{10}$/.test(req.params.id)) store.items.put(req.acct, "diary", "", { id: req.params.id, day: `${req.params.id.slice(1, 5)}-${req.params.id.slice(5, 7)}-${req.params.id.slice(7, 9)}`, gone: true, at: Date.now() }, DIARY_MAX);
-  else store.items.del(req.acct, "diary", "", req.params.id);
+  diaryDelete(req.acct, req.params.id);
   res.json({ ok: true });
 });
 // «Згадані книжки» (Max 2026-11-26, variants А + 1; server/mentions.js, page src/renderer/mentions.js): the books named

@@ -66,6 +66,8 @@ if [ -n "$ev" ]; then check "$ev" 200; check "$ev.ics" 200; fi
 check /publishers 200
 check /libraries/kyiv 301
 check /libraries 200 # «Не обов'язково купувати» (server.js libraryFree)
+check /diary 200 # «Щоденник читання» (pages.diaryPage, public/diary.js)
+check /api/diary 401 # a guest's diary stays in the browser
 check /tekst 200 # «Читання з поясненнями» (web/tekst.js)
 check /tekst/kavkaz 200
 check /tekst/no-such-text 404

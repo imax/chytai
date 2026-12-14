@@ -4034,6 +4034,55 @@ app.get("/libraries", (req, res) => {
   res.send(pages.libraryFreePage({ og, user: req.user, list, libs: LIB_FREE }));
 });
 app.get("/libraries/kyiv", (req, res) => res.redirect(301, "/libraries"));
+// «Щоденник читання» on the site (Max 2026-12-14, variant А of canvas 7A1WpkN9Xq6RrFmNf7WojW): what one read and how
+// long, without an account. A guest's entries stay in the browser (public/diary.js, localStorage); signed in, the page
+// keeps the account's diary, the same one the reader keeps (server/index.js /api/site-admin/diary, the owner's reader
+// key like the reader's stats), and a guest's entries move into it at the first signed-in visit. Nothing about it
+// is kept here, and nobody is told of an entry: it is private.
+const diaryBook = (b) => ({ title: b.title, author: b.author || "", cover: readerCover(b.cover), href: `${SITE}${store.href(b.id)}` });
+// A cover and page for what the reader wrote by itself (a file read there: title and author only), kept an hour.
+const diaryHits = new Map();
+function diaryFill(e) {
+  if (e.cover || e.href || !e.title) return e;
+  const key = `${e.title}\t${e.author || ""}`;
+  let hit = diaryHits.get(key);
+  if (!hit || Date.now() - hit.at > 3600000) {
+    const h = readerBookHit(e.title, e.author || "");
+    const b = h && store.book(h.book.id);
+    hit = { at: Date.now(), b: b ? diaryBook(b) : null };
+    diaryHits.set(key, hit);
+    if (diaryHits.size > 2000) diaryHits.delete(diaryHits.keys().next().value);
+  }
+  return hit.b ? { ...e, cover: hit.b.cover, href: hit.b.href } : e;
+}
+app.get("/diary", (req, res) => {
+  // Signed in: the books on «Читаю» to pick from at once, before the diary's own.
+  const reading = req.user ? store.library(req.user.id).filter((r) => r.status === "reading").slice(0, 8).map((r) => diaryBook(r.book)) : [];
+  res.send(pages.diaryPage({ user: req.user, reading, site: SITE }));
+});
+app.get("/api/diary/find", (req, res) => {
+  const q = String(req.query.q || "").trim().slice(0, 100);
+  res.set("Cache-Control", "public, max-age=600");
+  if (q.length < 2) return res.json({ books: [] });
+  res.json({ books: store.search(q, { limit: 6 }).map((h) => diaryBook(store.book(h.book.id) || h.book)) });
+});
+async function diaryCall(req, res, body) {
+  if (!req.user) return res.status(401).json({ error: "signin" });
+  try {
+    const r = await readerAdmin("/diary", { id: req.user.id, ...body });
+    res.set("Cache-Control", "no-store").json({ entries: r.entries.map(diaryFill), put: r.put });
+  } catch (err) {
+    console.log(`diary: ${err.message}`);
+    res.status(502).json({ error: "reader" });
+  }
+}
+app.get("/api/diary", (req, res) => diaryCall(req, res, {}));
+app.post("/api/diary", (req, res) => {
+  const b = req.body || {};
+  const put = Array.isArray(b.put) ? b.put.slice(0, 2000) : [];
+  if (b.merge && put.length) admin.event(req, req.user?.id, "diary", `merge:${put.length}`);
+  diaryCall(req, res, { put, ...(typeof b.del === "string" ? { del: b.del.slice(0, 60) } : {}) });
+});
 // «Читання з поясненнями» (Max 2026-12-04): texts free of copyright with explanations made ahead, a look of its own
 // (web/tekst.js, web/tekst/).
 require("./tekst").mount(app, { dataDir: DATA_DIR, apiKey: process.env.ANTHROPIC_API_KEY || "", notifyOwner, site: SITE });
