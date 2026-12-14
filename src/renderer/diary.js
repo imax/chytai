@@ -3,7 +3,7 @@
 // book read elsewhere, «Dungeon Crawler Carl»). No part of the day, no pages (Max: «мене атакує ADHD»).
 // - The home's block (key `diary`): the week's time in its title («Щоденник · 7 год 10 хв») and a row of covers: the week's books
 //   with their time, then «Читаю зараз» with «+ записати», last «Інша книжка». A cover opens «Записати читання».
-// - «Записати читання» (#r-sheet): the book (already picked), one row «− 25 хв +» (5 min a step; the number can be
+// - «Записати читання» (#r-sheet): the book (already picked), one row «− 25 хв +» (5 min a step to 90, 15 to 2 h, then 30, «2 год 30 хв»; the number can be
 //   typed) and the day («Сьогодні ▾», the last two weeks), «Записати». «Змінити» / «Інша книжка» = a search: one's
 //   books, the catalog, or the words as a title.
 // - The page (`journey`, panel row «Щоденник»): the month, «Цей тиждень» bars, the days with their books, and at the
@@ -160,7 +160,7 @@
         <button type="button" class="hb-b dy-pb dy-other" data-act="dy-find"><span class="r-cover dy-plus">${LOUPE}</span><span class="hb-t">Інша книжка</span></button></div>`;
     } else top = `<div class="dy-book">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span><button type="button" class="r-link" data-act="dy-find">Змінити</button></div>`;
     return `<div class="dy-rec">${top}${b && !rec.pick ? doneHtml(b) : ""}
-      <div class="dy-one"><div class="dy-st"><button type="button" data-dy-step="-1" aria-label="Менше"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12"/></svg></button><label class="dy-stv"><input id="dy-min" inputmode="numeric" enterkeyhint="done" maxlength="4" value="${rec.min}" aria-label="Хвилин" /><span>хв</span></label><button type="button" data-dy-step="1" aria-label="Більше"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M9 3v12"/></svg></button></div>
+      <div class="dy-one"><div class="dy-st"><button type="button" data-dy-step="-1" aria-label="Менше"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12"/></svg></button><label class="dy-stv">${minInput(rec.min)}</label><button type="button" data-dy-step="1" aria-label="Більше"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M9 3v12"/></svg></button></div>
         <label class="dy-chip dy-dd"><span id="dy-dayt">${esc(dayName(rec.day))}</span>${DOWN}<select id="dy-day" aria-label="Коли">${dayOptions()}</select></label></div>
       <div class="dy-go">${rec.id ? `<button type="button" class="r-link dy-del" data-act="dy-delete">Видалити</button>` : ""}<button type="button" class="r-pill" data-act="dy-save"${b ? "" : " disabled"}>${rec.id ? "Зберегти" : "Записати"}</button></div></div>`;
   }
@@ -234,10 +234,35 @@
     $("#r-sheet").classList.remove("dy-sheet");
     rec = null;
   });
-  const minNow = () => {
-    const v = parseInt(String($("#dy-min")?.value || "").replace(/\D/g, ""), 10);
-    return Number.isFinite(v) ? Math.min(1440, Math.max(1, v)) : rec.min;
+  // «− 25 хв +» (Max 2026-12-14): a step of 5 min up to 90, then 15 up to 2 hours, then 30; from 2 hours the
+  // number reads «2 год 30 хв» (plain minutes while one types in it).
+  const STEPS = [...Array.from({ length: 18 }, (_, i) => (i + 1) * 5), 105, ...Array.from({ length: 45 }, (_, i) => 120 + i * 30)];
+  const stepMin = (m, up) => (up ? STEPS.find((s) => s > m) ?? 1440 : [...STEPS].reverse().find((s) => s < m) ?? 5);
+  const minParts = (m) => (m < 120 ? [String(m), "хв"] : m % 60 ? [`${Math.floor(m / 60)} год ${m % 60}`, "хв"] : [String(m / 60), "год"]);
+  const minWidth = (v) => `${Math.max(3.2, v.length + 0.4)}ch`;
+  const minInput = (m) => { const [v, u] = minParts(m); return `<input id="dy-min" inputmode="numeric" enterkeyhint="done" value="${v}" style="width:${minWidth(v)}" aria-label="Скільки читали" /><span class="dy-u">${u}</span>`; };
+  function minShow(m, plain) {
+    const i = $("#dy-min");
+    if (!i) return;
+    const [v, u] = plain ? [String(m), "хв"] : minParts(m);
+    i.value = v;
+    i.style.width = minWidth(v);
+    const s = i.parentNode.querySelector(".dy-u");
+    if (s) s.textContent = u;
+  }
+  const parseMin = (s, unit) => {
+    const h = String(s).match(/(\d+)\s*год\D*(\d+)?/);
+    if (h) return +h[1] * 60 + (+h[2] || 0);
+    const v = parseInt(String(s).replace(/\D/g, ""), 10);
+    return Number.isFinite(v) ? (unit === "год" ? v * 60 : v) : NaN;
   };
+  const minNow = () => {
+    const i = $("#dy-min");
+    const v = i ? parseMin(i.value, document.activeElement === i ? "хв" : i.parentNode.querySelector(".dy-u")?.textContent) : NaN;
+    return Number.isFinite(v) && v > 0 ? Math.min(1440, Math.max(1, v)) : rec.min;
+  };
+  $("#rs-body").addEventListener("focusin", (e) => rec && e.target.id === "dy-min" && minShow(minNow(), true));
+  $("#rs-body").addEventListener("focusout", (e) => rec && e.target.id === "dy-min" && minShow((rec.min = minNow())));
   function choose(b) {
     rec.book = b;
     rec.find = false;
@@ -255,7 +280,7 @@
   $("#rs-body").addEventListener("change", (e) => {
     if (!rec) return;
     if (e.target.id === "dy-day") (rec.day = e.target.value), ($("#dy-dayt").textContent = dayName(rec.day));
-    if (e.target.id === "dy-min") (rec.min = minNow()), (e.target.value = rec.min);
+    if (e.target.id === "dy-min") (rec.min = minNow()), minShow(rec.min, document.activeElement === e.target);
   });
   $("#rs-body").addEventListener("keydown", (e) => {
     if (!rec || e.key !== "Enter") return;
@@ -268,8 +293,8 @@
     if (step) {
       const m = minNow();
       const up = step.dataset.dyStep === "1";
-      rec.min = up ? Math.min(1440, (Math.floor(m / 5) + 1) * 5) : Math.max(5, (Math.ceil(m / 5) - 1) * 5);
-      $("#dy-min").value = rec.min;
+      rec.min = stepMin(m, up);
+      minShow(rec.min);
       return;
     }
     const pick = e.target.closest("[data-dy-pick]");

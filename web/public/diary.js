@@ -128,7 +128,7 @@
     const DOWN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
     return `<h2 class="dy-cap">${rec.id ? "Змінити запис" : "Записати читання"}</h2>
 <div class="dy-book">${cover(b)}<span><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>${rec.id ? "" : `<button type="button" class="dy-link" data-dy="change">Змінити</button>`}</div>
-<div class="dy-one"><span class="dy-st"><button type="button" data-dy="less" aria-label="Менше">${MINUS}</button><span class="dy-stv"><input id="dy-min" inputmode="numeric" value="${rec.min}" aria-label="Хвилин"> хв</span><button type="button" data-dy="more" aria-label="Більше">${PLUS}</button></span>
+<div class="dy-one"><span class="dy-st"><button type="button" data-dy="less" aria-label="Менше">${MINUS}</button><span class="dy-stv">${minInput(rec.min)}</span><button type="button" data-dy="more" aria-label="Більше">${PLUS}</button></span>
 <label class="dy-dd"><span id="dy-dayname">${esc(dayShort(rec.day))}</span>${DOWN}<select id="dy-day" aria-label="День">${opts}</select></label></div>
 <div class="dy-go"><button type="button" class="btn primary" data-dy="save" data-ev="${rec.id ? "dy-edit" : ACCT ? "dy-put" : "dy-put-guest"}">${rec.id ? "Зберегти" : "Записати"}</button></div>
 ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data-dy="del" data-ev="dy-del">Видалити</button><button type="button" class="dy-link" data-dy="cancel">Скасувати</button></p>` : ""}`;
@@ -160,10 +160,35 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     drawRec();
     if (matchMedia("(max-width: 760px)").matches) $("#dy-rec").scrollIntoView({ block: "start", behavior: "smooth" });
   }
-  function minNow() {
-    const v = Math.round(Number(String($("#dy-min")?.value || "").replace(/\D/g, "")));
-    return Math.max(1, Math.min(1440, v || rec.min || 25));
+  // «− 25 хв +» (Max 2026-12-14): a step of 5 min up to 90, then 15 up to 2 hours, then 30; from 2 hours the
+  // number reads «2 год 30 хв» (plain minutes while one types in it).
+  const STEPS = [...Array.from({ length: 18 }, (_, i) => (i + 1) * 5), 105, ...Array.from({ length: 45 }, (_, i) => 120 + i * 30)];
+  const stepMin = (m, up) => (up ? STEPS.find((s) => s > m) ?? 1440 : [...STEPS].reverse().find((s) => s < m) ?? 5);
+  const minParts = (m) => (m < 120 ? [String(m), "хв"] : m % 60 ? [`${Math.floor(m / 60)} год ${m % 60}`, "хв"] : [String(m / 60), "год"]);
+  const minWidth = (v) => `${Math.max(3.2, v.length + 0.4)}ch`;
+  const minInput = (m) => { const [v, u] = minParts(m); return `<input id="dy-min" inputmode="numeric" enterkeyhint="done" value="${v}" style="width:${minWidth(v)}" aria-label="Скільки читали" /><span class="dy-u">${u}</span>`; };
+  function minShow(m, plain) {
+    const i = $("#dy-min");
+    if (!i) return;
+    const [v, u] = plain ? [String(m), "хв"] : minParts(m);
+    i.value = v;
+    i.style.width = minWidth(v);
+    const s = i.parentNode.querySelector(".dy-u");
+    if (s) s.textContent = u;
   }
+  const parseMin = (s, unit) => {
+    const h = String(s).match(/(\d+)\s*год\D*(\d+)?/);
+    if (h) return +h[1] * 60 + (+h[2] || 0);
+    const v = parseInt(String(s).replace(/\D/g, ""), 10);
+    return Number.isFinite(v) ? (unit === "год" ? v * 60 : v) : NaN;
+  };
+  function minNow() {
+    const i = $("#dy-min");
+    const v = i ? parseMin(i.value, document.activeElement === i ? "хв" : i.parentNode.querySelector(".dy-u")?.textContent) : NaN;
+    return Math.max(1, Math.min(1440, (Number.isFinite(v) && v) || rec.min || 25));
+  }
+  document.addEventListener("focusin", (e) => rec && e.target.id === "dy-min" && minShow(minNow(), true));
+  document.addEventListener("focusout", (e) => rec && e.target.id === "dy-min" && minShow((rec.min = minNow())));
   function save() {
     const min = minNow();
     const was = rec.id && list().find((e) => e.id === rec.id);
@@ -294,8 +319,8 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     }
     if (act === "change" || act === "cancel") (rec = null), ($("#dy-rec").innerHTML = ""), drawRec(act === "change");
     else if (act === "less" || act === "more") {
-      rec.min = Math.max(5, Math.min(1440, Math.round((minNow() + (act === "more" ? 5 : -5)) / 5) * 5));
-      $("#dy-min").value = rec.min;
+      rec.min = stepMin(minNow(), act === "more");
+      minShow(rec.min);
     } else if (act === "save") save();
     else if (act === "del") remove(rec.id);
     else if (act === "wprev") wk++, draw();

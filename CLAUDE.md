@@ -1259,7 +1259,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   for an empty week) and a cover
   row: the week's books with their time, then «Читаю зараз» (`Shell.nowBooks`) with «+ записати», last «Інша книжка».
   A cover opens «Записати читання» (#r-sheet, class `dy-sheet`, `.dy-rec`, home.js's sheet handler steps aside): the book
-  with «Змінити», one row «− 25 хв +» (5 min a step, the number typed; starts at the book's last time) and the day
+  with «Змінити», one row «− 25 хв +» (5 min a step up to 90, 15 up to 2 h, then 30, shown «2 год 30 хв» from 2 h, Max 2026-12-14; `STEPS` / `stepMin` / `minParts`, the same in web/public/diary.js; the number typed in minutes; starts at the book's last time) and the day
   (a hidden native select over «Сьогодні ▾»: the last 14 days), one «Записати». «Змінити» / «Інша книжка» = «Що читали?»:
   one's books, the catalog (`catalogFind`), «Записати як назву». The notice «Записано: …» has «Скасувати».
   The page (`journey`, panel row «Щоденник», header «+» `.dy-hadd`, a computer's «+ Записати»): the month line, «Цей
