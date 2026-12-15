@@ -132,8 +132,9 @@
   const matches = (b, q) => norm(`${b.title} ${b.authors.join(" ")}`).includes(q);
   const hue = (t) => [...String(t || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 360;
   // A paper book has no percentage (v2: no «Я на сторінці»): opened and not finished is being read.
-  // A book made unread again (`again`, «Зробити непрочитаною») stays «Читаю» at its last page too.
-  const isReading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct != null && b.pct >= 1 && (b.pct < 99 || b.again));
+  // A book at its last pages, or at 100%, stays «Читаю» until the reader marks it (Max 2026-12-15: the page never
+  // hides a book for the reader; «Опублікувати» on the end-of-book screen or «Оцінити книжку» marks it read).
+  const isReading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct != null && b.pct >= 1);
   // «Прибрати з «Читаю зараз»» (Max 2026-12-07): the book leaves the block only, nothing else changes (no mark, no
   // site status: «Покинути» is a status on the site, Max 2026-12-01); opening it again brings it back.
   const offNow = (b) => (settings.nowOff?.[b.path] || 0) >= (b.openedAt || 1);

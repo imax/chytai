@@ -2931,18 +2931,20 @@ api.post("/library/finished", async (req, res) => {
   // not the book read; «Опублікувати» on the card marks it then (/library/review).
   const auto = !!req.body?.auto;
   const jumped = auto && coverage(u.progress?.[name]) < AUTO_DONE_COVERAGE;
-  // «Зробити непрочитаною» (Max 2026-12-06): the mark goes here only, the place stays, and `unfinished` keeps a book
-  // read to its last page in «Читаю» (home.js `isReading` leaves out 99%+ otherwise). The site's shelf stays as it is:
-  // it changes only by «Опублікувати».
+  // «Зробити непрочитаною» (Max 2026-12-06): the mark goes here only, the place stays. The site's shelf stays as it
+  // is: it changes only by «Опублікувати».
+  // The end reached (`auto`) marks nothing (Max 2026-12-15: «не треба так робити замість читача»: the book left «Читаю
+  // зараз» at its last page): only the reader's own mark does, «Опублікувати» (/library/review) or «Оцінити книжку»
+  // of a book the catalog lacks (no `auto`). The end-of-book screen still opens.
   if (req.body?.done === false) {
     if (u.finished?.[name]) (u.unfinished ??= {})[name] = Date.now();
     delete u.finished?.[name];
-  } else if (!(auto && u.finished?.[name]) && !jumped) {
+  } else if (!auto) {
     (u.finished ??= {})[name] = Date.now();
     delete u.abandoned?.[name];
     delete u.unfinished?.[name];
   }
-  if (!req.guest) saveState();
+  if (!req.guest && !auto) saveState();
   if (req.body?.done === false) return res.json({ ok: true });
   const site = await siteRead(req, name, { peek: true });
   // Read on the site with stars or words already: nothing more to ask at the end.

@@ -941,8 +941,8 @@ $("#hint-x").addEventListener("click", hideWelcomeHint);
 document.addEventListener("chytai:gloss", hideWelcomeHint);
 
 // ---------- «Прочитано» at the book's end (Max 2026-11-19, bug report №7; reworked 2026-11-20, 2026-12-06) ----------
-// The last page marks the book read in the reader only (server: POST /api/library/finished `auto`; a book finished
-// before is left alone) and asks the site whether its catalog has the book. When it does, the whole screen opens (Max
+// The last page marks nothing (Max 2026-12-15: the book stays in «Читаю зараз» until the reader marks it); it asks
+// the site whether its catalog has the book (server: POST /api/library/finished `auto`). When it does, the whole screen opens (Max
 // 2026-12-06: the small card «Прочитано · Як вам книжка?» went unnoticed): the cover, the site's stars (a second tap
 // on the same star makes it half, as on the site), a few words and «Опублікувати». On pages it comes with a turn past
 // the last page (the last page is still to be read; doneNext); scrolled to the bottom of the book, or a PDF's last

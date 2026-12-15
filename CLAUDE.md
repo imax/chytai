@@ -1550,13 +1550,13 @@ A flag only when Max asks for one, or when the change could break what readers u
   picked shop (or any shop when none) and `places.fits(e, formats)`; `stock` rows are [price, url, kind, codes, label],
   a row in the formats first; `get` shops carry `fmt` and `codes`.
 - Reader «Прочитано» at a book's end (Max 2026-11-20, bot report №7): the last page (`bookEnd` in renderer.js: epub.js
-  `atEnd` or 100% on pages, the last chapter's bottom in scroll mode; a PDF's last page) marks the book finished in the
-  reader only (`POST /api/library/finished` with `auto`; a book finished before is left alone), and only when the reader
-  has been on 60%+ of it (`coverage`: `u.progress[book].cov`, 50 slots of 2%, filled by `/api/position`; a jump by the
-  contents to the last part and its end is not «read», Max 2026-11-28, Хвильовий's three works in one book) and asks the site with
-  `peek` (`/api/reader-read`: href, title, author, status, rating, note; nothing changes). The card comes every time
-  the end is reached (Max 2026-12-02), also for a book finished before or reached by a jump (those the end doesn't
-  mark; «Опублікувати» does), not once the site has it read with stars or words. When the catalog has the book, the
+  `atEnd` or 100% on pages, the last chapter's bottom in scroll mode; a PDF's last page) marks nothing (Max 2026-12-15:
+  the book left «Читаю зараз» at its last pages, «не треба так робити замість читача»; a book at 99–100% stays «Читаю»,
+  home.js `isReading`, until «Опублікувати» or «Оцінити книжку» marks it). It asks the site with
+  `peek` (`POST /api/library/finished` with `auto` → `/api/reader-read`: href, title, author, status, rating, note;
+  nothing changes); `jumped` = the reader has been on under 60% of it (`coverage`: `u.progress[book].cov`, 50 slots of
+  2%, filled by `/api/position`; a jump by the contents to the last part, Max 2026-11-28). The card comes every time
+  the end is reached (Max 2026-12-02), not once the site has it read with stars or words. When the catalog has the book, the
   whole screen opens (`#done`: cover, the site's stars, a few words; Max 2026-12-06: no small card, «її непомітно»):
   on pages with a turn past the last page that leaves the page where it was (`doneNext`, wrapped into `rendition.next`;
   the rounded 100% comes a page early), scrolled to the book's bottom or a PDF's last page at once, unless the server
@@ -1594,8 +1594,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   then `window.bookFinished` redraws); a book the catalog lacks (no form) is marked at once. «Про книжку» has no marks.
   «Зробити непрочитаною» (Max 2026-12-06; `#bm-unread`, home.js `unread`) is a row of a read book in every book menu (the
   book's «⋯», «Мої книжки», a folder): `POST /api/library/finished {done: false}` drops the reader's mark only (the site's
-  shelf changes only by «Опублікувати»), the place stays, and `u.unfinished` (list field `again`) keeps a book at 99%+ in
-  «Читаю» (`isReading` in home.js and folders.js); the notice «Знято «Прочитано»» has «Повернути». A new per-book key goes
+  shelf changes only by «Опублікувати»), the place stays (`u.unfinished`, list field `again`, is kept but no longer
+  needed: a book at 99%+ is «Читаю» anyway); the notice «Знято «Прочитано»» has «Повернути». A new per-book key goes
   into both list builders and the rename / delete key lists.
 - Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою»: the end-of-book screen, and since 2026-12-09 again «Мої книжки»'s and a folder's book menu; «Сховати прочитані» hides left books too, Max 2026-12-09): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
   the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
