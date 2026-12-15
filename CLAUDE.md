@@ -316,6 +316,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   Books or Open Library confirm title + author. Caps 20/reader, 200/day.
 - An upload whose metadata has no author or a title that is only the file's name gets both from its first pages
   (`titleFromPages` in server/index.js, one Haiku call, kept in `bookMeta` like a reader's correction, `fromPages`).
+  So does a shop's messy metadata (Max 2026-12-15, Komubook: «Власна кімната | Вірджинія Вулф» by «Komubook | MF»):
+  a «|» or a shop's name as the author (`messyMeta`, `SHOP_AUTHOR`) replaces both, the metadata goes to Haiku as a hint;
+  books already in a library are asked once when it is listed (`tidyListed`, `meta.pagesTried`). No thinking in that call.
 - Every book a reader adds to the reader (uploaded <48 h ago, not a gift, not Max's own) sends Max one letter +
   Telegram per sync: «Книжка в Читалці: …», the reader's /@username, title — author and the book's page here (from
   the catalog, «нова на Chytai», or «у каталозі немає»). `tellUploads` in web/server.js, after readerBooks' lookup.
