@@ -1809,7 +1809,8 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
 .pdy .pdy-bars { height: 92px; gap: 6px; margin-top: 6px; }
 .pdy-books { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
 .pdy-books .now-book .meta { display: block; margin-top: 2px; }
-.pdy-who { margin-top: 14px; }
+/* not `aside .small.muted`'s −8px: it pulled the line onto the last book's time (Max 2026-12-15) */
+.pdy p.small.muted { margin: 16px 0 0; }
 .pdy-who button { font-size: inherit; }
 @media (min-width: 961px) { .pdy-top { display: none; } }
 @media (max-width: 960px) { .pdy-side { display: none; } }

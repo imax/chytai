@@ -1518,14 +1518,21 @@ api.post("/reading", express.text({ limit: "16kb" }), (req, res) => {
 // The site put its catalog titles on readers' files; here a title comes from the reader's own library (a
 // correction, else the file's metadata in the library cache). The cost of one selected word by day, from `ai`.
 function adminTitles() {
+  const info = ownBookInfo();
+  return (acct, name) => info(acct, name).title;
+}
+// A book's title and authors from the reader's own library too (a correction, else the file's metadata in the library
+// cache), after bookInfo's free shelf, publishers' books and paper books; "" when none knows it.
+function ownBookInfo() {
   const caches = new Map();
   return (acct, name) => {
-    if (!acct || !name) return "";
-    const own = bookInfo(acct, name).title;
-    if (own) return own;
+    if (!acct || !name) return { title: "", authors: [] };
+    const own = bookInfo(acct, name);
+    if (own.title) return own;
     const lib = libs.get(acct) || (state.accounts[acct] || acct === OWNER_ID ? libOf(acct) : null);
-    if (!lib) return "";
-    if (lib.meta.bookMeta?.[name]?.title) return lib.meta.bookMeta[name].title;
+    if (!lib) return own;
+    const fixed = lib.meta.bookMeta?.[name];
+    if (fixed?.title) return { title: fixed.title, authors: fixed.authors || [] };
     if (!caches.has(acct)) {
       let c = {};
       try {
@@ -1533,7 +1540,8 @@ function adminTitles() {
       } catch {}
       caches.set(acct, c);
     }
-    return caches.get(acct)[bookFile(lib, name)]?.meta?.title || "";
+    const m = caches.get(acct)[bookFile(lib, name)]?.meta || {};
+    return { title: m.title || "", authors: Array.isArray(m.authors) ? m.authors : [] };
   };
 }
 api.get("/admin", async (req, res, next) => {
@@ -3351,12 +3359,13 @@ const diaryText = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0,
 const DIARY_AUTO_MIN = 3;
 function diaryAuto(acct) {
   const out = [];
+  const infoOf = ownBookInfo(); // an uploaded file's own title, never its file name (Max 2026-12-15: «613a…_dim-dlja-doma.epub»)
   for (const [day, d] of Object.entries(state.stats?.days || {})) {
     for (const [name, sec] of Object.entries(d.readBooks?.[acct] || {})) {
       if (paper.NAME.test(name) || sec < DIARY_AUTO_MIN * 60) continue;
       const id = `a${day.replace(/-/g, "")}${crypto.createHash("sha1").update(name).digest("hex").slice(0, 10)}`;
-      const info = bookInfo(acct, name);
-      out.push({ id, day, min: Math.round(sec / 60), path: name, title: info.title || name, author: info.authors[0] || "", auto: true });
+      const info = infoOf(acct, name);
+      out.push({ id, day, min: Math.round(sec / 60), path: name, title: info.title || name.replace(/^[0-9a-f]{8,}_/, "").replace(/\.[a-z0-9]+$/i, ""), author: info.authors[0] || "", auto: true });
     }
   }
   return out;
