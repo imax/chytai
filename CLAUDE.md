@@ -308,8 +308,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 ## Readers' uploads become catalog books (`web/readerbooks.js`)
 
-- Before that, `PUT /api/books` refuses Russian and other languages and pornography (`server/content.js`, Haiku);
-  Max's own uploads skip the pornography check (2026-12-15: de Sade's «Філософія в будуарі» was refused him).
+- Before that, `PUT /api/books` refuses Russian and other languages (`server/language.js`). No content check (Max
+  2026-12-15, after de Sade was refused: «Хай пропускає. Головне щоб не російською»).
 
 - A file just uploaded to the reader (tellSite → `/api/reader-library`, with `lang`, `fromName`, `added`) that the
   catalog lacks becomes a book (`source: "reader"`) when its metadata is clean, it is uk/en, not Russian, and Google

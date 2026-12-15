@@ -19,7 +19,6 @@ const { explain } = require("../src/ai");
 const JSZip = require("jszip");
 const library = require("../src/library");
 const { bookLanguage, epubSample } = require("./language");
-const { checkUpload } = require("./content");
 const { createProtected } = require("./protected");
 const paper = require("./paper");
 const storage = require("./storage");
@@ -4219,13 +4218,6 @@ api.put("/books/:name", uploadGuard, uploadBody, async (req, res) => {
   if (lang === "other") {
     console.log("upload refused (language)", name, req.user);
     return res.status(400).json({ error: "Поки що Chytai читає книжки українською та англійською." });
-  }
-  // Nor pornography (the family library was shared with a child; the rule stays for everyone but Max,
-  // whose library is his own: de Sade's «Філософія в будуарі» was refused him, 2026-12-15).
-  const check = req.owner ? { blocked: false } : await checkUpload(name, req.body);
-  if (check.blocked) {
-    console.log("upload refused", name, req.user, check.reason);
-    return res.status(400).json({ error: "Схоже, це порнографія чи еротика, тому Chytai не додав книжку до бібліотеки. Якщо це помилка, напишіть Максові." });
   }
   store.writeBook(bookFile(req.lib, name), req.body);
   // The same file again while its old copy waits in the trash: the new one stays, the old one goes.
