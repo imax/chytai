@@ -190,6 +190,18 @@ const strip = (s) => String(s || "").normalize("NFKD").replace(/\p{M}/gu, "").no
 // Ukrainian noun and adjective endings, longest first, for the other forms of a typed word (Store.forms).
 const ENDINGS = ["ами", "ями", "ого", "ому", "ими", "ою", "ею", "ам", "ям", "ах", "ях", "ів", "ом", "ем", "ий", "ій", "ої", "их", "им", "ую", "юю", "а", "я", "о", "е", "и", "і", "ї", "у", "ю", "й", "ь", ""].map(strip);
 const ENDING_SET = new Set(ENDINGS);
+// A title's words without their endings, for linkTitles' other cases: «На схід від Едема» = «На схід від Едему».
+// Capitals stay (a title is matched case by case), apostrophes are one; a stem keeps 3 letters at least.
+const STEM_ENDS = ["ами", "ями", "ого", "ому", "ими", "ові", "еві", "ою", "ею", "єю", "ам", "ям", "ах", "ях", "ів", "ей", "ом", "ем", "ий", "ій", "ої", "их", "им", "ую", "юю", "а", "я", "о", "е", "є", "и", "і", "ї", "у", "ю", "й", "ь"];
+const stemOf = (w) => {
+  w = w.replace(/[’ʼ]/g, "'");
+  const low = w.toLowerCase();
+  const end = STEM_ENDS.find((e) => low.endsWith(e) && w.length - e.length >= 3);
+  return end ? w.slice(0, -end.length) : w;
+};
+const stemKey = (words) => words.map(stemOf).join(" ");
+// Whether text[at] starts a sentence: nothing before it but spaces, or a sentence's end.
+const sentenceStart = (text, at, first) => (first ? /(^|[.!?…]["»”)]?)\s*$/ : /[.!?…]["»”)]?\s*$/).test(text.slice(0, at));
 // Latin look-alikes inside a Cyrillic word are Cyrillic: a reader's «Iлiада» (Latin I and i) is «Іліада» (Max, 2026-10-30).
 const LOOK = { a: "а", c: "с", e: "е", i: "і", o: "о", p: "р", x: "х", y: "у" };
 const cyrWord = (t) => (/[a-z]/.test(t) && /[а-яіїєґ]/.test(t) ? t.replace(/\S+/g, (w) => (/[а-яіїєґ]/.test(w) ? w.replace(/[aceiopxy]/g, (c) => LOOK[c]) : w)) : t);
@@ -948,7 +960,10 @@ class Store {
   // /book/tsyrtseia, whose original title is Circe). Library books by title or original title; catalog
   // books by original title, or by a title of two words or more and 12+ letters, so a common word
   // («Дім», «Free») never links. Case-sensitive, whole words; the book's own title and text already
-  // inside a link are left alone.
+  // inside a link are left alone. A one-word title at a sentence's start links only in quotes: its capital says
+  // nothing there (Max 2026-12-15, «Звичайна історія …» linked the book «Звичайна»). A Cyrillic title of 2–8 words
+  // also links in another case («На схід від Едема» → «На схід від Едему», Max 2026-12-15): each word's ending off
+  // (`stemKey`), the same capitals; a title of two words only in quotes («Абрикосової книгарні»).
   titleIndex() {
     if (this._titles) return this._titles;
     const map = new Map(); // title -> id, the library first
@@ -968,7 +983,15 @@ class Store {
     const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const titles = [...map.keys()].sort((a, b) => b.length - a.length);
     const re = titles.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${titles.map(esc).join("|")})(?![\\p{L}\\p{N}])`, "gu") : null;
-    return (this._titles = { map, re });
+    const stems = new Map(); // stemKey of a Cyrillic title of 2–8 words -> id
+    for (const [t, id] of map) {
+      const words = t.split(/\s+/);
+      if (words.length < 2 || words.length > 8 || !/[а-яіїєґ]/i.test(t) || !words.every((w) => /^[\p{L}'’ʼ-]+$/u.test(w))) continue;
+      const k = stemKey(words);
+      if (!stems.has(k)) stems.set(k, id);
+    }
+    const firsts = new Set([...stems.keys()].map((k) => k.split(" ")[0]));
+    return (this._titles = { map, re, stems, firsts });
   }
 
   // Markdown with the titles it mentions linked to their pages.
@@ -979,8 +1002,38 @@ class Store {
     // Leave existing links and bare URLs as they are.
     return md
       .split(/(\[[^\]]*\]\([^)]*\)|https?:\/\/\S+)/)
-      .map((part, i) => (i % 2 ? part : part.replace(re, (t) => (map.get(t) === self ? t : `[${t}](${this.href(map.get(t))})`))))
+      .map((part, i) => (i % 2 ? part : part.replace(re, (t, _, at) => (map.get(t) === self || (!/\s/.test(t) && sentenceStart(part, at, i === 0)) ? t : `[${t}](${this.href(map.get(t))})`))))
+      .join("")
+      .split(/(\[[^\]]*\]\([^)]*\)|https?:\/\/\S+)/)
+      .map((part, i) => (i % 2 ? part : this.linkForms(part, self)))
       .join("");
+  }
+
+  // linkTitles' second pass: titles in another case, by runs of words that only spaces part.
+  linkForms(text, self) {
+    const { stems, firsts } = this.titleIndex();
+    if (!stems.size || !/[а-яіїєґ]/i.test(text)) return text;
+    const words = [...text.matchAll(/[\p{L}'’ʼ-]+/gu)];
+    const st = words.map((w) => stemOf(w[0]));
+    // joined[j]: only spaces between word j and the next
+    const joined = words.map((w, j) => j + 1 < words.length && /^\s+$/.test(text.slice(w.index + w[0].length, words[j + 1].index)));
+    let out = "", last = 0;
+    for (let i = 0; i < words.length; i++) {
+      if (!firsts.has(st[i])) continue;
+      let max = 1;
+      while (max < 8 && i + max < words.length && joined[i + max - 1]) max++;
+      for (let n = max; n >= 2; n--) {
+        const id = stems.get(st.slice(i, i + n).join(" "));
+        const end = words[i + n - 1].index + words[i + n - 1][0].length;
+        // Two words only in quotes: «Прості слова …» is not «Простими словами», «Тріумфальну арку» is the arch.
+        if (!id || id === self || (n === 2 && !(/["«“„]/.test(text[words[i].index - 1] || "") && /["»”“]/.test(text[end] || "")))) continue;
+        out += text.slice(last, words[i].index) + `[${text.slice(words[i].index, end)}](${this.href(id)})`;
+        last = end;
+        i += n - 1;
+        break;
+      }
+    }
+    return out + text.slice(last);
   }
 
   // The other-language versions of a work: [{ id, title, href }].
