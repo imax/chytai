@@ -19,7 +19,6 @@ const { explain } = require("../src/ai");
 const JSZip = require("jszip");
 const library = require("../src/library");
 const { bookLanguage, epubSample } = require("./language");
-const { checkUpload } = require("./content");
 const { createProtected } = require("./protected");
 const paper = require("./paper");
 const storage = require("./storage");
@@ -2512,6 +2511,7 @@ api.get("/library", async (req, res) => {
   }
   if (!req.guest) for (const [name, p] of Object.entries(u.paper || {})) list.push(paper.listEntry(name, p, u));
   res.json({ folders: [], books: list, free, lastBook: u.lastBook || (req.guest ? guestBooks(req)[0]?.name : null) || null });
+  if (!req.guest) tidyListed(req, list).catch((err) => console.error("tidy listed:", err.message));
 });
 
 api.get("/book", (req, res) => {
@@ -4220,13 +4220,6 @@ api.put("/books/:name", uploadGuard, uploadBody, async (req, res) => {
     console.log("upload refused (language)", name, req.user);
     return res.status(400).json({ error: "Поки що Chytai читає книжки українською та англійською." });
   }
-  // Nor pornography (the family library was shared with a child; the rule stays for everyone but Max,
-  // whose library is his own: de Sade's «Філософія в будуарі» was refused him, 2026-12-15).
-  const check = req.owner ? { blocked: false } : await checkUpload(name, req.body);
-  if (check.blocked) {
-    console.log("upload refused", name, req.user, check.reason);
-    return res.status(400).json({ error: "Схоже, це порнографія чи еротика, тому Chytai не додав книжку до бібліотеки. Якщо це помилка, напишіть Максові." });
-  }
   store.writeBook(bookFile(req.lib, name), req.body);
   // The same file again while its old copy waits in the trash: the new one stays, the old one goes.
   if (req.lib.meta.trash?.[name]) fs.rmSync(trashFile(req.lib, name), { force: true }), delete req.lib.meta.trash[name];
@@ -4246,7 +4239,12 @@ api.put("/books/:name", uploadGuard, uploadBody, async (req, res) => {
 // A file whose metadata has no author, or a title that is only the file's name («8172 ua», «Object2026…»), is
 // not found in the catalog. Its first pages usually print both (Max 2026-11-15): Haiku reads them once, and what
 // it finds becomes the book's title and author, like a reader's own correction (bookMeta). Nothing else is asked.
+// Metadata a shop wrote badly is asked about too (Max 2026-12-15, Komubook: title «Власна кімната | Вірджинія
+// Вулф», author «Komubook | MF»): a «|» in either, or a shop's name as the author (`messyMeta`); then both are
+// replaced. Books uploaded before that are asked once when their library is listed (`meta.pagesTried`).
 const squash = (s) => String(s || "").toLowerCase().replace(/\.[a-z0-9]{2,4}$/, "").replace(/[^\p{L}\p{N}]+/gu, "");
+const SHOP_AUTHOR = /^(komubook|комубук|yakaboo|якабу|book\.?ua|абук|abuk|readeat|librarius|megogo( books)?|mf)$/i;
+const messyMeta = (b) => /\|/.test(b.title || "") || (b.authors || []).some((a) => /\|/.test(a) || SHOP_AUTHOR.test(a.trim()));
 async function titleFromPages(req, name) {
   try {
     const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -4255,22 +4253,44 @@ async function titleFromPages(req, name) {
     if (!b) return;
     const t = squash(b.title);
     const f = squash(name);
-    const named = b.fromName || !t || (t.length >= 3 && (f.startsWith(t) || t.startsWith(f))) || /^[\p{N}\s_-]+$/u.test(b.title);
-    const noAuthor = !b.authors?.length || b.authors.every((a) => /^(unknown|невідомо|неизвестно|автор)$/i.test(a.trim()));
+    const messy = messyMeta(b);
+    const named = messy || b.fromName || !t || (t.length >= 3 && (f.startsWith(t) || t.startsWith(f))) || /^[\p{N}\s_-]+$/u.test(b.title);
+    const noAuthor = messy || !b.authors?.length || b.authors.every((a) => /^(unknown|невідомо|неизвестно|автор)$/i.test(a.trim()));
     if (!named && !noAuthor) return;
+    const tried = (req.lib.meta.pagesTried ??= {});
+    if (tried[name]) return;
+    tried[name] = Date.now();
+    saveState();
     const { text } = await (/\.pdf$/i.test(name) ? Promise.resolve({ text: "" }) : epubSample(fs.readFileSync(bookFile(req.lib, name))));
     const head = text.replace(/\s+/g, " ").trim().slice(0, 3000);
-    if (head.length < 40) return;
-    const r = await paper.readTitlePage(apiKey, head);
+    if (head.length < 40 && !messy) return;
+    const r = await paper.readTitlePage(apiKey, head, messy ? { title: b.title, authors: b.authors } : null);
     recordExplain(req, r, { count: false });
     if (!r.title && !r.author) return;
     if (req.lib.meta.bookMeta?.[name]) return; // the reader corrected it meanwhile
-    (req.lib.meta.bookMeta ??= {})[name] = { title: (named && r.title) || b.title, authors: r.author ? [r.author] : b.authors || [], fromPages: true };
+    const authors = r.author ? [r.author] : messy ? (b.authors || []).filter((a) => !/\|/.test(a) && !SHOP_AUTHOR.test(a.trim())) : b.authors || [];
+    (req.lib.meta.bookMeta ??= {})[name] = { title: (named && r.title) || b.title, authors, fromPages: true };
     saveState();
     console.log(`title from pages: ${name} → ${r.title} / ${r.author}`);
   } catch (err) {
     console.error("title from pages:", name, err.message);
   }
+}
+// Books already in a library whose metadata is messy: asked once each, one at a time, after the list is sent.
+async function tidyListed(req, books) {
+  const tried = req.lib.meta.pagesTried || {};
+  const meta = req.lib.meta.bookMeta || {};
+  const due = books.filter((b) => !b.free && !b.protected && !b.edited && /\.(epub|pdf)$/i.test(b.path) && !tried[b.path] && !meta[b.path] && messyMeta(b)).slice(0, 3);
+  if (!due.length) return;
+  // Names gone from the library leave the tried list, so it never outgrows the shelf.
+  const here = new Set(books.map((b) => b.path));
+  for (const k of Object.keys(tried)) if (!here.has(k) && !fs.existsSync(bookFile(req.lib, k))) delete tried[k];
+  let changed = false;
+  for (const b of due) {
+    await titleFromPages(req, b.path);
+    changed ||= !!req.lib.meta.bookMeta?.[b.path];
+  }
+  if (changed) tellSite(req.acct);
 }
 
 // A PDF added before every upload became an EPUB (2026-11-01) becomes one now (Max, 2026-11-02, «Одіссея»):

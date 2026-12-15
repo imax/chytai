@@ -76,19 +76,25 @@ async function readPageNumber(apiKey, image, mediaType) {
 
 // An uploaded book whose metadata says nothing useful (no author, or a title that is only the file's name, Max
 // 2026-11-15): its title and author as its first pages print them.
-async function readTitlePage(apiKey, text) {
+// The file's own metadata goes along as a hint (`meta`: {title, authors}): a shop's file may say «Власна кімната |
+// Вірджинія Вулф» by «Komubook | MF» (Max 2026-12-15), and a title page that is only a picture prints nothing.
+// No thinking: Haiku 5.5 thinks by default and its thinking counts toward max_tokens (CLAUDE.md, 2026-12-13).
+async function readTitlePage(apiKey, text, meta) {
+  const hint = meta ? `\nThe file's metadata says: title «${meta.title || ""}», author «${(meta.authors || []).join(", ")}». It may be wrong (a shop's or publisher's name as the author, title and author joined by «|»): trust the printed text first, and use the metadata only for what the text does not print.\n` : "";
   const prompt = `This is the beginning of an e-book's text: cover, title page, copyright page and the first lines.
 What is the book's title and who is its author, as printed here? Keep the book's language and spelling; leave out series names, publisher and edition notes.
-Answer with JSON only: {"title": "...", "author": "..."}. Leave a field empty when the text does not say it.
-
+Answer with JSON only: {"title": "...", "author": "..."}. Leave a field empty when you can't tell.
+${hint}
 ${text}`;
-  const r = await ask(apiKey, COVER_MODEL, prompt, null, null, 200);
+  const client = new Anthropic({ apiKey });
+  const msg = await client.messages.create({ model: COVER_MODEL, max_tokens: 300, thinking: { type: "disabled" }, messages: [{ role: "user", content: prompt }] });
+  const raw = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
   let out = { title: "", author: "" };
   try {
-    const j = JSON.parse(r.text.match(/\{[\s\S]*\}/)?.[0] || "{}");
+    const j = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || "{}");
     out = { title: String(j.title || "").replace(/\s+/g, " ").trim().slice(0, 300), author: String(j.author || "").replace(/\s+/g, " ").trim().slice(0, 300) };
   } catch {}
-  return { ...out, usage: r.usage, model: r.model };
+  return { ...out, usage: msg.usage, model: msg.model };
 }
 
 // A photo question's heading (Max 2026-12-14, bot №1: every one was «Обведене на фото»): a few words on what the
