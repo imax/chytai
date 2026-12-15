@@ -1803,17 +1803,16 @@
     // «Зробити непрочитаною» (Max 2026-12-06): a read book, in the book's «⋯» and in «Мої книжки» and a folder's menu.
     $("#bm-unread").hidden = !b.finished || !window.reader.libraryFinished;
     $("#bm-nowoff").hidden = !!menuIn || page !== "home" || !nowPaths.has(b.path);
-    // «Покажчик» and «Ще почитати» from earlier readers' explanations (readers.js), only in the book's own menu and
-    // only when the book has them (Max 2026-12-02: in «⋯», not in «Про книжку»).
+    // «Імена й поняття» (readers.js), only in the book's own menu and only when the book has it (Max 2026-12-02: in
+    // «⋯», not in «Про книжку»). «Ще почитати» was a row here until Max took it out (2026-12-15: «давай викинемо»).
     const parts = () => {
-      // An e-book's «Імена й поняття» is a tab of its «Зміст» (Max 2026-12-05, «Поруч зі змістом»); its «Ще почитати»
-      // stays here. A paper book keeps both here.
+      // An e-book's «Імена й поняття» is a tab of its «Зміст» (Max 2026-12-05, «Поруч зі змістом»); a paper book's is
+      // here.
       const k = (menuIn && window.Readers?.kinds(b)) || {};
       $("#bm-index").hidden = !k.index || !b.paper;
       // A paper book's «Підготувати» (Max 2026-12-04, variant В), as «Словничок · Підготувати».
       $("#bm-index").classList.toggle("bm-go", !!(k.prep || k.building));
       $("#bm-index").innerHTML = k.prep ? "Імена й поняття<small>Підготувати</small>" : k.building ? "Імена й поняття<small>готуємо…</small>" : "Імена й поняття";
-      $("#bm-moreread").hidden = !k.more;
     };
     parts();
     if (menuIn && window.Readers) window.Readers.loadAbout(b, () => menuBook === b && d.open && parts());
@@ -2170,7 +2169,7 @@
     if (!b) return;
     menuIn = null;
     if (act === "about") return showAbout(b);
-    if (act === "index" || act === "moreread") return window.Readers?.part(b, act === "index" ? "index" : "more");
+    if (act === "index") return window.Readers?.part(b, "index");
     if (act === "abandon") return abandon(b, !b.abandoned);
     if (act === "finished") return markRead(b);
     if (act === "unread") return unread(b, true);

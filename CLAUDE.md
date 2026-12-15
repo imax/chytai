@@ -1387,9 +1387,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
   reader's place (all once finished). The page: an e-book's «Імена й поняття» is the second tab of its «Зміст» (Max 2026-12-05, «Поруч зі змістом»;
   phone-read.js `renderToc` / `tocTab`, `Readers.tab`; tabs only when `Readers.kinds` says there is one, `total` too, even before its first entry; the sheet
-  opens on «Зміст»), its «Ще почитати» a row of the book's «⋯»; the «Нотатки» panel has neither, nor «Про книжку» (Max 2026-12-05, it is in «⋯»).
-  A paper book keeps both in its «⋯», each a sheet in `#rd-dialog` (`Readers.part`; Max
-  2026-12-02, not in «Про книжку»), whole: every index entry, «Ще почитати» one book a row with its why, as a topic's «Можуть підійти» (`.r-scr-book`; a drawn cover when none); the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard. Others' passages tinted
+  opens on «Зміст»); «Ще почитати» is nowhere in the reader since 2026-12-15 (Max: «давай викинемо»; the build still
+  keeps `books`, `readers.js` can draw them, no menu row opens them); the «Нотатки» panel has neither, nor «Про книжку» (Max 2026-12-05, it is in «⋯»).
+  A paper book keeps «Імена й поняття» in its «⋯», a sheet in `#rd-dialog` (`Readers.part`; Max
+  2026-12-02, not in «Про книжку»), whole: every index entry; the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard. Others' passages tinted
   in the text («Читачі вже питали тут», «Аа» → «Пояснення читачів») were taken out the same day (Max: «Не зайшло мені»):
   don't bring them back. The site: after a build the reader
   posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page's
@@ -1588,7 +1589,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   a tap on the cover opens the book and keeps its file on the device (`openServerBook` → IDB `books`, bounded by
   `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.
   Marks live in the book's own «⋯» menu instead (Max 2026-12-02; the paper page's «⋯», the e-book's `#m-more` in
-  place of the magnifier, desktop `.m-dmore`; home.js `bookMenu(path, at, {inBook})`, `menuIn`): «Про книжку», «Імена й поняття», «Ще почитати», «Словничок», «Оцінити книжку» (`markRead`; one row for
+  place of the magnifier, desktop `.m-dmore`; home.js `bookMenu(path, at, {inBook})`, `menuIn`): «Про книжку», «Імена й поняття», «Словничок», «Оцінити книжку» (`markRead`; one row for
   both marks, Max 2026-12-03, bot №20: the end-of-book screen with a small «Позначити покинутою» under it, `#done-left`,
   `window.abandonBook`; a book left already has the row «Повернути в «Читаю»»). Reading only (Max 2026-12-02, variant В): no name, cover, folder or
   «Видалити» there, those stay in «Мої книжки»'s menu; «Словничок» with «Підготувати» on its right, no subtitle. «Оцінити книжку» only opens

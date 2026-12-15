@@ -87,7 +87,7 @@ const FEATURES = [
   ["Нотатки в панелі: свої книжки в темах", { use: ["act-scr-link", "act-scr-into", "act-scr-unlink", "act-scr-newtopic"] }],
   ["Нотатки в панелі: перейти до нотатки", { use: ["act-scr-go"] }],
   ["Імена й поняття", { use: ["bm-index", "act-rd-index", "act-mt-index", "act-rd-go", "act-rd-all"], seen: ["readers-index"] }],
-  ["Ще почитати", { use: ["bm-moreread", "act-rd-more", "act-rd-book"] }],
+  ["Ще почитати (до 15.12)", { use: ["bm-moreread", "act-rd-more", "act-rd-book"] }],
   ["Згадані книжки: сторінка в панелі", { use: ["r-pnav-mentions"] }],
   ["Головна на комп'ютері: картки праворуч", { use: ["act-dk-all-want", "act-dk-all-mentions", "act-dk-all-scratch", "act-dk-all-journey", "dk-ment", "dk-topic"] }],
   ["Головна на телефоні: блоки «Хочу», «Згадані», «Теми»", { use: ["act-hb-want", "act-hb-all-want", "act-hb-all-mentions", "act-hb-all-scratch", "hb-ment", "hb-topic"] }],
