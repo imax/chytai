@@ -42,8 +42,16 @@ jobs:
       - run: printf '%s' "$ASC_API_KEY_P8" > AuthKey_8JWQG97Z96.p8
         env:
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+      # The App Store Connect key lets EAS make what a new target needs (the widget's bundle id, the App Group, their
+      # profiles) without asking: a non-interactive build can't answer EAS's questions.
       - if: inputs.platform == 'ios'
         run: eas build --platform ios --profile production --auto-submit --non-interactive --no-wait
+        env:
+          EXPO_ASC_API_KEY_PATH: ./AuthKey_8JWQG97Z96.p8
+          EXPO_ASC_KEY_ID: 8JWQG97Z96
+          EXPO_ASC_ISSUER_ID: d9a2c344-6f99-434e-bc3e-ac56381bd61d
+          EXPO_APPLE_TEAM_ID: QFMJ75865U
+          EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
       # The first Android build makes the signing key on EAS; keep it there, Google Play ties the app to it.
       - if: inputs.platform == 'android'
         run: eas build --platform android --profile preview --non-interactive --no-wait
