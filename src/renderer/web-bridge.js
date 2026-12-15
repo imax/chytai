@@ -283,6 +283,8 @@
   // made the iPhone's bigger too). The account's copy only starts a device that has none of its own yet,
   // and still takes every change, so a new device opens with the latest choice. The rest stays shared.
   const LOOK_KEYS = ["theme", "font", "fontSizes", "margins", "spacing", "column", "pageTaps", "deskScroll", "gloss", "mentions"];
+  // The server's defaults for them (USER_DEFAULTS in server/index.js).
+  const LOOK_DEFAULTS = { theme: "auto", font: "literata", fontSizes: {}, margins: "normal", spacing: "normal", column: "normal", pageTaps: false, deskScroll: false, gloss: "on", mentions: "on" };
   const LOOK = "chytai-look";
   const pickLook = (from) => Object.fromEntries(LOOK_KEYS.filter((k) => from?.[k] !== undefined).map((k) => [k, from[k]]));
   function deviceLook() {
@@ -309,7 +311,11 @@
     // 2026-12-05: Android's size went back to 100% after a change on the iPhone). Counted to see whether it happens:
     // `look-new` in «Що натискають» (a new device counts once too).
     if (!look) (look = saveLook(pickLook(settings))), setTimeout(() => window.ReadingTime?.count("look-new"), 5000);
-    return { ...settings, ...look };
+    // A setting this device never changed stays at its default, not the account's: Android had never touched the
+    // spacing or a book's size, so the iPhone's came through (Max 2026-12-14, bot №2).
+    const out = { ...settings };
+    for (const k of LOOK_KEYS) if (!(k in look)) out[k] = LOOK_DEFAULTS[k];
+    return { ...out, ...look };
   }
   function changeLook(patch) {
     const part = pickLook(patch);
@@ -626,7 +632,7 @@
         if (i >= 0 && it.ai.books[i].mention) it.ai.books.splice(i, 1);
         else if (i >= 0) delete it.ai.books[i].wanted;
       } else if (i >= 0) (it.ai.books[i].wanted = Date.now()), delete it.ai.books[i].later, delete it.ai.books[i].onShelf;
-      else it.ai.books.push({ title: m.title, author: m.author || "", title_uk: m.title, author_uk: m.author || "", lang: "", why: "", ...(m.href ? { href: m.href, cover: m.cover || "", ctitle: m.title, cauthor: m.author || "", year: m.year || null } : {}), wanted: Date.now(), mention: m.from || true });
+      else it.ai.books.push({ title: m.title, author: m.author || "", title_uk: m.title, author_uk: m.author || "", lang: "", why: m.why || "", ...(m.href ? { href: m.href, cover: m.cover || "", ctitle: m.title, cauthor: m.author || "", year: m.year || null } : {}), wanted: Date.now(), mention: m.from || true });
       if (b.on !== false) it.no = (it.no || []).filter((x) => scrFold(x) !== t);
     } else if (typeof b.book === "string") {
       it.mine = (it.mine || []).filter((x) => x !== b.book);

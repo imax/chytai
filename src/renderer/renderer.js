@@ -1271,7 +1271,8 @@ async function ownToc(forBook, toc) {
   let notes = false;
   let part = 0;
   for (const section of sections) {
-    if (!section.linear || book !== forBook) continue;
+    if (book !== forBook || !forBook.spine) return toc;
+    if (!section.linear) continue;
     const had = !!section.contents;
     try {
       const doc = await section.load(forBook.load.bind(forBook)); // the <html> element
@@ -1342,6 +1343,8 @@ function renderToc(items) {
 async function addTocPages(forBook) {
   const links = [...$("#toc-list").querySelectorAll("a[data-href]")];
   for (const a of links) {
+    // The book may be closed (epub.js destroy() drops its spine) while a chapter was loading (2026-12-14, iPhone).
+    if (book !== forBook || !forBook.spine) return;
     const [path, fragment] = a.dataset.href.split("#");
     const section = forBook.spine.get(path);
     if (!section) continue;

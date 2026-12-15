@@ -322,7 +322,7 @@ class Scratch {
           title_uk: title,
           author_uk: author,
           lang: "",
-          why: "",
+          why: clean(m.why, 200), // a book from another reader's «Читаю» says whose (home.js, «Спільнота»)
           nonfiction: false,
           ...(href ? { href, cover: /^https:\/\//.test(m.cover || "") ? clean(m.cover, 500) : "", ctitle: title, cauthor: author, year: Number.isInteger(m.year) ? m.year : null } : {}),
           wanted: Date.now(),

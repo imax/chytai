@@ -2642,10 +2642,13 @@ button.rs-row { cursor: pointer; }
 .pg-photo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .pg-hint { margin: 0; font-size: 13px; color: var(--r-ink2); }
 #paper-found, #rd-dialog { max-height: 92dvh; overflow-y: auto; }
-.pf-card { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: end; padding-bottom: 16px; border-bottom: 1px solid var(--r-rule); }
+/* The cover at the title's top, and a long title smaller (Max 2026-12-14, bot №4: a six-line title towered over a cover
+   hung at its foot). */
+.pf-card { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: start; padding-bottom: 16px; border-bottom: 1px solid var(--r-rule); }
 .pf-card .r-cover { width: 64px; }
 .pf-card .r-cover-t, .pf-card .r-cover-a { display: none; }
 .pf-card .pf-t { font-size: 20px; }
+.pf-card .pf-t.long { font-size: 17px; }
 .pf-about { padding: 12px 0 6px; }
 .pf-about:empty { padding: 6px 0; }
 .pf-add { width: 100%; }

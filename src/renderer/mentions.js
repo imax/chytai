@@ -245,7 +245,7 @@ window.Mentions = (() => {
     const d = card();
     const m = d.mention || {};
     const cat = d.mentionCat;
-    return { title: cat?.title || m.title, author: cat?.author || m.author || "", href: cat?.href || "", cover: cat?.cover || "", year: cat?.year || null, from: (String(d.mentionFrom || "").match(/«([^»]+)»/) || [])[1] || "" };
+    return { title: cat?.title || m.title, author: cat?.author || m.author || "", href: cat?.href || "", cover: cat?.cover || "", year: cat?.year || null, from: (String(d.mentionFrom || "").match(/«([^»]+)»/) || [])[1] || "", why: d.mentionWhy || "" };
   }
   const sameBook = (x, b) => (b.href && x.href === b.href) || fold(x.t) === fold(b.title);
   const mentionTopics = picker({
@@ -267,6 +267,16 @@ window.Mentions = (() => {
       return { id: item.id, title: text, n: 1, books: [{ t: b.title, a: b.author, href: b.href }], mine: [] };
     },
   });
+  // A catalog book's card from «Спільнота» (home.js catalogCard, Max 2026-12-14, bot №4: «як в згаданих книжках»):
+  // the same «Додати в тему» row; `why` («Читає …») is the line the topic shows under it.
+  function topicsFor(b, why = "") {
+    const d = card();
+    d.mention = { title: b.title, author: b.author || "" };
+    d.mentionCat = b.href ? { title: b.title, author: b.author || "", href: b.href, cover: b.cover || "", year: b.year || null } : null;
+    d.mentionFrom = "";
+    d.mentionWhy = why;
+    mentionTopics.load(d.mention);
+  }
   // One's own book (path) in «Про книжку»: into a topic as «Нотатки»' book page does (`mine`).
   function ownTopics(root, path) {
     return picker({
@@ -316,18 +326,15 @@ window.Mentions = (() => {
     if (!data || !d.open || d.mention !== m || !slot) return;
     slot.innerHTML = wantHtml(data.cat, data.book, data.pending);
   }
-  // Where the title was met (Max 2026-12-02: «як подивитися це пояснення»): the explanations that name it (the passage,
-  // the question, the answer's paragraph with the title in bold) and the chapters of the text, each with «Перейти»
+  // Where the title was met (Max 2026-12-02: «як подивитися це пояснення»): the explanations that name it (their
+  // chapter or page) and the chapters of the text, each with «Перейти»
   // (home.js `go`: the book opens there, an explanation with its card). GET /api/mentions/where.
   let where = null; // { chats, text } of the card's entry
   function whereHtml(src) {
     if (!where) return "";
-    const bold = (part, hit) => {
-      const i = hit ? part.indexOf(hit) : -1;
-      return i < 0 ? esc(part) : `${esc(part.slice(0, i))}<b>${esc(hit)}</b>${esc(part.slice(i + hit.length))}`;
-    };
     const go = (attrs, label) => `<div class="nx-acts2"><span>${esc(label)}</span><button type="button" class="r-link" data-act="mention-go" ${attrs}>Перейти</button></div>`;
-    const chats = where.chats.map((x) => `<div class="nx-note"><div class="nx-q">${x.sel ? `<span>${esc(x.sel.length > 240 ? `${x.sel.slice(0, 238)}…` : x.sel)}</span>` : ""}${x.q && x.q !== x.sel ? `<em><b>${esc(x.q)}</b></em>` : ""}${x.part ? `<em>${bold(x.part, x.hit)}</em>` : ""}</div>${go(`data-mn-go="${esc(x.id)}" data-mn-kind="${esc(x.kind)}" data-mn-src="${esc(src)}"`, x.c)}</div>`).join("");
+    // Only the chapter and «Перейти»: the passage and the answer's paragraph made the card long (Max 2026-12-14, bot №3).
+    const chats = where.chats.map((x) => `<div class="nx-note">${go(`data-mn-go="${esc(x.id)}" data-mn-kind="${esc(x.kind)}" data-mn-src="${esc(src)}"`, x.c || "Пояснення")}</div>`).join("");
     const text = where.text.map((x) => `<div class="nx-note">${go(`data-mn-href="${esc(x.h)}" data-mn-src="${esc(src)}"`, x.c || "Без розділу")}</div>`).join("");
     return chats + text ? `<div class="mn-where">${chats}${text}</div>` : "";
   }
@@ -345,6 +352,7 @@ window.Mentions = (() => {
     const d = document.querySelector("#paper-found");
     where = null;
     d.mentionFrom = from;
+    d.mentionWhy = "";
     d.mentionCat = m.cat || null;
     const placed = !guest() && m.id && m.src;
     const draw = (data) => {
@@ -569,5 +577,5 @@ window.Mentions = (() => {
     lit = null;
   }
 
-  return { ownTopics, load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, has: () => textOk(book) };
+  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, has: () => textOk(book) };
 })();

@@ -779,7 +779,7 @@
     const b = comm?.books?.[i];
     if (!b) return;
     const who = b.n > 1 ? `Читають ${b.who} і ${b.n - 1 === 1 ? "ще один читач" : `ще ${b.n - 1}`}` : `Читає ${b.who}`;
-    catalogCard(null, b, `<p class="pf-who"><a href="${esc(b.whoHref)}" target="_blank" rel="noopener" data-act="comm-who">${esc(who)}</a></p>`);
+    catalogCard(null, b, `<p class="pf-who"><a href="${esc(b.whoHref)}" target="_blank" rel="noopener" data-act="comm-who">${esc(who)}</a></p>`, who);
   }
   function topicsCardHtml() {
     const t = window.Scratch?.topicsBrief?.();
@@ -1369,15 +1369,19 @@
   // has (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
   // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
   // A catalog book's card: a row of the panel's search, or a book given (`given`, «Спільнота», with a line on top).
-  async function catalogCard(i, given = null, lead = "") {
+  async function catalogCard(i, given = null, lead = "", why = "") {
     const b = given || found.get(norm($("#r-pq").value))?.books?.[i];
     if (!b) return;
     const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null };
     const page = `<p class="pf-page"><a href="${esc(b.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`;
     const act = given ? "comm" : "search";
-    const paperRow = settings.guest ? "" : `<p class="mn-dropp"><button type="button" class="r-link" data-pf-add data-act="${act}-paper">Читаю паперову</button></p>`;
-    const draw = (top) => window.Paper.card(book, { top: lead + top, noAdd: true, foot: page });
+    // Another reader's book («Спільнота») goes into a topic, as a mentioned book does, not onto one's paper shelf
+    // (Max 2026-12-14, bot №4: «до чого тут читаю паперову»); the panel search's card keeps «Читаю паперову».
+    const comm = !!given && !settings.guest && !!window.Mentions?.topicsFor;
+    const paperRow = settings.guest || comm ? "" : `<p class="mn-dropp"><button type="button" class="r-link" data-pf-add data-act="${act}-paper">Читаю паперову</button></p>`;
     const d = $("#paper-found");
+    if (comm) window.Mentions.topicsFor(book, why);
+    const draw = (top) => window.Paper.card(book, { top: lead + top, noAdd: true, foot: (comm ? window.Mentions.topicsHtml() : "") + page });
     d.searchHref = b.href;
     draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
     if (settings.guest) return;

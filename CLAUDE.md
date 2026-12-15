@@ -714,6 +714,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   at either end («…the gamble …») is no sentence and never the one shown (2026-12-14: Max took it for another passage);
   the prompt leaves out a line a mark's tail only touches; on screen only, the kept answer
   stays whole, so «В нотатки» saves the whole passage.
+  A photo question with no words of its own (was «Обведене на фото» / «Сторінка з фото») gets a heading from its
+  answer (Max 2026-12-14, bot №1): `chatTitles` in server/index.js, Haiku once (paper.js `chatTitle`), kept as the
+  chat's `title`, after a PUT and for older ones at a GET (10 a call); the page shows `title` in its place.
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
 - «Перед главою» (chapter notes, flag `chapter-intro`) was taken out on 2026-12-13 (Max: «викидай»); `/api/guide/intro`
@@ -1064,7 +1067,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   the site's `POST /api/reader-community {id, key}` = other readers' «Читаю» from `social.all()` (no «Покинуто», kids'
   shelf, Russian; no noindex reader) and books written into «Щоденник» in 14 days (`diaryRecent`, Max 2026-12-14), newest first, one a book, minus every book on the asker's own shelf, one a reader (the «Читаю» marked last, bot №27); `n` = readers
   with it on «Читаю»; 2 min cache. The reader's `GET /api/community` (2 min per account, a kept part offline). Tiles carry
-  the reader's name; a tap = home.js `catalogCard(null, book, lead)` with «Читає X» (taps `act-comm-*`); «Усі» = the
+  the reader's name; a tap = home.js `catalogCard(null, book, lead, who)` with «Читає X» and «Додати в тему» as on a mentioned book's
+  card (mentions.js `topicsFor`; the topic shows «Читає X» as its why; no «Читаю паперову», Max 2026-12-14, bot №4)
+  (taps `act-comm-*`); «Усі» = the
   site's /community. Only «Читаю» (Max: rated or wanted books would need explaining). `homeBlocks` puts a key new since
   the saved order after its default predecessor.
 - Reader offline for the top parts (Max 2026-11-28, «максимально офлайн»; web-bridge.js «The top parts offline»): a
@@ -1093,7 +1098,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   `spacingNow`, renderer.js `lineHeight`, the server clamps it); the old words tight / normal / loose still read.
 - Reader: how the text looks (theme, font, sizes, spacing, margins, column, page turns) is kept per device
   (`LOOK_KEYS` in `src/renderer/web-bridge.js`); the account's copy only starts a new device (counted `look-new` in
-  «Що натискають»: a device that lost its own, bot №35). A new look setting goes into that list.
+  «Що натискають»: a device that lost its own, bot №35); a key this device never changed stays at its default
+  (`LOOK_DEFAULTS`), never the account's (bot №2, 2026-12-14: the iPhone's spacing and sizes came to Android). A new
+  look setting goes into both.
 - Reader: a reader's own cover (`PUT /api/cover`, the page cuts it to 900 px JPEG; `DELETE` = the file's again) is set in
   «Назва, автор, обкладинка». No letter to Max for it (Max, 2026-11-15).
   «Знайти обкладинку» in the book menu (Max 2026-11-22, variant A; own books only, and only when the book's cover
@@ -1353,8 +1360,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`PATCH {book, on}`, as «Нотатки»' book page); both rows are `picker()` in mentions.js, and `/api/scratch/topics` gives
   each topic's `mine` paths. Its own page in the panel (Max 2026-12-02: «не частиною нотатків, а самостійно»): one row a source book (count, first titles, a fan of covers, as a topic's row; Max: «безкінечна сторінка»), a tap opens that book's titles under its title alone, one a row with why it is there as the book's «Ще почитати» (Max 2026-12-03; scratch.js `msrc`, `mwhy`, back by ‹ / Android's back; its head, cover, title and «Продовжити читання», opens that book, `.nx-bookopen`, Max 2026-12-04). The book itself, or another edition of it, is never among its own titles (Max 2026-12-06): `mentions.isSelf` drops it before it is kept, scratch.js `notSelf` hides what older lists hold. The why (`why` on the entry, `mentionWhys` in server/index.js, queued after new titles and when `/api/mentions` sends one lacking it, answer `whys`): the book's «Ще почитати» when it has the same title, else Opus once a title (mentions.js `whys`, `WHY_PROMPT`) from the explanation's paragraph or the text round it, within the mentions caps; no words = `whyTried`, asked again in 7 days. All lists now: `POST /agent/mentions {"whys":true}`;
   «Нотатки» keeps only a book's tab «Книжки». The card from the list shows where the title was met (Max 2026-12-02:
-  «як подивитися це пояснення»): `GET /api/mentions/where?book&id` → the explanations naming it (passage, question, the
-  answer's paragraph with the title bold; 3 newest) and the text's chapters, each with «Перейти» (`Shell.go`: `chat` /
+  «як подивитися це пояснення»): `GET /api/mentions/where?book&id` → the explanations naming it (3 newest; only their
+  chapter or page, no passage or paragraph: Max 2026-12-14, bot №3) and the text's chapters, each with «Перейти» (`Shell.go`: `chat` /
   `paperChat` opens the explanation's card, `text` = the chapter's spine href). Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
 - Reader «Імена й поняття» (the index; «Покажчик» until Max 2026-12-02), «Ще почитати» and others' explanations in the text (Max 2026-12-02, «Усе три» on canvas
