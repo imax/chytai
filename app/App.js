@@ -22,6 +22,38 @@ import { zoomScript } from './zoom';
 // module: the app needs a new build (1.4.0), so this OTA never reaches a build without it.
 const NativeSpeech = Platform.OS === 'android' ? require('expo-speech-recognition').ExpoSpeechRecognitionModule : null;
 
+// The iPhone widget «Читаю зараз» (targets/widget, Max 2026-12-15): the page tells the shell the book being read, its
+// place and a small cover ({type: "widget"}, home.js `widgetSync`); the shell keeps them in the App Group the widget
+// reads and asks it to draw again. Native module from @bacons/apple-targets, iOS build 1.5.0 on (a stub before that).
+const APP_GROUP = 'group.com.maxua.chytai';
+const Widget = Platform.OS === 'ios' ? (() => {
+  try {
+    const { ExtensionStorage } = require('@bacons/apple-targets');
+    return { store: new ExtensionStorage(APP_GROUP), reload: () => ExtensionStorage.reloadWidget() };
+  } catch { return null; }
+})() : null;
+const saveWidget = (msg) => {
+  if (!Widget) return;
+  try {
+    Widget.store.set('now', msg.book ? JSON.stringify(msg.book) : undefined);
+    if (msg.cover !== undefined) Widget.store.set('cover', msg.cover || undefined);
+    Widget.reload();
+  } catch { /* an older build */ }
+};
+// A tap on the widget opens chytai://open?book=<path>: the page opens that book (home.js Shell.open) once its library
+// is there.
+const bookFromUrl = (url) => {
+  const m = /^chytai:\/\/open\?(?:.*&)?book=([^&#]*)/.exec(url || '');
+  try { return m ? decodeURIComponent(m[1]) : null; } catch { return null; }
+};
+const openScript = (path) => `(function () {
+  var p = ${JSON.stringify(path)}, n = 0;
+  (function go() {
+    if (window.Shell && window.Shell.books().length) return window.Shell.open(p);
+    if (++n < 60) setTimeout(go, 250);
+  })();
+})(); true;`;
+
 export const READER_URL = 'https://chytai.fly.dev';
 // The reader's own addresses: chytai.fly.dev, and app.chytai.org.ua, where the server sends a request
 // it does not see as the app's (on Android the very first one can go out before the WebView adds
@@ -123,6 +155,9 @@ function Reader({ onInsets }) {
   const canGoBack = useRef(false);
   const [failed, setFailed] = useState(null);
   const [ready, setReady] = useState(false);
+  // A book a widget's tap asked for, opened once the page is there (onLoadEnd) or at once when it is.
+  const pendingBook = useRef(null);
+  const loaded = useRef(false);
   const [pageError, setPageError] = useState(null);
   const [progress, setProgress] = useState(1); // 0..1 while a page loads, 1 when done
   const [shellNote, setShellNote] = useState(null);
@@ -190,6 +225,18 @@ function Reader({ onInsets }) {
   useEffect(() => {
     if (ready || failed) SplashScreen.hideAsync().catch(() => {});
   }, [ready, failed]);
+
+  useEffect(() => {
+    const take = (url) => {
+      const path = url && bookFromUrl(url);
+      if (!path) return;
+      if (loaded.current) webview.current?.injectJavaScript(openScript(path));
+      else pendingBook.current = path;
+    };
+    Linking.getInitialURL().then(take).catch(() => {});
+    const sub = Linking.addEventListener('url', (e) => take(e.url));
+    return () => sub.remove();
+  }, []);
 
   // Dictation for the page on Android: its start/stop/abort come in onMessage, events go back to
   // window.__chytaiSpeech (dictation.js turns them into what the Web Speech API would send).
@@ -270,7 +317,8 @@ function Reader({ onInsets }) {
         // has the camera permission in Info.plist (paper books, 2026-11-02); without it iOS closes the app.
         // «/mic»: and the microphone and speech recognition ones (dictating a question).
         // «/speech» (Android, 1.4.0): dictation goes through the shell's recognizer, see NativeSpeech.
-        applicationNameForUserAgent={Platform.OS === 'android' ? 'ChytaiApp/camera/mic/speech' : 'ChytaiApp/camera/mic'}
+        // «/widget» (iOS, 1.5.0): the page sends the book being read for the widget (saveWidget).
+        applicationNameForUserAgent={Platform.OS === 'android' ? 'ChytaiApp/camera/mic/speech' : Widget ? 'ChytaiApp/camera/mic/widget' : 'ChytaiApp/camera/mic'}
         allowsBackForwardNavigationGestures
         allowsInlineMediaPlayback
         mediaCapturePermissionGrantType="grant"
@@ -314,6 +362,7 @@ function Reader({ onInsets }) {
             if (msg.type === 'speech') speech(msg.action);
             if (msg.type === 'insets') onInsets?.(msg.top, msg.bottom);
             if (msg.type === 'field') setInField(!!msg.on);
+            if (msg.type === 'widget') saveWidget(msg);
             if (msg.type === 'exit' && Platform.OS === 'android') BackHandler.exitApp();
           } catch { /* not ours */ }
         }}
@@ -323,6 +372,9 @@ function Reader({ onInsets }) {
         onLoadEnd={() => {
           setReady(true);
           setProgress(1);
+          loaded.current = true;
+          if (pendingBook.current) webview.current?.injectJavaScript(openScript(pendingBook.current));
+          pendingBook.current = null;
           if (gone.current) webview.current?.injectJavaScript(`window.__chytaiGone = ${JSON.stringify(gone.current)}; true;`);
           gone.current = null;
         }}

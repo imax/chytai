@@ -1,0 +1,35 @@
+# Compiles the iPhone widget (app/targets/widget) on a Mac, without signing, so a Swift mistake shows up here and not
+# in an EAS build that nobody watches. Runs on a push that touches the widget or the app's config; no build, no deploy.
+name: App widget check
+
+on:
+  push:
+    paths: ["app/targets/**", "app/app.json", "app/package.json", ".github/workflows/app-widget-check.yml"]
+  workflow_dispatch:
+
+jobs:
+  widget:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Newest Xcode on the runner
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+      - run: npm ci --no-audit --no-fund
+      # Generates ios/ with the widget target linked in (@bacons/apple-targets); pods are not needed for the widget.
+      - run: npx expo prebuild -p ios --no-install
+      - run: |
+          xcodebuild -project ios/Chytai.xcodeproj -target ChytaiWidget -sdk iphonesimulator -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build | tail -60
+          test "${PIPESTATUS[0]}" = 0
+        shell: bash

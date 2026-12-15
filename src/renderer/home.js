@@ -168,6 +168,76 @@
     return books.filter((b) => b.openedAt && inNow(b)).sort((x, y) => y.openedAt - x.openedAt)[0] || null;
   }
 
+  // ---------- The iPhone widget «Читаю зараз» (Max 2026-12-15, variant Б of canvas 1V4Vpo5z6panz1YYtiRoNZ) ----------
+  // The app (iOS 1.5.0 on: «/widget» in its user agent) keeps the book being read for its Home and Lock Screen widget
+  // (app/targets/widget): the page sends the book, its place and a small cover, App.js `saveWidget` stores them. The
+  // book open on screen wins, else the one «Читаю зараз» shows first. Sent only when it changes: the home drawn, a page
+  // turned (a minute apart at most) and when the app leaves the screen.
+  const WIDGET = !!window.ReactNativeWebView && /ChytaiApp\/\S*widget/.test(navigator.userAgent);
+  // path -> {pct, page, pages} of the book on screen (web-bridge.js `chytai:position`); the last one is kept on the
+  // device, so the next start still says «стор. 112 з 340» (the library knows only the percentage).
+  const widgetLive = new Map((() => { try { return JSON.parse(localStorage.getItem("chytai:widget") || "[]"); } catch { return []; } })());
+  let widgetSent = null;
+  let widgetSrc = null;
+  let widgetAt = 0;
+  let widgetTimer = 0;
+  function widgetBook() {
+    if (!lib || settings.guest) return null;
+    const open = current?.path && lib.books.find((b) => b.path === current.path);
+    const b = open && !open.finished ? open : nowBook(myBooks());
+    if (!b) return null;
+    const kept = widgetLive.get(b.path);
+    const live = kept && (kept.pct === b.pct || current?.path === b.path) ? kept : {};
+    return { path: b.path, title: b.title || "", author: (b.authors || [])[0] || "", pct: live.pct ?? b.pct ?? 0,
+      page: (b.paper ? b.page : live.page) || null, pages: (!b.paper && live.pages) || null, paper: !!b.paper };
+  }
+  // The cover as a JPEG 300 px wide, in base64 (the widget reads no network); "" = the title's stand-in.
+  async function widgetCover(src) {
+    try {
+      const img = await createImageBitmap(await (await fetch(src)).blob());
+      const w = Math.min(300, img.width);
+      const c = Object.assign(document.createElement("canvas"), { width: w, height: Math.round((img.height * w) / img.width) });
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.82).split(",")[1] || "";
+    } catch {
+      return "";
+    }
+  }
+  async function widgetSync(force = false) {
+    if (!WIDGET || !lib) return;
+    const b = widgetBook();
+    const key = JSON.stringify(b);
+    if (key === widgetSent) return;
+    const wait = 60000 - (Date.now() - widgetAt);
+    clearTimeout(widgetTimer);
+    if (!force && widgetSent !== null && wait > 0) return void (widgetTimer = setTimeout(() => widgetSync(true).catch(() => {}), wait));
+    widgetSent = key;
+    widgetAt = Date.now();
+    const lb = b && lib.books.find((x) => x.path === b.path);
+    const src = (lb && window.reader.coverUrl?.(lb)) || "";
+    const msg = { type: "widget", book: b };
+    if (src !== widgetSrc) {
+      widgetSrc = src;
+      msg.cover = src ? await widgetCover(src) : "";
+      if (widgetSrc !== src) return; // another book came meanwhile, with its own cover
+      msg.book = JSON.parse(widgetSent);
+    }
+    try {
+      window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+    } catch {}
+  }
+  if (WIDGET) {
+    window.addEventListener("chytai:position", (e) => {
+      const { path, pct, page, pages } = e.detail || {};
+      if (!path || pct == null) return;
+      widgetLive.clear();
+      widgetLive.set(path, { pct, page, pages });
+      try { localStorage.setItem("chytai:widget", JSON.stringify([...widgetLive])); } catch {}
+      widgetSync().catch(() => {});
+    });
+    document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && widgetSync(true).catch(() => {}));
+  }
+
   // ---------- Design v2 (Claude Design turns 7 and 8, Max 2026-11-02): a panel and two pages ----------
   // The panel: search in your books, Мої книжки / Додати книжку / Нещодавно видалені, the books opened lately,
   // feedback and your settings. Always open on a computer; on a phone the header's button (or, in the app, a
@@ -524,6 +594,7 @@
   const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "mine" ? minePageHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
+    widgetSync().catch(() => {});
     $("#shell").dataset.page = page;
     $("#shell").classList.toggle("solo", !settings.guest && !!settings.flags?.includes("reader-solo")); // the trial, phone only (style.css)
     $("#r-pq").placeholder = solo() ? "Цитата, книжка чи автор" : "Пошук"; // the search page (variant Б) says what it finds

@@ -24,6 +24,13 @@
           "chytai.fly.dev",
           "chytai.org.ua"
         ]
+      },
+      "appleTeamId": "QFMJ75865U",
+      "runtimeVersion": "1.5.0",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.maxua.chytai"
+        ]
       }
     },
     "android": {
@@ -77,7 +84,8 @@
             "com.google.android.tts"
           ]
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "extra": {
       "eas": {

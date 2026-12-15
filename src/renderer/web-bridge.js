@@ -1233,6 +1233,8 @@
       window.ReadingTime?.poke(); // a page turned
       const at = Date.now();
       pendingPositions.set(bookPath, { cfi, ...progress, at });
+      // The iPhone widget's place (home.js `widgetSync`); a re-flowed PDF keeps its place under «<path>#reflow».
+      if (progress) window.dispatchEvent(new CustomEvent("chytai:position", { detail: { ...progress, path: bookPath.replace(/#reflow$/, "") } }));
       editQueued((positions) => void (positions[bookPath] = { cfi, ...progress, at }));
       clearTimeout(positionTimer);
       positionTimer = setTimeout(() => flushPositions(false), 600);
