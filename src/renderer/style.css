@@ -802,6 +802,7 @@ body.reading:has(#notice:not(.hidden)) #btn-back { bottom: calc(84px + env(safe-
 :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) .lb-list .off { color: var(--r-ink3); cursor: default; }
 :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) .lb-note { margin: 4px 0 0; font-size: 13px; color: var(--r-ink2); }
 :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) .spinner, .r-want .spinner { display: inline-block; vertical-align: -2px; margin-right: 8px; width: 12px; height: 12px; border: 2px solid var(--r-sline); border-top-color: var(--r-ochre); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.r-want-mine { font-weight: 600; }
 .r-want-lib { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--r-ink2); }
 /* «Формати» (variant Б): the format under a «Мої книгарні» price; Kindle-only and app-only in the warning colour. */
 .r-want-f { margin-top: -3px; font-size: 12px; color: var(--r-ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1413,10 +1414,14 @@ button.nx-th { flex-direction: column; gap: 0; }
 }
 /* The book's card (paper.js `Paper.card`): «Читати», «Де взяти», the book's page. */
 .pf-go { width: 100%; margin-top: 16px; }
+.pf-wh { margin: 18px 0 6px; font: 500 12px var(--r-sans); text-transform: uppercase; letter-spacing: .14em; color: var(--r-ochre); }
 .r-want-where { display: grid; grid-template-columns: auto 1fr; font-size: 15px; line-height: 1.4; }
 .r-want-where > div { display: contents; }
 .r-want-where > div > span { padding: 9px 0; border-top: 1px solid var(--r-rule); }
 .r-want-k { color: var(--r-ink2); padding-right: 16px !important; }
+.r-want-v > span { grid-column: 1 / -1; padding-top: 18px !important; font-weight: 500; }
+.r-want-where .sh-to { padding: 0; font: inherit; text-align: left; }
+.sh-ask { font-size: 13px; }
 .r-want-where a, .pf-page a, .r-want-none a { color: var(--r-ochre); text-decoration: none; }
 .r-want-none { margin: 14px 0 0; font-size: 14px; color: var(--r-ink2); }
 .r-want-memo { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--r-ink2); white-space: pre-line; user-select: text; -webkit-user-select: text; }

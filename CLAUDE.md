@@ -1449,8 +1449,11 @@ A flag only when Max asks for one, or when the change could break what readers u
   covers (Max's design B, canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (own files) / «Вільна полиця» (was «Можна читати зараз»,
   bot №95) / «Купити або напрокат» / «Бібліотеки» /
   «Поки немає» (open, Max 2026-11-25), under a cover «Читати» (opens it) or the lowest price; a tap = `Paper.card(b, {top, foot, noAdd})` with
-  «Читати», «Додати в тему» (mentions.js `topicsFor`, Max 2026-12-15, bot №5), the book's page and «Прибрати з «Хочу прочитати»» (no «Де взяти» in any reader card since 2026-12-07, Max:
-  «йому місце на сайті, а лінк туди вже у нас є»; the catalog card in «Додати книжку» neither) (`/api/mentions/want {off}` → the site's
+  «Читати», «Де взяти» (want.js `whereAll`: friends' libraries, «Онлайн», one line a format with one's own shops first in
+  bold, «Шукати», «Напрокат», abroad, «Бібліотека» = only one's branches that hold it, `libNone` unshown as on the site
+  since 2026-12-13, then the other language's version; gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»;
+  other cards, the panel search's catalog card too, keep only `Want.where` = «Читати»), «Додати в тему» (mentions.js
+  `topicsFor`, Max 2026-12-15, bot №5), the book's page and «Прибрати з «Хочу прочитати»» (`/api/mentions/want {off}` → the site's
   `/api/reader-wantit {off}`: only a book that is only wanted). A mentioned book the catalog lacks gets «Хочу прочитати»
   too, at once (Max 2026-12-02, variant Б of canvas RbrSYKq2KAEpawHYPtWU9c, bot report id 116): `/api/mentions/wantnew`
   keeps it in the account's own list (`userState.wantNew`, ≤100) and in the background asks the site's
@@ -1479,7 +1482,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   `libs.unchecked`; `libraries.fill` asks the catalogs about missing or old books in the background, one at a time,
   at most half a library's `perHour` (Kyiv 60 of 120; the budget is counted in table `library_budget`, shared with
   the book page's lookups). The page asks again every 30 s while books are unchecked. `library_cache` rows older than
-  60 days go once a day (`sweep`). The card's «Бібліотека» row went with its «Де взяти» (2026-12-07).
+  60 days go once a day (`sweep`). The card's «Бібліотека» row: after the shops in its «Де взяти».
   Kyiv's central library (Max 2026-11-30, «Ми тебе не чекали» at Коніського): only the lending desk («Loan Dep.») counts;
   the stacks' copy («Stock usage Dep.», Книгосховище ВВФ) is a reserve copy and is left out. A copy with readers waiting
   isn't free: the X-server says only `requested` Y/N, the count is the copies page's «В черзі» (`alephQueue`, asked only
@@ -1535,7 +1538,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   library to followers, Russian paragraphs left out, `shelfAbout`; a reader's new words mail + Telegram Max), who
   follows with «Прибрати», «Нове посилання» (drops the old key and `old`). A friend's «Стежити» puts it in their
   «Хочу прочитати» → their block (page `shelves`, «Домашня бібліотека · Макс», their wanted books first); `/api/want` gives
-  each book `shelves` (by catalog page, else title head + surname, `shelves.index`), the cover's caption «Макс». No messages, no contacts: they write each other themselves. Max hears of
+  each book `shelves` (by catalog page, else title head + surname, `shelves.index`), the cover's caption «Макс» and
+  «У друзів» first in the card's «Де взяти» (`Shelves.cardRow`). No messages, no contacts: they write each other themselves. Max hears of
   a library's first books and of every follow (`alertOwner`). Stats day `shelves`; AI label `reader:shelves`. Sheets in
   `#shelf-dialog` (styled with `#libs-dialog`); one filled button a sheet («Готово»); «Копіювати» is an icon
   (`.sh-copy`, a tick once copied). A library book's card has no buttons (Max 2026-11-30): «Про книжку», the book's page,

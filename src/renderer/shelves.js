@@ -406,6 +406,11 @@
   const follows = () => (settings.owner ? data?.follows || [] : []);
   // Under a cover: whose library, «Макс» or «Макс +1».
   const cap = (b) => ((l) => (l.length ? (l.length > 1 ? `${first(l[0].who)} +${l.length - 1}` : label(l[0])) : ""))(b.shelves || []);
+  // The card's first row in «Де взяти»: each friend's library that has it, a tap opens it.
+  const cardRow = (b) =>
+    b.shelves?.length && follows().length
+      ? `<div><span class="r-want-k">У друзів</span><span>${b.shelves.map((s) => `<button type="button" class="r-link sh-to" data-sh-open="of:${esc(s.o)}:${esc(s.id)}" data-act="want-shelf-open">${esc(label(s))}</button>`).join("<br>")}<span class="r-want-m sh-ask"><br>Напишіть, щоб позичити</span></span></div>`
+      : "";
 
   // ——— taps ———
   function click(e) {
@@ -493,5 +498,5 @@
     return l?.link || "";
   }
 
-  window.Shelves = { html, enter, back, go, cap, follows, friendRows, ensure, label, lib, ready, link, COPY, from: () => from };
+  window.Shelves = { html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, link, COPY, from: () => from };
 })();

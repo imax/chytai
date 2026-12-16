@@ -2,8 +2,8 @@
 // chytai.org.ua as a shelf of covers (Max chose design B of canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (one's
 // own file) and «Вільна полиця» (was «Можна читати зараз», Max 2026-11-28, bot №95), «Купити або напрокат» (the shops, BookFlow, free texts online) and «Поки немає»
 // (was «Поки ніде», folded; Max 2026-11-25: shown open, after «Бібліотеки»). Under a cover «Читати» or the lowest price («90 ₴»); a tap on the cover = the book's card
-// (paper.js `Paper.card`): «Читати», «Про книжку» and the book's page (no «Де взяти» since 2026-12-07, Max: «йому
-// місце на сайті»). GET /api/want (server/index.js → the site's /api/reader-want). The parts are blocks (`blocks`,
+// (paper.js `Paper.card`): «Читати», «Де взяти» (one line a format, as the book page's; one's libraries; then the
+// same work in its other language; gone 2026-12-07, back 2026-12-16), «Про книжку» and the book's page. GET /api/want (server/index.js → the site's /api/reader-want). The parts are blocks (`blocks`,
 // Max 2026-12-01: «як були на головній»), with each friend's library the reader follows, on the panel's page «Хочу
 // прочитати» (Max 2026-12-02); order and switches in home.js «Налаштувати пошук». Taps count by data-act (reading-time.js): act-want-*, act-src-*.
 // «Бібліотеки» (Max 2026-11-25), the last part: empty until the reader picks one or more library branches
@@ -17,6 +17,7 @@
 (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
+  const KIND = { "e-book": "E-book", папір: "Папір", аудіо: "Аудіо" };
   const SPIN = `<span class="spinner"></span>`;
 
   let books = null; // the last answer
@@ -71,6 +72,7 @@
   const mineOf = (b) => inLib(b.mine) || (b.mine ? { path: b.mine } : null);
   const readNow = (b) => (b.mine ? b.mine : b.free || "");
   const link = (url, text, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(url)}" target="_blank" rel="noopener" data-act="want-out">${text}</a>`;
+  const shop = (s) => link(s.url, esc(s.shop)) + ((t) => (t ? ` <span class="r-want-m">${esc(t)}</span>` : ""))([s.price, s.note].filter(Boolean).join(", "));
   const uah = (p) => Number(String(p || "").replace(/[^\d]/g, "")) || 0;
 
   // Under the cover only a price (Max 2026-11-25, bot №49, variant B: «каша з підписами»): the lowest in a Ukrainian
@@ -82,6 +84,7 @@
     return ps.length ? `${Math.min(...ps)} ₴` : "";
   }
   const group = (b) => (readNow(b) ? "now" : b.get?.length || b.rent || b.online?.length || b.abroad?.length || b.other?.length ? "buy" : "none");
+  const LANG = { uk: "Українською", en: "Англійською", "": "В оригіналі" };
 
   // `fmt`: the format line under a «Мої книгарні» price («EPUB», «лише Kindle»: then in the warning colour).
   function tile(b, i, cap, act = "want-lib-card", fmt = "") {
@@ -364,15 +367,49 @@
     return t > 10 && t < 20 ? many : u === 1 ? one : u >= 2 && u <= 4 ? few : many;
   }
 
-  // «Читати» for a book one can open here (one's own file or the free shelf), for a card. No «Де взяти» in the
-  // reader's cards (Max 2026-12-07: «йому місце на сайті, а лінк туди вже у нас є»): the card's «Сторінка книжки на
-  // Chytai ↗» has it. The catalog card in «Додати книжку» (home.js) takes the same.
+  // Where to get one version of the book: one line a format, then BookFlow and the shops abroad.
+  function lines(v, abroadLabel) {
+    const out = [];
+    for (const g of v.get || []) {
+      // The reader's own shops first in their format, even when they are not among the two cheapest.
+      const mine = myShops.filter((n) => v.stock?.[n]?.[2] === g.kind && fits(v.stock[n][3])).map((n) => ({ shop: n, price: v.stock[n][0] ? `${v.stock[n][0]} ₴` : "", url: v.stock[n][1], mine: true }));
+      const list = mine.length ? [...mine, ...g.shops.filter((x) => !mine.some((m) => m.shop === x.shop))].slice(0, Math.max(2, mine.length + 1)) : g.shops;
+      out.push([KIND[g.kind] || g.kind, list.map((x) => (x.mine ? `<b class="r-want-mine">${shop(x)}</b>` : shop(x))).join(` <span class="r-want-m">·</span> `)]);
+    }
+    // A picked shop with the book in a format the list doesn't show yet (rare: the book's get is cut to in-stock rows).
+    for (const n of myShops) if (v.stock?.[n] && fits(v.stock[n][3]) && !(v.get || []).some((g) => g.kind === v.stock[n][2])) out.unshift([KIND[v.stock[n][2]] || v.stock[n][2], `<b class="r-want-mine">${shop({ shop: n, price: v.stock[n][0] ? `${v.stock[n][0]} ₴` : "", url: v.stock[n][1] })}</b>`]);
+    // Yakaboo and «Є» give no feed: a search there, before BookFlow as on the book page (web/pages.js shopSearch, Max 2026-12-02).
+    if (v.search?.length) out.push(["Шукати", v.search.map((l) => link(l.url, `${esc(l.label)} ↗`)).join(` <span class="r-want-m">·</span> `)]);
+    if (v.rent) out.push(["Напрокат", `${link(v.rent.url, "BookFlow")}<span class="r-want-m">, ${v.rent.free ? "є вільна" : "зараз усі в читачів"}${v.rent.price ? `, ${v.rent.price} ₴` : ""}</span>`]);
+    if (v.abroad?.length) out.push([abroadLabel, v.abroad.map((l) => link(l.url, `${esc(l.label)} ↗`)).join(` <span class="r-want-m">·</span> `)]);
+    return out.map(([k, x]) => `<div><span class="r-want-k">${esc(k)}</span><span>${x}</span></div>`).join("");
+  }
+
+  // «Читати» for a book one can open here (one's own file or the free shelf), for a card. The catalog card in the
+  // panel's «Пошук» (home.js) takes only this (Max 2026-12-07).
   function where(b) {
     const mine = mineOf(b);
     const path = readNow(b);
     return path ? `${b.mine ? `<p class="r-want-none">Файл уже у ваших книжках.</p>` : ""}<button type="button" class="r-pill pf-go" data-want-open="${esc(mine?.path || path)}" data-act="${b.mine ? "want-mine" : "want-free"}">${b.mine ? "Читати" : "Почати читати"}</button>` : "";
   }
-  // The card: «Читати», then the card's «Про книжку».
+  // «Де взяти» on a wanted book's card (gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»: one tap on a book
+  // shows its shops, one's libraries, the free shelf, without going through the blocks). As before: friends' libraries,
+  // online texts, one line a format (one's own shops first, bold), «Шукати», BookFlow, abroad, then one's libraries
+  // (Max 2026-11-30: «Останні бібліотеки»), then the other language's version.
+  function whereAll(b) {
+    // Only one's branches that hold it: a library without a copy is never named (Max 2026-12-13 on the site's «Де
+    // взяти», bot №24: «подробно мені пояснює, де немає»), so `libNone` stays unshown.
+    const libName = (n) => n.replace(/\s*\(.*\)\s*$/, "");
+    const libRows = [...(b.lib || [])].sort((x, y) => RANK[x.state] - RANK[y.state]).map((l) => `${link(l.url, esc(libName(l.branch)))}<span class="r-want-m">, ${said(l)}</span>`);
+    const lib = libRows.length ? `<div><span class="r-want-k">Бібліотека</span><span>${libRows.join("<br>")}</span></div>` : "";
+    const own = (window.Shelves?.cardRow?.(b) || "") + (b.online?.length ? `<div><span class="r-want-k">Онлайн</span><span>${b.online.map((l) => link(l.url, `${esc(l.label)} ↗`)).join(` <span class="r-want-m">·</span> `)}</span></div>` : "") + lines(b, b.lang === "en" ? "Англійською" : "Інше") + lib;
+    // Max 2026-11-24: «показувати де версію англ можна взяти… навіть якщо є, іноді я свідомо хочу читати в оригіналі».
+    // Only the language over the other version's shops, not its title (Max: «тільки конфьюзить»); links alone = one row.
+    const others = (b.other || []).map((v) => (v.get?.length || v.rent ? `<div class="r-want-v"><span>${LANG[v.lang] ?? LANG[""]}</span></div>${lines(v, "Де знайти")}` : lines(v, LANG[v.lang] ?? LANG[""]))).join("");
+    const go = where(b);
+    return go + (own || others ? `<h3 class="pf-wh">Де взяти</h3><div class="r-want-where">${own}${others}</div>` : go ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`);
+  }
+  // The card: «Читати», «Де взяти», then the card's «Про книжку».
   function card(b) {
     // «Додати в тему» as on a mentioned book's card (Max 2026-12-15, bot №5).
     const M = window.Mentions;
@@ -382,7 +419,7 @@
     // No «Додати в мої книжки» here (Max 2026-11-24, bot №52): the book is on one's list already.
     window.Paper.card(
       { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year },
-      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${where(b)}`, noAdd: true, foot: `${topics}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
+      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${whereAll(b)}`, noAdd: true, foot: `${topics}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
     );
   }
   // «Прибрати з «Хочу прочитати»» (Max 2026-11-26, bot №63): off the site's shelf, then the list again.
