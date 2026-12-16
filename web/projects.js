@@ -2,7 +2,8 @@
 // hand (thread «Порахувати українські книжкові проєкти»), kept in projects.json: n name, u address, k kind (Продукт /
 // Медіа й спільноти / Блогери), c category, w what it is, l launched (YYYY-MM or YYYY), y/mo year and month, new = since
 // 2025, s status word (закрито / затих / завершено / бета), m numbers as found, a audience number, al its unit.
-// A new count = a new projects.json, `UPDATED` and the screenshots in public/projects-img/.
+// A new count = a new projects.json, `UPDATED` and the screenshots in public/projects-img/. The same evening a wider
+// search (Google Play by the developer's address in Ukraine, the «Уява» catalog, a list Max brought) added 75.
 const LIST = require("./projects.json");
 
 const UPDATED = "16 грудня 2026";
@@ -38,6 +39,11 @@ function stats() {
   }
   const top = (unit, n) => LIST.filter((p) => p.al === unit && p.a).sort((a, b) => b.a - a.a).slice(0, n);
   const trackers = products.filter((p) => p.c === "Трекери й читацькі щоденники");
+  // Google Play installs: the lower bound «10K+» in `m` (Google Play counts the whole world, not only Ukraine).
+  const gp = LIST.map((p) => {
+    const g = /Google Play: ([\d.]+)([KM])?\+/.exec(p.m || "");
+    return g && { ...p, a: +g[1] * (g[2] === "M" ? 1e6 : g[2] === "K" ? 1e3 : 1) };
+  }).filter(Boolean).sort((a, b) => b.a - a.a).slice(0, 10);
   return {
     total: LIST.length,
     kinds: KINDS.map((k) => ({ k, name: KIND_NAMES[k], n: by(k).length, fresh: by(k).filter((p) => p.new).length })),
@@ -48,6 +54,7 @@ function stats() {
     months,
     cats: Object.values(cats).sort((a, b) => b.n - a.n || b.fresh - a.fresh),
     apps: top("оцінок в App Store UA", 10),
+    gp,
     tg: top("підписників у Telegram", 8),
     yt: LIST.filter((p) => /YouTube|TikTok/.test(p.al) && p.a).sort((a, b) => b.a - a.a).slice(0, 8),
     trackers: { n: trackers.length, fresh: trackers.filter((p) => p.new).length },
