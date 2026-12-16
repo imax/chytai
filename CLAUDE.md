@@ -105,7 +105,7 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
   `collectStats()` with titles from the reader's own libraries and the day's cost of one word; `POST /api/admin/off`
   switches an account off. «Читачі» shows the device last used (`accounts[id].dev`, deviceOf, from `/api/reading`). Drawn by `src/renderer/admin-view.js` (home.js page `admin`), plain text, no links to the
   site. The site's /admin/reader is gone (Max 2026-11-20; it redirects here); its Огляд keeps the reader's four tiles
-  (`/api/site-admin`), linked to the reader's «Адмінка».
+  (`/api/site-admin`), linked to the reader's «Адмінка»; the admin menu has no «Читалка» tab (Max 2026-12-16).
 - /admin «Performance» (`healthBlock` in web/admin.js): one bullet per check, red with a link when it needs a look. Keep
   it so (Max, 2026-11-12, after it was folded into one sentence: «мені не подобається»); trim a row, don't merge rows.
 - Pages the phone unloaded (iOS kills the WebView's page for memory, mostly in the background): the page keeps a note

@@ -553,11 +553,11 @@ ${myLists ? listsDialog(book, myLists) : ""}`;
 // Admin menu: four tabs, each with its own few pages under it (Max, 2026-10-28: 18 links in a row were «каша»).
 // One row (Max, 2026-10-28): the open tab's pages sit right after the tabs, «Трафік» is a tab of its own.
 // The catalog's queues (dupes, volumes, translations…) open from /admin/catalog, not from the menu.
+// No «Читалка» tab (Max 2026-12-16): the reader's own «Адмінка» opens from Огляд's reader tiles.
 const ADMIN_TABS = [
   ["Огляд", [["/admin", "Огляд"]], /^\/admin\/activity$/],
   ["Трафік", [["/admin/traffic", "Трафік"], ["/admin/threads", "Threads"]]],
   ["Читачі", [["/admin/readers", "Усі читачі"], ["/admin/retention", "Утримання"], ["/admin/comments", "Коментарі"], ["/admin/digest", "Дайджест"]]],
-  ["Читалка", [["https://app.chytai.org.ua/admin", "Читалка"]]], // its stats are in the reader (Max 2026-11-20)
   ["Події", [["/admin/events", "Події"]]],
   // «Каталог» holds the old «Система» too (Max, 2026-11-17).
   ["Каталог", [["/admin/catalog", "Каталог"], ["/admin/jobs", "Задачі"], ["/admin/speed", "Швидкість"]], /^\/admin\/(catalog|shelves|overviews|dupes|translations|volumes|russian|ukfind|readeat|free|ai\/|book\/|reviews)|-trial$/],
