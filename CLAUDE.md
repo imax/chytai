@@ -847,6 +847,16 @@ A flag only when Max asks for one, or when the change could break what readers u
   they link to search. A new report: change the numbers and `UPDATED`, check the text under each chart still holds.
   Copies of the sources: project files `chytai-book-market/`.
 
+## «Українські книжкові проєкти», /projects (`web/projects.js`, `projectsPage` in pages.js)
+
+- Max 2026-12-16: a count of Ukrainian book and reading projects (apps, services, media, clubs, blogs), made once by hand
+  in a thread and kept as `web/projects.json` (fields at the top of projects.js); /market's look, no script (the list's
+  «Лише нові» is a checkbox + CSS `:has`), screenshots `public/projects-img/<name>.jpg` (not `public/projects/`: a
+  static folder of the route's name would redirect /projects to /projects/). og card `projects` (letter j). No links from
+  other pages, like /libraries; in the sitemap. The page never says how fresh launches were found (we read Telegram
+  channels, Max 2026-11-15: don't tell). A new count: a new projects.json (the research and its script: project files
+  `ukr-book-projects/`), `UPDATED`, the screenshots, the page's hand-written notes.
+
 ## BookFlow in «Де взяти» (`web/bookflow.js`)
 
 - BookFlow (bookflow.com.ua) lends readers' books for one price per book (Max 2026-11-17). Vlad made a public export,

@@ -453,7 +453,7 @@ const listImage = new (require("./listimage").ListImage)({ dir: COVERS, thumbs, 
 // names its card's file (`ogUrl`, a hash of what it shows) and remembers the card; the picture is drawn when a
 // network first asks for it (`/og/c/<name>`), then kept. An unknown name or the day's cap: the page's old picture.
 const ogCards = new Map(); // name -> { kind, card, old }, the last 3,000 pages
-const WARM_OG = new Set(["calendar", "home", "market", "libraries", "giveaway"]);
+const WARM_OG = new Set(["calendar", "home", "market", "libraries", "giveaway", "projects"]);
 function ogUrl(kind, card, old = "/icon.png") {
   const name = listImage.cardName(kind, card);
   ogCards.delete(name);
@@ -1865,6 +1865,12 @@ app.get("/market", (req, res) => {
   const market = require("./market");
   const top = market.topBooks(store).map((t) => ({ ...t, book: t.book && bookFor(req, workFor(req, t.book), false) }));
   res.send(pages.marketPage({ og: ogUrl("market", { years: market.YEARS.map((y) => [y.y, y.titles]) }), user: req.user, m: market, top }));
+});
+// «Українські книжкові проєкти» (Max 2026-12-16): a hand count in web/projects.json, the screenshots in public/projects-img/.
+app.get("/projects", (req, res) => {
+  const p = require("./projects");
+  const s = p.stats();
+  res.send(pages.projectsPage({ og: ogUrl("projects", { total: s.total, fresh: s.fresh, months: s.months.map((m) => m.names.length) }), user: req.user, p }));
 });
 // ---- «Що почитати далі?» (ask.js, Max 2026-11-11): a field on /ask, open to guests too; each answer at /ask/<id>.
 // An answer's own page is open to anyone with the link (Max asks for someone and sends them the link).
@@ -4642,7 +4648,7 @@ app.get("/sitemap.xml", (req, res) => {
   if (Date.now() - sitemap.at > 3600 * 1000) {
     const t0 = Date.now();
     const origin = `https://${DOMAIN || req.get("host")}`;
-    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/libraries", "/privacy", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
+    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/projects", "/libraries", "/privacy", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
     for (const shelf of store.shelves) if (!shelf.draft && !shelf.joinOnly) urls.push(`/publishers/${encodeURIComponent(shelf.id)}`);
     const ru = new Set();
     // Only books a reader said something about (store.withReaders, Max 2026-12-01): the rest stay on the site, noindex.

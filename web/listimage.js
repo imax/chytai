@@ -227,7 +227,7 @@ ${title}${cells}
 }
 
 // ---- The cards' drawings (cardFile): SVG on 1200×630, the site's paper and fonts, as the stats card ----
-const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p", libraries: "l", quiz: "q", giveaway: "r" };
+const CARD_KINDS = { calendar: "k", event: "g", home: "h", market: "m", book: "p", libraries: "l", quiz: "q", giveaway: "r", projects: "j" };
 const CARD_LOOK = "2"; // a change to a drawing below takes a new number: every card gets a new name and is drawn again
 const PAPER = "#f7f4ee";
 const INK = "#1b1a17";
@@ -351,6 +351,26 @@ const CARDS = {
     texts([`${total} ${plural(total, "сучасна книжка", "сучасні книжки", "сучасних книжок")}`, "зараз на полиці в бібліотеці"], 80, 374, 42, `font-family="${SANS}" font-size="30" fill="${MUTED}"`) +
     fan(covers, { cx: 850, cw: 170, ch: 255, step: 78, top: 175, shadow: "p" }) +
     foot("chytai.org.ua/libraries"),
+  // /projects «Українські книжкові проєкти» (Max 2026-12-16): { total, fresh, months } (products a month, 2025–2026).
+  projects: ({ total, fresh, months }) => {
+    const max = Math.max(1, ...months);
+    return (
+      rule() +
+      kicker("Огляд") +
+      texts(["Українські", "книжкові проєкти"], 78, 226, 70, `font-family="${SERIF}" font-size="64" fill="${INK}"`) +
+      texts([`${total} ${plural(total, "проєкт", "проєкти", "проєктів")},`, `${fresh} ${plural(fresh, "новий", "нові", "нових")} з 2025 року`], 80, 362, 40, `font-family="${SANS}" font-size="30" fill="${MUTED}"`) +
+      `<text x="640" y="160" font-family="${SANS}" font-size="22" fill="${MUTED}">Нові застосунки й сервіси</text>` +
+      months
+        .map((v, i) => {
+          const h = Math.max(v ? 4 : 0, Math.round((v / max) * 270));
+          return `<rect x="${640 + i * 20}" y="${470 - h}" width="15" height="${h}" fill="${i >= 12 ? GREEN : "#d9d2c4"}"/>`;
+        })
+        .join("") +
+      `<rect x="640" y="470" width="475" height="2" fill="${INK}"/>` +
+      [2025, 2026].map((y, i) => `<text x="${640 + i * 240 + 117}" y="502" text-anchor="middle" font-family="${SANS}" font-size="20" fill="${MUTED}">${y}</text>`).join("") +
+      foot("chytai.org.ua/projects")
+    );
+  },
   // The New Year giveaway (/readcember, Max 2026-12-14): { covers } (books readers know), on the calendar's green.
   giveaway: ({ covers }) =>
     kicker("Новорічний розіграш", 80, "#9fd3b0") +

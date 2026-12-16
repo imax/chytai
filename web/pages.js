@@ -3379,6 +3379,107 @@ ${mkBars(m.RUNS, { val: (r) => r.titles, text: (r) => `${mkNum(r.titles)} наз
   return layout({ title: "Книжковий ринок України", user, path: "/market", canonical: "/market", og, description: "Скільки книжок видають в Україні, що купують і як часто читають: відкриті дані Книжкової палати, Інституту книги й Мінкульту з графіками.", body });
 }
 
+// ---- «Українські книжкові проєкти» (/projects, Max 2026-12-16): web/projects.js, in /market's look, no script
+// (the list's «Лише нові» is a checkbox and CSS :has).
+const PJ_MON = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
+const PJ_MONTH = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+const pjWhen = (l) => (l && l.length >= 7 ? `${l.slice(5, 7)}.${l.slice(0, 4)}` : l || "");
+const pjName = (n) => n.split(/[:(]/)[0].trim();
+const pjNum = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "").replace(".", ",")} тис.` : String(n));
+// Bars of a whole with its new part: grey before 2025, green since.
+function pjStack(rows) {
+  const top = Math.max(...rows.map((r) => r.n));
+  return `<ul class="mk-bars pj-stack">${rows
+    .map((r) => `<li><span class="mk-name">${esc(r.label || r.name)}</span><span class="mk-track"><span class="mk-fill pj-old" style="width:${(((r.n - r.fresh) / top) * 100).toFixed(1)}%"></span><span class="mk-fill" style="width:${((r.fresh / top) * 100).toFixed(1)}%"></span></span><span class="mk-val">${r.n}${r.fresh ? ` · ${r.fresh} ${r.fresh % 10 === 1 && r.fresh % 100 !== 11 ? "новий" : r.fresh % 10 >= 2 && r.fresh % 10 <= 4 && (r.fresh % 100 < 10 || r.fresh % 100 >= 20) ? "нові" : "нових"}` : ""}</span></li>`)
+    .join("")}</ul>`;
+}
+function projectsPage({ og = "", user, p }) {
+  const s = p.stats();
+  const max = Math.max(...s.months.map((m) => m.names.length));
+  const year = (y) => `<div class="pj-year${y === 2026 ? " pj-y26" : ""}"><div class="mk-cols pj-cols">${s.months
+    .filter((m) => m.y === y)
+    .map((m) => {
+      const n = m.names.length;
+      const tip = n ? `${PJ_MONTH[m.m - 1]} ${y}: ${m.names.map(pjName).join(", ")}` : "";
+      return `<div class="mk-col"${tip ? ` title="${attr(tip)}"` : ""}><span class="mk-val">${n || ""}</span><span class="mk-colbar" style="height:${n ? Math.max(2, (n / max) * 100).toFixed(1) : 0}%"></span><span class="mk-year">${PJ_MON[m.m - 1]}</span></div>`;
+    })
+    .join("")}</div><span class="pj-y">${y}</span></div>`;
+  const shots = p.SHOTS.map(([f, name, line]) => {
+    const it = p.LIST.find((x) => pjName(x.n).toLowerCase() === name.toLowerCase() || x.n.toLowerCase().startsWith(name.toLowerCase()));
+    const img = `<img src="/projects-img/${f}.jpg" alt="${attr(name)}" width="800" height="500" loading="lazy">`;
+    return `<figure>${it?.u ? `<a href="${attr(it.u)}" target="_blank" rel="noopener">${img}</a>` : img}<figcaption><b>${esc(name)}</b> <span>${esc(line)}</span></figcaption></figure>`;
+  }).join("");
+  const nums = [
+    [s.total, `проєктів: ${s.kinds.map((k) => `${k.n} ${k.k === "Продукт" ? "продукт" : k.k === "Блогери" ? "блогів" : "медіа й спільнот"}`).join(", ")}`],
+    [s.fresh, "з'явилися з початку 2025 року"],
+    [s.y26, `нових застосунків і сервісів у 2026 році (у 2025-му ${s.y25})`],
+    [s.gone, "закрилися або затихли"],
+  ];
+  const audience = (rows, unit) => mkBars(rows.map((r) => ({ ...r, name: pjName(r.n) })), { val: (r) => r.a, text: (r) => (unit ? pjNum(r.a) : mkNum(r.a)), uk: (r) => r.new });
+  const list = p.KINDS.map((k) => {
+    const items = p.LIST.filter((x) => x.k === k);
+    const cats = [...new Set(s.cats.filter((c) => c.kind === k).map((c) => c.name))];
+    return `<section class="block" id="${k === "Продукт" ? "apps" : k === "Блогери" ? "blogs" : "media"}">${label(p.KIND_NAMES[k], `${items.length}`)}
+${cats
+  .map((c) => {
+    const rows = items.filter((x) => x.c === c).sort((a, b) => !!p.gone(a) - !!p.gone(b) || (b.l || "").localeCompare(a.l || ""));
+    return `<div class="pj-cat${rows.some((x) => x.new) ? "" : " old"}"><h3>${esc(c)}</h3><ul class="pj-list">${rows
+      .map((x) => {
+        const name = x.u ? `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>` : esc(x.n);
+        const tags = `${x.new ? '<span class="pj-tag new">нове</span>' : ""}${x.s ? `<span class="pj-tag">${esc(x.s)}</span>` : ""}`;
+        return `<li class="${x.new ? "new" : ""}${p.gone(x) ? " gone" : ""}"><div class="pj-head"><b>${name}</b>${tags}<span class="pj-when">${esc(pjWhen(x.l))}</span></div><p>${esc(x.w)}</p>${x.m ? `<p class="pj-m">${esc(x.m)}</p>` : ""}</li>`;
+      })
+      .join("")}</ul></div>`;
+  })
+  .join("")}</section>`;
+  }).join("");
+  const body = `<section class="market pj">
+<p class="kicker">Огляд</p>
+<h1>Українські книжкові проєкти</h1>
+<p class="lead">Здається, нові проєкти про книжки запускаються ледь не щодня. Ми спробували їх порахувати: застосунки, сервіси, медіа, клуби й блоги, нові й давні.</p>
+<p class="small muted">Зібрано ${esc(p.UPDATED)}.</p>
+<div class="mk-nums pj-nums">${nums.map(([n, what]) => `<div><b>${n}</b><span>${esc(what)}</span></div>`).join("")}</div>
+
+<section class="block">${label("Нові застосунки й сервіси по місяцях")}
+<div class="pj-months">${year(2025)}${year(2026)}</div>
+<p class="mk-note">Не щодня, але майже щотижня. У 2026 році вийшло ${s.y26} нових продуктів, утричі більше, ніж у 2025-му, а з серпня по листопад по 6–7 на місяць. Грудень 2026 до 16-го числа. Медіа, клуби й блоги сюди не входять.</p>
+</section>
+
+<section class="block">${label("Як виглядають нові")}
+<div class="pj-shots">${shots}</div>
+</section>
+
+<section class="block">${label("Що будують", "зеленим з 2025 року")}
+<div class="mk-two">
+<div><h3>Застосунки й сервіси</h3>${pjStack(s.cats.filter((c) => c.kind === "Продукт"))}</div>
+<div><h3>Медіа, спільноти й блоги</h3>${pjStack(s.cats.filter((c) => c.kind !== "Продукт"))}</div>
+</div>
+<p class="mk-note">Найбільший бум це читацькі щоденники й трекери: їх ${s.trackers.n}, і ${s.trackers.fresh} з них вийшли з 2025 року. У половини не більше 6 оцінок в App Store. Найшвидше росте ReadRoom: 485 оцінок за три з половиною місяці. Окрема хвиля діти: з вересня 2026 вийшли чотири застосунки, що вчать читати (Буквик, Зоряна читанка, БАКІКІ, Буквограй).</p>
+</section>
+
+<section class="block">${label("Хто має аудиторію", "зеленим з 2025 року")}
+<div class="mk-two">
+<div><h3>Оцінок в App Store Україна</h3>${audience(s.apps)}<p class="muted small">Кількість оцінок найближча до кількості користувачів з того, що видно публічно.</p></div>
+<div><h3>Підписників у Telegram</h3>${audience(s.tg, true)}
+<h3 class="mk-h">На YouTube і в TikTok</h3>${audience(s.yt, true)}<p class="muted small">«Палає» пише не лише про книжки.</p></div>
+</div>
+<p class="mk-note">Аудиторія досі в давніх магазинів і читалок. MEGOGO BOOKS випустив застосунок з підпискою 17 листопада 2026 року і за місяць став другим серед безкоштовних «Книг» в App Store. На YouTube «Бунт у Бібліотеці» за неповні два роки зібрав 133 тисячі підписників.</p>
+</section>
+
+<section class="pj-all" id="list">
+<div class="pj-filter"><label><input type="checkbox" id="pj-new">Лише нові, з 2025 року</label><span class="muted small"><a class="text-link" href="#apps">Застосунки</a> · <a class="text-link" href="#media">Медіа</a> · <a class="text-link" href="#blogs">Блогери</a></span></div>
+${list}
+</section>
+
+<section class="block">${label("Як рахували")}
+<p class="mk-note first">Застосунки: топ-100 безкоштовних «Книг» в App Store Україна, пошук в App Store і Google Play, сайти розробників. Оцінки й дати першого випуску з App Store, встановлення з Google Play. Сервіси, медіа й клуби: новини (Читомо, dev.ua, Forbes, mezha, rubryka), сайти проєктів, сторінки Telegram і YouTube, анонси в соцмережах.</p>
+<p class="mk-note">Український проєкт тут означає українську команду чи компанію; чотири застосунки, де ми цього не підтвердили, не враховано. Видавництва й книгарні самі по собі не рахували, лише їхні окремі цифрові продукти. Блоги лише найбільші. Дата Telegram-каналу це дата найстаршого допису, який ще видно. Відвідуваність сайтів ніде не публічна, тож її тут немає.</p>
+<p class="mk-note">Підрахунок занижений: маленьких нових проєктів більше, ніж видно пошуком, а закриті знайти важче, ніж живі. Знаєте проєкт, якого тут немає, чи бачите помилку? <a class="text-link" href="mailto:ischenko@gmail.com">Напишіть нам</a>.</p>
+</section>
+</section>`;
+  return layout({ title: "Українські книжкові проєкти", user, path: "/projects", canonical: "/projects", og, description: `${s.total} українських проєктів про книжки й читання: застосунки, сервіси, медіа, клуби й блоги. ${s.fresh} з'явилися з 2025 року. Графіки, скріншоти й повний список.`, body });
+}
+
 // ---- The weekly draw page (draw.js, Max 2026-10-28). The title, lead, steps and rules (draw.md) were
 // drafted from the plan at Max's ask (2026-10-28: «в тебе вже є нормально описано»).
 const DRAW_PATH = "/dfadsafas"; // temporary, unlisted (Max 2026-10-28)
@@ -4621,6 +4722,6 @@ module.exports = {
   outsideResults,
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
   layout, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
-  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
+  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
   GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
 };
