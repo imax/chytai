@@ -144,6 +144,9 @@ class Mentions {
     } catch {
       this.cat = {};
     }
+    // One-off (2026-12-16): a match kept with a print-on-demand edition's title and year is asked again, so the
+    // card takes the catalog's fixed «Life on the Mississippi», 1883. Take out once production has run it.
+    for (const [k, c] of Object.entries(this.cat)) if (/\(1883\), by Mark Twain/.test(c?.book?.title || "")) delete this.cat[k];
     this.asking = new Map(); // key -> promise
     this.origAsking = new Map(); // key -> promise (origin)
     this.running = new Map(); // book key:piece -> true

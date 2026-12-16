@@ -1634,6 +1634,10 @@ app.post("/api/reader-wantnew", async (req, res) => {
   const title = String(req.body?.title || "").trim().slice(0, 200);
   const author = String(req.body?.author || "").trim().slice(0, 200);
   const english = !!req.body?.english;
+  // The work's first year (the reader's `mentions.origin`): an English edition's own year is a reprint's (2016 for
+  // «Life on the Mississippi», Max 2026-12-16).
+  const year = Number(req.body?.year);
+  const first = Number.isInteger(year) && year > -3000 && year <= new Date().getFullYear() ? year : 0;
   if (title.length < 2) return res.status(400).json({ error: "Немає назви." });
   const put = (bookId) => {
     bookId = store.canonical(bookId);
@@ -1648,7 +1652,7 @@ app.post("/api/reader-wantnew", async (req, res) => {
   const day = new Date().toISOString().slice(0, 10);
   const used = wantNewDay.get(id)?.day === day ? wantNewDay.get(id) : { day, n: 0 };
   if (used.n >= 10) return res.status(429).json({ error: "На сьогодні досить нових книжок." });
-  const got = await bookFromOutside(title, author, { english });
+  const got = await bookFromOutside(title, author, { english, year: first });
   if (!got) return res.status(404).json({ error: english ? "Не знайшли цю книжку англійською." : "Не знайшли цю книжку українською." });
   if (got.had) return put(got.had);
   const made = store.addBook({ ...got.book, source: "mention" });
@@ -1663,8 +1667,9 @@ app.post("/api/reader-wantnew", async (req, res) => {
 // A book the catalog lacks, looked up outside: its Ukrainian edition on book.ua, else Google Books / Open Library
 // (readerbooks `confirm`), never Russian or an audiobook. { book, from } to add, { had } when the found edition is in
 // the catalog after all, null when not found. `english`: a Latin title is looked up as an English book (Google Books /
-// Open Library only), as readers' English uploads are.
-async function bookFromOutside(title, author, { english = false } = {}) {
+// Open Library only), as readers' English uploads are; the book keeps the asked title (a print-on-demand edition's is
+// «Life on the Mississippi (1883), by Mark Twain (Memoir by Mark Twain )», Max 2026-12-16) and `year` when given.
+async function bookFromOutside(title, author, { english = false, year = 0 } = {}) {
   if (english && !/[а-яіїєґ]/i.test(title)) {
     if (!author) return null;
     const { confirm } = require("./readerbooks");
@@ -1672,7 +1677,8 @@ async function bookFromOutside(title, author, { english = false } = {}) {
     if (!g || /[а-яіїєґыэъё]/i.test(g.title)) return null;
     const gl = /^https:\/\/(books\.google\.[a-z.]+|play\.google\.com)\//.test(g.google || "") ? [{ label: "Google Books", url: g.google }] : [];
     const cover = /^https:\/\/(covers\.openlibrary\.org|books\.google\.[a-z.]+|books\.googleusercontent\.com)\//.test(g.cover || "") ? g.cover : "";
-    const book = { title: g.title.split(": ")[0], author: author || g.author, cover, links: gl, language: "англійська", ...(g.isbns?.length ? { isbns: g.isbns.slice(0, 20) } : {}), ...(Number(g.published) ? { published: Number(g.published) } : {}) };
+    const published = year || Number(g.published) || 0;
+    const book = { title: title.split(": ")[0].trim(), author: author || g.author, cover, links: gl, language: "англійська", ...(g.isbns?.length ? { isbns: g.isbns.slice(0, 20) } : {}), ...(published ? { published } : {}) };
     const again = store.findWork({ title: book.title, author: book.author, isbns: book.isbns || [] });
     return again ? { had: again } : { book, from: g.from || "Google Books" };
   }

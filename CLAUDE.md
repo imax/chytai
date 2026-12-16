@@ -1474,7 +1474,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   keeps it in the account's own list (`userState.wantNew`, ≤100) and in the background asks the site's
   `/api/reader-wantnew` (book.ua's Ukrainian edition, else Google Books / Open Library; source `mention`, 10 a reader a
   day, Max hears of each); not found = Haiku names the English edition (`mentions.english`, once a book) and the site
-  is asked with `english` (Google Books / Open Library). Found = on the site's shelf, out of the list, the mention's
+  is asked with `english` (Google Books / Open Library; the book keeps the asked title and the work's first year,
+  `year` from `mentions.origin`: a reprint's own title and year are junk, «Life on the Mississippi (1883), by Mark Twain …», 2016). Found = on the site's shelf, out of the list, the mention's
   catalog match for all (`mentions.remember`); not found = stays (asked again in 7 days, `wantNewRound` hourly).
   `/api/want` adds the list's books as `local`; their card has «Прибрати» (`DELETE /api/mentions/wantnew`). The
   place «Українською немає» (want.js `none`) = books with no Ukrainian version that no other place shows (English

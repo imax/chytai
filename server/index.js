@@ -4006,8 +4006,9 @@ async function wantNewTry(acct, e) {
   const key = state.accounts[acct]?.key;
   if (!key || wantNewBusy.has(k)) return;
   wantNewBusy.add(k);
+  const year = mentions.originKnown(e.t, e.a)?.year || null; // the work's first year: an English edition's is a reprint's
   const ask = async (title, author, english) => {
-    const r = await fetch(`${WEB_URL}/api/reader-wantnew`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key, title, author, english }), signal: AbortSignal.timeout(30000) });
+    const r = await fetch(`${WEB_URL}/api/reader-wantnew`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key, title, author, english, year }), signal: AbortSignal.timeout(30000) });
     if (r.status === 404) return null;
     const a = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`site ${r.status} ${a.error || ""}`);
