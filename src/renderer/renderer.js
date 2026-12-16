@@ -587,6 +587,7 @@ async function openEpub(payload, { posKey, source }) {
   book.spine.hooks.content.register(shyStressed);
   current = { path: payload.path, posKey, source, title: payload.name.replace(/\.[^.]+$/, ""), author: "", protected: !!payload.url, preview: !!payload.preview };
   bookShown = true;
+  adoptFontSize();
   syncAppProtection();
 
   window.DeskRead?.layout(false); // the column and the spread for this mode, before the first layout
@@ -2914,9 +2915,22 @@ $("#btn-settings").onclick = openSettings;
 $("#prev").onclick = () => (pdfView || rendition)?.prev();
 $("#next").onclick = () => (pdfView || rendition)?.next();
 
-// Font size belongs to the book: changed in one book, it stays there; any other book opens at 100%.
+// Font size belongs to the book: changed in one book, it stays there. A book with no size of its own opens at the
+// size of the book read before it on this device (`fontLast`, kept per device like the rest of the look), not at
+// 100% (Max 2026-12-16: a new book on Android opened at the default size). A page-by-page PDF keeps its own zoom.
 function bookFontSize() {
-  return settings.fontSizes?.[current?.path] || 100;
+  return settings.fontSizes?.[current?.path] || (current?.pdf ? 100 : settings.fontLast) || 100;
+}
+// On opening a text book: a book with no size takes the last one and keeps it, so it doesn't follow later changes in
+// other books; the book on screen becomes the one the next new book takes its size from.
+function adoptFontSize() {
+  const size = bookFontSize();
+  const patch = {};
+  if (!settings.fontSizes?.[current.path] && size !== 100) patch.fontSizes = { ...settings.fontSizes, [current.path]: size };
+  if (settings.fontLast !== size) patch.fontLast = size;
+  if (!Object.keys(patch).length) return;
+  settings = { ...settings, ...patch };
+  window.reader.setSettings(patch).catch((err) => console.warn("font size not kept", err));
 }
 
 let fontPlace = null; // where the reader was when the font size started changing
@@ -2936,7 +2950,8 @@ async function setFont(delta) {
   rendition?.themes.fontSize(`${size * BASE_SCALE}%`);
   if (place) requestAnimationFrame(() => rendition?.display(place));
   pdfView?.setZoom(size);
-  settings = await window.reader.setSettings({ fontSizes: settings.fontSizes });
+  if (!current.pdf) settings.fontLast = size;
+  settings = await window.reader.setSettings({ fontSizes: settings.fontSizes, ...(current.pdf ? {} : { fontLast: size }) });
 }
 $("#btn-font-down").onclick = () => setFont(-10);
 $("#btn-font-up").onclick = () => setFont(10);

@@ -1116,7 +1116,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`LOOK_KEYS` in `src/renderer/web-bridge.js`); the account's copy only starts a new device (counted `look-new` in
   «Що натискають»: a device that lost its own, bot №35); a key this device never changed stays at its default
   (`LOOK_DEFAULTS`), never the account's (bot №2, 2026-12-14: the iPhone's spacing and sizes came to Android). A new
-  look setting goes into both.
+  look setting goes into both. The font size is per book (`fontSizes`); a text book with none opens at the size of the
+  book opened before it on this device (`fontLast`, a look key the server drops) and keeps it (renderer.js
+  `adoptFontSize`, Max 2026-12-16); a page-by-page PDF keeps 100%.
 - Reader: a reader's own cover (`PUT /api/cover`, the page cuts it to 900 px JPEG; `DELETE` = the file's again) is set in
   «Назва, автор, обкладинка». No letter to Max for it (Max, 2026-11-15).
   «Знайти обкладинку» in the book menu (Max 2026-11-22, variant A; own books only, and only when the book's cover
