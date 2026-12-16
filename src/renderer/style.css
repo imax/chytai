@@ -2660,7 +2660,7 @@ button.rs-row { cursor: pointer; }
 
 /* «Згадані книжки» (mentions.js): a book's title in an explanation, the card's lines, the list in «Нотатки». */
 .answer a.bk { color: var(--r-ochre, var(--m-bar, #9a6418)); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
-.mn-from { margin: 12px 0 0; font-size: 14px; color: var(--r-ink2); }
+.mn-from { margin: 12px 0; font-size: 14px; color: var(--r-ink2); }
 .mn-on { margin: 16px 0 0; font-size: 15px; color: var(--r-ink2); }
 .mn-dropp { margin: 10px 0 0; font-size: 14px; }
 /* «Додати в тему» on a mentioned book's card (mentions.js, variant A): the row, the topics unfolded, «Тема: … ×». */

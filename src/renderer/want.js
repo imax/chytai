@@ -390,7 +390,7 @@
   function where(b) {
     const mine = mineOf(b);
     const path = readNow(b);
-    return path ? `${b.mine ? `<p class="r-want-none">Файл уже у ваших книжках.</p>` : ""}<button type="button" class="r-pill pf-go" data-want-open="${esc(mine?.path || path)}" data-act="${b.mine ? "want-mine" : "want-free"}">${b.mine ? "Читати" : "Почати читати"}</button>` : "";
+    return path ? `<button type="button" class="r-pill pf-go" data-want-open="${esc(mine?.path || path)}" data-act="${b.mine ? "want-mine" : "want-free"}">${b.mine ? "Читати" : "Почати читати"}</button>` : "";
   }
   // «Де взяти» on a book's card (gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»: one tap on a book
   // shows its shops, one's libraries, the free shelf, without going through the blocks; then «викладай на всіх»: every
@@ -411,7 +411,8 @@
     return own || others ? `<h3 class="pf-wh">Де взяти</h3><div class="r-want-where">${own}${others}</div>` : "";
   }
   // The wanted book's card: «Читати», «Де взяти», or that the shops have none.
-  const whereAll = (b) => ((go, w) => go + (w || (go ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`)))(where(b), buy(b));
+  // A book already in «Мої книжки»: only «Читати», no «Де взяти» (Max 2026-12-16: «нашо показувати де її взяти»).
+  const whereAll = (b) => (b.mine ? where(b) : ((go, w) => go + (w || (go ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`)))(where(b), buy(b)));
   // The card: «Читати», «Де взяти», then the card's «Про книжку».
   function card(b) {
     // «Додати в тему» as on a mentioned book's card (Max 2026-12-15, bot №5).

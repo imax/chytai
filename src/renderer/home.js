@@ -1466,7 +1466,7 @@
     const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="${act}-want">Хочу прочитати</button>`;
     // The second action under the main one is text (docs/reader-design.md §3). No «Де взяти» (Max 2026-12-07): the book's
     // page on the site has it; `Want.where` gives only «Читати» for a book one has.
-    draw(want + paperRow + (data?.book && window.Want?.where ? ((x) => window.Want.where(x) + (window.Want.buy?.(x) || ""))({ ...data.book, href: b.href, title: b.title, author: b.author }) : ""));
+    draw(want + paperRow + (data?.book && window.Want?.where ? window.Want.where({ ...data.book, href: b.href, title: b.title, author: b.author }) : ""));
   }
   // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
   document.addEventListener("want-added", (e) => {

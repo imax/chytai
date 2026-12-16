@@ -319,8 +319,6 @@ window.Mentions = (() => {
           ? `<p class="mn-on">✓ На вашій полиці</p>`
           : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(cat.href)}" data-act="mention-want">Хочу прочитати</button>`;
   }
-  // «Де взяти» under it (Max 2026-12-16, «викладай на всіх»; was left out since bot №89): want.js `buy`.
-  const buyHtml = (b) => (b && window.Want?.buy ? window.Want.buy(b) : "");
   // The same button on another Paper.card (a topic's book in «Нотатки», Max 2026-11-28): drawn into its `#mn-want`
   // once the site says where the book is.
   async function want(book) {
@@ -334,27 +332,28 @@ window.Mentions = (() => {
     } catch {}
     const slot = d.querySelector("#mn-want");
     if (!data || !d.open || d.mention !== m || !slot) return;
-    slot.innerHTML = wantHtml(data.cat, data.book, data.pending) + buyHtml(data.book);
+    slot.innerHTML = wantHtml(data.cat, data.book, data.pending);
   }
-  // Where the title was met (Max 2026-12-02: «як подивитися це пояснення»): the explanations that name it (their
-  // chapter or page) and the chapters of the text, each with «Перейти»
-  // (home.js `go`: the book opens there, an explanation with its card). GET /api/mentions/where.
+  // Where the title was met (Max 2026-12-02: «як подивитися це пояснення»): the words «пояснення» / «у тексті» in
+  // the card's «Згадано в …» line are links (Max 2026-12-16: «клікабельне пояснення краще», no rows «Розділ · Перейти»):
+  // the newest explanation that names it (its card opens), the first chapter of the text. GET /api/mentions/where.
   let where = null; // { chats, text } of the card's entry
-  function whereHtml(src) {
-    if (!where) return "";
-    const go = (attrs, label) => `<div class="nx-acts2"><span>${esc(label)}</span><button type="button" class="r-link" data-act="mention-go" ${attrs}>Перейти</button></div>`;
-    // Only the chapter and «Перейти»: the passage and the answer's paragraph made the card long (Max 2026-12-14, bot №3).
-    const chats = where.chats.map((x) => `<div class="nx-note">${go(`data-mn-go="${esc(x.id)}" data-mn-kind="${esc(x.kind)}" data-mn-src="${esc(src)}"`, x.c || "Пояснення")}</div>`).join("");
-    const text = where.text.map((x) => `<div class="nx-note">${go(`data-mn-href="${esc(x.h)}" data-mn-src="${esc(src)}"`, x.c || "Без розділу")}</div>`).join("");
-    return chats + text ? `<div class="mn-where">${chats}${text}</div>` : "";
+  function fromHtml(from, src) {
+    const [head, ...how] = String(from || "").split(" · ");
+    const c = where?.chats?.[0];
+    const t = where?.text?.[0];
+    if (!how.length && where) how.push(...(c ? ["пояснення"] : []), ...(t ? ["у тексті"] : []));
+    const link = (w, attrs) => `<button type="button" class="r-link mn-fromgo" data-act="mention-go" ${attrs} data-mn-src="${esc(src)}">${esc(w)}</button>`;
+    const part = (w) => (w === "пояснення" && c ? link(w, `data-mn-go="${esc(c.id)}" data-mn-kind="${esc(c.kind)}"`) : w === "у тексті" && t ? link(w, `data-mn-href="${esc(t.h)}"`) : esc(w));
+    return [esc(head), ...how.map(part)].join(" · ");
   }
   async function loadWhere(m) {
     try {
       const r = await window.reader.mentionWhere(m.src, m.id);
       if (card()?.mention !== m) return;
       where = { chats: r.chats || [], text: r.text || [] };
-      const slot = card().querySelector("#mn-where");
-      if (slot) slot.innerHTML = whereHtml(m.src);
+      const slot = card().querySelector(".mn-from");
+      if (slot) slot.innerHTML = fromHtml(card().mentionFrom, m.src);
     } catch {}
   }
   // m: { title, author, orig, cat? (the catalog's book, when known), id + src (the list's entry and its book) }.
@@ -377,11 +376,11 @@ window.Mentions = (() => {
         ? (og.lang !== "uk" && !same(og.title, m.title) ? `<span class="pf-sub">Українською: «${esc(m.title)}»</span>` : "") +
           (og.en && og.lang !== "en" ? `<span class="pf-sub">Англійською: «${esc(og.en.title)}»</span>` : "")
         : "";
-      let top = `<p class="mn-from">${esc(from)}</p>${placed ? `<div id="mn-where">${whereHtml(m.src)}</div>` : ""}`;
+      let top = `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
-      // «Де взяти» under «Хочу прочитати» (Max 2026-12-16, «викладай на всіх»; none since bot №89 until then).
-      const want = guest() || !data ? "" : wantHtml(cat, b, data.pending) + buyHtml(b);
+      // «Де взяти» only on a «Хочу прочитати» card (Max 2026-12-16), never here.
+      const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
       const page = cat?.href ? `<p class="pf-page"><a href="${esc(cat.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
       const drop = m.id && m.src ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";
       d.mention = m;

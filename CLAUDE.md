@@ -1294,7 +1294,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   letter, the reader keeps an answer 10 min; five rows and «Ще N», a book one has, by title head, left out), then notes
   and explanations; nothing anywhere = «Нічого не знайшлося» and «Сфотографуйте обкладинку». A catalog row opens the
   book's card (`catalogCard`: `Paper.card` with «Хочу прочитати» (mentions.js `data-mn-want`, event `want-added`),
-  «Читаю паперову» as text (paper.js `data-pf-add`), `Want.where` + `Want.buy` («Де взяти») from `/api/mentions/card`, the book's page; no price
+  «Читаю паперову» as text (paper.js `data-pf-add`), `Want.where` from `/api/mentions/card`, the book's page; no price
   line). Taps `act-psearch-cat`, `act-pcat-all`.
 - Reader «Щоденник» (Max 2026-12-13, Г + З3 + С1 of canvas 6RFGyKLcKpBNQDbT8QMRas; in place of «Статистика», «вираховані
   хвилини … фігня»; `src/renderer/diary.js`): the reader writes by hand what they read and how long, a book of theirs or
@@ -1394,7 +1394,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   not in `tally`); `GET /api/mentions[?book]`, the card `GET /api/mentions/card` («Де взяти» from the site's
   `/api/reader-want` with `hrefs`), «Хочу прочитати» `POST /api/mentions/want` (site `/api/reader-wantit`),
   «Прибрати зі згаданих» `DELETE /api/mentions?book&id`. «Додати в тему» on the card (Max 2026-11-28, variant A of canvas
-  4NY9k5VDz5rgvscFk2sGwV, bot №87; «Де взяти» under «Хочу прочитати» since 2026-12-16, none 11-27…12-16 by №89): a row under «Про книжку», the topics unfold in the card
+  4NY9k5VDz5rgvscFk2sGwV, bot №87; no «Де взяти» there, №89): a row under «Про книжку», the topics unfold in the card
   (`GET /api/scratch/topics`: names, counts, hand-added books; the last five, a search, «+ Нова тема» = `POST /api/scratch`
   with `mention`), then «Тема: … × + ще». The book goes in as a hand-added book (`PATCH /api/scratch/:id {mention, on}`,
   scratch.js `mention`: an `ai.books` entry with `wanted` and `mention` = the book it was met in, shown «Згадано в «…»»;
@@ -1404,7 +1404,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   each topic's `mine` paths. Its own page in the panel (Max 2026-12-02: «не частиною нотатків, а самостійно»): one row a source book (count, first titles, a fan of covers, as a topic's row; Max: «безкінечна сторінка»), a tap opens that book's titles under its title alone, one a row with why it is there as the book's «Ще почитати» (Max 2026-12-03; scratch.js `msrc`, `mwhy`, back by ‹ / Android's back; its head, cover, title and «Продовжити читання», opens that book, `.nx-bookopen`, Max 2026-12-04). The book itself, or another edition of it, is never among its own titles (Max 2026-12-06): `mentions.isSelf` drops it before it is kept, scratch.js `notSelf` hides what older lists hold. The why (`why` on the entry, `mentionWhys` in server/index.js, queued after new titles and when `/api/mentions` sends one lacking it, answer `whys`): the book's «Ще почитати» when it has the same title, else Opus once a title (mentions.js `whys`, `WHY_PROMPT`) from the explanation's paragraph or the text round it, within the mentions caps; no words = `whyTried`, asked again in 7 days. All lists now: `POST /agent/mentions {"whys":true}`;
   «Нотатки» keeps only a book's tab «Книжки». The card from the list shows where the title was met (Max 2026-12-02:
   «як подивитися це пояснення»): `GET /api/mentions/where?book&id` → the explanations naming it (3 newest; only their
-  chapter or page, no passage or paragraph: Max 2026-12-14, bot №3) and the text's chapters, each with «Перейти» (`Shell.go`: `chat` /
+  chapter or page, no passage or paragraph: Max 2026-12-14, bot №3) and the text's chapters; the card draws no rows of
+  them (Max 2026-12-16: «клікабельне пояснення краще»): «пояснення» / «у тексті» in its «Згадано в …» line are links
+  (mentions.js `fromHtml`) to the newest explanation and the first chapter (`Shell.go`: `chat` /
   `paperChat` opens the explanation's card, `text` = the chapter's spine href). Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
 - Reader «Імена й поняття» (the index; «Покажчик» until Max 2026-12-02), «Ще почитати» and others' explanations in the text (Max 2026-12-02, «Усе три» on canvas
@@ -1462,12 +1464,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   covers (Max's design B, canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (own files) / «Вільна полиця» (was «Можна читати зараз»,
   bot №95) / «Купити або напрокат» / «Бібліотеки» /
   «Поки немає» (open, Max 2026-11-25), under a cover «Читати» (opens it) or the lowest price; a tap = `Paper.card(b, {top, foot, noAdd})` with
-  «Читати», «Де взяти» (want.js `whereAll`: friends' libraries, «Онлайн», one line a format with one's own shops first in
+  «Читати», «Де взяти» (only on this card, Max 2026-12-16; a book already in «Мої книжки» gets «Читати» alone; want.js `whereAll`: friends' libraries, «Онлайн», one line a format with one's own shops first in
   bold, «Шукати», «Напрокат», abroad, «Бібліотека» = only one's branches that hold it, `libNone` unshown as on the site
   since 2026-12-13, then the other language's version; gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»;
-  then «викладай на всіх»: every card that asks `/api/mentions/card` shows the same block as `Want.buy(book)`: the panel
-  search's catalog card and «Спільнота» (home.js `catalogCard`), a mentioned book's and a topic's (mentions.js
-  `buyHtml`); the site's `/api/reader-want` gives `hrefs` books one's branches too), «Додати в тему» (mentions.js
+  other cards, the panel search's catalog card too, keep only `Want.where` = «Читати»), «Додати в тему» (mentions.js
   `topicsFor`, Max 2026-12-15, bot №5), the book's page and «Прибрати з «Хочу прочитати»» (`/api/mentions/want {off}` → the site's
   `/api/reader-wantit {off}`: only a book that is only wanted). A mentioned book the catalog lacks gets «Хочу прочитати»
   too, at once (Max 2026-12-02, variant Б of canvas RbrSYKq2KAEpawHYPtWU9c, bot report id 116): `/api/mentions/wantnew`
