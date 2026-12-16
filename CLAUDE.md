@@ -858,7 +858,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   other pages, like /libraries; in the sitemap. The page never says how fresh launches were found (we read Telegram
   channels, Max 2026-11-15: don't tell). A new count: a new projects.json (the research and its script: project files
   `ukr-book-projects/`), `UPDATED`, the pictures, the page's hand-written notes. Max 2026-12-16: a one-off look at
-  the landscape, not kept up to date. The same evening a wider search added 75 (291 in all): Google Play only with the developer's
+  the landscape, not kept up to date. The same evening a wider search added 75 (289 in all after Max took out The Ukrainians and Translate Ukraine): Google Play only with the developer's
   address in Ukraine (its «Про розробника»), the «Уява» catalog (uyava.net), a list Max brought; «Встановлень з Google
   Play» = the lower bound of `Google Play: 10K+` in `m` (`stats().gp`, the whole world).
 - «Додати проєкт» at the page's end (Max 2026-12-16, in place of the mail link; `web/mapadd.js`, table `map_added`): a plain
