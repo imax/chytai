@@ -10,6 +10,8 @@ import json
 import os
 import re
 import sys
+import html
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -20,10 +22,17 @@ MAX_MB = 15
 LIMIT = int(os.environ.get("LIMIT", "5"))  # a few a day, so a bad batch is small
 
 
-def get(url, timeout=120):
+def get(url, timeout=120, hops=2):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+        body = r.read()
+    # Standard Ebooks (2026-12): the download link answers a «Your Download Has Started!» page whose meta refresh carries
+    # the file with a `download-token`; follow it, else every Standard Ebooks book was skipped as «not an EPUB».
+    if hops and not body.startswith(b"PK"):
+        m = re.search(rb'http-equiv="refresh"\s+content="\d+;\s*url=([^"]+)"', body)
+        if m:
+            return get(urllib.parse.urljoin(url, html.unescape(m.group(1).decode())), timeout, hops - 1)
+    return body
 
 
 def load(path, default):
