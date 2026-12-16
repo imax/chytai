@@ -2665,7 +2665,7 @@ button.rs-row { cursor: pointer; }
 .mn-tl { font-weight: 500; margin-right: 4px; }
 .mn-tchips .nx-tchip { font-size: 14px; }
 .mn-tmore { color: var(--r-ochre); font-size: 14px; }
-.mn-pick { padding: 0 0 6px; }
+.mn-pick { padding: 0 0 6px; scroll-margin-top: 12px; }
 .mn-pick .nx-search { margin: 0 0 4px; }
 .mn-trow { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 11px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); font: 16px var(--r-serif); text-align: left; cursor: pointer; }
 .mn-trow small { margin-left: auto; flex: none; font: 13px var(--r-sans); color: var(--r-ink3); }

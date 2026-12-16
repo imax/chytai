@@ -374,12 +374,15 @@
   }
   // The card: «Читати», then the card's «Про книжку».
   function card(b) {
+    // «Додати в тему» as on a mentioned book's card (Max 2026-12-15, bot №5).
+    const M = window.Mentions;
+    const topics = M?.topicsFor ? (M.topicsFor({ title: b.title, author: b.author || "", href: b.local ? "" : b.href || "", cover: b.cover || "", year: b.year || null }), M.topicsHtml()) : "";
     // A book asked for on a mention's card that the catalog doesn't have yet: only the reader's own list knows it.
-    if (b.local) return window.Paper.card({ title: b.title, author: b.author, cover: "", href: "" }, { top: `<p class="r-want-none">Цієї книжки немає на Chytai.</p>`, noAdd: true, foot: `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="" data-want-local="${esc(b.title)}" data-want-by="${esc(b.author)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` });
+    if (b.local) return window.Paper.card({ title: b.title, author: b.author, cover: "", href: "" }, { top: `<p class="r-want-none">Цієї книжки немає на Chytai.</p>`, noAdd: true, foot: `${topics}<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="" data-want-local="${esc(b.title)}" data-want-by="${esc(b.author)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` });
     // No «Додати в мої книжки» here (Max 2026-11-24, bot №52): the book is on one's list already.
     window.Paper.card(
       { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year },
-      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${where(b)}`, noAdd: true, foot: `<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
+      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${where(b)}`, noAdd: true, foot: `${topics}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
     );
   }
   // «Прибрати з «Хочу прочитати»» (Max 2026-11-26, bot №63): off the site's shelf, then the list again.

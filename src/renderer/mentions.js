@@ -221,11 +221,19 @@ window.Mentions = (() => {
       if (tout) return out(tout.dataset.mnTout);
       if (e.target.closest("[data-mn-tnew]")) return fresh();
     });
+    // The field and the topics under it stay in sight above a phone's keyboard (Max 2026-12-15, bot №7: the card stayed
+    // where it was and the keyboard covered the list): scrolled up once the keyboard is out, and as the list changes.
+    const inSight = (smooth) => o.root.querySelector(".mn-pick")?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+    o.root.addEventListener("focusin", (e) => {
+      if (!e.target.classList?.contains("mn-pickq") || matchMedia("(hover: hover)").matches) return;
+      setTimeout(() => inSight(true), 350);
+    });
     o.root.addEventListener("input", (e) => {
       if (!e.target.classList?.contains("mn-pickq")) return;
       tp.q = e.target.value;
       const b = o.root.querySelector(".mn-picks");
       if (b) b.innerHTML = picksHtml();
+      if (!matchMedia("(hover: hover)").matches) inSight(false);
     });
     // Enter: the one topic found, else a new topic of the words typed.
     o.root.addEventListener("keydown", (e) => {

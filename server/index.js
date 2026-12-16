@@ -3360,12 +3360,19 @@ const DIARY_AUTO_MIN = 3;
 function diaryAuto(acct) {
   const out = [];
   const infoOf = ownBookInfo(); // an uploaded file's own title, never its file name (Max 2026-12-15: «613a…_dim-dlja-doma.epub»)
+  // When the book was last read that day (its place's time, `posAt`), so the page puts the book read last first among
+  // the day's entries, hand ones included (Max 2026-12-15, bot №8). An earlier day's last time isn't kept: none.
+  const posAt = state.users[acct]?.posAt || {};
+  const lastAt = (name, day) => {
+    const at = Math.max(posAt[name]?.at || 0, posAt[`${name}#reflow`]?.at || 0);
+    return at && statsDay(at) === day ? at : 0;
+  };
   for (const [day, d] of Object.entries(state.stats?.days || {})) {
     for (const [name, sec] of Object.entries(d.readBooks?.[acct] || {})) {
       if (paper.NAME.test(name) || sec < DIARY_AUTO_MIN * 60) continue;
       const id = `a${day.replace(/-/g, "")}${crypto.createHash("sha1").update(name).digest("hex").slice(0, 10)}`;
       const info = infoOf(acct, name);
-      out.push({ id, day, min: Math.round(sec / 60), path: name, title: info.title || name.replace(/^[0-9a-f]{8,}_/, "").replace(/\.[a-z0-9]+$/i, ""), author: info.authors[0] || "", auto: true });
+      out.push({ id, day, min: Math.round(sec / 60), path: name, title: info.title || name.replace(/^[0-9a-f]{8,}_/, "").replace(/\.[a-z0-9]+$/i, ""), author: info.authors[0] || "", auto: true, ...(lastAt(name, day) ? { at: lastAt(name, day) } : {}) });
     }
   }
   return out;

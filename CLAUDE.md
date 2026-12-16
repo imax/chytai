@@ -1286,7 +1286,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   screen (Max 2026-12-13: the iPhone showed what was there before the Android's entry).
   E-books read in the reader write themselves (Max 2026-12-13, round 4 of the canvas): `diaryAuto` in server/index.js
   makes, at each GET, one entry a book a day from `days[d].readBooks[acct]` (the active seconds), from 3 minutes, no paper
-  books; id `a<YYYYMMDD><sha1 of the name, 10>`, `auto: true`, nothing kept. A PUT with that id (changed) is a kept entry
+  books, its `at` = the book's place's time when that is on the same day (the book read last comes first, bot №8); id `a<YYYYMMDD><sha1 of the name, 10>`, `auto: true`, nothing kept. A PUT with that id (changed) is a kept entry
   that wins; a DELETE of it keeps `{id, day, gone}` (GET drops it). The page writes «у Читалці» under such a row, a hand entry its time under the minutes (only on its own day, bot №26); the
   sheet's starting time ignores them (`lastMin`). Under the sheet's book: «Цього тижня: 3 год 43 хв» with that book's days as
   small bars in the same line, no labels, from its first entry of the last 4 weeks (7 days at least) to today (`doneHtml`,
@@ -1442,7 +1442,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   covers (Max's design B, canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (own files) / «Вільна полиця» (was «Можна читати зараз»,
   bot №95) / «Купити або напрокат» / «Бібліотеки» /
   «Поки немає» (open, Max 2026-11-25), under a cover «Читати» (opens it) or the lowest price; a tap = `Paper.card(b, {top, foot, noAdd})` with
-  «Читати», the book's page and «Прибрати з «Хочу прочитати»» (no «Де взяти» in any reader card since 2026-12-07, Max:
+  «Читати», «Додати в тему» (mentions.js `topicsFor`, Max 2026-12-15, bot №5), the book's page and «Прибрати з «Хочу прочитати»» (no «Де взяти» in any reader card since 2026-12-07, Max:
   «йому місце на сайті, а лінк туди вже у нас є»; the catalog card in «Додати книжку» neither) (`/api/mentions/want {off}` → the site's
   `/api/reader-wantit {off}`: only a book that is only wanted). A mentioned book the catalog lacks gets «Хочу прочитати»
   too, at once (Max 2026-12-02, variant Б of canvas RbrSYKq2KAEpawHYPtWU9c, bot report id 116): `/api/mentions/wantnew`
