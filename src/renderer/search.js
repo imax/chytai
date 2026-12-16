@@ -93,6 +93,34 @@
     if (!phone() && n) $("#search-sum").innerHTML = `<b>${state.index >= 0 ? `${state.index + 1} з ` : ""}${n}${n >= MAX_RESULTS ? "+" : ""}</b>${state.index >= 0 ? "" : ` ${plural(n, "збіг", "збіги", "збігів")}`} · у ${g} ${plural(g, "розділі", "розділах", "розділах")}${done ? "" : "…"}`;
   }
 
+  // epub.js's own section.find, minus the soft hyphens renderer.js put into words (shyStressed): «найбруднішому»
+  // with them in it was not found. Text in <head> (the file's <title>) is left out.
+  function findIn(item, query) {
+    const doc = item.document;
+    const q = query.toLowerCase();
+    const out = [];
+    if (!q) return out;
+    const walk = doc.createTreeWalker(doc.body || doc.documentElement, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const node = walk.currentNode;
+      const raw = node.data;
+      const keep = [];
+      let text = "";
+      for (let i = 0; i < raw.length; i++) if (raw[i] !== "\u00AD") keep.push(i), (text += raw[i]);
+      keep.push(raw.length);
+      const low = text.toLowerCase();
+      if (low.length !== text.length) continue;
+      for (let pos = low.indexOf(q); pos !== -1; pos = low.indexOf(q, pos + 1)) {
+        const range = doc.createRange();
+        range.setStart(node, keep[pos]);
+        range.setEnd(node, keep[pos + q.length - 1] + 1);
+        const excerpt = text.length < 150 ? text : `...${text.substring(pos - 75, pos + 75)}...`;
+        out.push({ cfi: item.cfiFromRange(range), excerpt });
+      }
+    }
+    return out;
+  }
+
   function addResult(r) {
     const i = state.results.length;
     state.results.push(r);
@@ -163,7 +191,7 @@
         if (cancelled() || state.results.length >= MAX_RESULTS) break;
         try {
           await item.load(book.load.bind(book));
-          const found = item.find(query) || [];
+          const found = findIn(item, query);
           const where = chapterTitle(item.href);
           for (const f of found) {
             if (state.results.length >= MAX_RESULTS) break;

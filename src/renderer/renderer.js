@@ -204,7 +204,7 @@ function breaksOf(bare, lang) {
     const own = lines.some((x) => Math.abs(x.width - hyphen) < 0.3);
     if (Math.abs(lines[0].width - (own ? 0 : hyphen) - widths[k]) < 0.5) out.push(k);
   }
-  if (shyBreaks.size > 3000) shyBreaks.clear();
+  if (shyBreaks.size > 10000) shyBreaks.clear();
   shyBreaks.set(key, out);
   return out;
 }
@@ -219,6 +219,13 @@ const LAT = /[A-Za-z\u00C0-\u024F]/;
 const ODD_NEAR = /[\u0400-\u04FF][A-Za-z\u00C0-\u024F\u0302-\u036F]|[A-Za-z\u00C0-\u024F][\u0400-\u04FF]/;
 const LOOK = { a: "а", e: "е", i: "і", o: "о", p: "р", c: "с", x: "х", y: "у", k: "к", A: "А", B: "В", C: "С", E: "Е", H: "Н", I: "І", K: "К", M: "М", O: "О", P: "Р", T: "Т", X: "Х", Y: "У", "á": "а", "é": "е", "í": "і", "ó": "о", "ý": "у", "ï": "ї", "Á": "А", "É": "Е", "Í": "І", "Ó": "О", "Ý": "У", "Ï": "Ї" };
 const isMark = (c) => /\p{M}/u.test(c);
+// Words joined by a no-break space («руки в\u00A0найбруднішому», «Mr.\u00A0Smith») never broke either (Max 2026-12-16,
+// a hole before «руки» in Twain's «Янкі»): Chromium hyphenates what lies between two break points as one word, and
+// Android's and Linux's hyphenation give up on a word with a no-break space in it. Such words get soft hyphens too,
+// the same way and on the same terms as the odd ones (only in a chapter with no soft hyphen of its own).
+const GLUE = /[\u00A0\u202F\u2007]/;
+const CHUNK = /[^ \t\n\r\f]+/g; // what the line breaker keeps together: no-break spaces don't split it
+const LETTERS = /^\p{L}+$/u;
 // The word as a hyphenation dictionary knows it, and the index in w where each of its letters starts; null when
 // there is nothing to help (a Latin word, a letter with no Cyrillic look-alike). A word with a stress mark the old
 // way: only the stress marks go.
@@ -249,31 +256,43 @@ function plainWord(w, stressed) {
 function shyStressed(doc) {
   const body = doc?.body;
   const all = body?.textContent || "";
-  // Odd words only where the chapter has no soft hyphen of its own: then every one in such a word is ours (shyAt).
+  // Odd and joined words only where the chapter has no soft hyphen of its own: then every one in it is ours (shyAt).
   const oddOk = !all.includes("­");
-  const needs = (t) => STRESSED.test(t) || (oddOk && ODD_NEAR.test(t));
+  const needs = (t) => STRESSED.test(t) || (oddOk && (ODD_NEAR.test(t) || GLUE.test(t)));
   if (!body || !needs(all)) return;
   const walk = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (walk.nextNode()) if (needs(walk.currentNode.data)) nodes.push(walk.currentNode);
+  const texts = [];
+  while (walk.nextNode()) texts.push(walk.currentNode);
+  // A word in its own element right by a no-break space («<i>Лондона</i>\u00A0я») is joined as well.
+  const edge = (k, at) => oddOk && GLUE.test(texts[k]?.data.at(at) || "");
   let odd = false;
-  for (const node of nodes) {
+  texts.forEach((node, k) => {
+    const before = edge(k - 1, -1), after = edge(k + 1, 0);
+    if (!needs(node.data) && !before && !after) return;
     const el = node.parentElement?.closest("[lang], [xml\\:lang]") || doc.documentElement;
     const lang = el.getAttribute("lang") || el.getAttribute("xml:lang") || "uk";
-    const data = node.data.replace(STRESS_WORD, (w) => {
+    const word = (w, glued) => {
       if (w.includes("­")) return w;
       const stressed = STRESSED.test(w);
-      if (!stressed && !(oddOk && ODD_NEAR.test(w))) return w;
-      const plain = plainWord(w, stressed);
+      const oddWord = oddOk && ODD_NEAR.test(w);
+      if (!stressed && !oddWord && !(glued && w.length >= 5)) return w;
+      // A joined word that is neither odd nor stressed goes to the probe as it is (a Latin one too).
+      const plain = plainWord(w, stressed) || (glued && !stressed && LETTERS.test(w) ? { bare: w, base: [...w.keys()] } : null);
       if (!plain) return w;
       const cuts = breaksOf(plain.bare, lang).map((k) => plain.base[k]).filter((i) => i > 0);
       if (cuts.length && !stressed) odd = true;
       let out = "", from = 0;
       for (const i of cuts) (out += w.slice(from, i) + "­"), (from = i);
       return out + w.slice(from);
+    };
+    const text = node.data;
+    const data = text.replace(CHUNK, (chunk, at) => {
+      // A long run of joined words is a file with no-break spaces for every space: left as it was.
+      const glued = oddOk && chunk.length <= 60 && (GLUE.test(chunk) || (at === 0 && before) || (at + chunk.length === text.length && after));
+      return chunk.replace(STRESS_WORD, (w) => word(w, glued));
     });
-    if (data !== node.data) node.data = data;
-  }
+    if (data !== text) node.data = data;
+  });
   // An attribute moves no place (a CFI counts elements and letters), and it goes with the chapter into the page.
   if (odd) doc.documentElement.setAttribute("data-shy-odd", "");
 }
@@ -295,16 +314,19 @@ function ukLang(doc) {
     }
   }
 }
-// Positions in a text node of the soft hyphens shyStressed put in.
+// Positions in a text node of the soft hyphens shyStressed put in. A chapter marked `data-shy-odd` had none of its
+// own, so every one there is ours; elsewhere only those in a word with a stress mark.
 function shyAt(node) {
   const text = node.data;
   const at = [];
   if (!text.includes("­")) return at;
-  const odd = node.ownerDocument?.documentElement?.hasAttribute("data-shy-odd");
-  const ours = (w) => STRESSED.test(w) || (odd && ODD_NEAR.test(w.replace(/­/g, "")));
-  if (!STRESSED.test(text) && !(odd && ODD_NEAR.test(text.replace(/­/g, "")))) return at;
+  if (node.ownerDocument?.documentElement?.hasAttribute("data-shy-odd")) {
+    for (let i = 0; i < text.length; i++) if (text[i] === "­") at.push(i);
+    return at;
+  }
+  if (!STRESSED.test(text)) return at;
   for (const m of text.matchAll(STRESS_WORD)) {
-    if (!ours(m[0])) continue;
+    if (!STRESSED.test(m[0])) continue;
     for (let i = 0; i < m[0].length; i++) if (m[0][i] === "­") at.push(m.index + i);
   }
   return at;

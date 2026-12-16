@@ -1067,7 +1067,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   so CFIs stay as before; text taken from the page drops U+00AD (context.js `clean`, gloss.js `key`). Words of a
   Ukrainian book typed with a Latin look-alike («прозрiнь», «кóпнувши») or an NFD «й» get them too (`plainWord`, Max
   2026-11-24, bot №46: Android's hyphenation gives up on them), only in a chapter with no soft hyphen of its own,
-  which then carries `data-shy-odd` on <html> for `shyAt`.
+  which then carries `data-shy-odd` on <html> for `shyAt` (there every soft hyphen is ours). So do words joined by a
+  no-break space («руки в\u00A0найбруднішому», Max 2026-12-16: a hole in the line before it), since Chromium's
+  hyphenation (Android, Linux) gives up on the whole joined run (`GLUE`, `CHUNK`; runs over 60 characters left alone).
+  The in-book search skips soft hyphens (search.js `findIn`, not epub.js `find`).
   A chapter whose text is Ukrainian in a book that says `ru` (or else) is marked `lang="uk"` (`ukLang`, bot №76/80:
   Android hyphenated it by Russian rules and never broke a word with і/ї/є); then «Переклад» is hidden too (`bookUk`).
 - Reader: index.html sets `body[data-theme]` from this device's `chytai-look` at once (inline script after `<body>`):
