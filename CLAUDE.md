@@ -847,15 +847,18 @@ A flag only when Max asks for one, or when the change could break what readers u
   they link to search. A new report: change the numbers and `UPDATED`, check the text under each chart still holds.
   Copies of the sources: project files `chytai-book-market/`.
 
-## «Українські книжкові проєкти», /projects (`web/projects.js`, `projectsPage` in pages.js)
+## «Українські книжкові проєкти», /map (`web/projects.js`, `projectsPage` in pages.js)
 
 - Max 2026-12-16: a count of Ukrainian book and reading projects (apps, services, media, clubs, blogs), made once by hand
   in a thread and kept as `web/projects.json` (fields at the top of projects.js); /market's look, no script (the list's
-  «Лише нові» is a checkbox + CSS `:has`), screenshots `public/projects-img/<name>.jpg` (not `public/projects/`: a
-  static folder of the route's name would redirect /projects to /projects/). og card `projects` (letter j). No links from
+  «Лише нові» is a checkbox + CSS `:has`), «Що запустили у 2025–2026» = every new product with a picture (`img` in projects.json →
+  `public/projects-img/<img>.jpg`, 640×400: the site's first screen or the app's icon with its App Store screenshots;
+  not `public/projects/`: a
+  static folder named like the page's address redirects it; the address was /projects at first, Max 2026-12-16 chose /map). og card `projects` (letter j). No links from
   other pages, like /libraries; in the sitemap. The page never says how fresh launches were found (we read Telegram
   channels, Max 2026-11-15: don't tell). A new count: a new projects.json (the research and its script: project files
-  `ukr-book-projects/`), `UPDATED`, the screenshots, the page's hand-written notes.
+  `ukr-book-projects/`), `UPDATED`, the pictures, the page's hand-written notes. Max 2026-12-16: a one-off look at
+  the landscape, not kept up to date.
 
 ## BookFlow in «Де взяти» (`web/bookflow.js`)
 

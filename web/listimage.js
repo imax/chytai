@@ -351,7 +351,7 @@ const CARDS = {
     texts([`${total} ${plural(total, "сучасна книжка", "сучасні книжки", "сучасних книжок")}`, "зараз на полиці в бібліотеці"], 80, 374, 42, `font-family="${SANS}" font-size="30" fill="${MUTED}"`) +
     fan(covers, { cx: 850, cw: 170, ch: 255, step: 78, top: 175, shadow: "p" }) +
     foot("chytai.org.ua/libraries"),
-  // /projects «Українські книжкові проєкти» (Max 2026-12-16): { total, fresh, months } (products a month, 2025–2026).
+  // /map «Українські книжкові проєкти» (Max 2026-12-16): { total, fresh, months } (products a month, 2025–2026).
   projects: ({ total, fresh, months }) => {
     const max = Math.max(1, ...months);
     return (
@@ -368,7 +368,7 @@ const CARDS = {
         .join("") +
       `<rect x="640" y="470" width="475" height="2" fill="${INK}"/>` +
       [2025, 2026].map((y, i) => `<text x="${640 + i * 240 + 117}" y="502" text-anchor="middle" font-family="${SANS}" font-size="20" fill="${MUTED}">${y}</text>`).join("") +
-      foot("chytai.org.ua/projects")
+      foot("chytai.org.ua/map")
     );
   },
   // The New Year giveaway (/readcember, Max 2026-12-14): { covers } (books readers know), on the calendar's green.

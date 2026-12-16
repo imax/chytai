@@ -11,7 +11,8 @@
 "new": true,
 "m": "App Store UA: 148 оцінок, 4.7★; Google Play: 10K+",
 "a": 148,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "month-read"
 },
 {
 "n": "ReadRoom",
@@ -25,7 +26,8 @@
 "new": true,
 "m": "App Store UA: 485 оцінок, 4.9★; Google Play: 5K+",
 "a": 485,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "readroom"
 },
 {
 "n": "Booktail: Reading Tracker",
@@ -39,7 +41,8 @@
 "new": true,
 "m": "App Store UA: 62 оцінок, 4.8★; Google Play: 10K+",
 "a": 62,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "booktail"
 },
 {
 "n": "Аркуші — українська поезія",
@@ -79,7 +82,8 @@
 "new": true,
 "m": "App Store UA: 23 оцінок, 5.0★; Google Play: 1K+",
 "a": 23,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "shelfroom"
 },
 {
 "n": "BUNT: Read & Boost Your Brain",
@@ -93,7 +97,8 @@
 "new": true,
 "m": "App Store UA: 26 оцінок, 4.7★; Google Play: 500+",
 "a": 26,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "bunt"
 },
 {
 "n": "EREADIAN",
@@ -105,7 +110,8 @@
 "y": 2026,
 "mo": 12,
 "new": true,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "ereadian"
 },
 {
 "n": "NovelKlo — Книги українською",
@@ -119,7 +125,8 @@
 "new": true,
 "m": "App Store UA: 11 оцінок, 5.0★; 700+ користувачів, 300+ творів (dev.ua, станом на 2026-06-22)",
 "a": 11,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "novelklo"
 },
 {
 "n": "Kiiashko",
@@ -146,7 +153,8 @@
 "new": true,
 "m": "App Store UA: 1 оцінок, 5.0★; Google Play: 5K+",
 "a": 1,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "war-books"
 },
 {
 "n": "KUKA: Корпоративна бібліотека",
@@ -186,7 +194,8 @@
 "new": true,
 "m": "App Store UA: 97 оцінок, 4.9★; Google Play: 1K+",
 "a": 97,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "noveli"
 },
 {
 "n": "Rork — the art of reading",
@@ -226,7 +235,8 @@
 "new": true,
 "m": "App Store UA: 83 оцінок, 3.0★; Google Play: 10K+",
 "a": 83,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "nash-format"
 },
 {
 "n": "Абук: електронні й аудіокниги",
@@ -292,7 +302,8 @@
 "new": true,
 "m": "App Store UA: 90 оцінок, 4.1★; Google Play: 5K+; за місяць продала книжок на 6,9 млн грн (Forbes, 2023-10-02); 2026-09: закрито 2 з 3 київських книгарень; 2026-09-30: скасовано 11 010 замовлень через Мономаркет (Kebuk Community)",
 "a": 90,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "readeat"
 },
 {
 "n": "Booknet",
@@ -316,7 +327,8 @@
 "y": 2026,
 "mo": 3,
 "new": true,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "bookstash"
 },
 {
 "n": "Bookleap: Book Tracker TBR",
@@ -330,7 +342,8 @@
 "new": true,
 "m": "App Store UA: 7 оцінок, 5.0★; Google Play: 100+",
 "a": 7,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "bookleap"
 },
 {
 "n": "Lumi: Books & Reading",
@@ -342,7 +355,8 @@
 "y": 2026,
 "mo": 11,
 "new": true,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "lumi"
 },
 {
 "n": "Pagio: Book tracker & journal",
@@ -356,7 +370,8 @@
 "new": true,
 "m": "App Store UA: 9 оцінок, 5.0★",
 "a": 9,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "pagio"
 },
 {
 "n": "Readmarks: Reading Journal",
@@ -370,7 +385,8 @@
 "new": true,
 "m": "App Store UA: 6 оцінок, 5.0★",
 "a": 6,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "readmarks"
 },
 {
 "n": "Lita — читацький щоденник",
@@ -384,7 +400,8 @@
 "new": true,
 "m": "App Store UA: 5 оцінок, 5.0★",
 "a": 5,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "lita"
 },
 {
 "n": "Shelfy: Book Tracker & TBR",
@@ -398,7 +415,8 @@
 "new": true,
 "m": "App Store UA: 3 оцінок, 3.7★",
 "a": 3,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "shelfy"
 },
 {
 "n": "KRIZ — Reading Diary",
@@ -412,7 +430,8 @@
 "new": true,
 "m": "App Store UA: 3 оцінок, 5.0★",
 "a": 3,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "kriz"
 },
 {
 "n": "Shelfpals: Book Tracker",
@@ -426,7 +445,8 @@
 "new": true,
 "m": "App Store UA: 2 оцінок, 5.0★",
 "a": 2,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "shelfpals"
 },
 {
 "n": "Tales & Tails",
@@ -440,7 +460,8 @@
 "new": true,
 "m": "App Store UA: 2 оцінок, 5.0★; Google Play: 10+",
 "a": 2,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "tales-tails"
 },
 {
 "n": "LitCom — a reading navigator",
@@ -466,7 +487,8 @@
 "mo": 3,
 "new": true,
 "m": "Google Play: 100+; 25+ книгарень-джерел (dev.ua, 2026-02-03); з 2026-10 відправка е-книжок Vivat на Kindle; спільнота community.kebuk.com.ua з форумом і щоденним AI-дайджестом книжкових Telegram-каналів",
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "kebuk"
 },
 {
 "n": "PocketBook Reader",
@@ -493,7 +515,8 @@
 "new": true,
 "m": "App Store UA: 3 оцінок, 5.0★",
 "a": 3,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "folune"
 },
 {
 "n": "Libly: Audiobook Player",
@@ -506,7 +529,8 @@
 "mo": 4,
 "new": true,
 "m": "Google Play: 500+",
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "libly"
 },
 {
 "n": "Bookvo: English Books",
@@ -533,7 +557,8 @@
 "new": true,
 "m": "App Store UA: 144 оцінок, 5.0★",
 "a": 144,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "booklex"
 },
 {
 "n": "Bookplex (веб)",
@@ -572,7 +597,8 @@
 "new": true,
 "m": "App Store UA: 1 оцінок, 5.0★; Google Play: 10+",
 "a": 1,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "booksightly"
 },
 {
 "n": "КСД — книги онлайн",
@@ -586,7 +612,8 @@
 "new": true,
 "m": "App Store UA: 593 оцінок, 3.6★; Google Play: 100K+",
 "a": 593,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "ksd"
 },
 {
 "n": "Mirava: Books & Audiobooks",
@@ -600,7 +627,8 @@
 "new": true,
 "m": "App Store UA: 2 оцінок, 5.0★; Google Play: 50+",
 "a": 2,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "mirava"
 },
 {
 "n": "Читанка — книжки українською",
@@ -666,7 +694,8 @@
 "new": true,
 "m": "App Store UA: 15 оцінок, 4.3★; Google Play: 500+",
 "a": 15,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "bukvyk"
 },
 {
 "n": "Зоряна читанка",
@@ -680,7 +709,8 @@
 "new": true,
 "m": "App Store UA: 5 оцінок, 5.0★; Google Play: 5+",
 "a": 5,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "zoriana-chytanka"
 },
 {
 "n": "Вчимося читати з БАКІКІ",
@@ -694,7 +724,8 @@
 "new": true,
 "m": "App Store UA: 3 оцінок, 3.7★",
 "a": 3,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "vchymosia-chytaty-z-bakiki"
 },
 {
 "n": "Буквограй",
@@ -708,7 +739,8 @@
 "new": true,
 "m": "App Store UA: 1 оцінок, 5.0★",
 "a": 1,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "bukvohrai"
 },
 {
 "n": "Рятівник Поетів",
@@ -722,7 +754,8 @@
 "new": true,
 "m": "App Store UA: 1 оцінок, 2.0★",
 "a": 1,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "riativnyk-poetiv"
 },
 {
 "n": "Казки дитинства",
@@ -758,7 +791,8 @@
 "new": true,
 "m": "App Store UA: 3 оцінок, 5.0★",
 "a": 3,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "dobri-kazky-na-nich-ukrainskoi"
 },
 {
 "n": "Rudolph: Bedtime Stories",
@@ -785,7 +819,8 @@
 "new": true,
 "m": "App Store UA: 7 оцінок, 5.0★",
 "a": 7,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "luminap"
 },
 {
 "n": "Dozi: Bedtime Stories for Kids",
@@ -799,7 +834,8 @@
 "new": true,
 "m": "App Store UA: 1 оцінок, 5.0★",
 "a": 1,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "dozi"
 },
 {
 "n": "TheraTales: Bedtime Stories",
@@ -813,7 +849,8 @@
 "new": true,
 "m": "App Store UA: 5 оцінок, 4.4★",
 "a": 5,
-"al": "оцінок в App Store UA"
+"al": "оцінок в App Store UA",
+"img": "theratales"
 },
 {
 "n": "Chytai (Читай)",
@@ -837,7 +874,8 @@
 "y": 2026,
 "mo": 7,
 "new": true,
-"m": "2 440 видань від 156 видавців (mezha.ua, 2026-07-13)"
+"m": "2 440 видань від 156 видавців (mezha.ua, 2026-07-13)",
+"img": "panelky"
 },
 {
 "n": "Chapter Ukraine",
@@ -860,7 +898,8 @@
 "l": "2026-10",
 "y": 2026,
 "mo": 10,
-"new": true
+"new": true,
+"img": "reading-ukraine"
 },
 {
 "n": "Каталог перекладів Translate Ukraine (УІК)",
@@ -872,7 +911,8 @@
 "y": 2025,
 "mo": 8,
 "new": true,
-"m": "800+ перекладених книжок (2025-08); каталог Translate Ukraine: 326 перекладів у 47 країнах, 34 мови (rubryka.com, 2026-03-08)"
+"m": "800+ перекладених книжок (2025-08); каталог Translate Ukraine: 326 перекладів у 47 країнах, 34 мови (rubryka.com, 2026-03-08)",
+"img": "kataloh-perekladiv-translate-u"
 },
 {
 "n": "BookNote.AI",
@@ -969,7 +1009,8 @@
 "y": 2026,
 "mo": 9,
 "new": true,
-"m": "452 твори, 2 013 розділів, 4 805 переглядів (головна сторінка, 2026-12-16)"
+"m": "452 твори, 2 013 розділів, 4 805 переглядів (головна сторінка, 2026-12-16)",
+"img": "slovotsvit"
 },
 {
 "n": "BookFlow",
@@ -1118,7 +1159,8 @@
 "y": 2026,
 "mo": 7,
 "new": true,
-"m": "на старті онлайн ~третина фонду; повністю — до кінця 2026"
+"m": "на старті онлайн ~третина фонду; повністю — до кінця 2026",
+"img": "tsyfrova-biblioteka-augb-notti"
 },
 {
 "n": "«Єдина електронна бібліотека» Києва",
@@ -1162,7 +1204,8 @@
 "y": 2026,
 "mo": 12,
 "new": true,
-"m": "поріг 300 передзамовлень на наклад"
+"m": "поріг 300 передзамовлень на наклад",
+"img": "the-ukrainians"
 },
 {
 "n": "«Моторошний марафон»",
@@ -2480,7 +2523,8 @@
 "l": "2026-11",
 "y": 2026,
 "mo": 11,
-"new": true
+"new": true,
+"img": "bibliotech"
 },
 {
 "n": "Live Library",
@@ -2500,7 +2544,8 @@
 "mo": 11,
 "new": true,
 "s": "бета",
-"m": "закрите тестування на Android, шукали 20 тестувальників (Threads, TikTok, 26–30.11.2026)"
+"m": "закрите тестування на Android, шукали 20 тестувальників (Threads, TikTok, 26–30.11.2026)",
+"img": "guild-of-pages"
 },
 {
 "n": "Книжкове бінго (@bingo_books_bot)",

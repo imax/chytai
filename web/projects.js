@@ -1,4 +1,4 @@
-// «Українські книжкові проєкти» (/projects, Max 2026-12-16): a count of Ukrainian book and reading projects made once by
+// «Українські книжкові проєкти» (/map, Max 2026-12-16): a count of Ukrainian book and reading projects made once by
 // hand (thread «Порахувати українські книжкові проєкти»), kept in projects.json: n name, u address, k kind (Продукт /
 // Медіа й спільноти / Блогери), c category, w what it is, l launched (YYYY-MM or YYYY), y/mo year and month, new = since
 // 2025, s status word (закрито / затих / завершено / бета), m numbers as found, a audience number, al its unit.
@@ -10,25 +10,17 @@ const KINDS = ["Продукт", "Медіа й спільноти", "Блоге
 const KIND_NAMES = { Продукт: "Застосунки й сервіси", "Медіа й спільноти": "Медіа й спільноти", Блогери: "Блогери" };
 const gone = (p) => p.s === "закрито" || p.s === "затих" || p.s === "завершено";
 
-// Screenshots of new sites (public/projects-img/<file>.jpg, 800×500), name, a short line.
-const SHOTS = [
-  ["kebuk", "Kebuk", "2025 · ціни й щоденник"],
-  ["megogo", "MEGOGO BOOKS", "застосунок 11.2026"],
-  ["bibliotech", "BiblioTech", "11.2026 · книгарня з ШІ"],
-  ["guild", "Guild of Pages", "тест 11.2026 · трекер"],
-  ["monthread", "Month Read", "2025 · щоденник"],
-  ["bunt", "BUNT", "11.2026 · трекер"],
-  ["shelfroom", "Shelfroom", "09.2026 · трекер"],
-  ["booktail", "Booktail", "01.2026 · трекер"],
-  ["pagio", "Pagio", "03.2026 · трекер"],
-  ["kriz", "KRIZ", "08.2026 · щоденник"],
-  ["bukvyk", "Буквик", "10.2026 · діти вчаться читати"],
-  ["panels", "Панельки", "07.2026 · комікси"],
-  ["readingua", "Reading Ukraine", "10.2026 · переклади"],
-  ["bookflow", "BookFlow", "оренда книжок"],
-  ["bookflea", "BookFlea", "2024 · вживані книжки"],
-  ["rork", "Rork", "2022 · трекер"],
-];
+// The catalog of new apps and services (Max 2026-12-16: «подивитися, що люди запускають і як воно виглядає»): every
+// new product with a picture (`img` = public/projects-img/<img>.jpg, 640×400: the site's first screen, or the app's
+// icon and App Store screenshots), by category, the biggest first, newest first inside.
+function catalog() {
+  const items = LIST.filter((p) => p.k === "Продукт" && p.new && p.img);
+  const groups = {};
+  for (const p of items) (groups[p.c] ||= []).push(p);
+  return Object.entries(groups)
+    .map(([name, rows]) => ({ name, rows: rows.sort((a, b) => (b.l || "").localeCompare(a.l || "")) }))
+    .sort((a, b) => b.rows.length - a.rows.length);
+}
 
 function stats() {
   const by = (k) => LIST.filter((p) => p.k === k);
@@ -62,4 +54,4 @@ function stats() {
   };
 }
 
-module.exports = { LIST, UPDATED, KINDS, KIND_NAMES, SHOTS, gone, stats };
+module.exports = { LIST, UPDATED, KINDS, KIND_NAMES, gone, stats, catalog };

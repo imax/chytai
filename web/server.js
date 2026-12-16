@@ -1867,7 +1867,7 @@ app.get("/market", (req, res) => {
   res.send(pages.marketPage({ og: ogUrl("market", { years: market.YEARS.map((y) => [y.y, y.titles]) }), user: req.user, m: market, top }));
 });
 // «Українські книжкові проєкти» (Max 2026-12-16): a hand count in web/projects.json, the screenshots in public/projects-img/.
-app.get("/projects", (req, res) => {
+app.get("/map", (req, res) => {
   const p = require("./projects");
   const s = p.stats();
   res.send(pages.projectsPage({ og: ogUrl("projects", { total: s.total, fresh: s.fresh, months: s.months.map((m) => m.names.length) }), user: req.user, p }));
@@ -4648,7 +4648,7 @@ app.get("/sitemap.xml", (req, res) => {
   if (Date.now() - sitemap.at > 3600 * 1000) {
     const t0 = Date.now();
     const origin = `https://${DOMAIN || req.get("host")}`;
-    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/projects", "/libraries", "/privacy", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
+    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/map", "/libraries", "/privacy", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
     for (const shelf of store.shelves) if (!shelf.draft && !shelf.joinOnly) urls.push(`/publishers/${encodeURIComponent(shelf.id)}`);
     const ru = new Set();
     // Only books a reader said something about (store.withReaders, Max 2026-12-01): the rest stay on the site, noindex.

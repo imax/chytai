@@ -74,7 +74,7 @@ check /tekst/kavkaz 200
 check /tekst/no-such-text 404
 check /updates 200
 check /market 200 # «Книжковий ринок України» (web/market.js)
-check /projects 200 # «Українські книжкові проєкти» (web/projects.js)
+check /map 200 # «Українські книжкові проєкти» (web/projects.js)
 check /lists 200
 check /club 200
 check /articles 404
