@@ -3457,7 +3457,7 @@ function projectsPage({ og = "", user, p, add = {} }) {
     return `<figure>${go(img)}<figcaption><b>${go(esc(x.n))}</b><span class="pj-cw">${esc(when)}</span><span>${esc(x.w)}</span></figcaption></figure>`;
   };
   const nums = [
-    [s.total, `проєктів: ${s.kinds.map((k) => `${k.n} ${k.k === "Продукт" ? "продукт" : k.k === "Блогери" ? "блогів" : "медіа й спільнот"}`).join(", ")}`],
+    [s.total, `проєктів: ${s.kinds.map((k) => `${k.n} ${k.k === "Продукт" ? (k.n % 10 === 1 && k.n % 100 !== 11 ? "продукт" : k.n % 10 >= 2 && k.n % 10 <= 4 && (k.n % 100 < 10 || k.n % 100 >= 20) ? "продукти" : "продуктів") : k.k === "Блогери" ? "блогів" : "медіа й спільнот"}`).join(", ")}`],
     [s.fresh, "з'явилися з початку 2025 року"],
     [s.y26, `нових застосунків і сервісів у 2026 році (у 2025-му ${s.y25})`],
     [s.gone, "закрилися або затихли"],
@@ -3484,7 +3484,7 @@ ${cats
 <p class="kicker">Огляд</p>
 <h1>Українські книжкові проєкти</h1>
 <p class="lead">Здається, нові проєкти про книжки запускаються ледь не щодня. Ми спробували їх порахувати: застосунки, сервіси, медіа, клуби й блоги, нові й давні.</p>
-<p class="small muted">Зібрано ${esc(p.UPDATED)}.</p>
+<p class="small muted">Зібрано ${esc(p.UPDATED)}. Не знайшли свій проєкт? <a class="text-link" href="#add">Додайте його</a>.</p>
 <div class="mk-nums pj-nums">${nums.map(([n, what]) => `<div><b>${n}</b><span>${esc(what)}</span></div>`).join("")}</div>
 
 <section class="block">${label("Нові застосунки й сервіси")}
