@@ -1110,5 +1110,35 @@
     "group": "Англійською",
     "wanted": true,
     "source": "https://www.gutenberg.org/ebooks/68283"
+  },
+  {
+    "name": "malory-le-morte-darthur.epub",
+    "title": "Le Morte d'Arthur",
+    "authors": [
+      "Thomas Malory"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://standardebooks.org/ebooks/thomas-malory/le-morte-darthur"
+  },
+  {
+    "name": "gibbon-the-history-of-the-decline-and-fall-of-the-roman-empi.epub",
+    "title": "The History of the Decline and Fall of the Roman Empire",
+    "authors": [
+      "Edward Gibbon"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://standardebooks.org/ebooks/edward-gibbon/the-history-of-the-decline-and-fall-of-the-roman-empire"
+  },
+  {
+    "name": "twain-the-adventures-of-huckleberry-finn.epub",
+    "title": "The Adventures of Huckleberry Finn",
+    "authors": [
+      "Mark Twain"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://standardebooks.org/ebooks/mark-twain/the-adventures-of-huckleberry-finn"
   }
 ]
