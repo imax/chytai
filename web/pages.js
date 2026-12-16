@@ -3437,6 +3437,16 @@ function pjAdded(add) {
     .join("")}</ul>
 </section>`;
 }
+// Short names for the catalog's jump links (Max 2026-12-16: «шорткати» to each category).
+const PJ_SHORT = {
+  "Трекери й читацькі щоденники": "Трекери",
+  "Діти: читання й казки": "Діти",
+  "Каталоги, соцмережі, рекомендації": "Каталоги",
+  "Магазини, підписки, аудіо": "Магазини",
+  "Вебпроза, самвидав, поезія": "Вебпроза",
+  "Бібліотеки й оцифрування": "Бібліотеки",
+  "Обмін, оренда, вживані": "Обмін",
+};
 function projectsPage({ og = "", user, p, add = {} }) {
   add = { ...add, owner: !!user?.owner, guest: !user };
   const s = p.stats();
@@ -3493,7 +3503,8 @@ ${year(2026)}
 </section>
 
 <section class="block" id="new">${label("Що запустили у 2025–2026", `${cat.reduce((n, g) => n + g.rows.length, 0)}`)}
-${cat.map((g) => `<h3 class="pj-gh">${esc(g.name)}</h3><div class="pj-shots">${g.rows.map(card).join("")}</div>`).join("\n")}
+<nav class="pj-jump">${cat.map((g, i) => `<a class="chip" href="#cat-${i}">${esc(PJ_SHORT[g.name] || g.name)} <small>${g.rows.length}</small></a>`).join("")}</nav>
+${cat.map((g, i) => `<h3 class="pj-gh" id="cat-${i}">${esc(g.name)}</h3><div class="pj-shots">${g.rows.map(card).join("")}</div>`).join("\n")}
 </section>
 
 <section class="block">${label("Що будують", "зеленим з 2025 року")}
