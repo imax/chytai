@@ -851,7 +851,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 - Max 2026-12-16: a count of Ukrainian book and reading projects (apps, services, media, clubs, blogs), made once by hand
   in a thread and kept as `web/projects.json` (fields at the top of projects.js); /market's look, no script (the list's
-  «Лише нові» is a checkbox + CSS `:has`), «Що запустили у 2025–2026» = every new product with a picture (chips on top jump to each category, short names in `PJ_SHORT`, Max 2026-12-16) (`img` in projects.json →
+  «Лише нові» is a checkbox + CSS `:has`), «Що запустили у 2025–2026» = every new product with a picture (chips on top jump to the four biggest categories and «Інші», short names in `PJ_SHORT`, Max 2026-12-16) (`img` in projects.json →
   `public/projects-img/<img>.jpg`, 640×400: the site's first screen or the app's icon with its App Store screenshots;
   not `public/projects/`: a
   static folder named like the page's address redirects it; the address was /projects at first, Max 2026-12-16 chose /map). og card `projects` (letter j). No links from

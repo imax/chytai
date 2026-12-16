@@ -3503,7 +3503,7 @@ ${year(2026)}
 </section>
 
 <section class="block" id="new">${label("Що запустили у 2025–2026", `${cat.reduce((n, g) => n + g.rows.length, 0)}`)}
-<nav class="pj-jump">${cat.map((g, i) => `<a class="chip" href="#cat-${i}">${esc(PJ_SHORT[g.name] || g.name)} <small>${g.rows.length}</small></a>`).join("")}</nav>
+<nav class="pj-jump">${cat.slice(0, 4).map((g, i) => `<a class="chip" href="#cat-${i}">${esc(PJ_SHORT[g.name] || g.name)} <small>${g.rows.length}</small></a>`).join("")}${cat.length > 4 ? `<a class="chip" href="#cat-4">Інші <small>${cat.slice(4).reduce((n, g) => n + g.rows.length, 0)}</small></a>` : ""}</nav>
 ${cat.map((g, i) => `<h3 class="pj-gh" id="cat-${i}">${esc(g.name)}</h3><div class="pj-shots">${g.rows.map(card).join("")}</div>`).join("\n")}
 </section>
 
