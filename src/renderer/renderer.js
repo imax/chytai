@@ -706,7 +706,10 @@ async function openEpub(payload, { posKey, source }) {
   rendition.on("resized", () => {
     if (rendition !== mine) return;
     const now = Date.now();
-    if (now - resizedAt > 1500) anchor = mine.location?.start?.cfi || null;
+    // Scroll mode: the first line on screen even when cut (topCfi, kept at the last relocation): epub.js's own start
+    // skipped it, so every resize (the panel, the app back on screen) took the reader a line or two on (bot №6).
+    const start = mine.location?.start?.cfi || null;
+    if (now - resizedAt > 1500) anchor = (start && placeTop?.cfi === start && placeTop.top) || start;
     resizedAt = now;
     if (!mine.location?.start) mine.display(payload.position || undefined);
     else if (anchor) mine.location.start.cfi = anchor; // epub.js shows location.start.cfi right after this event
@@ -771,7 +774,7 @@ async function openEpub(payload, { posKey, source }) {
     book.locationsReady = true; // before this, length() counts only the chapters done so far
     const location = locNow();
     updateProgress(location);
-    if (current && location?.start) window.reader.savePosition(current.posKey, location.start.cfi, readingProgress(location));
+    if (current && location?.start) window.reader.savePosition(current.posKey, topCfi(location), readingProgress(location));
     addTocPages(book).then(() => window.PhoneRead?.ticks());
     for (const conv of conversations.values()) convWhere(conv);
     // The notes' «стор. N» too (Max 2026-12-05: a panel drawn before the pages were counted had none), unless one is being typed in.
@@ -1120,13 +1123,43 @@ function locNow() {
     return null;
   }
 }
-window.readerPlace = () => locNow()?.start?.cfi || null;
+// Scroll mode: the place kept is the first line on screen, even one the top edge cuts (Max 2026-12-15, bot №6: a book
+// left and opened again half a minute later moved). epub.js takes the first word whose top is below the screen's top,
+// so a cut line was skipped (a line lost each time), and when that line ended its paragraph, the paragraph's start
+// came instead (up to half a page back). The caret at the screen's top, in the middle of the column, is that line; a
+// jump puts it at the top whole.
+function topCfi(location) {
+  const cfi = location?.start?.cfi || null;
+  if (!cfi || !scrolled()) return cfi;
+  try {
+    const m = rendition.manager;
+    const box = m.container.getBoundingClientRect();
+    const view = m.views.all().find((v) => {
+      const r = v.iframe?.getBoundingClientRect();
+      return v.contents && r && r.bottom > box.top + 1 && r.top < box.bottom;
+    });
+    const r = view?.iframe.getBoundingClientRect();
+    if (!r || r.top >= box.top) return cfi; // the chapter starts on screen: epub.js's place is its first line
+    const doc = view.contents.document;
+    const y = box.top - r.top + 2;
+    const range = doc.caretRangeFromPoint?.(doc.body.getBoundingClientRect().width / 2, y);
+    if (!range || range.startContainer.nodeType !== Node.TEXT_NODE || !doc.body.contains(range.startContainer)) return cfi;
+    const line = range.getClientRects()[0] || range.getBoundingClientRect();
+    if (!line || line.bottom < y - 4 || line.top > y + 80) return cfi; // a gap or a picture: keep epub.js's
+    return view.contents.cfiFromRange(range) || cfi;
+  } catch {
+    return cfi;
+  }
+}
+window.readerPlace = () => topCfi(locNow());
+let placeTop = null; // { cfi: epub.js's start, top: topCfi } at the last relocation
 function onPage(cfi) {
   const loc = locNow();
   if (!loc?.start || !cfi) return !loc?.start;
   try {
     const c = new ePub.CFI();
-    return c.compare(cfi, loc.start.cfi) >= 0 && c.compare(cfi, loc.end.cfi) <= 0;
+    const start = topCfi(loc);
+    return (c.compare(cfi, start) >= 0 || c.compare(cfi, loc.start.cfi) >= 0) && c.compare(cfi, loc.end.cfi) <= 0;
   } catch {
     return cfi === loc.start.cfi;
   }
@@ -1417,7 +1450,9 @@ function onRelocated(location) {
   // A late «relocated» from a book just closed (book is null by then; iPhone app 2026-11-23).
   if (!book || !location?.start) return;
   returnTurned();
-  if (current) window.reader.savePosition(current.posKey, location.start.cfi, readingProgress(location));
+  const top = topCfi(location);
+  placeTop = { cfi: location.start.cfi, top };
+  if (current) window.reader.savePosition(current.posKey, top, readingProgress(location));
   if (current?.protected) reportChapter(location.start?.index);
   updateProgress(location);
   welcomeCheck(location);
