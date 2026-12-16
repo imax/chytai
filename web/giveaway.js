@@ -1,4 +1,4 @@
-// A one-off giveaway (Max 2026-12-14, the New Year one): «Беру участь» on its page (/rozihrash), and by the end of
+// A one-off giveaway (Max 2026-12-14, the New Year one): «Беру участь» on its page (/readcember), and by the end of
 // the month at least 5 books with a first rating set that month (the `rated` log; imports count, they are the reader's
 // own history) and at least one diary entry that month (the reader's items kind `diary`, hand or auto: asked from the
 // reader's /api/site-admin/diary-count). One account a mailbox (draw.js mailbox), no throwaway mail, not the owner.
@@ -7,7 +7,7 @@ const { mailbox, throwaway, kyivTime } = require("./draw");
 
 const GIVEAWAY = {
   key: "ny2027",
-  path: "/rozihrash",
+  path: "/readcember",
   from: "2026-12-01", // Kyiv days, both included
   to: "2026-12-31",
   drawDay: "2027-01-01",

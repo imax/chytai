@@ -1930,7 +1930,7 @@ app.get(pages.DRAW_PATH, (req, res) => {
 app.post(`${pages.DRAW_PATH}/join`, signed, (req, res) => (draw.setJoined(req.user.id, true), res.redirect(pages.DRAW_PATH)));
 app.post(`${pages.DRAW_PATH}/leave`, signed, (req, res) => (draw.setJoined(req.user.id, false), res.redirect(pages.DRAW_PATH)));
 // The New Year giveaway (giveaway.js, Max 2026-12-14): a landing to share, «Беру участь» with the rules, the reader's
-// progress. A guest types a mail on the page itself (the /login form, next = /do/rozihrash-join) or goes by Google, and
+// progress. A guest types a mail on the page itself (the /login form, next = /do/readcember-join) or goes by Google, and
 // lands back already in. The diary lives in the reader: counted there in one call.
 const { Giveaway, GIVEAWAY } = require("./giveaway");
 const giveaway = new Giveaway({ store, auth, ownerId: OWNER_ID, diaryCounts: async (ids, from, to) => (await readerAdmin("/diary-count", { ids, from, to })).counts || {} });
@@ -1955,7 +1955,8 @@ app.get(GIVEAWAY.path, async (req, res) => {
   const st = await giveaway.status(req.user);
   res.send(pages.giveawayPage({ user: req.user, g: GIVEAWAY, st, open: giveaway.open, count: giveaway.count(), stamp: auth.formStamp(), google: google.on(req.get("user-agent") || ""), og: giveawayOg() }));
 });
-app.post(`${GIVEAWAY.path}/join`, signed, (req, res) => (giveawayJoin(req), res.redirect(303, `${GIVEAWAY.path}#me`)));
+// «Погоджуюсь з правилами» is a checkbox (Max 2026-12-16): no tick, no join.
+app.post(`${GIVEAWAY.path}/join`, signed, (req, res) => (req.body?.agree && giveawayJoin(req), res.redirect(303, `${GIVEAWAY.path}#me`)));
 app.get(`/do${GIVEAWAY.path}-join`, signed, (req, res) => (giveawayJoin(req), res.redirect(`${GIVEAWAY.path}#me`)));
 app.post(`${GIVEAWAY.path}/leave`, signed, (req, res) => {
   giveaway.leave(req.user.id);

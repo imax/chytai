@@ -1128,6 +1128,9 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .gw-mail .btn, .gw-card > form .btn, .gw-card .btn.google { width: 100%; justify-content: center; text-align: center; }
 .gw-card > form { width: 100%; }
 .gw-card .auth-or { margin: 0; align-self: center; }
+.gw-card label.gw-agree, .gw-mail label.gw-agree { display: flex; flex-direction: row; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); cursor: pointer; margin: 0 0 12px; }
+.gw-mail label.gw-agree { margin: 0; }
+.gw-agree input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
 .gw-card p.small { margin: 0; }
 .gw-list { list-style: none; padding: 0; margin: 0; width: 100%; }
 .gw-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--rule); }

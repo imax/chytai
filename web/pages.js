@@ -3428,7 +3428,7 @@ ${past}`;
 }
 
 // ---- The New Year giveaway (giveaway.js, Max 2026-12-14): a landing to share. The rules are giveaway.md (one file, like
-// draw.md). A guest's card is the sign-in form itself (its next joins), so the press is the agreement and one letter's
+// draw.md). A guest's card is the sign-in form itself (its next joins), so the ticked box is the agreement and one letter's
 // code later they are back here, in. A joined reader sees both conditions as counts with where to do each.
 let giveawayRulesCache = { mtime: 0, html: "" };
 const gwDay = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("uk-UA", { timeZone: "UTC", day: "numeric", month: "long" });
@@ -3439,16 +3439,20 @@ function giveawayPage({ user, g, st, open, count, stamp = "", google = false, og
   const join = `/do${g.path}-join`;
   const closed = `<p class="draw-state">Участь закрита: умови треба було виконати до ${esc(gwDay(g.to))}.</p>`;
   const row = (ok, what, have, need, href, link) => `<li class="${ok ? "ok" : ""}"><span class="gw-what">${what}</span><b>${have == null ? "…" : `${Math.min(have, need)} з ${need}`}</b>${ok ? "" : `<a class="text-link" href="${href}">${link}</a>`}</li>`;
+  // «Погоджуюсь з правилами» is a box to tick (Max 2026-12-16); the join route checks `agree` too.
+  const agree = `<label class="gw-agree"><input type="checkbox" name="agree" value="1" id="gw-agree" required><span>Погоджуюсь з <a class="text-link" href="#rules">правилами</a></span></label>`;
   const leave = `<form method="post" action="${g.path}/leave" class="draw-leave"><button class="text-link">Не брати участь</button></form>`;
   const why = { "no mail": "Потрібна пошта, на неї прийде сертифікат.", "throwaway mail": "З тимчасовою поштою участі не беремо.", "same mailbox": "З цією поштою вже бере участь інший акаунт.", owner: "Організатор участі не бере." }[st.why];
   const card = {
     guest: open
       ? `<form method="post" action="/login" class="form gw-mail">${hidden("next", join)}${hidden("t", stamp)}<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
   <label>Ваша пошта<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
-  <button class="btn primary" data-ev="gw-mail">Беру участь, погоджуюсь з правилами</button>
-</form><p class="muted small">Надішлемо код на пошту. Хто тут уперше, так і зареєструється.</p>${google ? `<p class="auth-or">або</p><a class="btn google" href="/login/google?next=${encodeURIComponent(join)}" data-ev="gw-google">${GOOGLE_G}Беру участь через Google</a>` : ""}`
+  ${agree}
+  <button class="btn primary" data-ev="gw-mail">Беру участь</button>
+</form><p class="muted small">Надішлемо код на пошту. Хто тут уперше, так і зареєструється.</p>${google ? `<p class="auth-or">або</p><a class="btn google" href="/login/google?next=${encodeURIComponent(join)}" data-ev="gw-google" data-gw-google>${GOOGLE_G}Беру участь через Google</a>
+<script>document.querySelector("[data-gw-google]").addEventListener("click",function(e){var b=document.getElementById("gw-agree");if(!b.checked){e.preventDefault();b.reportValidity();}});</script>` : ""}`
       : closed,
-    out: open ? `<form method="post" action="${g.path}/join"><button class="btn primary" data-ev="gw-join">Беру участь, погоджуюсь з правилами</button></form><p class="muted small">Тут <a class="text-link" href="#rules">правила</a>.</p>` : closed,
+    out: open ? `<form method="post" action="${g.path}/join">${agree}<button class="btn primary" data-ev="gw-join">Беру участь</button></form>` : closed,
     in: `<p class="draw-state ok">Ви берете участь</p>
 <ul class="gw-list">${row(st.rated >= g.needRated, "Оцінки за грудень", st.rated, g.needRated, "/add", "Додати книжки")}${row(st.diary >= g.needDiary, "Записи в щоденнику", st.diary, g.needDiary, "/diary", "Записати читання")}</ul>
 ${why ? `<p class="draw-state">${why} <a class="text-link" href="/settings">Налаштування</a></p>` : st.done ? `<p class="gw-done">Умови виконано. Розіграш ${esc(gwDay(g.drawDay))} о ${g.drawTime}.</p>` : open ? `<p class="muted small">Є час до ${esc(gwDay(g.to))} включно.</p>` : ""}${open ? leave : ""}`,
