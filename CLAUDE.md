@@ -1459,7 +1459,9 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader «Хочу прочитати» (Max 2026-11-24; since 2026-12-02 page `want` from the panel, blocks only; `src/renderer/want.js`): the books on the reader's «Хочу прочитати» shelf on the site, each with where to get it.
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.
   `GET /api/want` (signed in; 60 s cache, `?again`) → the site's `POST /api/reader-want {id, key}` (`readerKeyOk`):
-  per book `mine` (own file, `readerFileFor`), `free` (free shelf, `freeFileFor`), `online` (openLinks, public-domain
+  per book `bookYearLine` (Max 2026-12-16, «Він точно не 1606 р»: a Ukrainian translation gives `translator`, from the
+  shops' items, ~5% of books, and its Ukrainian edition's `year`, never the original's; the card's line «Автор · пер. … ·
+  рік», paper.js; `/api/reader-find` too), `mine` (own file, `readerFileFor`), `free` (free shelf, `freeFileFor`), `online` (openLinks, public-domain
   sources of `freeBooks`, Слухай), `get` (per format the 2 cheapest in stock, no adapted), `rent` (BookFlow). A shelf of
   covers (Max's design B, canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (own files) / «Вільна полиця» (was «Можна читати зараз»,
   bot №95) / «Купити або напрокат» / «Бібліотеки» /

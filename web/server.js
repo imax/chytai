@@ -1378,7 +1378,7 @@ app.get("/api/reader-find", (req, res) => {
   const abs = (u) => (!u ? "" : /^https?:/.test(u) ? u : `${SITE}${u}`);
   const books = store.search(q, { limit: 12 }).map((h) => {
     const b = store.book(h.book.id) || h.book;
-    return { title: b.title, author: b.author || "", year: b.published || null, cover: readerCover(b.cover), href: `${SITE}${store.href(h.book.id)}` };
+    return { title: b.title, author: b.author || "", ...bookYearLine(b), cover: readerCover(b.cover), href: `${SITE}${store.href(h.book.id)}` };
   });
   res.json({ books });
 });
@@ -1473,6 +1473,25 @@ app.post("/api/reader-community", (req, res) => {
     .map((r) => ({ title: r.book.title, author: r.book.author || "", cover: readerCover(r.book.cover), href: `${SITE}${store.href(r.id)}`, who: r.reader.name, whoHref: `${SITE}${r.reader.href}`, n: r.readers.size, at: r.at.slice(0, 10) }));
   res.json({ books, all: `${SITE}/community` });
 });
+// The line under a book's title in the reader's cards (Max 2026-12-16, «Він точно не 1606 р»): a Ukrainian translation
+// shows its translator and its Ukrainian edition's year, never the original's year; any other book keeps `published`.
+// The shops' items know a translator for ~5% of books (КСД writes «Прізвище Ім'я»: turned round) and a year for some;
+// the year is the newest paper or e-book edition's (audio left out), the translator's own edition's first.
+function bookYearLine(book) {
+  const latin = (t) => /[a-z]/i.test(t || "") && !/[а-яіїєґ]/i.test(t || "");
+  const uk = /[а-яіїєґ]/i.test(book.title || "") || book.language === "українська";
+  const id = store.canonical(book.id);
+  const raw = [store.shelfItems?.get(id), ...(store.editions?.get(id) || [])].filter((r) => r?.item);
+  const named = raw.find((r) => String(r.item.translator || "").trim());
+  const translation = uk && (!!named || latin(book.altTitle) || !!book.origTitle || (book.twins || []).some((t) => latin(store.book(t.id)?.title)));
+  if (!translation) return { year: book.published || null };
+  const turn = (n) => (/^[А-ЯІЇЄҐ][^\s,]+ [А-ЯІЇЄҐ][^\s,]+$/.test(n) ? n.split(" ").reverse().join(" ") : n);
+  const tr = named ? String(named.item.translator).trim().split(/\s*,\s*/).map((n) => ((named.shelf?.id || named.shelf) === "ksd" ? turn(n) : n)).join(", ") : "";
+  const yearOf = (r) => ((y) => (y >= 1800 && y <= new Date().getFullYear() + 1 ? y : 0))(Number(String(r.item.year || "").slice(0, 4)));
+  const year = (named && yearOf(named)) || Math.max(0, ...raw.filter((r) => !/аудіо/i.test(r.item.format || "")).map(yearOf)) || null;
+  return { year, ...(tr ? { translator: tr } : {}) };
+}
+
 app.post("/api/reader-want", (req, res) => {
   const id = String(req.body?.id || "");
   if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
@@ -1584,7 +1603,7 @@ app.post("/api/reader-want", (req, res) => {
     const libAll = libBook.has(r.id) ? libraries.pickedAll(store.db, libBook.get(r.id), picks) : [];
     const lib = libAll.filter((l) => l.state !== "none");
     const libNone = libAll.filter((l) => l.state === "none").map((l) => l.branch);
-    return { id: store.canonical(r.id), title: book.title, author: book.author || "", year: book.published || null, cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), search: pages.shopSearch(book), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status } : {}), ...(r.memo ? { memo: r.memo } : {}) };
+    return { id: store.canonical(r.id), title: book.title, author: book.author || "", ...bookYearLine(book), cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), search: pages.shopSearch(book), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status } : {}), ...(r.memo ? { memo: r.memo } : {}) };
   });
   if (!picks.length) return res.json({ books, shops: shopKinds, places: placesOut });
   const list = [...libBook.values()];

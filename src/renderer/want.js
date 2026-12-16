@@ -422,7 +422,7 @@
     if (b.local) return window.Paper.card({ title: b.title, author: b.author, cover: "", href: "" }, { top: `<p class="r-want-none">Цієї книжки немає на Chytai.</p>`, noAdd: true, foot: `${topics}<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="" data-want-local="${esc(b.title)}" data-want-by="${esc(b.author)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` });
     // No «Додати в мої книжки» here (Max 2026-11-24, bot №52): the book is on one's list already.
     window.Paper.card(
-      { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year },
+      { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, translator: b.translator || "" },
       { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${whereAll(b)}`, noAdd: true, foot: `${topics}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
     );
   }

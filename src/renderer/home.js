@@ -1444,7 +1444,7 @@
   async function catalogCard(i, given = null, lead = "", why = "") {
     const b = given || found.get(norm($("#r-pq").value))?.books?.[i];
     if (!b) return;
-    const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null };
+    const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null, translator: b.translator || "" };
     const page = `<p class="pf-page"><a href="${esc(b.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`;
     const act = given ? "comm" : "search";
     // Another reader's book («Спільнота») goes into a topic, as a mentioned book does, not onto one's paper shelf

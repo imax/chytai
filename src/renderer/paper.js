@@ -132,7 +132,7 @@
   function showCard(b) {
     const d = $("#paper-found");
     const { seen, top } = d.found;
-    const c = b ? { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year } : { title: seen.title, author: seen.author };
+    const c = b ? { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, translator: b.translator || "" } : { title: seen.title, author: seen.author };
     d.card = c;
     // A card from elsewhere (`card`) keeps its own parts also for a book the catalog lacks (Згадані книжки).
     const more = ((b || d.found.fixed) && d.found.more) || {};
@@ -141,7 +141,7 @@
     const fold = !!d.found.fixed;
     const unfolded = fold && d.aboutFor === `${c.title}|${c.author}`; // drawn again while open: stays open
     $("#pf-body").innerHTML = `<div class="pf-card"><span class="pf-card-c">${window.Shell.rcover({ title: c.title, authors: [c.author] }, c.cover || null)}</span>
-        <span class="pf-x"><span class="pf-t${String(c.title || "").length > 48 ? " long" : ""}">${esc(c.title)}</span><span class="pf-a">${esc([c.author, c.year].filter(Boolean).join(" · "))}</span>${more.sub || ""}</span></div>
+        <span class="pf-x"><span class="pf-t${String(c.title || "").length > 48 ? " long" : ""}">${esc(c.title)}</span><span class="pf-a">${esc([c.author, c.translator && `пер. ${c.translator}`, c.year].filter(Boolean).join(" · "))}</span>${more.sub || ""}</span></div>
       ${more.top || ""}
       ${fold ? `<section class="ab-block pf-fold${unfolded ? " open" : ""}"><button type="button" class="pp-row" data-pf-about><span>Про книжку</span><span class="ab-chev">›</span></button><div class="ab-inline pf-about" id="pf-about"${unfolded ? ` data-asked="1"` : " hidden"}></div></section>` : `<div class="ab-inline pf-about" id="pf-about"></div>`}
       ${more.noAdd ? "" : `<button type="button" class="r-pill pf-add" data-pf-add>Додати в мої книжки</button>`}${!d.found.fixed ? `<button type="button" class="r-pill-line pf-add pf-want" data-pf-want>Хочу прочитати</button>` : ""}${more.foot || ""}
