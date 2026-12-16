@@ -392,11 +392,13 @@
     const path = readNow(b);
     return path ? `${b.mine ? `<p class="r-want-none">Файл уже у ваших книжках.</p>` : ""}<button type="button" class="r-pill pf-go" data-want-open="${esc(mine?.path || path)}" data-act="${b.mine ? "want-mine" : "want-free"}">${b.mine ? "Читати" : "Почати читати"}</button>` : "";
   }
-  // «Де взяти» on a wanted book's card (gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»: one tap on a book
-  // shows its shops, one's libraries, the free shelf, without going through the blocks). As before: friends' libraries,
-  // online texts, one line a format (one's own shops first, bold), «Шукати», BookFlow, abroad, then one's libraries
-  // (Max 2026-11-30: «Останні бібліотеки»), then the other language's version.
-  function whereAll(b) {
+  // «Де взяти» on a book's card (gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»: one tap on a book
+  // shows its shops, one's libraries, the free shelf, without going through the blocks; then «викладай на всіх»: every
+  // card that knows the book's places, `Want.buy`: the catalog card, «Спільнота», a mentioned book's, a topic's).
+  // As before: friends' libraries, online texts, one line a format (one's own shops first, bold), «Шукати», BookFlow,
+  // abroad, then one's libraries (Max 2026-11-30: «Останні бібліотеки»), then the other language's version. "" = none.
+  function buy(b) {
+    if (!b) return "";
     // Only one's branches that hold it: a library without a copy is never named (Max 2026-12-13 on the site's «Де
     // взяти», bot №24: «подробно мені пояснює, де немає»), so `libNone` stays unshown.
     const libName = (n) => n.replace(/\s*\(.*\)\s*$/, "");
@@ -406,9 +408,10 @@
     // Max 2026-11-24: «показувати де версію англ можна взяти… навіть якщо є, іноді я свідомо хочу читати в оригіналі».
     // Only the language over the other version's shops, not its title (Max: «тільки конфьюзить»); links alone = one row.
     const others = (b.other || []).map((v) => (v.get?.length || v.rent ? `<div class="r-want-v"><span>${LANG[v.lang] ?? LANG[""]}</span></div>${lines(v, "Де знайти")}` : lines(v, LANG[v.lang] ?? LANG[""]))).join("");
-    const go = where(b);
-    return go + (own || others ? `<h3 class="pf-wh">Де взяти</h3><div class="r-want-where">${own}${others}</div>` : go ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`);
+    return own || others ? `<h3 class="pf-wh">Де взяти</h3><div class="r-want-where">${own}${others}</div>` : "";
   }
+  // The wanted book's card: «Читати», «Де взяти», or that the shops have none.
+  const whereAll = (b) => ((go, w) => go + (w || (go ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`)))(where(b), buy(b));
   // The card: «Читати», «Де взяти», then the card's «Про книжку».
   function card(b) {
     // «Додати в тему» as on a mentioned book's card (Max 2026-12-15, bot №5).
@@ -543,5 +546,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, books: () => books || [], refresh: () => load(), warm };
+  window.Want = { blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, buy, books: () => books || [], refresh: () => load(), warm };
 })();

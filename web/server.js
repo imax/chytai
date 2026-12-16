@@ -1554,10 +1554,11 @@ app.post("/api/reader-want", (req, res) => {
   // background within the library's budget (libraries.fill), so the page that asks again a little later sees more.
   // The choice is the site's now (places.js, Max 2026-11-28: one for the site and the reader): the reader sends its own
   // copy (`shops`, `libs`) with the time it was changed there (`placesAt`); the newer wins and comes back as `places`.
-  // The mentions' card (`hrefs`) sends none and takes the site's.
+  // The mentions' card (`hrefs`) sends none and takes the site's; its book gets one's branches too (Max 2026-12-16:
+  // «Де взяти» on every card), from the cache, and a missing one is asked in the background as for the list.
   const mineNow = Array.isArray(req.body?.shops) || Array.isArray(req.body?.libs) ? places.sync(store.db, id, { shops: req.body.shops, libs: req.body.libs, formats: req.body.formats, at: req.body.placesAt }) : places.get(store.db, id);
   const placesOut = mineNow || { shops: [], libs: [], formats: [], at: 0 };
-  const picks = hrefs ? [] : placesOut.libs;
+  const picks = placesOut.libs;
   const libBook = new Map(picks.length ? rows.map((r) => [r.id, store.book(store.resolve(r.id) || r.id)]).filter(([, b]) => b) : []);
   const books = rows.map((r) => {
     const book = store.bookPage(r.id) || r.book;

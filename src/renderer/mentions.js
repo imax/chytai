@@ -319,6 +319,8 @@ window.Mentions = (() => {
           ? `<p class="mn-on">✓ На вашій полиці</p>`
           : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(cat.href)}" data-act="mention-want">Хочу прочитати</button>`;
   }
+  // «Де взяти» under it (Max 2026-12-16, «викладай на всіх»; was left out since bot №89): want.js `buy`.
+  const buyHtml = (b) => (b && window.Want?.buy ? window.Want.buy(b) : "");
   // The same button on another Paper.card (a topic's book in «Нотатки», Max 2026-11-28): drawn into its `#mn-want`
   // once the site says where the book is.
   async function want(book) {
@@ -332,7 +334,7 @@ window.Mentions = (() => {
     } catch {}
     const slot = d.querySelector("#mn-want");
     if (!data || !d.open || d.mention !== m || !slot) return;
-    slot.innerHTML = wantHtml(data.cat, data.book, data.pending);
+    slot.innerHTML = wantHtml(data.cat, data.book, data.pending) + buyHtml(data.book);
   }
   // Where the title was met (Max 2026-12-02: «як подивитися це пояснення»): the explanations that name it (their
   // chapter or page) and the chapters of the text, each with «Перейти»
@@ -378,8 +380,8 @@ window.Mentions = (() => {
       let top = `<p class="mn-from">${esc(from)}</p>${placed ? `<div id="mn-where">${whereHtml(m.src)}</div>` : ""}`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
-      // No «Де взяти» here (Max 2026-11-27, bot №89: a mentioned book's card is not a shop; «Хочу прочитати» has it).
-      const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
+      // «Де взяти» under «Хочу прочитати» (Max 2026-12-16, «викладай на всіх»; none since bot №89 until then).
+      const want = guest() || !data ? "" : wantHtml(cat, b, data.pending) + buyHtml(b);
       const page = cat?.href ? `<p class="pf-page"><a href="${esc(cat.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
       const drop = m.id && m.src ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";
       d.mention = m;
