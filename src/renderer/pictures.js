@@ -4,6 +4,9 @@
 // taller than the screen; its caption (figcaption, a caption class, or «Фото. …» next to it) reads as a caption: the
 // reader's sans, smaller, grey. Only attributes go on the book's own elements (data-pic, data-pic-box, data-pic-cap,
 // a style variable): never a node, so places, notes and explanations keep their CFIs.
+// A file that is only pictures (the cover, a title page, a full-page illustration; Max 2026-12-16, variant А of canvas
+// WftM4sYu8ChSf6M5cxPBgk): each picture on a screen of its own, in the middle, as big as fits. No ⤢ on pictures
+// (Max: «Без цих кнопок»); a tap opens one all the same.
 // Б: a tap on a picture opens it over the book (#pv): dark, fitted to the screen, pinch or double tap to zoom, a swipe
 // to the book's next or previous picture, down to close; «12 з 72», the caption in three lines with «Ще».
 (() => {
@@ -48,26 +51,19 @@
     return [null];
   }
   const big = (w, h) => w >= MIN_W && h >= MIN_H;
-  // The book's cover is no picture of its text: no ⤢ on it, and not among the pictures one swipes through.
-  function coverSrc() {
-    const r = book?.resources;
-    const i = r?.urls?.indexOf(book.cover);
-    return i >= 0 ? r.replacementUrls?.[i] : null;
-  }
 
   // ---------- А: in the text ----------
 
   function mark(contents) {
     const doc = contents.document;
-    const cover = coverSrc();
     [...imgs(doc)].forEach((img, n) => {
-      if (inline(img) || (cover && img.getAttribute("src") === cover)) return;
+      if (inline(img)) return;
       const check = () => {
         const w = img.naturalWidth, h = img.naturalHeight;
         if (!big(w, h) || img.hasAttribute("data-pic")) return;
         const box = boxOf(img);
         const [cap, where] = captionOf(img, box);
-        // A figure with one picture and its caption under it carries the ⤢ itself (its top is the picture's).
+        // A figure with one picture and its caption under it is the picture's box.
         const fig = !box && where === "after" && img.closest("figure");
         const holder = box || (fig && imgs(fig).length === 1 ? fig : null);
         img.setAttribute("data-pic", n);
@@ -76,6 +72,7 @@
         holder?.setAttribute("data-pic-box", "");
         if (cap && !cap.hasAttribute("data-pic-cap")) cap.setAttribute("data-pic-cap", where);
         if (cap) sans(doc);
+        if (!clean(doc.body.textContent)) doc.documentElement.setAttribute("data-pic-page", "");
         size(contents);
       };
       if (img.complete && img.naturalWidth) check();
@@ -103,14 +100,19 @@
     const root = doc.documentElement.style;
     root.setProperty("--pic-w", `${Math.max(100, Math.floor(colW))}px`);
     root.setProperty("--pic-h", `${Math.max(120, Math.floor(pageH * (paged ? 0.82 : 0.8)))}px`);
+    // A file of pictures alone: a screen (or a page) for each.
+    root.setProperty("--pic-screen", `${Math.max(200, Math.floor(paged ? pageH : ($("#viewer")?.clientHeight || innerHeight)))}px`);
     root.setProperty("--pic-cap", `${(parseFloat(cs.fontSize) * 0.78).toFixed(1)}px`);
   }
-  const HINT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'/%3E%3C/svg%3E")`;
   function css(theme) {
     const ink = { dark: "#a39d91", sepia: "#76664f" }[theme] || "#6b675f";
     return `img[data-pic]{display:block!important;box-sizing:border-box!important;width:min(var(--pic-w,100%),calc(var(--pic-h,80vh) * var(--pic-r,1)),calc(var(--pic-nw,9999px) * 3))!important;height:auto!important;max-width:100%!important;max-height:none!important;margin:0 auto!important;padding:0!important;border:0!important;float:none!important;cursor:zoom-in;-webkit-user-select:none;user-select:none}
 [data-pic-box]{position:relative!important;width:fit-content!important;max-width:100%!important;margin-left:auto!important;margin-right:auto!important;text-indent:0!important;text-align:center!important;float:none!important;break-inside:avoid}
-[data-pic-box]::after{content:"";position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:rgba(27,26,23,.5) ${HINT} center/16px no-repeat;pointer-events:none}
+html[data-pic-page] body{margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important}
+html[data-pic-page] body>*{margin-top:0!important;margin-bottom:0!important}
+html[data-pic-page] img[data-pic]{--pic-fit:min(var(--pic-w,100%),calc((var(--pic-screen,100vh) - 48px) * var(--pic-r,1)),calc(var(--pic-nw,9999px) * 3));width:var(--pic-fit)!important}
+html[data-pic-page] [data-pic-box]{min-height:var(--pic-screen,100vh)!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;margin:0 auto!important;padding:0!important}
+html[data-pic-page] img[data-pic]:not([data-pic-box] img){box-sizing:content-box!important;padding:max(0px,calc((var(--pic-screen,100vh) - var(--pic-fit) / var(--pic-r,1)) / 2)) 0!important}
 [data-pic-cap]{font-family:"Onest Variable",Onest,-apple-system,BlinkMacSystemFont,sans-serif!important;font-size:var(--pic-cap,15px)!important;line-height:1.45!important;font-weight:400!important;font-style:normal!important;color:${ink}!important;text-align:left!important;text-indent:0!important;text-transform:none!important;letter-spacing:0!important;hyphens:manual!important;-webkit-hyphens:manual!important;break-after:avoid;page-break-after:avoid}
 [data-pic-cap] *{font:inherit!important;color:inherit!important}
 [data-pic-box]>[data-pic-cap]{width:0!important;min-width:100%!important;box-sizing:border-box!important}

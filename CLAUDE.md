@@ -1633,13 +1633,17 @@ A flag only when Max asks for one, or when the change could break what readers u
   computer's magnifier) = `PhoneRead.openFind`. The index tab has no field of its own (`Readers.tab`).
 - Reader pictures (Max 2026-12-06, variants А + Б of canvas U9S8HcbgTR4MAZm8Z3wRPP; `src/renderer/pictures.js`): an
   `<img>` of 200×150+ not in a line of text gets `data-pic=<its index in the file>` (content hook `Pics.mark`), the block
-  holding only it (or its `<figure>`) `data-pic-box` (⤢ by `::after`), its caption `data-pic-cap` (figcaption, a caption
+  holding only it (or its `<figure>`) `data-pic-box` (no ⤢ since 2026-12-16, Max: «Без цих кнопок»), its caption `data-pic-cap` (figcaption, a caption
   class, «Фото. …» beside it); CSS `#chytai-pics` from `styleContents` sizes it by `--pic-w` / `--pic-h` on <html>
   (paged: `layout.columnWidth`, the body's padding is round the spread). Attributes only, never a node. A tap
   (`onTouchEnd`, the desktop click, before askTap) opens `#pv`: `scan()` reads every spine file once a book
   (`book.load`, nothing kept, ~0.1 s for 80 files) for the swipe order; the cover (`book.cover`) is left out. Pointer
   events on `#pv-stage` (pinch, pan, swipe, double tap), wheel, keys taken in capture while open (`onKey` and the
   frame's keydown step aside), Android's back closes it. Taps `pic-open`, `pic-zoom`, `pic-next`, `act-pic-*`.
+  A file with pictures and no text (cover, title page, a full-page picture; Max 2026-12-16, variant А of canvas
+  WftM4sYu8ChSf6M5cxPBgk) gets `data-pic-page` on <html>: each picture's box is `--pic-screen` tall (the viewer, or a
+  page) and centres it; a bare <img> gets the room as padding. The height goes on the box, not the body: epub.js sizes
+  a scrolled view by its content's range (`textHeight`), so a body's min-height lost the half under the picture.
 - The home book menu has no «Позначити прочитаною», «Позначити покинутою» or «Зберегти на телефон» (Max 2026-12-02):
   a tap on the cover opens the book and keeps its file on the device (`openServerBook` → IDB `books`, bounded by
   `keepOnDevice`: 20 books / 300 MB, the most recently opened stay). Don't bring the rows back.
