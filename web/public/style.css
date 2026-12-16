@@ -1622,6 +1622,12 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj-tag.new { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .pj-list p { margin: 3px 0 0; color: var(--text); }
 .pj-list .pj-m { font-size: 13px; color: var(--muted); }
+.pj-form { max-width: 640px; margin-top: 18px; }
+.pj-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pj-flash { margin: 14px 0 0; padding: 10px 14px; border-left: 2px solid var(--accent); }
+.pj-wait { margin: 6px 0 26px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 6px; }
+.pj-wait h3 { margin: 0 0 10px; font: 600 14px var(--sans); }
+.pj-decide { display: flex; gap: 10px; margin-top: 8px; }
 @media (max-width: 760px) {
   .pj-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pj-cols { gap: 3px; }

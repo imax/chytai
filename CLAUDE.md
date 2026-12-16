@@ -859,6 +859,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   channels, Max 2026-11-15: don't tell). A new count: a new projects.json (the research and its script: project files
   `ukr-book-projects/`), `UPDATED`, the pictures, the page's hand-written notes. Max 2026-12-16: a one-off look at
   the landscape, not kept up to date.
+- «Додати проєкт» at the page's end (Max 2026-12-16, in place of the mail link; `web/mapadd.js`, table `map_added`): a plain
+  form (no script), robots stopped like /login (`loginRobot`: hidden `website`, `auth.formStamp`, Origin), 3 a day an
+  address, 50 a day for all. Each one waits: Telegram with buttons «Показати на /map» / «Не показувати» (`mapshow:` /
+  `mapno:`, `telegram.onAction`) and a letter; Max also sees «Чекають на перегляд» with the same buttons on /map itself.
+  Shown ones = «Додані пізніше» under the list (Max can «Прибрати»), never in the count's numbers. Refused ones go
+  after 30 days, unanswered after 90.
 
 ## BookFlow in «Де взяти» (`web/bookflow.js`)
 

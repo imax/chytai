@@ -1870,7 +1870,46 @@ app.get("/market", (req, res) => {
 app.get("/map", (req, res) => {
   const p = require("./projects");
   const s = p.stats();
-  res.send(pages.projectsPage({ og: ogUrl("projects", { total: s.total, fresh: s.fresh, months: s.months.map((m) => m.names.length) }), user: req.user, p }));
+  const add = { stamp: auth.formStamp(), sent: req.query.added === "1", err: req.query.err === "many" ? "На сьогодні досить, дякуємо! Спробуйте завтра." : req.query.err === "old" ? "Сторінка була відкрита задовго. Надішліть ще раз." : "", shown: mapAdd.shown(), waiting: req.owner ? mapAdd.waiting() : [] };
+  res.send(pages.projectsPage({ og: ogUrl("projects", { total: s.total, fresh: s.fresh, months: s.months.map((m) => m.names.length) }), user: req.user, p, add }));
+});
+// «Додати проєкт» (mapadd.js, Max 2026-12-16): a plain form, no script; it waits for Max's «Показати».
+const { MapAdd, KINDS: MAP_KINDS, DAY_ALL: MAP_DAY } = require("./mapadd");
+const mapAdd = new MapAdd(store.db);
+const mapButtons = (id) => [[{ text: "Показати на /map", data: `mapshow:${id}` }, { text: "Не показувати", data: `mapno:${id}` }]];
+const mapDecide = (id, state) => {
+  const row = mapAdd.decide(id, state);
+  if (!row) return "Такого вже немає.";
+  return state === "shown" ? `Показано: ${row.name}` : `Не показуємо: ${row.name}`;
+};
+telegram.onAction("mapshow", (id) => mapDecide(id, "shown"));
+telegram.onAction("mapno", (id) => mapDecide(id, "no"));
+app.post("/map/add", (req, res) => {
+  const b = req.body || {};
+  const back = (q) => res.redirect(303, `/map?${q}#add`);
+  const robot = loginRobot(req);
+  if (robot) {
+    admin.event(req, req.user?.id || "", "mapadd", `robot:${robot}`);
+    return robot === "old" ? back("err=old") : back("added=1");
+  }
+  const { row, error } = mapAdd.check(b);
+  if (error) return res.status(400).send(pages.projectsPage({ user: req.user, p: require("./projects"), add: { stamp: auth.formStamp(), error, form: b, shown: mapAdd.shown(), waiting: [] } }));
+  if (!req.owner && (auth.tooMany(`mapadd-ip:${req.ip}`, 3, 86400000) || mapAdd.dayCount() >= MAP_DAY)) return back("err=many");
+  const by = req.user ? `@${req.user.username}` : "гість";
+  const id = mapAdd.add(row, by);
+  admin.event(req, req.user?.id || "", "mapadd", "sent");
+  const from = req.user ? `${req.user.name} (${SITE}/@${req.user.username})` : `Гість${row.contact ? `, пошта ${row.contact}` : " без пошти"}`;
+  const text = `${from} додає проєкт:\n\n${row.name} (${MAP_KINDS[row.kind]})\n${row.url}\n${row.what}${row.launched ? `\nЗапуск: ${row.launched}` : ""}\n\nПереглянути: ${SITE}/map#add`;
+  telegram.send(`Проєкт для /map\n\n${text}`, null, mapButtons(id));
+  const to = process.env.WEB_NOTIFY_EMAIL || auth.reader(OWNER_ID)?.email;
+  if (to) auth.send(to, "Проєкт для /map", text, { kind: "owner" }).catch((e) => console.error(`[notify] mapadd: ${e.message}`));
+  back("added=1");
+});
+// Max on /map itself: «Показати» / «Не показувати» under a waiting one, «Прибрати» under a shown one.
+app.post("/map/add/:id", owner, (req, res) => {
+  const state = req.body?.state === "shown" ? "shown" : "no";
+  mapDecide(req.params.id, state);
+  res.redirect(303, "/map#add");
 });
 // ---- «Що почитати далі?» (ask.js, Max 2026-11-11): a field on /ask, open to guests too; each answer at /ask/<id>.
 // An answer's own page is open to anyone with the link (Max asks for someone and sends them the link).

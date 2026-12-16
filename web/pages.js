@@ -3393,7 +3393,52 @@ function pjStack(rows) {
     .map((r) => `<li><span class="mk-name">${esc(r.label || r.name)}</span><span class="mk-track"><span class="mk-fill pj-old" style="width:${(((r.n - r.fresh) / top) * 100).toFixed(1)}%"></span><span class="mk-fill" style="width:${((r.fresh / top) * 100).toFixed(1)}%"></span></span><span class="mk-val">${r.n}${r.fresh ? ` · ${r.fresh} ${r.fresh % 10 === 1 && r.fresh % 100 !== 11 ? "новий" : r.fresh % 10 >= 2 && r.fresh % 10 <= 4 && (r.fresh % 100 < 10 || r.fresh % 100 >= 20) ? "нові" : "нових"}` : ""}</span></li>`)
     .join("")}</ul>`;
 }
-function projectsPage({ og = "", user, p }) {
+const PJ_ADD_KINDS = { app: "Застосунок або сервіс", media: "Медіа або спільнота", blog: "Блог" }; // mapadd.js KINDS
+// «Додати проєкт» (mapadd.js, Max 2026-12-16): the form at the page's end; Max sees the waiting ones above it.
+function pjAddBlock(add) {
+  const v = (k) => attr(add.form?.[k] || "");
+  const opt = Object.entries(PJ_ADD_KINDS).map(([k, n]) => `<option value="${k}"${add.form?.kind === k ? " selected" : ""}>${esc(n)}</option>`).join("");
+  const wait = (add.waiting || [])
+    .map(
+      (r) => `<li><div class="pj-head"><b><a href="${attr(r.url)}" target="_blank" rel="noopener nofollow">${esc(r.name)}</a></b><span class="pj-tag">${esc(PJ_ADD_KINDS[r.kind] || "")}</span><span class="pj-when">${esc(r.launched)}</span></div><p>${esc(r.what)}</p><p class="pj-m">${esc(r.url)} · ${esc(r.by)}${r.contact ? ` · ${esc(r.contact)}` : ""}</p>
+<form method="post" action="/map/add/${r.id}" class="pj-decide"><button class="btn primary" name="state" value="shown">Показати</button><button class="btn" name="state" value="no">Не показувати</button></form></li>`,
+    )
+    .join("");
+  return `<section class="block" id="add">${label("Додати проєкт")}
+${wait ? `<div class="pj-wait"><h3>Чекають на перегляд · ${add.waiting.length}</h3><ul class="pj-list">${wait}</ul></div>` : ""}
+<p class="mk-note first">Знаєте український проєкт про книжки чи читання, якого тут немає? Додайте його. Він з’явиться в списку, коли ми його переглянемо.</p>
+${add.sent ? `<p class="flash pj-flash">Дякуємо! Проєкт з’явиться тут, коли ми його переглянемо.</p>` : ""}${errorLine(add.error || add.err)}
+<form method="post" action="/map/add" class="form pj-form prose">
+  <input type="hidden" name="t" value="${attr(add.stamp || "")}">
+  <div class="two">
+    <label>Назва<input type="text" name="name" value="${v("name")}" required maxlength="80"></label>
+    <label>Посилання<input type="text" name="url" value="${v("url")}" required maxlength="300" inputmode="url" placeholder="https://"></label>
+  </div>
+  <label>Що це, одним реченням<input type="text" name="what" value="${v("what")}" required maxlength="300"></label>
+  <div class="two">
+    <label>Тип<select name="kind" required><option value="">Оберіть</option>${opt}</select></label>
+    <label>Коли запустили<input type="text" name="launched" value="${v("launched")}" maxlength="40" placeholder="Наприклад, березень 2026"></label>
+  </div>
+  ${add.guest ? `<label>Ваша пошта, якщо хочете<input type="email" name="contact" value="${v("contact")}" maxlength="120" placeholder="На сайті її не видно"></label>` : ""}
+  <label class="hp" aria-hidden="true">Сайт<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+  <div class="actions"><button class="btn primary">Надіслати</button></div>
+</form>
+</section>`;
+}
+// Projects Max showed (mapadd.js), under the count's list: they are not in its numbers.
+function pjAdded(add) {
+  const rows = add.shown || [];
+  if (!rows.length) return "";
+  return `<section class="block" id="added">${label("Додані пізніше", `${rows.length}`)}
+<ul class="pj-list">${rows
+    .map(
+      (r) => `<li><div class="pj-head"><b><a href="${attr(r.url)}" target="_blank" rel="noopener nofollow">${esc(r.name)}</a></b><span class="pj-tag">${esc(PJ_ADD_KINDS[r.kind] || "")}</span><span class="pj-when">${esc(r.launched)}</span></div><p>${esc(r.what)}</p>${add.owner ? `<form method="post" action="/map/add/${r.id}" class="pj-decide"><button class="text-link" name="state" value="no">Прибрати</button></form>` : ""}</li>`,
+    )
+    .join("")}</ul>
+</section>`;
+}
+function projectsPage({ og = "", user, p, add = {} }) {
+  add = { ...add, owner: !!user?.owner, guest: !user };
   const s = p.stats();
   const max = Math.max(...s.months.filter((m) => m.y === 2026).map((m) => m.names.length));
   const year = (y) => `<div class="pj-year${y === 2026 ? " pj-y26" : ""}"><div class="mk-cols pj-cols">${s.months
@@ -3472,12 +3517,14 @@ ${cat.map((g) => `<h3 class="pj-gh">${esc(g.name)}</h3><div class="pj-shots">${g
 <div class="pj-filter"><label><input type="checkbox" id="pj-new">Лише нові, з 2025 року</label><span class="muted small"><a class="text-link" href="#apps">Застосунки</a> · <a class="text-link" href="#media">Медіа</a> · <a class="text-link" href="#blogs">Блогери</a></span></div>
 ${list}
 </section>
+${pjAdded(add)}
 
 <section class="block">${label("Як рахували")}
 <p class="mk-note first">Застосунки: топ-100 безкоштовних «Книг» в App Store Україна, пошук в App Store і Google Play, сайти розробників. Оцінки й дати першого випуску з App Store, встановлення з Google Play. Сервіси, медіа й клуби: новини (Читомо, dev.ua, Forbes, mezha, rubryka), сайти проєктів, сторінки Telegram і YouTube, анонси в соцмережах.</p>
 <p class="mk-note">Український проєкт тут означає українську команду чи компанію; чотири застосунки, де ми цього не підтвердили, не враховано. Видавництва й книгарні самі по собі не рахували, лише їхні окремі цифрові продукти. Блоги лише найбільші. Дата Telegram-каналу це дата найстаршого допису, який ще видно. Відвідуваність сайтів ніде не публічна, тож її тут немає.</p>
-<p class="mk-note">Підрахунок занижений: маленьких нових проєктів більше, ніж видно пошуком, а закриті знайти важче, ніж живі. Знаєте проєкт, якого тут немає, чи бачите помилку? <a class="text-link" href="mailto:ischenko@gmail.com">Напишіть нам</a>.</p>
+<p class="mk-note">Підрахунок занижений: маленьких нових проєктів більше, ніж видно пошуком, а закриті знайти важче, ніж живі. Знаєте проєкт, якого тут немає? <a class="text-link" href="#add">Додайте його</a>.</p>
 </section>
+${pjAddBlock(add)}
 </section>`;
   return layout({ title: "Українські книжкові проєкти", user, path: "/map", canonical: "/map", og, description: `${s.total} українських проєктів про книжки й читання: застосунки, сервіси, медіа, клуби й блоги. ${s.fresh} з'явилися з 2025 року. Графіки, скріншоти й повний список.`, body });
 }
