@@ -2006,6 +2006,9 @@ api.post("/page-gone", express.text({ type: () => true, limit: "8kb" }), (req, r
     at: Date.now(),
     acct: req.acct || "",
     dev: deviceOf(req.get("user-agent")),
+    // Which app shell: what its user agent names after «ChytaiApp/» («camera/mic» = the iPhone builds before the
+    // widget's, «camera/mic/widget» from 1.5.0), "" in a browser.
+    shell: str(/ChytaiApp\/([\w/]+)/.exec(req.get("user-agent") || "")?.[1], 30),
     // In the background: the app says so (killed while not active, or noticed within 3 s of coming back), else
     // the page was hidden when it last wrote its note.
     bg: app ? app.state !== "active" || num(app.active, 1e7) < 3 : !p.vis,

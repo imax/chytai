@@ -60,7 +60,13 @@
     const born = Date.now();
     let hiddenAt = document.visibilityState === "visible" ? 0 : born;
     let books = 0;
-    const died = () => !!prev && !prev.closed && (navType === "reload" || (prev.vis && born - prev.at < 60000) || !!window.__chytaiGone);
+    // In the app (one page, never a second tab) a note left hidden and not closed means the page died in the
+    // background too: the iPhone shell 1.3.0 (TestFlight of 2026-11-02, Max's still on 16.12) reloads it after iOS
+    // killed it, says nothing to the page, and shows its red «сторінку вивантажено (пам'ять)» on return. A user who
+    // swipes the app away while it waits in the background counts here as well. Not in a browser: another tab of
+    // the reader leaves the same note.
+    const inApp = /ChytaiApp/.test(navigator.userAgent);
+    const died = () => !!prev && !prev.closed && (navType === "reload" || (prev.vis && born - prev.at < 60000) || !!window.__chytaiGone || (inApp && !prev.vis));
     // { book, at, tries, triedAt }; a note of the old kind (before 17.11) counts too.
     let screen = read(SCREEN) || (prev?.book && prev.shown ? { book: prev.book, at: prev.at } : null);
     if (screen && !(born - (screen.at || 0) < RETURN_MS)) screen = null;

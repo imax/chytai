@@ -110,7 +110,8 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
   it so (Max, 2026-11-12, after it was folded into one sentence: «мені не подобається»); trim a row, don't merge rows.
 - Pages the phone unloaded (iOS kills the WebView's page for memory, mostly in the background): the page keeps a note
   of itself in localStorage (`chytai:life`, web-bridge.js `life`), the next load reports it to the reader's
-  `/api/page-gone`. The book on screen has its own note (`chytai:onscreen`), kept until the reader goes to the home
+  `/api/page-gone` (in the app also a note left hidden and not closed: shell 1.3.0 tells the page nothing; row `shell`
+  = the UA after «ChytaiApp/», «camera/mic/widget» from the 1.5.0 build). The book on screen has its own note (`chytai:onscreen`), kept until the reader goes to the home
   screen: any load within 12 h reopens it at its saved place, even after pages that died before the book opened
   (Max 2026-11-17); three deaths in a row with it = home screen. Rows in the reader's `state.stats.days[day].gone` (30 days);
   the reader's «Адмінка» «Вивантаження» and a line in the technical report from 3 on screen a day (not on Огляд, Max 2026-11-13). To see
