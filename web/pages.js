@@ -3383,7 +3383,8 @@ ${mkBars(m.RUNS, { val: (r) => r.titles, text: (r) => `${mkNum(r.titles)} наз
 // (the list's «Лише нові» is a checkbox and CSS :has).
 const PJ_MON = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
 const PJ_MONTH = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
-const pjWhen = (l) => (l && l.length >= 7 ? `${l.slice(5, 7)}.${l.slice(0, 4)}` : l || "");
+// A launch: month and year in 2026 («жовтень 2026»), only the year before (Max 2026-12-17).
+const pjWhen = (l) => (!l ? "" : l.startsWith("2026") && l.length >= 7 ? `${PJ_MONTH[+l.slice(5, 7) - 1].toLowerCase()} ${l.slice(0, 4)}` : l.slice(0, 4));
 const pjName = (n) => n.split(/[:(]/)[0].trim();
 // The search's text (Max 2026-12-17: «Думаю тепер ще пошук треба»): lower case, one apostrophe, no quotes; the page's
 // script folds the query the same way (PJ_SEARCH).
