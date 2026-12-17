@@ -3406,7 +3406,8 @@ const PJ_SEARCH = `<script>(() => {
     }
     // The catalog's cards are searched too (the list has no products since Max 2026-12-17), in every year and category.
     if (words.length) document.getElementById("pj-y-all").checked = document.getElementById("pj-c-all").checked = true;
-    for (const box of page.querySelectorAll(".pj-grp, .pj-rest, #list .pj-cat, #list > section, #catalog")) box.classList.toggle("qx", !!words.length && !box.querySelector("[data-q]:not(.qx)"));
+    // The catalog itself stays: it holds the field (Max 2026-12-17: «?q=das» lost it).
+    for (const box of page.querySelectorAll(".pj-grp, .pj-rest, #list .pj-cat, #list > section")) box.classList.toggle("qx", !!words.length && !box.querySelector("[data-q]:not(.qx)"));
     // Folded media and blog categories open while they hold a hit, and go back as they were when the field empties.
     for (const d of page.querySelectorAll("details.pj-cat")) {
       if (words.length) {
@@ -3550,7 +3551,7 @@ function pjAll(p, sel = {}) {
       ? `<p class="small muted pj-rest">Без знімка: ${rows
           .sort((a, b) => !!p.gone(a) - !!p.gone(b))
           .map((x) => `<span class="pj-ri" data-y="${key(x)}" data-q="${attr(pjQ(x))}"><a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>${p.gone(x) ? ` (${esc(x.s)})` : ""}</span>`)
-          .join("")}.</p>`
+          .join("")}<span class="pj-end">.</span></p>`
       : "";
   const shown = (x) => x.img && !p.gone(x);
   // A year chip's count follows the chosen category (`pj-yn`, one a category), a category's the chosen year (`pj-n`).

@@ -1625,6 +1625,8 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj.q > :not(.keep):not(#list):not(#add):not(#catalog) { display: none; }
 .pj.q .pj-years, .pj.q .pj-cats > label { display: none; }
 .pj.q .pj-search { margin-left: 0; }
+.pj.q #catalog { margin-top: 36px; }
+.pj.q .pj-end, .pj.q .pj-gh .pj-n { display: none; }
 /* One catalog with a year filter (Max 2026-12-17): radio chips, CSS rules per year come with the page. */
 .pj-ctl { margin: 2px 0 8px; }
 .pj-years { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
