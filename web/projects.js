@@ -6,7 +6,7 @@
 // search (Google Play by the developer's address in Ukraine, the «Уява» catalog, a list Max brought) added 75.
 const LIST = require("./projects.json");
 
-const UPDATED = "16 грудня 2026";
+const UPDATED = "17 грудня 2026";
 const KINDS = ["Продукт", "Медіа й спільноти", "Блогери"];
 const KIND_NAMES = { Продукт: "Застосунки й сервіси", "Медіа й спільноти": "Медіа й спільноти", Блогери: "Блогери" };
 const gone = (p) => p.s === "закрито" || p.s === "затих" || p.s === "завершено";

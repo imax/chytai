@@ -1615,6 +1615,13 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj .pj-stack .mk-val { min-width: 7.4em; }
 .pj .mk-bars.mk-uk li:not(.uk) .mk-fill { background: color-mix(in srgb, var(--muted) 45%, var(--paper)); }
 .pj-all:has(#pj-new:checked) .pj-list li:not(.new), .pj-all:has(#pj-new:checked) .pj-cat.old { display: none; }
+/* /map search (Max 2026-12-17): while the field has words only the head, the full list's hits and the form stay. */
+.pj-search { margin: 18px 0 6px; }
+.pj-search input { width: 100%; max-width: 520px; box-sizing: border-box; font: 16px var(--sans); padding: 11px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.pj-search input:focus { outline: none; border-color: var(--ink); }
+.pj-search #pj-found { margin: 10px 0 0; }
+.pj.q > :not(.keep):not(#list):not(#add) { display: none; }
+.pj.q #list .qx { display: none; }
 .pj-cat { margin-bottom: 26px; }
 .pj-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
 .pj-list li { padding: 11px 0 12px; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.45; }

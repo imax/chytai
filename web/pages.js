@@ -3385,6 +3385,35 @@ const PJ_MON = ["січ", "лют", "бер", "кві", "тра", "чер", "л�
 const PJ_MONTH = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
 const pjWhen = (l) => (l && l.length >= 7 ? `${l.slice(5, 7)}.${l.slice(0, 4)}` : l || "");
 const pjName = (n) => n.split(/[:(]/)[0].trim();
+// The search's text (Max 2026-12-17: «Думаю тепер ще пошук треба»): lower case, one apostrophe, no quotes; the page's
+// script folds the query the same way (PJ_SEARCH).
+const pjFold = (s) => String(s).toLowerCase().replace(/[’ʼ`]/g, "'").replace(/[«»"“”]/g, "").replace(/ё/g, "е");
+// While the field has words the page shows only the full list, its rows that hold every word, and the form to add one.
+const PJ_SEARCH = `<script>(() => {
+  const f = document.getElementById("pj-q"), page = f.closest(".pj"), out = document.getElementById("pj-found");
+  const fold = (s) => s.toLowerCase().replace(/[’ʼ\`]/g, "'").replace(/[«»"“”]/g, "").replace(/ё/g, "е");
+  const run = () => {
+    // A word of 4+ letters without its ending vowel, so «франко» finds «Рукописи Франка».
+    const words = fold(f.value).split(/\\s+/).filter(Boolean).map((w) => (w.length >= 4 ? w.replace(/[аеиіоуюяьйїє]$/, "") : w));
+    page.classList.toggle("q", !!words.length);
+    let n = 0;
+    for (const li of page.querySelectorAll("#list li[data-q]")) {
+      const hit = words.every((w) => li.dataset.q.includes(w));
+      li.classList.toggle("qx", !hit);
+      if (hit && words.length) n++;
+    }
+    for (const box of page.querySelectorAll("#list .pj-cat, #list > section")) box.classList.toggle("qx", !!words.length && !box.querySelector("li[data-q]:not(.qx)"));
+    out.hidden = !words.length;
+    out.innerHTML = n ? "Знайшлося: " + n : 'Нічого не знайшлося. <a class="text-link" href="#add">Додайте проєкт</a>, якщо його тут немає.';
+    const u = new URL(location.href);
+    words.length ? u.searchParams.set("q", f.value) : u.searchParams.delete("q");
+    history.replaceState(null, "", u);
+  };
+  f.addEventListener("input", run);
+  f.addEventListener("keydown", (e) => { if (e.key === "Escape") { f.value = ""; run(); } });
+  const q = new URL(location.href).searchParams.get("q");
+  if (q) { f.value = q; run(); }
+})();</script>`;
 const pjNum = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "").replace(".", ",")} тис.` : String(n));
 // Bars of a whole with its new part: grey before 2025, green since.
 function pjStack(rows) {
@@ -3499,17 +3528,19 @@ ${cats
       .map((x) => {
         const name = x.u ? `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>` : esc(x.n);
         const tags = `${x.new ? '<span class="pj-tag new">нове</span>' : ""}${x.s ? `<span class="pj-tag">${esc(x.s)}</span>` : ""}`;
-        return `<li class="${x.new ? "new" : ""}${p.gone(x) ? " gone" : ""}"><div class="pj-head"><b>${name}</b>${tags}<span class="pj-when">${esc(pjWhen(x.l))}</span></div><p>${esc(x.w)}</p>${x.m ? `<p class="pj-m">${esc(x.m)}</p>` : ""}</li>`;
+        const q = pjFold([x.n, x.w, x.c, x.m, x.u].filter(Boolean).join(" "));
+        return `<li class="${x.new ? "new" : ""}${p.gone(x) ? " gone" : ""}" data-q="${attr(q)}"><div class="pj-head"><b>${name}</b>${tags}<span class="pj-when">${esc(pjWhen(x.l))}</span></div><p>${esc(x.w)}</p>${x.m ? `<p class="pj-m">${esc(x.m)}</p>` : ""}</li>`;
       })
       .join("")}</ul></div>`;
   })
   .join("")}</section>`;
   }).join("");
   const body = `<section class="market pj">
-<p class="kicker">Огляд</p>
-<h1>Українські книжкові проєкти</h1>
-<p class="lead">Здається, нові проєкти про книжки запускаються ледь не щодня. Ми спробували їх порахувати: застосунки, сервіси, медіа, клуби й блоги, нові й давні.</p>
-<p class="small muted">Зібрано ${esc(p.UPDATED)}. Не знайшли свій проєкт? <a class="text-link" href="#add">Додайте його</a>.</p>
+<p class="kicker keep">Огляд</p>
+<h1 class="keep">Українські книжкові проєкти</h1>
+<p class="lead keep">Здається, нові проєкти про книжки запускаються ледь не щодня. Ми спробували їх порахувати: застосунки, сервіси, медіа, клуби й блоги, нові й давні.</p>
+<p class="small muted keep">Зібрано ${esc(p.UPDATED)}. Не знайшли свій проєкт? <a class="text-link" href="#add">Додайте його</a>.</p>
+<form class="pj-search keep" role="search" onsubmit="return false"><input type="search" id="pj-q" placeholder="Знайти проєкт, наприклад «Абук»" autocomplete="off" aria-label="Знайти проєкт"><p id="pj-found" class="small muted" hidden></p></form>
 <div class="mk-nums pj-nums">${nums.map(([n, what]) => `<div><b>${n}</b><span>${esc(what)}</span></div>`).join("")}</div>
 
 <section class="block">${label("Нові застосунки й сервіси")}
@@ -3556,7 +3587,7 @@ ${pjAdded(add)}
 <p class="mk-note">Підрахунок занижений: маленьких нових проєктів більше, ніж видно пошуком, а закриті знайти важче, ніж живі. Знаєте проєкт, якого тут немає? <a class="text-link" href="#add">Додайте його</a>.</p>
 </section>
 ${pjAddBlock(add)}
-</section>`;
+</section>${PJ_SEARCH}`;
   return layout({ title: "Українські книжкові проєкти", user, path: "/map", canonical: "/map", og, description: `${s.total} українських проєктів про книжки й читання: застосунки, сервіси, медіа, клуби й блоги. ${s.fresh} з'явилися з 2025 року. Графіки, скріншоти й повний список.`, body });
 }
 
