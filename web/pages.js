@@ -3397,12 +3397,13 @@ const PJ_SEARCH = `<script>(() => {
     const words = fold(f.value).split(/\\s+/).filter(Boolean).map((w) => (w.length >= 4 ? w.replace(/[аеиіоуюяьйїє]$/, "") : w));
     page.classList.toggle("q", !!words.length);
     let n = 0;
-    for (const li of page.querySelectorAll("#list li[data-q]")) {
+    for (const li of page.querySelectorAll("[data-q]")) {
       const hit = words.every((w) => li.dataset.q.includes(w));
       li.classList.toggle("qx", !hit);
       if (hit && words.length) n++;
     }
-    for (const box of page.querySelectorAll("#list .pj-cat, #list > section")) box.classList.toggle("qx", !!words.length && !box.querySelector("li[data-q]:not(.qx)"));
+    // The cards of «Нові проєкти» and «Проєкти до 2025 року» are searched too (the list has no products since Max 2026-12-17).
+    for (const box of page.querySelectorAll(".pj-grp, .pj-rest, #list .pj-cat, #list > section, #new, #old")) box.classList.toggle("qx", !!words.length && !box.querySelector("[data-q]:not(.qx)"));
     out.hidden = !words.length;
     out.innerHTML = n ? "Знайшлося: " + n : 'Нічого не знайшлося. <a class="text-link" href="#add">Додайте проєкт</a>, якщо його тут немає.';
     const u = new URL(location.href);
@@ -3469,16 +3470,30 @@ function pjAdded(add) {
 // Short names for the catalogs' categories (the page's jump line now goes to the green blocks, Max 2026-12-17). New readers are «Читалки з AI» (Max 2026-12-17), the older ones just «Читалки».
 const PJ_TITLE = { "Читалки й AI": "Читалки з AI" };
 const PJ_OLD = { "Читалки й AI": "Читалки" };
+// Each card carries its category as a small link to the category's heading (Max 2026-12-17, variant Б of canvas
+// 8FsimaiYcWgjYGMjdLUkYk: «біля проєктів додамо його категорію? щоб перейти до інших»); the heading is a clear one with
+// the count. The tag is the name's first part («Обмін, оренда, вживані» → «Обмін»).
+const PJ_TAG = { "Діти": "Для дітей" };
 function pjCatalog(groups, id, old) {
   const name = (g) => (old && PJ_OLD[g.name]) || PJ_TITLE[g.name] || g.name;
-  const card = (x) => {
+  const tag = (g) => { const t = name(g).split(/[,:]| й /)[0].trim(); return PJ_TAG[t] || t; };
+  const card = (x, g, href) => {
     const go = (inner) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${inner}</a>`;
     const img = `<img src="/projects-img/${x.img}.jpg" alt="${attr(x.n)}" width="640" height="400" loading="lazy">`;
     const when = [pjWhen(x.l), x.s].filter(Boolean).join(" · ");
-    return `<figure>${go(img)}<figcaption><b>${go(esc(x.n))}</b><span class="pj-cw">${esc(when)}</span><span>${esc(x.w)}</span></figcaption></figure>`;
+    return `<figure data-q="${attr(pjQ(x))}">${go(img)}<figcaption><a class="pj-ctag" href="#${href}">${esc(tag(g))}</a><b>${go(esc(x.n))}</b><span class="pj-cw">${esc(when)}</span><span>${esc(x.w)}</span></figcaption></figure>`;
   };
-  return `${groups.map((g, i) => `<h3 class="pj-gh" id="${id}-${i}">${esc(name(g))}</h3><div class="pj-shots">${g.rows.map(card).join("")}</div>`).join("\n")}`;
+  return `${groups.map((g, i) => `<div class="pj-grp"><h3 class="pj-gh" id="${id}-${i}"><span>${esc(name(g))}</span><small>${g.rows.length}</small></h3><div class="pj-shots">${g.rows.map((x) => card(x, g, `${id}-${i}`)).join("")}</div></div>`).join("\n")}`;
 }
+// What the search reads in a project (`data-q`, PJ_SEARCH).
+const pjQ = (x) => pjFold([x.n, x.w, x.c, x.m, x.u].filter(Boolean).join(" "));
+// Products with no picture, named in one line under a catalog; each name is searchable on its own.
+const pjRest = (rows, gone) =>
+  rows.length
+    ? `<p class="small muted pj-rest">Ще ${rows.length} без знімка: ${rows
+        .map((x) => `<span class="pj-ri" data-q="${attr(pjQ(x))}"><a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>${gone(x) ? ` (${esc(x.s)})` : ""}</span>`)
+        .join("")}.</p>`
+    : "";
 function projectsPage({ og = "", user, p, add = {} }) {
   add = { ...add, owner: !!user?.owner, guest: !user };
   const s = p.stats();
@@ -3496,17 +3511,21 @@ function projectsPage({ og = "", user, p, add = {} }) {
   // New products with no picture (news-only launches, Chytai itself) are named under the catalog, so its count matches
   // the chart's (ChatGPT's review, Max 2026-12-17: «112 нових, а показано 101»).
   const noPic = p.LIST.filter((x) => x.k === "Продукт" && x.new && !x.img && !p.gone(x));
+  // The older products and closed ones with no card: one line under «Проєкти до 2025 року», since the full list below
+  // has no «Застосунки» any more (Max 2026-12-17: the cards and the list showed the same products twice).
+  const oldPic = new Set(oldCat.flatMap((g) => g.rows));
+  const oldRest = p.LIST.filter((x) => x.k === "Продукт" && !oldPic.has(x) && !(x.new && !p.gone(x))).sort((a, b) => !!p.gone(a) - !!p.gone(b));
   const count = (gs) => gs.reduce((n, g) => n + g.rows.length, 0);
   // The whole count, new and old (Max 2026-12-17: «у нас же тепер всі проєкти, а не тільки нові»; no tile for closed ones).
   const kn = (k) => s.kinds.find((x) => x.k === k)?.n || 0;
   const nums = [
     [s.total, "українських проєктів про книжки й читання"],
+    [s.fresh, "з'явилися з початку 2025 року"],
     [kn("Продукт"), "застосунків і сервісів"],
     [kn("Медіа й спільноти") + kn("Блогери"), "медіа, спільнот і блогів"],
-    [s.fresh, "з'явилися з початку 2025 року"],
   ];
   const audience = (rows, unit) => mkBars(rows.map((r) => ({ ...r, name: pjName(r.n) })), { val: (r) => r.a, text: (r) => (unit ? pjNum(r.a) : mkNum(r.a)), uk: (r) => r.new });
-  const list = p.KINDS.map((k) => {
+  const list = p.KINDS.filter((k) => k !== "Продукт").map((k) => {
     const items = p.LIST.filter((x) => x.k === k);
     const cats = [...new Set(s.cats.filter((c) => c.kind === k).map((c) => c.name))];
     return `<section class="block" id="${k === "Продукт" ? "apps" : k === "Блогери" ? "blogs" : "media"}">${label(p.KIND_NAMES[k], `${items.length}`)}
@@ -3517,24 +3536,19 @@ ${cats
       .map((x) => {
         const name = x.u ? `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>` : esc(x.n);
         const tags = `${x.new ? '<span class="pj-tag new">нове</span>' : ""}${x.s ? `<span class="pj-tag">${esc(x.s)}</span>` : ""}`;
-        const q = pjFold([x.n, x.w, x.c, x.m, x.u].filter(Boolean).join(" "));
-        return `<li class="${x.new ? "new" : ""}${p.gone(x) ? " gone" : ""}" data-q="${attr(q)}"><div class="pj-head"><b>${name}</b>${tags}<span class="pj-when">${esc(pjWhen(x.l))}</span></div><p>${esc(x.w)}</p>${x.m ? `<p class="pj-m">${esc(x.m)}</p>` : ""}</li>`;
+        return `<li class="${x.new ? "new" : ""}${p.gone(x) ? " gone" : ""}" data-q="${attr(pjQ(x))}"><div class="pj-head"><b>${name}</b>${tags}<span class="pj-when">${esc(pjWhen(x.l))}</span></div><p>${esc(x.w)}</p>${x.m ? `<p class="pj-m">${esc(x.m)}</p>` : ""}</li>`;
       })
       .join("")}</ul></div>`;
   })
   .join("")}</section>`;
   }).join("");
-  // One line of links to the green blocks, under the search (Max 2026-12-17: «по зелених блоках а не по категоріях»,
-  // «обʼєднати з пошуком»); hidden while a search shows its rows.
+  // One short line of links under the search (Max 2026-12-17: «по зелених блоках», «обʼєднати з пошуком», then «давай
+  // навігацію скоротимо: Нові проєкти, Проєкти до 2025 року, Медіа»); hidden while a search shows its rows.
   const kindN = (k) => p.LIST.filter((x) => x.k === k).length;
   const jump = [
-    ["new", "Що запустили у 2025–2026", count(cat) + noPic.length],
-    ["old", "Проєкти до 2025 року", count(oldCat)],
-    ["build", "Що будують"],
-    ["audience", "Аудиторія"],
-    ["apps", "Застосунки", kindN("Продукт")],
-    ["media", "Медіа", kindN("Медіа й спільноти")],
-    ["blogs", "Блогери", kindN("Блогери")],
+    ["new", "Нові проєкти", count(cat) + noPic.length],
+    ["old", "Проєкти до 2025 року", count(oldCat) + oldRest.length],
+    ["list", "Медіа", kindN("Медіа й спільноти") + kindN("Блогери")],
   ];
   const body = `<section class="market pj">
 <p class="kicker keep">Огляд</p>
@@ -3552,11 +3566,12 @@ ${year(2026)}
 
 <section class="block" id="new">${label("Що запустили у 2025–2026", `${count(cat) + noPic.length}`)}
 ${pjCatalog(cat, "cat")}
-${noPic.length ? `<p class="small muted pj-rest">Ще ${noPic.length} без знімка: ${noPic.map((x) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>`).join(", ")}.</p>` : ""}
+${pjRest(noPic, p.gone)}
 </section>
 
-<section class="block" id="old">${label("Проєкти до 2025 року", `${count(oldCat)}`)}
+<section class="block" id="old">${label("Проєкти до 2025 року", `${count(oldCat) + oldRest.length}`)}
 ${pjCatalog(oldCat, "old", true)}
+${pjRest(oldRest, p.gone)}
 </section>
 
 <section class="block" id="build">${label("Що будують", "зеленим з 2025 року")}
@@ -3578,7 +3593,7 @@ ${pjCatalog(oldCat, "old", true)}
 </section>
 
 <section class="pj-all" id="list">
-<div class="pj-filter"><label><input type="checkbox" id="pj-new">Лише нові, з 2025 року</label><span class="muted small"><a class="text-link" href="#apps">Застосунки</a> · <a class="text-link" href="#media">Медіа</a> · <a class="text-link" href="#blogs">Блогери</a></span></div>
+<div class="pj-filter"><label><input type="checkbox" id="pj-new">Лише нові, з 2025 року</label><span class="muted small"><a class="text-link" href="#media">Медіа</a> · <a class="text-link" href="#blogs">Блогери</a></span></div>
 ${list}
 </section>
 ${pjAdded(add)}

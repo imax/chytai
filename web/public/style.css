@@ -1598,8 +1598,14 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj-shots figcaption b a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .pj-shots figcaption b a:hover { text-decoration: underline; }
 .pj-shots .pj-cw { color: var(--muted); font-size: 13px; margin: 1px 0 3px; }
-.pj-gh { font-size: 17px; margin: 30px 0 14px; }
-.pj-gh:first-of-type { margin-top: 6px; }
+.pj h3.pj-gh { font: 400 26px/1.2 var(--serif); letter-spacing: -0.01em; border-top: 1px solid var(--ink); padding-top: 16px; margin: 20px 0 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pj .pj-grp + .pj-grp .pj-gh { margin-top: 56px; }
+.pj-ri + .pj-ri::before { content: ", "; }
+.pj.q .pj-ri { display: block; }
+.pj.q .pj-ri::before { content: none; }
+.pj-gh small { font: 15px var(--sans); color: var(--muted); }
+.pj-ctag { display: block; font: 600 11px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); text-decoration: none; margin: 0 0 3px; }
+.pj-ctag:hover { text-decoration: underline; }
 .pj-jump { font-size: 15px; line-height: 1.9; margin: 4px 0 26px; }
 .pj-jump a { white-space: nowrap; }
 .pj-jump small, .pj-jump .dot { color: var(--muted); }
@@ -1620,8 +1626,8 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj-search input { width: 100%; max-width: 520px; box-sizing: border-box; font: 16px var(--sans); padding: 11px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
 .pj-search input:focus { outline: none; border-color: var(--ink); }
 .pj-search #pj-found { margin: 10px 0 0; }
-.pj.q > :not(.keep):not(#list):not(#add) { display: none; }
-.pj.q #list .qx { display: none; }
+.pj.q > :not(.keep):not(#list):not(#add):not(#new):not(#old) { display: none; }
+.pj.q .qx { display: none; }
 .pj-search .pj-jump { margin: 12px 0 0; }
 .pj.q .pj-search .pj-jump { display: none; }
 .pj > section[id] { scroll-margin-top: 16px; }
@@ -1649,6 +1655,9 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
   .pj-cols { gap: 3px; }
   .pj-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
   .pj-shots figcaption { font-size: 13px; }
+  .pj h3.pj-gh { font-size: 22px; }
+  .pj .pj-grp + .pj-grp .pj-gh { margin-top: 40px; }
+  .pj-ctag { font-size: 10px; }
 }
 /* An empty search on /calendar: authors and books to follow (Max 2026-11-16). */
 .cal-watch { margin-top: 8px; }
