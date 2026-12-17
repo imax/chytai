@@ -392,16 +392,19 @@
     for (const a of document.querySelectorAll(".r-hava")) a.textContent = letter;
     $("#r-me-name").textContent = settings.user || "";
   }
-  // The catalog in «Пошук» (Max 2026-12-09, bot №7, variant А of canvas CM9benx84rXs2c1CzXSYRG: «Пошук по каталогу
-  // нехай буде тут а не на сторінці додай книжку»): one list, one's own books first, then the free shelf's books one
-  // hasn't taken, then the catalog (five and «Ще N»; a book one has already is left out), then notes and explanations.
-  // A catalog row opens the same card «Додати книжку»'s rows did (`catalogFind`, the site's /api/reader-find).
+  // «Пошук» looks only in one's own (Max 2026-12-17, variant А «Лише моє» of canvas RPuJpUGoRRRUYSpmuyHbL5: it «всюди
+  // шукає»): titles, then notes, explanations and mentioned books. The catalog (the free shelf's books one hasn't
+  // taken, then Chytai's catalog: five and «Ще N», a book one has left out; bot №7 of 2026-12-09 put it here) comes
+  // only by the row «Шукати «…» в каталозі Chytai» at the foot, and stays on while the field has words. A catalog row
+  // opens the same card «Додати книжку»'s rows did (`catalogFind`, the site's /api/reader-find).
   let catAll = ""; // the query whose whole catalog list is open
+  let catOn = false; // the catalog asked for since the field was last empty
   let catTimer = 0;
-  function askCat() {
+  function askCat(now) {
     clearTimeout(catTimer);
     const q = norm($("#r-pq").value);
-    if (q.length < 2 || found.has(q) || !window.reader.catalogFind) return;
+    if (!q) catOn = false;
+    if (!catOn || q.length < 2 || found.has(q) || !window.reader.catalogFind) return;
     catTimer = setTimeout(() => {
       if (norm($("#r-pq").value) !== q) return;
       found.set(q, "…");
@@ -412,7 +415,7 @@
           if (found.get(q)?.error) setTimeout(() => found.get(q)?.error && found.delete(q), 30000);
           if (norm($("#r-pq").value) === q) renderPanel();
         });
-    }, 250);
+    }, now ? 0 : 250);
   }
   // Catalog rows without the books one has (the same title before «.», «:», «(» or «,»).
   function catRows(q, hits) {
@@ -426,22 +429,27 @@
       return `<button type="button" class="r-pcat" data-cat-card="${i}" data-act="psearch-cat">${rcover({ title: b.title, authors: [b.author] }, b.cover || null)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc([b.author, b.year].filter(Boolean).join(" · "))}</span>${st ? `<span class="r-pcat-a r-pcat-st">${esc(st)}</span>` : ""}</span></button>`;
     });
   }
+  const SPARK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>`;
+  const GO = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
   function foundHtml(q, hits, more, ownDone) {
     const mine = new Set((lib?.books || []).map((b) => b.path));
+    const mean = meaningHtml(q);
+    const none = !hits.length && !more && ownDone;
+    let own = (hits.length ? `<h3 class="r-phead">Книжки</h3>${hits.map(prow).join("")}` : "") + more;
+    if (none) own = `<p class="r-pnone">У ваших книжках і нотатках нічого.</p>`
+      + (canMean(q) && !meant.has(q) ? `<button type="button" class="r-pgo" data-act="mean-go"><span>${SPARK}Шукати за змістом</span>${GO}</button>` : "");
+    own += mean;
+    if (q.length < 2 || !window.reader.catalogFind) return own;
+    if (!catOn) return own + `<button type="button" class="r-pgo" data-act="pcat-open"><span>${none ? "Шукати в каталозі Chytai" : `Шукати «${esc($("#r-pq").value.trim())}» в каталозі Chytai`}</span>${GO}</button>`;
     const free = freeOf().filter((b, i, a) => a.findIndex((x) => x.path === b.path) === i && !mine.has(b.path) && matches(b, q));
     const rows = catRows(q, hits);
     const cat = found.get(q);
-    const mean = meaningHtml(q);
-    if (!hits.length && !free.length && !more && ownDone && rows && !rows.length && !mean)
-      return `<p class="r-pnone">Нічого не знайшлося.</p><p class="r-pnone r-ppaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`;
     const limit = catAll === q ? 99 : 5;
-    const catBody = rows ? (rows.length ? rows.slice(0, limit).join("") + (rows.length > limit ? `<button type="button" class="r-link r-pmore" data-act="pcat-all">Ще ${rows.length - limit}</button>` : "") : `<p class="r-pnone">Нічого.</p>`)
-      : q.length < 2 || !window.reader.catalogFind ? "" : cat?.error ? `<p class="r-pnone">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p>` : `<p class="r-pnone">Шукаю в каталозі…</p>`;
-    return (hits.length ? `<h3 class="r-phead">Книжки</h3>${hits.map(prow).join("")}` : "")
-      + mean
+    const catBody = rows ? (rows.length ? rows.slice(0, limit).join("") + (rows.length > limit ? `<button type="button" class="r-link r-pmore" data-act="pcat-all">Ще ${rows.length - limit}</button>` : "") : `<p class="r-pnone">Нічого.</p><p class="r-pnone r-ppaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`)
+      : cat?.error ? `<p class="r-pnone">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p>` : `<p class="r-pnone">Шукаю в каталозі…</p>`;
+    return own
       + (free.length ? `<h3 class="r-phead">Вільна полиця · ${free.length}</h3>` + free.map((b) => `<button type="button" class="r-pcat" data-open="${esc(b.path)}">${rcover(b)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc(author(b))}</span></span></button>`).join("") : "")
-      + (catBody ? `<h3 class="r-phead">Каталог Chytai${rows?.length ? ` · ${rows.length}` : ""}</h3>${catBody}` : "")
-      + more;
+      + `<h3 class="r-phead">Каталог Chytai${rows?.length ? ` · ${rows.length}` : ""}</h3>${catBody}`;
   }
 
   // Past the titles (Max, 2026-11-03): the query is also looked for in your notes, their thoughts and your talks
@@ -464,7 +472,6 @@
         deep = { q, hits: [], offline: true };
       }
       after();
-      if (after === renderPanel) askMeaning();
     }, 250);
   }
   const KINDS = { note: "Нотатки", chat: "Пояснення", paperChat: "Пояснення", mention: "Згадані книжки" };
@@ -492,33 +499,28 @@
 
   // «За змістом» (Max 2026-12-14, variant Б of canvas PRPjxwt4tVgjLV1aHubkyS): the words are in none of the notes (a
   // quote half remembered, or kept in English), so the server asks Haiku which notes and explanations mean it
-  // (POST /api/search/meaning). Once a query; the answer is kept for the session.
+  // (POST /api/search/meaning). Since 2026-12-17 (variant А «Лише моє») only by «Шукати за змістом», which shows when
+  // nothing of one's own has the words; before, it asked by itself and its list jumped in over the results. Once a
+  // query; the answer is kept for the session.
   const meant = new Map(); // query -> "…" | { hits } | { none: true }
-  let meanTimer = 0;
+  const canMean = (q) => !settings.guest && q.length >= 3 && deep.q === q && !deep.offline && !!window.reader.searchMeaning;
   function askMeaning() {
-    clearTimeout(meanTimer);
     const q = norm($("#r-pq").value);
-    if (settings.guest || q.length < 3 || deep.q !== q || deep.offline || meant.has(q) || !window.reader.searchMeaning) return;
-    // Words found in a note or an explanation (a paper book's too, «Обведене на фото»): nothing to ask. Only notes
-    // counted before, so a hit in an explanation got «У нотатках такого слова немає.» and Haiku's list over it (Max
-    // 2026-12-17, «хутенько»).
-    if (deep.hits.some((h) => h.kind !== "mention")) return;
-    meanTimer = setTimeout(() => {
-      if (norm($("#r-pq").value) !== q) return;
-      meant.set(q, "…");
-      window.ReadingTime?.count("search-meaning");
-      const books = myBooks().map((b) => ({ p: b.path, t: b.title }));
-      window.reader.searchMeaning($("#r-pq").value.trim(), books)
-        .then((d) => meant.set(q, d?.capped ? { none: true } : { hits: d?.hits || [] }))
-        .catch(() => meant.delete(q))
-        .finally(() => norm($("#r-pq").value) === q && renderPanel());
-    }, 500);
+    if (!canMean(q) || meant.has(q)) return;
+    meant.set(q, "…");
+    window.ReadingTime?.count("search-meaning");
+    const books = myBooks().map((b) => ({ p: b.path, t: b.title }));
+    window.reader.searchMeaning($("#r-pq").value.trim(), books)
+      .then((d) => meant.set(q, d?.capped ? { none: true, capped: true } : { hits: d?.hits || [] }))
+      .catch(() => meant.delete(q))
+      .finally(() => norm($("#r-pq").value) === q && renderPanel());
   }
   function meaningHtml(q) {
     const m = meant.get(q);
-    if (!m || m.none) return "";
-    const head = `<p class="r-pnone">У нотатках такого слова немає.</p><h3 class="r-phead r-pmean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>За змістом</h3>`;
+    if (!m) return "";
+    const head = `<h3 class="r-phead r-pmean">${SPARK}За змістом</h3>`;
     if (m === "…") return `${head}<p class="r-pnone">Шукаю за змістом…</p>`;
+    if (m.none) return "";
     const byPath = new Map(myBooks().map((b) => [b.path, b]));
     const rows = m.hits.map((h, i) => [h, i]).filter(([h]) => byPath.has(h.book));
     return head + (rows.length ? rows.map(([h, i]) => hitRow(h, byPath.get(h.book), q, `data-act="mean-hit" data-i="${i}"`)).join("") : `<p class="r-pnone">Нічого.</p>`);
@@ -1742,6 +1744,8 @@
     if (el.dataset.take) return takeBook(el.dataset.take, el);
     if (el.dataset.catCard != null) return catalogCard(Number(el.dataset.catCard));
     if (el.dataset.act === "pcat-all") return (catAll = norm($("#r-pq").value)), (panelHtml = ""), renderPanel();
+    if (el.dataset.act === "pcat-open") return (catOn = true), askCat(true), renderPanel();
+    if (el.dataset.act === "mean-go") return askMeaning(), renderPanel();
     if (el.dataset.act === "wall-book") return (notesBook = el.dataset.p === notesBook ? "" : el.dataset.p), (notesLimit = 60), renderPanel(), $("#r-pfound").scrollTo?.(0, 0);
     if (el.dataset.act === "wall-more") return (notesLimit += 120), renderPanel();
     if (el.dataset.act === "wall-note") return go(notesAll?.[Number(el.dataset.i)]);

@@ -1219,13 +1219,17 @@ A flag only when Max asks for one, or when the change could break what readers u
   (`Library.add`) and «Назва, автор, обкладинка». Of their server routes only `/api/club` stays (`/api/wish`, `/api/notes/all`, `/api/library/seen` went on 2026-12-13).
 - Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
-  The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, the free shelf, the catalog, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
-  a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`; words no note or explanation has
-  (3+ letters, signed in, online) ask «За змістом» 0.5 s after the word results (Max 2026-12-14, variant Б of canvas
+  The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: only one's own, Max 2026-12-17, variant А «Лише моє» of canvas
+  RPuJpUGoRRRUYSpmuyHbL5: one's books, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30);
+  the free shelf and the catalog only after the row «Шукати «…» в каталозі Chytai» (`.r-pgo`, `pcat-open`, `catOn` until
+  the field is empty); «/» and ⌘F off a book focus it;
+  a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`; nothing of one's own
+  = «У ваших книжках і нотатках нічого.» with the rows «Шукати за змістом» (3+ letters, signed in, online; `mean-go`,
+  never asked by itself since 2026-12-17: its list jumped in over the results) and «Шукати в каталозі Chytai»; «За змістом» (Max 2026-12-14, variant Б of canvas
   PRPjxwt4tVgjLV1aHubkyS): `POST /api/search/meaning {q, books:[{p,t}]}` = search.js `searchMeaning`, Haiku over
   `meaningCorpus` (notes + explanations, newest first, cached block), up to 8 hits `meaning: true`; 30 a reader a day,
   300 for all (Telegram once), Max none, `{capped:true}` past them; stats day `meaning`; taps `search-meaning`,
-  `act-mean-hit`), rows Мої книжки ·
+  `act-mean-hit`, `act-mean-go`), rows Мої книжки ·
   Хочу прочитати (`r-pnav-want`, page `want`) · Домашня бібліотека (`r-pnav-lib`, page `lib`, owner only) · Згадані книжки
   (`r-pnav-mentions`, page `mentions`, drawn by scratch.js `alone`; its count `#r-n-mentions`, scratch.js `count`, Max 2026-12-03) · Книжкові теми · Щоденник (page `journey`) · Що нового (page `news`) · Адмінка (owner) · Додати книжку (`.r-pnav-add`) · Видалені книжки (was «Кошик», Max 2026-12-13; only when any); the avatar with
   «Налаштування» at its foot (`.r-pme`). A phone: the home header is ☰ (`.r-panel-btn`) · logo · the circled «+»
@@ -1326,13 +1330,13 @@ A flag only when Max asks for one, or when the change could break what readers u
   Мої кабінети»). A new place or catalog = a block in want.js `BLOCKS` and a row there.
   «Додати книжку» (page `add`, «+»): no search field since 2026-12-09 (`addStartHtml`: file, paper book, «Як це
   працює», «Де ще шукаємо»: Yakaboo, Book.ua, «Вільна полиця · N» unfolding `freeSection`). The catalog is in the
-  panel's «Пошук» (Max 2026-12-09, bot №7, variant А of canvas CM9benx84rXs2c1CzXSYRG; home.js `foundHtml`): one list,
-  one's books, the free shelf's books not taken, «Каталог Chytai» (`askCat` → `catalogFind`, 250 ms after the last
-  letter, the reader keeps an answer 10 min; five rows and «Ще N», a book one has, by title head, left out), then notes
-  and explanations; nothing anywhere = «Нічого не знайшлося» and «Сфотографуйте обкладинку». A catalog row opens the
+  panel's «Пошук» (Max 2026-12-09, bot №7, variant А of canvas CM9benx84rXs2c1CzXSYRG; home.js `foundHtml`), since
+  2026-12-17 behind its row «Шукати «…» в каталозі Chytai» under one's own results: the free shelf's books not taken,
+  «Каталог Chytai» (`askCat` → `catalogFind`, 250 ms after the last letter, at once after the tap, the reader keeps an
+  answer 10 min; five rows and «Ще N», a book one has, by title head, left out); none = «Нічого.» and «Сфотографуйте обкладинку». A catalog row opens the
   book's card (`catalogCard`: `Paper.card` with «Хочу прочитати» (mentions.js `data-mn-want`, event `want-added`),
   «Читаю паперову» as text (paper.js `data-pf-add`), `Want.where` from `/api/mentions/card`, the book's page; no price
-  line). Taps `act-psearch-cat`, `act-pcat-all`.
+  line). Taps `act-pcat-open`, `act-psearch-cat`, `act-pcat-all`.
 - Reader «Щоденник» (Max 2026-12-13, Г + З3 + С1 of canvas 6RFGyKLcKpBNQDbT8QMRas; in place of «Статистика», «вираховані
   хвилини … фігня»; `src/renderer/diary.js`): the reader writes by hand what they read and how long, a book of theirs or
   any other (a paper book read elsewhere). No part of the day, no pages (Max: the form «атакує ADHD»). Items kind

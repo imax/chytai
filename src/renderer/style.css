@@ -984,6 +984,14 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 /* «За змістом» (Max 2026-12-14, variant Б of canvas PRPjxwt4tVgjLV1aHubkyS): Haiku found it by meaning. */
 .r-pmean { display: flex; align-items: center; gap: 6px; color: var(--r-ochre); }
 .r-pmean svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* «Лише моє» (Max 2026-12-17, variant А of canvas RPuJpUGoRRRUYSpmuyHbL5): the catalog and «За змістом» only by a row. */
+.r-pgo { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--r-pline); border-radius: 12px; background: var(--r-chip); color: var(--r-ink); font: 500 14px var(--r-sans); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.r-pgo + .r-pgo { margin-top: 8px; }
+.r-pgo > span { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.r-pgo svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.r-pgo > span svg { width: 14px; height: 14px; color: var(--r-ochre); }
+.r-pgo > svg { color: var(--r-ink2); }
+@media (hover: hover) { .r-pgo:hover { color: var(--r-ochre); } }
 /* The search page with nothing typed: the notes of all books, the covers above narrow them to one book. */
 .r-pnbs { display: flex; gap: 8px; overflow-x: auto; margin: 2px -22px 4px; padding: 6px 22px 4px; scrollbar-width: none; }
 .r-pnbs::-webkit-scrollbar { display: none; }
