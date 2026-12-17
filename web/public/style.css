@@ -1649,6 +1649,18 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj > section[id] { scroll-margin-top: 16px; }
 #list > section[id] { scroll-margin-top: 70px; }
 .pj-cat { margin-bottom: 26px; }
+/* Media and blog categories folded (Max 2026-12-17): one line each with its count, a chevron turns when open. */
+details.pj-cat { margin: 0; border-bottom: 1px solid var(--rule); }
+details.pj-cat:first-of-type { border-top: 1px solid var(--rule); }
+details.pj-cat > summary { list-style: none; cursor: pointer; padding: 13px 0; }
+details.pj-cat > summary::-webkit-details-marker { display: none; }
+details.pj-cat > summary h3 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 16px; }
+details.pj-cat > summary h3::before { content: "›"; display: inline-block; width: 12px; color: var(--muted); transition: transform .15s; }
+details.pj-cat[open] > summary h3::before { transform: rotate(90deg); }
+details.pj-cat > summary h3 small { margin-left: auto; font: 14px var(--sans); color: var(--muted); }
+details.pj-cat > summary:hover h3 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+details.pj-cat[open] { padding-bottom: 22px; }
+details.pj-cat .pj-list li:last-child { border-bottom: 0; }
 .pj-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
 .pj-list li { padding: 11px 0 12px; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.45; }
 .pj-list li.gone { opacity: 0.6; }

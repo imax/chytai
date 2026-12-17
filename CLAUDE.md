@@ -862,7 +862,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   Книгарні / Аудіокниги / Порівняння цін / Оренда та обмін / Бібліотеки, каталоги, спільноти / Для дітей / Вебпроза; the shops split in three and Аудіокниги split out of
   shops and readers the same day), each category a big heading with anchor `#cat-<slug>` (`pjAnchor`),
   newest first, products without a picture or closed as one «Без знімка:» line under it; then the 2026 chart, «Що
-  будують», «Аудиторія», the list of media and bloggers (anchors `#media-…`, `#blogs-…`), «Як рахували», the add form.
+  будують», «Аудиторія», the list of media and bloggers (each category a folded `<details>` with its count, Max 2026-12-17: «згорнути по дефолту»; anchors `#media-…`, `#blogs-…` open theirs, a search opens those with hits and folds them back when cleared), «Як рахували», the add form.
   A launch date is «жовтень 2026» for 2026, only the year before (`pjWhen`). No jump nav (Max took it out). The search
   (`PJ_SEARCH` + `pjFold`, the page's one script) switches the year to «Усі» and leaves only the rows that hold every word
   (`data-q`: name, what, category, numbers, address; a word of 4+ letters loses its last vowel) and the add form, `?q=`

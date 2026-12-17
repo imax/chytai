@@ -3406,6 +3406,16 @@ const PJ_SEARCH = `<script>(() => {
     // The catalog's cards are searched too (the list has no products since Max 2026-12-17), in every year and category.
     if (words.length) document.getElementById("pj-y-all").checked = document.getElementById("pj-c-all").checked = true;
     for (const box of page.querySelectorAll(".pj-grp, .pj-rest, #list .pj-cat, #list > section, #catalog")) box.classList.toggle("qx", !!words.length && !box.querySelector("[data-q]:not(.qx)"));
+    // Folded media and blog categories open while they hold a hit, and go back as they were when the field empties.
+    for (const d of page.querySelectorAll("details.pj-cat")) {
+      if (words.length) {
+        if (!("was" in d.dataset)) d.dataset.was = d.open ? "1" : "";
+        d.open = !!d.querySelector("[data-q]:not(.qx)");
+      } else if ("was" in d.dataset) {
+        d.open = !!d.dataset.was;
+        delete d.dataset.was;
+      }
+    }
     out.hidden = !words.length;
     out.innerHTML = n ? "Знайшлося: " + n : 'Нічого не знайшлося. <a class="text-link" href="#add">Додайте проєкт</a>, якщо його тут немає.';
     const u = new URL(location.href);
@@ -3427,6 +3437,14 @@ const PJ_SEARCH = `<script>(() => {
   // The field is always open again (Max 2026-12-17: «пошук давай повернемо, як був, зразу рядок»).
   const q = new URL(location.href).searchParams.get("q");
   if (q) { f.value = q; run(); }
+  // A link to a folded category (#media-podkasty) opens it.
+  const reveal = () => {
+    const t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const d = t && t.closest("details");
+    if (d && !d.open) { d.open = true; t.scrollIntoView(); }
+  };
+  reveal();
+  addEventListener("hashchange", reveal);
 })();</script>`;
 const pjNum = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "").replace(".", ",")} тис.` : String(n));
 // Bars of a whole with its new part: grey before 2025, green since.
@@ -3598,13 +3616,15 @@ ${cats
   .map((c) => {
     const rows = items.filter((x) => x.c === c).sort((a, b) => !!p.gone(a) - !!p.gone(b) || (b.l || "").localeCompare(a.l || ""));
     const a = pjAnchor(k === "Блогери" ? "blogs" : "media", c);
-    return `<div class="pj-cat${rows.some((x) => x.new) ? "" : " old"}"><h3 id="${a}"><a class="pj-a" href="#${a}">${esc(c)}</a></h3><ul class="pj-list">${rows
+    // Folded by default (Max 2026-12-17: «довга сторінка за рахунок каталогів медіа блогерів… згорнути по дефолту»):
+    // a line a category with its count; a link to its anchor or a search opens it (PJ_SEARCH).
+    return `<details class="pj-cat${rows.some((x) => x.new) ? "" : " old"}"><summary><h3 id="${a}">${esc(c)}<small>${rows.length}</small></h3></summary><ul class="pj-list">${rows
       .map((x) => {
         const name = x.u ? `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>` : esc(x.n);
         const tags = `${x.new ? '<span class="pj-tag new">нове</span>' : ""}${x.s ? `<span class="pj-tag">${esc(x.s)}</span>` : ""}`;
         return `<li class="${x.new ? "new" : ""}${p.gone(x) ? " gone" : ""}" data-q="${attr(pjQ(x))}"><div class="pj-head"><b>${name}</b>${tags}<span class="pj-when">${esc(pjWhen(x.l))}</span></div><p>${esc(x.w)}</p>${x.m ? `<p class="pj-m">${esc(x.m)}</p>` : ""}</li>`;
       })
-      .join("")}</ul></div>`;
+      .join("")}</ul></details>`;
   })
   .join("")}</section>`;
   }).join("");
