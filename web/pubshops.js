@@ -27,7 +27,7 @@ const SHOPS = [
   { id: "knyholav", name: "#книголав", base: "https://knigolove.ua", shelves: ["knyholav"], page: /\/(book|ebook)\/[^/?#]+$/ },
   { id: "ranok", name: "Ранок", base: "https://www.ranok.com.ua", shelves: ["fabula", "shcheodnu", "readberry"], page: /\/info-[^/?#]+-\d+\.html$/, maps: /sitemap_products_/ },
   { id: "ababahalamaha", name: "А-БА-БА-ГА-ЛА-МА-ГА", base: "https://store.ababahalamaha.com.ua", shelves: ["ababahalamaha"], page: /^https:\/\/store\.ababahalamaha\.com\.ua\/[^/?#]+$/ },
-  { id: "vyd21", name: "Видавництво 21", base: "https://books-xxi.com.ua", shelves: ["vyd21", "chornivivtsi"], page: /\/products\/[^/?#]+$/ },
+  { id: "vyd21", name: "Видавництво 21", base: "https://books-xxi.com.ua", shelves: ["vyd21", "chornivivtsi", "meridian"], page: /\/products\/[^/?#]+$/ },
   { id: "arthuss", name: "ArtHuss", base: "https://www.arthuss.com.ua", shelves: ["arthuss"], page: /\/shop\/[^/?#]+$/ },
   { id: "burlaka", name: "Видавництво Ростислава Бурлаки", base: "https://vrb.com.ua", shelves: ["burlaka"], page: /^https:\/\/vrb\.com\.ua\/[^/?#]+$/ },
   { id: "astroliabiia", name: "Астролябія", base: "https://astrolabium.com.ua", shelves: ["astroliabiia"], page: /^https:\/\/astrolabium\.com\.ua\/(?!en\/)[^/?#]+\.html$/ },

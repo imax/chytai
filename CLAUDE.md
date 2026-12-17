@@ -952,6 +952,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   454 ₴ showed as 649 ₴): `parsePage` drops `<del>` before its fallbacks. Лабораторія, Nebo and Жорж are catalog shelves
   (catalogs.js, a book page read weekly): their prices come from the catalog pages each refresh (`listingPrices`,
   `labPrices`: each format's `data-sku` + `data-price`; «уцінка» has no ISBN and stays out).
+- A shop that also sells a sister house's books lists that shelf too (books-xxi.com.ua: Видавництво 21, Чорні вівці,
+  Meridian Czernowitz, Max 2026-12-17).
 - A new shop: one line in `SHOPS` once `node -e` with `parsePage` finds ISBNs on its pages. No ISBN on the page
   (Vivat, Темпора, Комубук, Discursus, Varvar) or no sitemap (ARTBOOKS, Апріорі, Арій) = not yet. The full table and
   the shops that refuse us (ask for a feed): Claude Doc https://claude.ai/artifact/EFuvuj3A23Pb58SHVPAKbz. Never a
