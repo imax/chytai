@@ -953,7 +953,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   (catalogs.js, a book page read weekly): their prices come from the catalog pages each refresh (`listingPrices`,
   `labPrices`: each format's `data-sku` + `data-price`; «уцінка» has no ISBN and stays out).
 - A shop that also sells a sister house's books lists that shelf too (books-xxi.com.ua: Видавництво 21, Чорні вівці,
-  Meridian Czernowitz, Max 2026-12-17).
+  Meridian Czernowitz, Max 2026-12-17). A page that sells the paper book and the e-book (books-xxi: `product-price-e`,
+  450 ₴ / 300 ₴) gives two rows: column `pub_pages.ebook` {price, files}, `build` adds the e-book tuple; «Де взяти»
+  keeps one row per page and format (`where`).
 - A new shop: one line in `SHOPS` once `node -e` with `parsePage` finds ISBNs on its pages. No ISBN on the page
   (Vivat, Темпора, Комубук, Discursus, Varvar) or no sitemap (ARTBOOKS, Апріорі, Арій) = not yet. The full table and
   the shops that refuse us (ask for a feed): Claude Doc https://claude.ai/artifact/EFuvuj3A23Pb58SHVPAKbz. Never a

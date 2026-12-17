@@ -9,7 +9,7 @@
 // old price); one of no book of ours after two months. A shop
 // sells other publishers' books too (BookChef, Наш Формат): only ISBNs of the publisher's own shelf get its row.
 // Pages that look like our titles go first, so a big shop gives its matches in the first days.
-// Kept for the site: meta `pubshops:links` (book id -> [[shop, url, price, status, format], …]), ~6 thousand books.
+// Kept for the site: meta `pubshops:links` (book id -> [[shop, url, price, status, format, files?], …]), ~6 thousand books.
 // Shops that refuse us (Stone, Віхола, Yakaboo, Жупанський, Кафедра, Залізний тато): Max asks them for a
 // feed (the Claude Doc «Сайти видавництв: прямі лінки в «Де взяти»», linked from CLAUDE.md).
 const zlib = require("zlib");
@@ -53,7 +53,9 @@ const ldOf = (html) =>
   });
 const STATUS = (s) => (/InStock|LimitedAvailability|OnlineOnly/i.test(s) ? "є" : /PreOrder|PreSale/i.test(s) ? "передзамовлення" : /OutOfStock|SoldOut|Discontinued/i.test(s) ? "немає" : "");
 
-// What a book's page says: { isbn, price, status, format, title } (isbn "" = not a book page, or no ISBN on it).
+// What a book's page says: { isbn, price, status, format, title, ebook } (isbn "" = not a book page, or no ISBN on it).
+// `ebook` = the same page's e-book beside the paper one ({price, files}, "" when none): books-xxi.com.ua sells both on one
+// page (Max 2026-12-17, «Ми тебе не чекали»: 450 ₴ paper, 300 ₴ e-book).
 function parsePage(html, url = "") {
   const prod = ldOf(html).find((x) => /Product|Book/.test([].concat(x?.["@type"] || []).join(" ")));
   const offer = [].concat(prod?.offers || [])[0] || {};
@@ -79,7 +81,10 @@ function parsePage(html, url = "") {
   if (!status) status = /немає в наявності|нема в наявності|розпродано|закінчився|out of stock/i.test(mainText) ? "немає" : /передзамовлення|предзамовлення/i.test(mainText) ? "передзамовлення" : price ? "є" : "";
   const title = ent(String(prod?.name || (main.match(/^<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/) || [])[1] || "").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
   const format = /(^|[-/])e-?book|електронн/i.test(url + " " + title) ? "e-book" : "папір";
-  return { isbn, price: Math.round(price), status, format, title };
+  const ePrice = format === "папір" ? num((html.match(/id="product-price-e"[^>]*value="([\d.,]+)"|value="([\d.,]+)"[^>]*id="product-price-e"/) || []).slice(1).find(Boolean)) : 0;
+  const files = ["EPUB", "PDF", "MOBI"].filter((f) => new RegExp(`id="ebook-format-${f}"|for="ebook-format-${f}"`, "i").test(html));
+  const ebook = ePrice ? JSON.stringify({ price: Math.round(ePrice), files }) : "";
+  return { isbn, price: Math.round(price), status, format, title, ebook };
 }
 
 // Every address of a sitemap and its children (gzip too), at most 200 files; `maps` = which child sitemaps to read.
@@ -105,6 +110,7 @@ class PubShops {
   constructor({ store, fetchImpl = fetch, log = () => {}, shops = SHOPS, pause = PAUSE }) {
     Object.assign(this, { store, fetchImpl, log, db: store.db, shops, pause });
     this.db.exec("CREATE TABLE IF NOT EXISTS pub_pages (shop TEXT NOT NULL, url TEXT NOT NULL, isbn TEXT NOT NULL DEFAULT '', price INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT '', format TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', checked INTEGER NOT NULL DEFAULT 0, pri INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (shop, url))");
+    if (!this.db.prepare("PRAGMA table_info(pub_pages)").all().some((c) => c.name === "ebook")) this.db.exec("ALTER TABLE pub_pages ADD COLUMN ebook TEXT NOT NULL DEFAULT ''");
     this.running = false;
     this.cache = null;
   }
@@ -174,18 +180,18 @@ class PubShops {
       ...old.filter((r) => isbns.has(r.isbn)),
       ...q("checked > 0 AND checked < ? ", 5000, Date.now() - 60 * DAY).filter((r) => !isbns.has(r.isbn)).slice(0, 100),
     ];
-    const save = db.prepare("UPDATE pub_pages SET isbn = ?, price = ?, status = ?, format = ?, title = ?, checked = ? WHERE shop = ? AND url = ?");
+    const save = db.prepare("UPDATE pub_pages SET isbn = ?, price = ?, status = ?, format = ?, title = ?, checked = ?, ebook = ? WHERE shop = ? AND url = ?");
     let n = 0;
     let fails = 0;
     for (const r of due) {
       if (Date.now() > until) break;
       try {
         const p = parsePage(await this.get(r.url), r.url);
-        save.run(p.isbn, p.price, p.status, p.format, p.title.slice(0, 200), Date.now(), shop.id, r.url);
+        save.run(p.isbn, p.price, p.status, p.format, p.title.slice(0, 200), Date.now(), p.ebook, shop.id, r.url);
         fails = 0;
       } catch (e) {
         // A page gone (404) is no book until the next 60-day look; a shop that keeps failing is left for this run.
-        if (e.status === 404 || e.status === 410) save.run("", 0, "", "", "", Date.now(), shop.id, r.url);
+        if (e.status === 404 || e.status === 410) save.run("", 0, "", "", "", Date.now(), "", shop.id, r.url);
         if (++fails >= 10) throw new Error(`${shop.id}: ${e.message} ×10`);
       }
       n++;
@@ -200,13 +206,16 @@ class PubShops {
     let n = 0;
     for (const shop of this.shops) {
       const { isbns } = this.own(shop);
-      for (const r of this.db.prepare("SELECT url, isbn, price, status, format FROM pub_pages WHERE shop = ? AND isbn != ''").all(shop.id)) {
+      for (const r of this.db.prepare("SELECT url, isbn, price, status, format, ebook FROM pub_pages WHERE shop = ? AND isbn != ''").all(shop.id)) {
         const id = isbns.get(r.isbn);
         if (!id || !r.status) continue;
         const list = (links[id] ||= []);
         if (list.some((x) => x[1] === r.url)) continue;
         list.push([shop.id, r.url, r.price, r.status, r.format]);
         n++;
+        // The page's e-book: a file sold online is always there.
+        const e = r.ebook ? JSON.parse(r.ebook) : null;
+        if (e?.price) list.push([shop.id, r.url, e.price, "є", "e-book", e.files]), n++;
       }
     }
     this.db.set("pubshops:links", JSON.stringify({ at: Date.now(), books: Object.keys(links).length, links }));
@@ -249,9 +258,9 @@ class PubShops {
     if (!book) return [];
     if (!this.cache || Date.now() - this.cache.at > 10 * 60 * 1000) this.cache = { at: Date.now(), links: JSON.parse(this.db.get("pubshops:links") || "null")?.links || {} };
     const list = this.cache.links[this.store.canonical(book.id)] || this.cache.links[book.id] || [];
-    return list.map(([sid, url, price, status, format]) => {
+    return list.map(([sid, url, price, status, format, files]) => {
       const shop = this.shops.find((s) => s.id === sid);
-      return { id: `pub-${sid}-${url}`, shelf: { id: `pub-${sid}`, name: shop?.name || sid, kind: "publisher" }, links: [{ label: shop?.name || sid, url }], format, price: price ? `${price} ₴` : "", status, own: true };
+      return { id: `pub-${sid}-${url}${format === "e-book" ? "#e" : ""}`, shelf: { id: `pub-${sid}`, name: shop?.name || sid, kind: "publisher" }, links: [{ label: shop?.name || sid, url }], format, price: price ? `${price} ₴` : "", status, own: true, ...(files?.length ? { files } : {}) };
     });
   }
 

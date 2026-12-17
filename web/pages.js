@@ -828,12 +828,14 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   // In stock first, then the publisher's own over a shop reselling it (Старий Лев sells partners' books).
   const rank = (e) => (e.status === "є" ? 0 : e.status === "передзамовлення" ? 1 : 2) * 4 + (e.edition ? 2 : 0) + (e.format === "e-book" ? 1 : 0) + (e.format === "аудіо" ? 1 : 0);
   // `shops`: the editions, every row to one shop folded into one (megogo.js withShop).
-  const eds = [...(book.shops || book.editions || []), ...free].filter((e) => !seen.has(e.links[0].url) && seen.add(e.links[0].url)).sort((a, b) => rank(a) - rank(b));
+  // One page may sell the book on paper and as an e-book (pubshops.js: books-xxi.com.ua): one row a format.
+  const eds = [...(book.shops || book.editions || []), ...free].filter((e) => ((k) => !seen.has(k) && seen.add(k))(`${e.links[0].url}|${e.format || ""}`)).sort((a, b) => rank(a) - rank(b));
+  const shopUrls = new Set(eds.map((e) => e.links[0].url));
   // A free text (openlinks.js) before the shops abroad.
   // A book in Latin letters gets Amazon and Google Books as searches in «Шукати» (abroadSearch), so their own links
   // (often a dead /dp/ ISBN or Google's «about» page, Max 2026-12-09) are not repeated under «Інше».
   const far = abroadSearch(book);
-  const links = [...(ukrlib ? [ukrlib] : []), ...(book.links || [])].filter((l) => !seen.has(l.url) && !far.some((x) => x.label === l.label));
+  const links = [...(ukrlib ? [ukrlib] : []), ...(book.links || [])].filter((l) => !shopUrls.has(l.url) && !far.some((x) => x.label === l.label));
   // Only where it can be had (Max, 2026-10-20: «показувати там де є, а не там де немає»); the shops
   // that are out of it fold into one quiet line, each named once.
   const gone = (e) => e.status === "немає";
