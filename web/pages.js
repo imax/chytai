@@ -3403,16 +3403,26 @@ const PJ_SEARCH = `<script>(() => {
       li.classList.toggle("qx", !hit);
       if (hit && words.length) n++;
     }
-    // The catalog's cards are searched too (the list has no products since Max 2026-12-17), in every year.
-    if (words.length) document.getElementById("pj-y-all").checked = true;
+    // The catalog's cards are searched too (the list has no products since Max 2026-12-17), in every year and category.
+    if (words.length) document.getElementById("pj-y-all").checked = document.getElementById("pj-c-all").checked = true;
     for (const box of page.querySelectorAll(".pj-grp, .pj-rest, #list .pj-cat, #list > section, #catalog")) box.classList.toggle("qx", !!words.length && !box.querySelector("[data-q]:not(.qx)"));
     out.hidden = !words.length;
     out.innerHTML = n ? "Знайшлося: " + n : 'Нічого не знайшлося. <a class="text-link" href="#add">Додайте проєкт</a>, якщо його тут немає.';
     const u = new URL(location.href);
     words.length ? u.searchParams.set("q", f.value) : u.searchParams.delete("q");
+    if (words.length) for (const k of ["cat", "year"]) u.searchParams.delete(k);
     history.replaceState(null, "", u);
   };
   f.addEventListener("input", run);
+  // A year or category chip goes into the address, so the filtered page can be shared (\`?cat=…&year=…\`).
+  page.addEventListener("change", (e) => {
+    const r = e.target;
+    if (!r.matches(".pj-yr, .pj-cr")) return;
+    const u = new URL(location.href), k = r.name === "pj-c" ? "cat" : "year";
+    r.value === "all" ? u.searchParams.delete(k) : u.searchParams.set(k, r.value);
+    u.hash = "";
+    history.replaceState(null, "", u);
+  });
   f.addEventListener("keydown", (e) => { if (e.key === "Escape") { f.value = ""; run(); } });
   // The field is always open again (Max 2026-12-17: «пошук давай повернемо, як був, зразу рядок»).
   const q = new URL(location.href).searchParams.get("q");
@@ -3489,7 +3499,11 @@ const PJ_ORDER = ["Трекери й читацькі щоденники", "Чи
 // Max: «додати більше років… а решту вже зібрати в інше») and a line of links to the categories (Max: fewer
 // categories, so it fits one line). The year filter is CSS only (:has on the checked radio, rules made here from the
 // years), every count carries one number a year (`pj-n`), the one for the checked year shows.
-function pjAll(p) {
+// Both the years and the categories are filters (Max 2026-12-17: «категорії та рік переробимо на фільтр, не навігацію.
+// щоб решта ховалась. і залишався урл, який можна пошарити»): two rows of radios, CSS hides the rest, the page's script
+// keeps the choice in the address (`?cat=<slug>&year=<2026|earlier>`) and the server ticks it for a shared link. A chip
+// that would show nothing under the other choice is hidden, so clicks never reach an empty catalog.
+function pjAll(p, sel = {}) {
   const prods = p.LIST.filter((x) => x.k === "Продукт");
   const per = {};
   for (const x of prods) if (x.y) per[x.y] = (per[x.y] || 0) + 1;
@@ -3500,8 +3514,12 @@ function pjAll(p) {
   const groups = {};
   for (const x of prods) (groups[x.c] ||= []).push(x);
   const cats = Object.entries(groups)
-    .map(([name, rows]) => ({ name, rows: rows.sort((a, b) => (b.l || "").localeCompare(a.l || "") || (b.a || 0) - (a.a || 0)) }))
+    .map(([name, rows]) => ({ name, slug: pjAnchor("cat", name).slice(4), rows: rows.sort((a, b) => (b.l || "").localeCompare(a.l || "") || (b.a || 0) - (a.a || 0)) }))
     .sort((a, b) => (PJ_ORDER.indexOf(a.name) + 1 || 99) - (PJ_ORDER.indexOf(b.name) + 1 || 99) || b.rows.length - a.rows.length);
+  // The choice from the address: a year chip's value is its year or «earlier»; an empty pair falls back to every year.
+  let cat = cats.find((g) => g.slug === sel.cat) ? sel.cat : "all";
+  let yr = sel.year === "earlier" ? "old" : keys.includes(String(sel.year)) && sel.year !== "all" && sel.year !== "old" ? String(sel.year) : "all";
+  if (cat !== "all" && yr !== "all" && !cats.find((g) => g.slug === cat).rows.some((x) => key(x) === yr)) yr = "all";
   const card = (x) => {
     const go = (inner) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${inner}</a>`;
     const img = `<img src="/projects-img/${x.img}.jpg" alt="${attr(x.n)}" width="640" height="400" loading="lazy">`;
@@ -3516,26 +3534,41 @@ function pjAll(p) {
           .join("")}.</p>`
       : "";
   const shown = (x) => x.img && !p.gone(x);
+  // A year chip's count follows the chosen category (`pj-yn`, one a category), a category's the chosen year (`pj-n`).
+  const ynum = (k) => [{ slug: "all", rows: prods }, ...cats].map((g) => `<small class="pj-yn" data-c="${g.slug}">${k === "all" ? g.rows.length : g.rows.filter((x) => key(x) === k).length}</small>`).join("");
   const chips = keys
-    .map((k) => `<input type="radio" name="pj-y" id="pj-y-${k}" class="pj-yr"${k === "all" ? " checked" : ""}><label for="pj-y-${k}">${k === "all" ? "Усі" : k === "old" ? "Раніше" : k}<small>${k === "all" ? prods.length : prods.filter((x) => key(x) === k).length}</small></label>`)
-    .join("");
-  const links = cats.map((g) => `<a class="pj-cl" href="#${pjAnchor("cat", g.name)}" data-has="${[...new Set(g.rows.map(key))].join(" ")}">${esc(PJ_CHIP[g.name] || g.name)}${counts(g.rows)}</a>`).join("");
-  const css = keys
-    .slice(1)
     .map((k) => {
-      const on = `.pj:has(#pj-y-${k}:checked)`;
-      return `${on} #catalog [data-y]:not([data-y="${k}"]),${on} #catalog .pj-grp:not(:has([data-y="${k}"])),${on} #catalog .pj-rest:not(:has([data-y="${k}"])),${on} .pj-cl:not([data-has~="${k}"]),${on} .pj-n[data-n="all"]{display:none}${on} .pj-n[data-n="${k}"]{display:inline}`;
+      const v = k === "old" ? "earlier" : k;
+      const has = cats.filter((g) => k === "all" || g.rows.some((x) => key(x) === k)).map((g) => g.slug).join(" ");
+      return `<input type="radio" name="pj-y" id="pj-y-${k}" class="pj-yr" value="${v}"${k === yr ? " checked" : ""}><label for="pj-y-${k}" data-cats="${has}">${k === "all" ? "Усі" : k === "old" ? "Раніше" : k}${ynum(k)}</label>`;
     })
     .join("");
+  const cchips = [{ slug: "all", name: "Усі категорії", rows: prods }, ...cats]
+    .map((g) => `<input type="radio" name="pj-c" id="pj-c-${g.slug}" class="pj-cr" value="${g.slug}"${g.slug === cat ? " checked" : ""}><label for="pj-c-${g.slug}" data-has="${[...new Set(g.rows.map(key))].join(" ")}">${esc(PJ_CHIP[g.name] || g.name)}${counts(g.rows)}</label>`)
+    .join("");
+  const css =
+    keys
+      .slice(1)
+      .map((k) => {
+        const on = `.pj:has(#pj-y-${k}:checked)`;
+        return `${on} #catalog [data-y]:not([data-y="${k}"]),${on} #catalog .pj-grp:not(:has([data-y="${k}"])),${on} #catalog .pj-rest:not(:has([data-y="${k}"])),${on} .pj-cr:not(:checked) + label:not([data-has~="${k}"]),${on} .pj-n[data-n="all"]{display:none}${on} .pj-n[data-n="${k}"]{display:inline}`;
+      })
+      .join("") +
+    cats
+      .map((g) => {
+        const on = `.pj:has(#pj-c-${g.slug}:checked)`;
+        return `${on} #catalog .pj-grp:not([data-c="${g.slug}"]),${on} .pj-yr:not(:checked) + label:not([data-cats~="${g.slug}"]),${on} .pj-yn[data-c="all"]{display:none}${on} .pj-yn[data-c="${g.slug}"]{display:inline}`;
+      })
+      .join("");
   const body = cats
     .map((g) => {
       const a = pjAnchor("cat", g.name);
-      return `<div class="pj-grp"><h3 class="pj-gh" id="${a}"><a class="pj-a" href="#${a}">${esc(g.name)}</a>${counts(g.rows)}</h3><div class="pj-shots">${g.rows.filter(shown).map(card).join("")}</div>${rest(g.rows.filter((x) => !shown(x)))}</div>`;
+      return `<div class="pj-grp" data-c="${g.slug}"><h3 class="pj-gh" id="${a}"><a class="pj-a" href="#${a}">${esc(g.name)}</a>${counts(g.rows)}</h3><div class="pj-shots">${g.rows.filter(shown).map(card).join("")}</div>${rest(g.rows.filter((x) => !shown(x)))}</div>`;
     })
     .join("\n");
-  return { n: prods.length, html: `<style>${css}</style><div class="pj-ctl"><div class="pj-years" role="radiogroup" aria-label="Рік запуску">${chips}</div><nav class="pj-cats" aria-label="Категорії">${links}</nav></div>\n${body}` };
+  return { n: prods.length, html: `<style>${css}</style><div class="pj-ctl"><div class="pj-years" role="radiogroup" aria-label="Рік запуску">${chips}</div><div class="pj-cats" role="radiogroup" aria-label="Категорія">${cchips}</div></div>\n${body}` };
 }
-function projectsPage({ og = "", user, p, add = {} }) {
+function projectsPage({ og = "", user, p, add = {}, sel = {} }) {
   add = { ...add, owner: !!user?.owner, guest: !user };
   const s = p.stats();
   const max = Math.max(...s.months.filter((m) => m.y === 2026).map((m) => m.names.length));
@@ -3547,7 +3580,7 @@ function projectsPage({ og = "", user, p, add = {} }) {
       return `<div class="mk-col"${tip ? ` title="${attr(tip)}"` : ""}><span class="mk-val">${n || ""}</span><span class="mk-colbar" style="height:${n ? Math.max(2, (n / max) * 100).toFixed(1) : 0}%"></span><span class="mk-year">${PJ_MON[m.m - 1]}</span></div>`;
     })
     .join("")}</div><span class="pj-y">${y}</span></div>`;
-  const all = pjAll(p);
+  const all = pjAll(p, sel);
   // The whole count, new and old (Max 2026-12-17: «у нас же тепер всі проєкти, а не тільки нові»; no tile for closed ones).
   const kn = (k) => s.kinds.find((x) => x.k === k)?.n || 0;
   const nums = [

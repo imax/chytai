@@ -852,8 +852,12 @@ A flag only when Max asks for one, or when the change could break what readers u
   in a thread and kept as `web/projects.json` (fields at the top of projects.js); /market's look. Under the head the
   search field (always open, Max 2026-12-17), the numbers, then ONE catalog «Застосунки й сервіси» of all 178 products, new
   and old together (Max 2026-12-17, variant А of canvas 8FsimaiYcWgjYGMjdLUkYk «/map: один каталог»; `pjAll` in pages.js):
-  launch-year radio chips (a year with 5+ products has its own, the rest and undated = «Раніше»; CSS only, `:has` rules
-  made per year in the page's `<style>`, each count carries one `pj-n` a year), a line of links to the nine categories
+  two rows of filters (Max 2026-12-17: «на фільтр, не навігацію… урл, який можна пошарити»): launch-year radio chips (a
+  year with 5+ products has its own, the rest and undated = «Раніше») and category radios («Усі категорії» + nine);
+  CSS hides the rest (`:has` rules made per year and per category in the page's `<style>`; a category's count carries one
+  `pj-n` a year, a year's one `pj-yn` a category; a chip that would show nothing under the other choice is hidden);
+  the script keeps the choice in the address (`?cat=<slug>&year=<2026|earlier>`), the route ticks it for a shared
+  link (`pjAll(p, sel)`), searching resets both. The nine categories
   (Max: fewer categories, merged in projects.json on 2026-12-17; their order is `PJ_ORDER` in pages.js: Трекери / Читалки /
   Книгарні / Аудіокниги / Порівняння цін / Оренда та обмін / Бібліотеки, каталоги, спільноти / Для дітей / Вебпроза; the shops split in three and Аудіокниги split out of
   shops and readers the same day), each category a big heading with anchor `#cat-<slug>` (`pjAnchor`),

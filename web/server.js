@@ -1871,7 +1871,8 @@ app.get("/map", (req, res) => {
   const p = require("./projects");
   const s = p.stats();
   const add = { stamp: auth.formStamp(), sent: req.query.added === "1", err: req.query.err === "many" ? "На сьогодні досить, дякуємо! Спробуйте завтра." : req.query.err === "old" ? "Сторінка була відкрита задовго. Надішліть ще раз." : "", shown: mapAdd.shown(), waiting: req.owner ? mapAdd.waiting() : [] };
-  res.send(pages.projectsPage({ og: ogUrl("projects", { total: s.total, fresh: s.fresh, months: s.months.map((m) => m.names.length) }), user: req.user, p, add }));
+  const sel = { cat: String(req.query.cat || ""), year: String(req.query.year || "") };
+  res.send(pages.projectsPage({ og: ogUrl("projects", { total: s.total, fresh: s.fresh, months: s.months.map((m) => m.names.length) }), user: req.user, p, add, sel }));
 });
 // «Додати проєкт» (mapadd.js, Max 2026-12-16): a plain form, no script; it waits for Max's «Показати».
 const { MapAdd, KINDS: MAP_KINDS, DAY_ALL: MAP_DAY } = require("./mapadd");
