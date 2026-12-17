@@ -849,8 +849,19 @@ A flag only when Max asks for one, or when the change could break what readers u
 ## «Українські книжкові проєкти», /map (`web/projects.js`, `projectsPage` in pages.js)
 
 - Max 2026-12-16: a count of Ukrainian book and reading projects (apps, services, media, clubs, blogs), made once by hand
-  in a thread and kept as `web/projects.json` (fields at the top of projects.js); /market's look, no script (the list's
-  «Лише нові» is a checkbox + CSS `:has`), «Що запустили у 2025–2026» = every new product with a picture (by category), then «Проєкти до 2025 року» = the older products still working, with pictures too (Max 2026-12-17: «для повноти, типу Абук»; `catalog(false)`, biggest audience first; new readers are «Читалки з AI», old ones «Читалки»; a launch date is «жовтень 2026» for 2026, only the year before, `pjWhen`, Max 2026-12-17); new products with no picture are one line «Ще N без знімка» under the new catalog, so its count = every new product; one short line of links under the head: «Нові проєкти», «Проєкти до 2025 року», «Медіа» and «Пошук», which opens the search field (a checkbox, `pj-qon`; Max 2026-12-17, `jump` in projectsPage); a category is a big heading with its count (variant Б of canvas 8FsimaiYcWgjYGMjdLUkYk; no tag on each card, Max took it back); every block and category has a readable anchor to share, its heading links to it (`pjAnchor`: «#new-trekery», «#media-podkasty»; Max 2026-12-17); products are shown once: as cards, the rest as «Ще N без знімка» lines (`pjRest`), the full list below holds only media and bloggers, and the search reads cards, those lines and the list alike (`data-q`); the search (Max 2026-12-17, `PJ_SEARCH` + `pjFold`, the page's one script) leaves only the rows that hold every word (`data-q`: name, what, category, numbers, address; a word of 4+ letters loses its last vowel) and the add form, `?q=` keeps it in the address (`img` in projects.json →
+  in a thread and kept as `web/projects.json` (fields at the top of projects.js); /market's look. Under the head the
+  search field (always open, Max 2026-12-17), the numbers, then ONE catalog «Застосунки й сервіси» of all 178 products, new
+  and old together (Max 2026-12-17, variant А of canvas 8FsimaiYcWgjYGMjdLUkYk «/map: один каталог»; `pjAll` in pages.js):
+  launch-year radio chips (a year with 5+ products has its own, the rest and undated = «Раніше»; CSS only, `:has` rules
+  made per year in the page's `<style>`, each count carries one `pj-n` a year), a line of links to the six categories
+  (Max: fewer categories, merged in projects.json on 2026-12-17: Магазини, ціни й обмін / Трекери / Для дітей / Читалки /
+  Бібліотеки, каталоги, спільноти / Вебпроза), each category a big heading with anchor `#cat-<slug>` (`pjAnchor`),
+  newest first, products without a picture or closed as one «Без знімка:» line under it; then the 2026 chart, «Що
+  будують», «Аудиторія», the list of media and bloggers (anchors `#media-…`, `#blogs-…`), «Як рахували», the add form.
+  A launch date is «жовтень 2026» for 2026, only the year before (`pjWhen`). No jump nav (Max took it out). The search
+  (`PJ_SEARCH` + `pjFold`, the page's one script) switches the year to «Усі» and leaves only the rows that hold every word
+  (`data-q`: name, what, category, numbers, address; a word of 4+ letters loses its last vowel) and the add form, `?q=`
+  keeps it in the address (`img` in projects.json →
   `public/projects-img/<img>.jpg`, 640×400: the site's first screen or the app's icon with its App Store screenshots;
   not `public/projects/`: a
   static folder named like the page's address redirects it; the address was /projects at first, Max 2026-12-16 chose /map). og card `projects` (letter j). No links from
