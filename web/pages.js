@@ -114,10 +114,10 @@ const label = (text, aside = "") => `<div class="label"><h2>${text}</h2>${aside 
 // The owner's «Адмінка» is in the footer again, not the menu (Max, 2026-11-01).
 // The logo is the way home (Max, 2026-10-20: «для чого Відкрити в навбар?»).
 // «Клуб» left the menu for a block on «Читачі» (Max, 2026-11-08: «давай спробуємо»); /club itself stays.
+// «Щоденник» left the menu too (Max 2026-12-17); /diary stays, linked from one's own shelf.
 const NAV = [
   ["/community", "Читачі", (p) => p === "/community" || p === "/@" || p === "/club"],
   ["/calendar", "Події", (p) => p === "/calendar"],
-  ["/diary", "Щоденник", (p) => p === "/diary"],
 ];
 
 // `wide`: the image is a wide picture (a list's), shown big in a shared link.
