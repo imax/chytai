@@ -870,8 +870,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   keeps it in the address (`img` in projects.json →
   `public/projects-img/<img>.jpg`, 640×400: the site's first screen or the app's icon with its App Store screenshots;
   not `public/projects/`: a
-  static folder named like the page's address redirects it; the address was /projects at first, Max 2026-12-16 chose /map). og card `projects` (letter j). No links from
-  other pages, like /libraries; in the sitemap. The page never says how fresh launches were found (we read Telegram
+  static folder named like the page's address redirects it; the address was /projects at first, Max 2026-12-16 chose /map). og card `projects` (letter j). Linked from the footer
+  («Книжкові проєкти», Max 2026-12-17), from nowhere else; in the sitemap. The page never says how fresh launches were found (we read Telegram
   channels, Max 2026-11-15: don't tell). A new count: a new projects.json (the research and its script: project files
   `ukr-book-projects/`), `UPDATED`, the pictures, the page's hand-written notes. Max 2026-12-16: a one-off look at
   the landscape, not kept up to date. The same evening a wider search added 75 (289 in all after Max took out The Ukrainians and Translate Ukraine): Google Play only with the developer's
