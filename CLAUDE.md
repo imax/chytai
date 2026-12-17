@@ -853,9 +853,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   search field (always open, Max 2026-12-17), the numbers, then ONE catalog «Застосунки й сервіси» of all 178 products, new
   and old together (Max 2026-12-17, variant А of canvas 8FsimaiYcWgjYGMjdLUkYk «/map: один каталог»; `pjAll` in pages.js):
   launch-year radio chips (a year with 5+ products has its own, the rest and undated = «Раніше»; CSS only, `:has` rules
-  made per year in the page's `<style>`, each count carries one `pj-n` a year), a line of links to the seven categories
+  made per year in the page's `<style>`, each count carries one `pj-n` a year), a line of links to the nine categories
   (Max: fewer categories, merged in projects.json on 2026-12-17; their order is `PJ_ORDER` in pages.js: Трекери / Читалки /
-  Магазини, ціни й обмін / Аудіокниги / Бібліотеки, каталоги, спільноти / Для дітей / Вебпроза; Аудіокниги split out of
+  Книгарні / Аудіокниги / Порівняння цін / Оренда та обмін / Бібліотеки, каталоги, спільноти / Для дітей / Вебпроза; the shops split in three and Аудіокниги split out of
   shops and readers the same day), each category a big heading with anchor `#cat-<slug>` (`pjAnchor`),
   newest first, products without a picture or closed as one «Без знімка:» line under it; then the 2026 chart, «Що
   будують», «Аудиторія», the list of media and bloggers (anchors `#media-…`, `#blogs-…`), «Як рахували», the add form.
