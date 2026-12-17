@@ -1622,6 +1622,10 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj-search #pj-found { margin: 10px 0 0; }
 .pj.q > :not(.keep):not(#list):not(#add) { display: none; }
 .pj.q #list .qx { display: none; }
+.pj-search .pj-jump { margin: 12px 0 0; }
+.pj.q .pj-search .pj-jump { display: none; }
+.pj > section[id] { scroll-margin-top: 16px; }
+#list > section[id] { scroll-margin-top: 70px; }
 .pj-cat { margin-bottom: 26px; }
 .pj-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
 .pj-list li { padding: 11px 0 12px; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.45; }

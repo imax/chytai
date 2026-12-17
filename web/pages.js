@@ -3466,31 +3466,18 @@ function pjAdded(add) {
     .join("")}</ul>
 </section>`;
 }
-// Short names for the catalog's jump links (Max 2026-12-16: «шорткати» to each category; 2026-12-17: all of them, as
-// one compact line of links, variant Б). New readers are «Читалки з AI» (Max 2026-12-17), the older ones just «Читалки».
-const PJ_SHORT = {
-  "Трекери й читацькі щоденники": "Трекери",
-  "Читалки й AI": "Читалки з AI",
-  "Діти: читання й казки": "Для дітей",
-  "Порівняння цін": "Ціни",
-  "Каталоги, соцмережі, рекомендації": "Каталоги",
-  "Магазини, підписки, аудіо": "Магазини",
-  "Вебпроза, самвидав, поезія": "Вебпроза",
-  "Бібліотеки й оцифрування": "Бібліотеки",
-  "Обмін, оренда, вживані": "Обмін",
-};
+// Short names for the catalogs' categories (the page's jump line now goes to the green blocks, Max 2026-12-17). New readers are «Читалки з AI» (Max 2026-12-17), the older ones just «Читалки».
 const PJ_TITLE = { "Читалки й AI": "Читалки з AI" };
-const PJ_OLD = { "Читалки й AI": ["Читалки", "Читалки"] };
+const PJ_OLD = { "Читалки й AI": "Читалки" };
 function pjCatalog(groups, id, old) {
-  const name = (g, i) => (old && PJ_OLD[g.name]?.[i]) || (i ? PJ_SHORT : PJ_TITLE)[g.name] || g.name;
+  const name = (g) => (old && PJ_OLD[g.name]) || PJ_TITLE[g.name] || g.name;
   const card = (x) => {
     const go = (inner) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${inner}</a>`;
     const img = `<img src="/projects-img/${x.img}.jpg" alt="${attr(x.n)}" width="640" height="400" loading="lazy">`;
     const when = [pjWhen(x.l), x.s].filter(Boolean).join(" · ");
     return `<figure>${go(img)}<figcaption><b>${go(esc(x.n))}</b><span class="pj-cw">${esc(when)}</span><span>${esc(x.w)}</span></figcaption></figure>`;
   };
-  return `<nav class="pj-jump">${groups.map((g, i) => `<a href="#${id}-${i}">${esc(name(g, 1))}&nbsp;<small>${g.rows.length}</small></a>`).join('&nbsp;<span class="dot">·</span> ')}</nav>
-${groups.map((g, i) => `<h3 class="pj-gh" id="${id}-${i}">${esc(name(g, 0))}</h3><div class="pj-shots">${g.rows.map(card).join("")}</div>`).join("\n")}`;
+  return `${groups.map((g, i) => `<h3 class="pj-gh" id="${id}-${i}">${esc(name(g))}</h3><div class="pj-shots">${g.rows.map(card).join("")}</div>`).join("\n")}`;
 }
 function projectsPage({ og = "", user, p, add = {} }) {
   add = { ...add, owner: !!user?.owner, guest: !user };
@@ -3510,11 +3497,13 @@ function projectsPage({ og = "", user, p, add = {} }) {
   // the chart's (ChatGPT's review, Max 2026-12-17: «112 нових, а показано 101»).
   const noPic = p.LIST.filter((x) => x.k === "Продукт" && x.new && !x.img && !p.gone(x));
   const count = (gs) => gs.reduce((n, g) => n + g.rows.length, 0);
+  // The whole count, new and old (Max 2026-12-17: «у нас же тепер всі проєкти, а не тільки нові»; no tile for closed ones).
+  const kn = (k) => s.kinds.find((x) => x.k === k)?.n || 0;
   const nums = [
-    [s.total, `проєктів: ${s.kinds.map((k) => `${k.n} ${k.k === "Продукт" ? (k.n % 10 === 1 && k.n % 100 !== 11 ? "продукт" : k.n % 10 >= 2 && k.n % 10 <= 4 && (k.n % 100 < 10 || k.n % 100 >= 20) ? "продукти" : "продуктів") : k.k === "Блогери" ? "блогів" : "медіа й спільнот"}`).join(", ")}`],
+    [s.total, "українських проєктів про книжки й читання"],
+    [kn("Продукт"), "застосунків і сервісів"],
+    [kn("Медіа й спільноти") + kn("Блогери"), "медіа, спільнот і блогів"],
     [s.fresh, "з'явилися з початку 2025 року"],
-    [s.y26, `нових застосунків і сервісів у 2026 році (у 2025-му ${s.y25})`],
-    [s.gone, "закрилися або затихли"],
   ];
   const audience = (rows, unit) => mkBars(rows.map((r) => ({ ...r, name: pjName(r.n) })), { val: (r) => r.a, text: (r) => (unit ? pjNum(r.a) : mkNum(r.a)), uk: (r) => r.new });
   const list = p.KINDS.map((k) => {
@@ -3535,12 +3524,25 @@ ${cats
   })
   .join("")}</section>`;
   }).join("");
+  // One line of links to the green blocks, under the search (Max 2026-12-17: «по зелених блоках а не по категоріях»,
+  // «обʼєднати з пошуком»); hidden while a search shows its rows.
+  const kindN = (k) => p.LIST.filter((x) => x.k === k).length;
+  const jump = [
+    ["new", "Що запустили у 2025–2026", count(cat) + noPic.length],
+    ["old", "Проєкти до 2025 року", count(oldCat)],
+    ["build", "Що будують"],
+    ["audience", "Аудиторія"],
+    ["apps", "Застосунки", kindN("Продукт")],
+    ["media", "Медіа", kindN("Медіа й спільноти")],
+    ["blogs", "Блогери", kindN("Блогери")],
+  ];
   const body = `<section class="market pj">
 <p class="kicker keep">Огляд</p>
 <h1 class="keep">Українські книжкові проєкти</h1>
 <p class="lead keep">Здається, нові проєкти про книжки запускаються ледь не щодня. Ми спробували їх порахувати: застосунки, сервіси, медіа, клуби й блоги, нові й давні.</p>
 <p class="small muted keep">Зібрано ${esc(p.UPDATED)}. Не знайшли свій проєкт? <a class="text-link" href="#add">Додайте його</a>.</p>
-<form class="pj-search keep" role="search" onsubmit="return false"><input type="search" id="pj-q" placeholder="Знайти проєкт, наприклад «Абук»" autocomplete="off" aria-label="Знайти проєкт"><p id="pj-found" class="small muted" hidden></p></form>
+<form class="pj-search keep" role="search" onsubmit="return false"><input type="search" id="pj-q" placeholder="Знайти проєкт, наприклад «Абук»" autocomplete="off" aria-label="Знайти проєкт"><p id="pj-found" class="small muted" hidden></p>
+<nav class="pj-jump" aria-label="Розділи сторінки">${jump.map(([href, text, n]) => `<a href="#${href}">${esc(text)}${n ? `&nbsp;<small>${n}</small>` : ""}</a>`).join('&nbsp;<span class="dot">·</span> ')}</nav></form>
 <div class="mk-nums pj-nums">${nums.map(([n, what]) => `<div><b>${n}</b><span>${esc(what)}</span></div>`).join("")}</div>
 
 <section class="block">${label("Нові застосунки й сервіси")}
@@ -3553,11 +3555,11 @@ ${pjCatalog(cat, "cat")}
 ${noPic.length ? `<p class="small muted pj-rest">Ще ${noPic.length} без знімка: ${noPic.map((x) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>`).join(", ")}.</p>` : ""}
 </section>
 
-<section class="block" id="old">${label("Що працювало й раніше", `${count(oldCat)}`)}
+<section class="block" id="old">${label("Проєкти до 2025 року", `${count(oldCat)}`)}
 ${pjCatalog(oldCat, "old", true)}
 </section>
 
-<section class="block">${label("Що будують", "зеленим з 2025 року")}
+<section class="block" id="build">${label("Що будують", "зеленим з 2025 року")}
 <div class="mk-two">
 <div><h3>Застосунки й сервіси</h3>${pjStack(s.cats.filter((c) => c.kind === "Продукт"))}</div>
 <div><h3>Медіа, спільноти й блоги</h3>${pjStack(s.cats.filter((c) => c.kind !== "Продукт"))}</div>
@@ -3565,7 +3567,7 @@ ${pjCatalog(oldCat, "old", true)}
 <p class="mk-note">Найбільший бум це читацькі щоденники й трекери: їх ${s.trackers.n}, і ${s.trackers.fresh} з них вийшли з 2025 року. У половини з тих, що є в App Store, дві оцінки або жодної. Найбільше оцінок серед нових трекерів у ReadRoom: 485 за три з половиною місяці. Друга хвиля дитяча: з 2025 року вийшло десять застосунків з казками на ніч і сім, що вчать читати. І новий жанр, сайти, що порівнюють ціни на книжки: 8 з 10 з'явилися з 2025 року, більшість у 2026-му.</p>
 </section>
 
-<section class="block">${label("Аудиторія", "зеленим з 2025 року")}
+<section class="block" id="audience">${label("Аудиторія", "зеленим з 2025 року")}
 <div class="mk-two">
 <div><h3>Оцінок в App Store Україна</h3>${audience(s.apps)}<p class="muted small">Кількість оцінок найближча до кількості користувачів з того, що видно публічно.</p>
 <h3 class="mk-h">Встановлень з Google Play</h3>${mkBars(s.gp.map((r) => ({ ...r, name: pjName(r.n) })), { val: (r) => r.a, text: (r) => (r.a >= 1e6 ? `${r.a / 1e6} млн+` : r.a >= 1000 ? `${r.a / 1000} тис.+` : `${r.a}+`), uk: (r) => r.new })}<p class="muted small">По всьому світу, не лише в Україні.</p></div>
