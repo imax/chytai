@@ -2993,8 +2993,8 @@ document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => {
   if (e.defaultPrevented) return;
   e.preventDefault();
-  const file = [...e.dataTransfer.files].find((f) => BOOK_EXT.test(f.name));
-  if (file) window.reader.openPath(window.reader.pathForFile(file));
+  const files = [...e.dataTransfer.files];
+  if (files.some((f) => BOOK_EXT.test(f.name))) window.Library?.addFiles(files);
 });
 
 window.reader.onBookOpen((payload) =>

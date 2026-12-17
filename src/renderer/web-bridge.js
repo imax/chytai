@@ -1090,31 +1090,14 @@
     return { name: file.name, body: file, title: (await epubTitle(file)) || bareName(file.name) };
   }
 
-  async function uploadAndOpen(file) {
-    if (!BOOK_FILE.test(file.name)) {
-      return emit("book:error", "Підтримуються EPUB, PDF і MOBI (AZW3).");
-    }
-    if (typeof showNotice === "function") showNotice(`Завантажую «${file.name}» на сервер…`, true);
-    try {
-      const { name, body } = await asUpload(file, (t) => typeof showNotice === "function" && showNotice(t, true));
-      if (typeof showNotice === "function") showNotice(`Завантажую «${file.name}» на сервер…`, true);
-      const res = await api("PUT", `/api/books/${encodeURIComponent(name)}`, body);
-      const { path } = await res.json();
-      await openServerBook(path);
-    } catch (err) {
-      if (err.message !== "login") emit("book:error", `Не вдалося завантажити книжку: ${err.message}`);
-    }
-  }
-
+  // ⌘O and the old «Відкрити книжку» buttons: the same picker as «Додати книжку», so one book doesn't open by itself
+  // either (Max 2026-12-17).
   function pickFile() {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ACCEPT;
-    input.onchange = () => input.files[0] && uploadAndOpen(input.files[0]);
-    input.click();
+    window.Library?.add();
   }
 
-  // The library's "Додати книжку…": several files at once, uploaded one after another, no opening.
+  // The library's "Додати книжку…": several files at once, uploaded one after another, no opening (one book neither:
+  // the notice's «Відкрити» opens it).
   function pickFiles() {
     return new Promise((resolve) => {
       const input = document.createElement("input");
@@ -1233,7 +1216,7 @@
     chooseBook: () => pickFile(),
     // Drag & drop and the file picker hand over a File; library entries hand over a name.
     pathForFile: (file) => file,
-    openPath: (target) => (target instanceof File ? uploadAndOpen(target) : openServerBook(target)),
+    openPath: (target) => (target instanceof File ? uploadAll([target]) : openServerBook(target)),
     // progress: { pct, chapter } when the reader knows them, for the home screen.
     savePosition: (bookPath, cfi, progress) => {
       window.ReadingTime?.poke(); // a page turned

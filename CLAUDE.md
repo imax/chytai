@@ -1186,7 +1186,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   the reader server fetches only `${WEB_URL}/t/…`. Dialog `#cover-dialog` (home.js `showCovers`), taps `cover-pick`,
   `cover-file`, `cover-reset`.
 - Reader «Додати книжку» (Max 2026-11-22, variant C): the empty shelf's buttons (`startHtml`), one line,
-  «Як це працює»; no drop box (a file dropped on the page is added). «Де ще шукаємо»: a store whose purchases download as files gets a row named by the store
+  «Як це працює»; no drop box (a file dropped on the page is added). An added book never opens by itself, one or
+  many, picked, dropped or ⌘O (Max 2026-12-17): the notice «Додано «…».» with «Відкрити» (web-bridge.js `uploadAll`). «Де ще шукаємо»: a store whose purchases download as files gets a row named by the store
   with «як додати» steps (`shopRow` in src/renderer/home.js: Yakaboo, Book.ua). No store has an API; we never sign
   in to a reader's store account.
   The app is about one's own books and explanations (Max 2026-11-17, before the store release): «Вільна полиця» is
