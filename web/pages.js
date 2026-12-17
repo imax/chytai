@@ -3445,7 +3445,7 @@ ${add.sent ? `<p class="flash pj-flash">Дякуємо! Проєкт з’яви
   </div>
   <label>Що це, одним реченням<input type="text" name="what" value="${v("what")}" required maxlength="300"></label>
   <div class="two">
-    <label>Тип<select name="kind" required><option value="">Оберіть</option>${opt}</select></label>
+    <label>Категорія<select name="kind" required><option value="">Оберіть</option>${opt}</select></label>
     <label>Коли запустили<input type="text" name="launched" value="${v("launched")}" maxlength="40" placeholder="Наприклад, березень 2026"></label>
   </div>
   ${add.guest ? `<label>Ваша пошта, якщо хочете<input type="email" name="contact" value="${v("contact")}" maxlength="120" placeholder="На сайті її не видно"></label>` : ""}
