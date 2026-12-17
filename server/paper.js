@@ -97,22 +97,6 @@ ${text}`;
   return { ...out, usage: msg.usage, model: msg.model };
 }
 
-// A photo question's heading (Max 2026-12-14, bot №1: every one was «Обведене на фото»): a few words on what the
-// answer is about, from its start. One short Haiku call, no thinking (it would eat max_tokens).
-const TITLE_PROMPT = `Below is an answer to a reader's question about a page of a book they photographed. Write a heading for it in the answer's language: 2 to 6 words naming what it is about, like a note's title. No quotes, no full stop, no «Питання про». Answer with the heading only.`;
-async function chatTitle(apiKey, answer) {
-  const client = new Anthropic({ apiKey });
-  const msg = await client.messages.create({
-    model: COVER_MODEL,
-    max_tokens: 60,
-    thinking: { type: "disabled" },
-    messages: [{ role: "user", content: `${TITLE_PROMPT}\n\n<answer>\n${String(answer).slice(0, 1500)}\n</answer>` }],
-  });
-  const text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").replace(/\s+/g, " ").trim();
-  const title = text.replace(/^[«"“„']+|[»"”'.]+$/g, "").trim();
-  return { title: title.length >= 3 && title.length <= 80 ? title : "", usage: msg.usage, model: msg.model };
-}
-
 // Questions to ask (v3, Max: «можна придумувати питання, знаючи назву книжки… або follow-up до попереднього»):
 // three short ones in Ukrainian, about where the reader is, or following on from the last question.
 async function suggest(apiKey, { title, author, page, last }) {
@@ -181,4 +165,4 @@ function listEntry(name, p, u) {
   };
 }
 
-module.exports = { NAME, readCover, readTitlePage, chatTitle, readPage, readPageNumber, updateStory, suggest, tidy, stripImages, listEntry, COVER_MODEL, PAGE_MODEL };
+module.exports = { NAME, readCover, readTitlePage, readPage, readPageNumber, updateStory, suggest, tidy, stripImages, listEntry, COVER_MODEL, PAGE_MODEL };

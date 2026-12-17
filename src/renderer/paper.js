@@ -292,15 +292,6 @@
     // «Згадані книжки»: titles in explanations kept before the links (mentions.js).
     if (c?.length) window.Mentions?.loadPaper(b.path, () => book?.path === b.path && window.Shell.rerender());
   }
-  // Headings the server gave photo questions since they were loaded, put into the chats on screen.
-  async function titlesFor(b) {
-    const list = await window.reader.paperChats(b.path).catch(() => null);
-    if (!list || !same(b)) return;
-    const by = new Map(list.filter((x) => x.title).map((x) => [x.id, x.title]));
-    let changed = false;
-    for (const ch of chats) if (!ch.title && by.has(ch.id)) (ch.title = by.get(ch.id)), (changed = true);
-    if (changed) redraw();
-  }
   // Suggested questions: from the book and the page, or following on from the last question asked.
   async function loadIdeas(b) {
     const last = [...chats].sort((x, y) => (y.at || 0) - (x.at || 0))[0];
@@ -362,7 +353,7 @@
             ? `${live.q && (c.turns.length || c.sel) ? fq(live.q) : ""}<div class="pp-chat-a answer pp-live">${live.error ? `<div class="error">${esc(live.error)} <button type="button" class="r-link pp-retry" data-pp-retry="${esc(c.id)}">Спробувати ще раз</button></div>` : live.text ? md(shortQuotes(live.text)) : `<span class="dots"><i></i><i></i><i></i></span>`}</div>`
             : "";
           return `<div class="pp-chat${on ? " open" : ""}${lit === c.id ? " lit" : ""}" data-chat="${esc(c.id)}">
-            <div class="pp-chat-q">${c.img ? `<img class="pp-chat-img" src="${c.img}" alt="" />` : ""}${esc(c.title || (c.sel ? (c.img ? c.sel : `«${c.sel}»`) : c.turns[0]?.q || live?.q || ""))}</div>
+            <div class="pp-chat-q">${c.img ? `<img class="pp-chat-img" src="${c.img}" alt="" />` : ""}${esc((c.sel ? (c.img ? c.sel : `«${c.sel}»`) : c.turns[0]?.q || live?.q || ""))}</div>
             ${on ? c.turns.map((t, i) => `${(i || c.sel) && t.q ? fq(t.q) : ""}<div class="pp-chat-a answer">${md(shortQuotes(t.a), c.id)}</div>`).join("") + pending
               : `<div class="pp-chat-a short">${esc((window.Mentions?.plain(shortQuotes(last.a)) ?? shortQuotes(last.a)).replace(/[*_#>`]/g, "").slice(0, 400))}</div>`}
             <div class="pp-note-m">${esc([c.page ? `стор. ${c.page}` : "", when(c.at)].filter(Boolean).join(" · "))}${on && c.turns.length ? `<button type="button" class="r-link pp-more-q" data-pp-savechat="${esc(c.id)}">В нотатки</button>` : ""}<button type="button" class="r-link" data-pp-delchat="${esc(c.id)}">Видалити</button></div>
@@ -1097,8 +1088,6 @@
         window.reader.paperChatSave(c.book.path, ch).then(() => {
           if (!same(c.book)) return;
           loadIdeas(book);
-          // A photo question gets its heading from the server a moment later (`title`, Max 2026-12-14, bot №1).
-          if (ch.img && !ch.title && ch.turns.length === 1) setTimeout(() => titlesFor(c.book), 5000);
         }).catch(() => {});
       }
     } else if (ev.type === "aborted") {

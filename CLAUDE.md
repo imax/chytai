@@ -739,9 +739,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   at either end («…the gamble …») is no sentence and never the one shown (2026-12-14: Max took it for another passage);
   the prompt leaves out a line a mark's tail only touches; on screen only, the kept answer
   stays whole, so «В нотатки» saves the whole passage.
-  A photo question with no words of its own (was «Обведене на фото» / «Сторінка з фото») gets a heading from its
-  answer (Max 2026-12-14, bot №1): `chatTitles` in server/index.js, Haiku once (paper.js `chatTitle`), kept as the
-  chat's `title`, after a PUT and for older ones at a GET (10 a call); the page shows `title` in its place.
+  A photo question with no words of its own is headed «Обведене на фото» / «Сторінка з фото» (Max 2026-12-16, bot
+  №9: the headings Haiku made from the answer, 2026-12-14–16, went; a chat's kept `title` is not shown).
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
 - «Перед главою» (chapter notes, flag `chapter-intro`) was taken out on 2026-12-13 (Max: «викидай»); `/api/guide/intro`

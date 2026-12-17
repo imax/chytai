@@ -4573,30 +4573,7 @@ api.get("/paper/:name/chats", guestsCannot("Без входу паперових
   const list = bookItems(req, "paperChats", req.params.name);
   const url = (c) => `/api/paper/${encodeURIComponent(req.params.name)}/chats/${c.id}/img`;
   res.json({ chats: list.map(({ imgFile, ...c }) => ({ ...c, img: imgFile ? url(c) : c.img || "" })) });
-  chatTitles(req, req.params.name, list); // older photo questions get theirs, shown at the next load
 });
-// A photo question with no words of its own was headed «Обведене на фото» / «Сторінка з фото» (Max 2026-12-14, bot
-// №1: «генерувати заголовок, який відповідає суті питання»): Haiku names it from the answer once, kept as `title`,
-// shown in its place (paper.js). A few at a time; one that got none is not asked again until a restart.
-const PHOTO_SEL = /^(обведене на фото|сторінка з фото|фото сторінки)$/i;
-const titling = new Set();
-function chatTitles(req, name, list) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey || req.guest) return;
-  const due = list.filter((c) => c && !c.title && !titling.has(`${req.acct}:${c.id}`) && PHOTO_SEL.test(String(c.sel || "").trim()) && c.turns?.[0]?.a);
-  for (const c of due.slice(-10)) {
-    if (aiBudgetDenied(req)) return;
-    const key = `${req.acct}:${c.id}`;
-    titling.add(key);
-    paper.chatTitle(apiKey, c.turns[0].a).then((r) => {
-      recordExplain(req, r, { count: false });
-      if (!r.title) return;
-      const now = bookItems(req, "paperChats", name).find((x) => x.id === c.id);
-      if (!now || now.title || now.sel !== c.sel) return;
-      putBookItem(req, "paperChats", name, { ...now, title: r.title });
-    }).catch((err) => console.error("paper chat title:", err.message));
-  }
-}
 api.get("/paper/:name/chats/:id/img", guestsCannot("Без входу паперових книжок немає."), (req, res) => {
   const c = bookItems(req, "paperChats", req.params.name).find((x) => x.id === req.params.id);
   if (!c?.imgFile) return res.status(404).end();
@@ -4627,13 +4604,11 @@ api.put("/paper/:name/chats/:id", guestsCannot("Без входу паперов
   } catch (err) {
     console.error("paper img:", err.message);
   }
-  if (i >= 0 && list[i].title && list[i].sel === chat.sel) chat.title = list[i].title; // a follow-up keeps the heading
   if (i >= 0) list[i] = chat;
   else list.push(chat);
   if (list.length > CHATS_MAX) dropPaperImgs(req.acct, req.params.name, list.splice(0, list.length - CHATS_MAX));
   saveBookItems(req, "paperChats", req.params.name, list);
   chatMentions(req, req.params.name, chat);
-  chatTitles(req, req.params.name, [chat]);
   (u.opened ??= {})[req.params.name] = Date.now();
   saveState();
   res.json({ ok: true });

@@ -328,7 +328,8 @@
     rec.day = $("#dy-day")?.value || rec.day;
     const was = rec.id ? list().find((x) => x.id === rec.id) : null;
     const entry = { id: rec.id || newId(), day: rec.day, min: rec.min, ...pickOf(rec.book), at: was?.at || Date.now() };
-    const title = rec.book.title;
+    // The notice is one short line (bot №10, 2026-12-16: a long title wrapped it into a blob): the title before its subtitle.
+    const title = String(rec.book.title || "").match(/^(.{8,}?)[.:]\s/)?.[1] || rec.book.title;
     if (!Array.isArray(data)) data = [];
     data = [...data.filter((x) => x.id !== entry.id), entry];
     $("#r-sheet").close();
