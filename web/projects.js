@@ -11,17 +11,21 @@ const KINDS = ["Продукт", "Медіа й спільноти", "Блоге
 const KIND_NAMES = { Продукт: "Застосунки й сервіси", "Медіа й спільноти": "Медіа й спільноти", Блогери: "Блогери" };
 const gone = (p) => p.s === "закрито" || p.s === "затих" || p.s === "завершено";
 
-// The catalog of new apps and services (Max 2026-12-16: «подивитися, що люди запускають і як воно виглядає»): every
-// new product with a picture (`img` = public/projects-img/<img>.jpg, 640×400: the site's first screen, or the app's
-// icon and App Store screenshots), by category, the biggest first, newest first inside.
-function catalog() {
-  const items = LIST.filter((p) => p.k === "Продукт" && p.new && p.img);
+// The catalog of apps and services with a picture (Max 2026-12-16: «подивитися, що люди запускають і як воно виглядає»;
+// `img` = public/projects-img/<img>.jpg, 640×400: the site's first screen, or the app's icon and App Store
+// screenshots), by category, the biggest first. `fresh` = the new ones, newest first inside; else the older ones still
+// working (Max 2026-12-17: «розділ зі старими проєктами … для повноти, типу Абук»), the biggest audience first
+// (categories by their summed `a` too).
+function catalog(fresh = true) {
+  const items = LIST.filter((p) => p.k === "Продукт" && !!p.new === fresh && p.img && !gone(p));
   const groups = {};
   for (const p of items) (groups[p.c] ||= []).push(p);
+  const order = fresh ? (a, b) => (b.l || "").localeCompare(a.l || "") : (a, b) => (b.a || 0) - (a.a || 0) || (a.l || "9").localeCompare(b.l || "9");
   return Object.entries(groups)
-    .map(([name, rows]) => ({ name, rows: rows.sort((a, b) => (b.l || "").localeCompare(a.l || "")) }))
-    .sort((a, b) => b.rows.length - a.rows.length);
+    .map(([name, rows]) => ({ name, rows: rows.sort(order) }))
+    .sort((a, b) => (a.name === "Інше") - (b.name === "Інше") || (fresh ? b.rows.length - a.rows.length : sum(b.rows) - sum(a.rows)));
 }
+const sum = (rows) => rows.reduce((n, p) => n + (p.a || 0), 0);
 
 function stats() {
   const by = (k) => LIST.filter((p) => p.k === k);

@@ -3437,16 +3437,32 @@ function pjAdded(add) {
     .join("")}</ul>
 </section>`;
 }
-// Short names for the catalog's jump links (Max 2026-12-16: «шорткати» to each category).
+// Short names for the catalog's jump links (Max 2026-12-16: «шорткати» to each category; 2026-12-17: all of them, as
+// one compact line of links, variant Б). New readers are «Читалки з AI» (Max 2026-12-17), the older ones just «Читалки».
 const PJ_SHORT = {
   "Трекери й читацькі щоденники": "Трекери",
-  "Діти: читання й казки": "Діти",
+  "Читалки й AI": "Читалки з AI",
+  "Діти: читання й казки": "Для дітей",
+  "Порівняння цін": "Ціни",
   "Каталоги, соцмережі, рекомендації": "Каталоги",
   "Магазини, підписки, аудіо": "Магазини",
   "Вебпроза, самвидав, поезія": "Вебпроза",
   "Бібліотеки й оцифрування": "Бібліотеки",
   "Обмін, оренда, вживані": "Обмін",
 };
+const PJ_TITLE = { "Читалки й AI": "Читалки з AI" };
+const PJ_OLD = { "Читалки й AI": ["Читалки", "Читалки"] };
+function pjCatalog(groups, id, old) {
+  const name = (g, i) => (old && PJ_OLD[g.name]?.[i]) || (i ? PJ_SHORT : PJ_TITLE)[g.name] || g.name;
+  const card = (x) => {
+    const go = (inner) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${inner}</a>`;
+    const img = `<img src="/projects-img/${x.img}.jpg" alt="${attr(x.n)}" width="640" height="400" loading="lazy">`;
+    const when = [pjWhen(x.l), x.s].filter(Boolean).join(" · ");
+    return `<figure>${go(img)}<figcaption><b>${go(esc(x.n))}</b><span class="pj-cw">${esc(when)}</span><span>${esc(x.w)}</span></figcaption></figure>`;
+  };
+  return `<nav class="pj-jump">${groups.map((g, i) => `<a href="#${id}-${i}">${esc(name(g, 1))}&nbsp;<small>${g.rows.length}</small></a>`).join('&nbsp;<span class="dot">·</span> ')}</nav>
+${groups.map((g, i) => `<h3 class="pj-gh" id="${id}-${i}">${esc(name(g, 0))}</h3><div class="pj-shots">${g.rows.map(card).join("")}</div>`).join("\n")}`;
+}
 function projectsPage({ og = "", user, p, add = {} }) {
   add = { ...add, owner: !!user?.owner, guest: !user };
   const s = p.stats();
@@ -3459,13 +3475,9 @@ function projectsPage({ og = "", user, p, add = {} }) {
       return `<div class="mk-col"${tip ? ` title="${attr(tip)}"` : ""}><span class="mk-val">${n || ""}</span><span class="mk-colbar" style="height:${n ? Math.max(2, (n / max) * 100).toFixed(1) : 0}%"></span><span class="mk-year">${PJ_MON[m.m - 1]}</span></div>`;
     })
     .join("")}</div><span class="pj-y">${y}</span></div>`;
-  const cat = p.catalog();
-  const card = (x) => {
-    const go = (inner) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${inner}</a>`;
-    const img = `<img src="/projects-img/${x.img}.jpg" alt="${attr(x.n)}" width="640" height="400" loading="lazy">`;
-    const when = [pjWhen(x.l), x.s].filter(Boolean).join(" · ");
-    return `<figure>${go(img)}<figcaption><b>${go(esc(x.n))}</b><span class="pj-cw">${esc(when)}</span><span>${esc(x.w)}</span></figcaption></figure>`;
-  };
+  const cat = p.catalog(true);
+  const oldCat = p.catalog(false);
+  const count = (gs) => gs.reduce((n, g) => n + g.rows.length, 0);
   const nums = [
     [s.total, `проєктів: ${s.kinds.map((k) => `${k.n} ${k.k === "Продукт" ? (k.n % 10 === 1 && k.n % 100 !== 11 ? "продукт" : k.n % 10 >= 2 && k.n % 10 <= 4 && (k.n % 100 < 10 || k.n % 100 >= 20) ? "продукти" : "продуктів") : k.k === "Блогери" ? "блогів" : "медіа й спільнот"}`).join(", ")}`],
     [s.fresh, "з'явилися з початку 2025 року"],
@@ -3502,9 +3514,12 @@ ${year(2026)}
 <p class="mk-note">У 2026 році вийшло ${s.y26} нових продуктів, ушестеро більше, ніж у 2025-му. З серпня по жовтень по 9–11 на місяць, у листопаді 18 і за першу половину грудня 17. Десять сайтів, для яких відомий лише рік, у графіку не показані.</p>
 </section>
 
-<section class="block" id="new">${label("Що запустили у 2025–2026", `${cat.reduce((n, g) => n + g.rows.length, 0)}`)}
-<nav class="pj-jump">${cat.slice(0, 4).map((g, i) => `<a class="chip" href="#cat-${i}">${esc(PJ_SHORT[g.name] || g.name)} <small>${g.rows.length}</small></a>`).join("")}${cat.length > 4 ? `<a class="chip" href="#cat-4">Інші <small>${cat.slice(4).reduce((n, g) => n + g.rows.length, 0)}</small></a>` : ""}</nav>
-${cat.map((g, i) => `<h3 class="pj-gh" id="cat-${i}">${esc(g.name)}</h3><div class="pj-shots">${g.rows.map(card).join("")}</div>`).join("\n")}
+<section class="block" id="new">${label("Що запустили у 2025–2026", `${count(cat)}`)}
+${pjCatalog(cat, "cat")}
+</section>
+
+<section class="block" id="old">${label("Що працювало й раніше", `${count(oldCat)}`)}
+${pjCatalog(oldCat, "old", true)}
 </section>
 
 <section class="block">${label("Що будують", "зеленим з 2025 року")}

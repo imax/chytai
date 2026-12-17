@@ -1600,8 +1600,10 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj-shots .pj-cw { color: var(--muted); font-size: 13px; margin: 1px 0 3px; }
 .pj-gh { font-size: 17px; margin: 30px 0 14px; }
 .pj-gh:first-of-type { margin-top: 6px; }
-.pj-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 30px; }
-.pj-jump .chip small { color: var(--muted); margin-left: 2px; }
+.pj-jump { font-size: 15px; line-height: 1.9; margin: 4px 0 26px; }
+.pj-jump a { white-space: nowrap; }
+.pj-jump small, .pj-jump .dot { color: var(--muted); }
+.pj-jump .dot { margin: 0 2px; }
 .pj-gh[id] { scroll-margin-top: 16px; }
 .pj-stack .mk-track { display: flex; }
 .pj-stack .mk-fill { border-radius: 0; }
