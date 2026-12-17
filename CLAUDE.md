@@ -1215,7 +1215,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: one's books, the free shelf, the catalog, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30); «/» and ⌘F off a book focus it;
-  a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`; words no note has
+  a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`; words no note or explanation has
   (3+ letters, signed in, online) ask «За змістом» 0.5 s after the word results (Max 2026-12-14, variant Б of canvas
   PRPjxwt4tVgjLV1aHubkyS): `POST /api/search/meaning {q, books:[{p,t}]}` = search.js `searchMeaning`, Haiku over
   `meaningCorpus` (notes + explanations, newest first, cached block), up to 8 hits `meaning: true`; 30 a reader a day,

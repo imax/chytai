@@ -499,7 +499,10 @@
     clearTimeout(meanTimer);
     const q = norm($("#r-pq").value);
     if (settings.guest || q.length < 3 || deep.q !== q || deep.offline || meant.has(q) || !window.reader.searchMeaning) return;
-    if (deep.hits.some((h) => h.kind === "note")) return;
+    // Words found in a note or an explanation (a paper book's too, «Обведене на фото»): nothing to ask. Only notes
+    // counted before, so a hit in an explanation got «У нотатках такого слова немає.» and Haiku's list over it (Max
+    // 2026-12-17, «хутенько»).
+    if (deep.hits.some((h) => h.kind !== "mention")) return;
     meanTimer = setTimeout(() => {
       if (norm($("#r-pq").value) !== q) return;
       meant.set(q, "…");
