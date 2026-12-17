@@ -1223,7 +1223,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: only one's own, Max 2026-12-17, variant А «Лише моє» of canvas
   RPuJpUGoRRRUYSpmuyHbL5: one's books, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30);
   the free shelf and the catalog only after the row «Шукати «…» в каталозі Chytai» (`.r-pgo`, `pcat-open`, `catOn` until
-  the field is empty); «/» and ⌘F off a book focus it;
+  the field is empty); words match at a word's start, a word of 1–3 letters only whole, the phrase first, then every word
+  in one part, then newest (search.js `wordRx` / `phraseRx` / `score`, home.js `markWords` marks the same; Max 2026-12-17,
+  «права на переклад»: «на» lit inside «наскільки»); «/» and ⌘F off a book focus it;
   a paper book's note or question found there opens its page scrolled to it and lit, `Paper.reveal`; nothing of one's own
   = «У ваших книжках і нотатках нічого.» with the rows «Шукати за змістом» (3+ letters, signed in, online; `mean-go`,
   never asked by itself since 2026-12-17: its list jumped in over the results) and «Шукати в каталозі Chytai»; «За змістом» (Max 2026-12-14, variant Б of canvas

@@ -475,10 +475,14 @@
     }, 250);
   }
   const KINDS = { note: "Нотатки", chat: "Пояснення", paperChat: "Пояснення", mention: "Згадані книжки" };
+  // Marks the query's words where the server found them: at a word's start, a word of 1–3 letters whole (search.js).
   function markWords(text, q) {
     const ws = [...new Set(q.split(" ").filter((w) => w.length >= 2))];
     let out = esc(text);
-    for (const w of ws.sort((x, y) => y.length - x.length)) out = out.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => `\u0001${m}\u0002`);
+    for (const w of ws.sort((x, y) => y.length - x.length)) {
+      const e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}'’ʼ\u0001])${e}${w.length <= 3 ? "(?![\\p{L}\\p{N}'’ʼ])" : ""}`, "giu"), (m) => `\u0001${m}\u0002`);
+    }
     return out.replace(/\u0001/g, "<mark>").replace(/\u0002/g, "</mark>");
   }
   function deepHtml(q, books) {

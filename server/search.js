@@ -1,7 +1,9 @@
 // Search in what a reader wrote and asked about (Max, 2026-11-03: «я чатився з Клодом, і він мені щось пояснював
 // про якогось генерала, то я хочу його знайти, навіть якщо цього генерала немає в назві книжки»): the notes and
 // their thoughts, the questions about paper books and, once they are kept, the explanations in e-books.
-// Every word of the query has to be there; the hit comes with a short piece of text around the first word.
+// Every word of the query has to be there, at a word's start (a word of 1–3 letters whole: «на» is not «найкращий»,
+// Max 2026-12-17, «права на переклад»); the hit comes with a short piece of text around the phrase or its longest word.
+// Hits with the whole phrase come first, then those with every word in one part, then the rest; newest first in each.
 
 // Same length in and out, so positions found in the folded text hold in the original.
 const fold = (s) => String(s || "").toLowerCase().replace(/[’ʼ‘`´]/g, "'").replace(/ё/g, "е");
@@ -11,35 +13,52 @@ function words(q) {
   return [...new Set(fold(q).replace(/["«»]/g, " ").split(/\s+/).filter((w) => w.length >= 2))].slice(0, 6);
 }
 
-// The piece of text to show: about `size` characters around the first word found, cut at spaces.
-function snippet(text, ws, size = 160) {
-  const f = fold(text);
-  let at = -1;
-  for (const w of ws) {
-    const i = f.indexOf(w);
-    if (i >= 0 && (at < 0 || i < at)) at = i;
+const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// A query word in folded text: at a word's start; a short one (1–3 letters) only as the whole word.
+const rxs = new Map(); // a search's few words, compiled once (thousands of parts are tried)
+const wordRx = (w) => {
+  if (!rxs.has(w)) {
+    if (rxs.size > 200) rxs.clear();
+    rxs.set(w, new RegExp(`(?<![\\p{L}\\p{N}'])${esc(w)}${w.length <= 3 ? "(?![\\p{L}\\p{N}'])" : ""}`, "u"));
   }
-  if (at < 0) return text.length > size ? `${text.slice(0, size).replace(/\s+\S*$/, "")}…` : text;
-  let from = Math.max(0, at - Math.round(size / 3));
+  return rxs.get(w);
+};
+const at = (f, w) => { const m = wordRx(w).exec(f); return m ? m.index : -1; };
+const has = (f, w) => f.includes(w) && at(f, w) >= 0; // includes first: the regex only where the letters are
+// The query's words as typed, in order, with only spaces and punctuation between them.
+const L = "\\p{L}\\p{N}'";
+const phraseRx = (ws) => ws.length < 2 ? null : new RegExp(`(?<![${L}])` + ws.map((w) => esc(w) + (w.length <= 3 ? `(?![${L}])` : `[${L}]*`)).join(`[^${L}]+`), "u");
+
+// The piece of text to show: about `size` characters around the phrase, else around the longest word found, cut at spaces.
+function snippet(text, ws, size = 160, phrase = null) {
+  const f = fold(text);
+  let pos = phrase ? (phrase.exec(f)?.index ?? -1) : -1;
+  if (pos < 0) for (const w of [...ws].sort((x, y) => y.length - x.length)) if ((pos = at(f, w)) >= 0) break;
+  if (pos < 0) return text.length > size ? `${text.slice(0, size).replace(/\s+\S*$/, "")}…` : text;
+  let from = Math.max(0, pos - Math.round(size / 3));
   let to = Math.min(text.length, from + size);
   if (from > 0) from = text.indexOf(" ", from) + 1 || from;
-  if (to < text.length) to = text.lastIndexOf(" ", to) > at ? text.lastIndexOf(" ", to) : to;
+  if (to < text.length) to = text.lastIndexOf(" ", to) > pos ? text.lastIndexOf(" ", to) : to;
   return `${from > 0 ? "…" : ""}${text.slice(from, to).trim()}${to < text.length ? "…" : ""}`;
 }
 
 // The parts of one thing found (a note: its passage and the thought; a talk: the passage, each question, each
-// answer), the best one first: the one with the most query words, then the reader's own words.
+// answer), the best one shown: the one with the phrase, else the most query words, then the reader's own words.
+// `score`: 3 = the phrase, 2 = every word in that one part, 1 = the words spread over the parts.
 function best(parts, ws) {
   const all = parts.map((p) => ({ ...p, text: plain(p.text) })).filter((p) => p.text);
   const joined = fold(all.map((p) => p.text).join("\n"));
-  if (!ws.every((w) => joined.includes(w))) return null;
+  if (!ws.every((w) => has(joined, w))) return null;
+  const phrase = phraseRx(ws);
   let top = null;
   for (const p of all) {
     const f = fold(p.text);
-    const n = ws.filter((w) => f.includes(w)).length;
+    const n = ws.filter((w) => has(f, w)).length + (phrase && phrase.test(f) ? 1 : 0);
     if (n && (!top || n > top.n)) top = { ...p, n };
   }
-  return top && { field: top.field, text: snippet(top.text, ws) };
+  if (!top) return null;
+  const score = top.n > ws.length ? 3 : top.n === ws.length ? 2 : 1;
+  return { field: top.field, text: snippet(top.text, ws, 160, score === 3 ? phrase : null), score };
 }
 
 const MAX_HITS = 60;
@@ -89,7 +108,7 @@ function searchReader(u, query, books) {
       hits.push({ kind: "mention", book, id: String(e.id || ""), where: "", at: e.last || e.at || 0, quote: "", field: "title", text: `«${e.title}»${author ? ` · ${author}` : ""}`, mention: e });
     }
   }
-  hits.sort((x, y) => (y.at || 0) - (x.at || 0));
+  hits.sort((x, y) => (y.score || 0) - (x.score || 0) || (y.at || 0) - (x.at || 0));
   // Many explanations must not push the few mentioned books out.
   const ment = hits.filter((h) => h.kind === "mention").slice(0, 20);
   return [...hits.filter((h) => h.kind !== "mention").slice(0, MAX_HITS), ...ment];
