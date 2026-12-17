@@ -1612,20 +1612,19 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .pj-stack .mk-track { display: flex; }
 .pj-stack .mk-fill { border-radius: 0; }
 .pj-stack .pj-old { background: color-mix(in srgb, var(--muted) 45%, var(--paper)); }
-.pj-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 14px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin: 8px 0 30px; position: sticky; top: 0; background: var(--paper); z-index: 2; }
-.pj-filter label { font: 600 14px var(--sans); color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 8px; }
-.pj-filter input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
 .pj .mk-bars .mk-val { min-width: 5.6em; }
 .pj .pj-stack .mk-val { min-width: 7.4em; }
 .pj .mk-bars.mk-uk li:not(.uk) .mk-fill { background: color-mix(in srgb, var(--muted) 45%, var(--paper)); }
-.pj-all:has(#pj-new:checked) .pj-list li:not(.new), .pj-all:has(#pj-new:checked) .pj-cat.old { display: none; }
 /* /map search (Max 2026-12-17): while the field has words only the head, the full list's hits and the form stay. */
-.pj-search { margin: 18px 0 6px; }
-.pj-search input { width: 100%; max-width: 520px; box-sizing: border-box; font: 16px var(--sans); padding: 11px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
-.pj-search input:focus { outline: none; border-color: var(--ink); }
-.pj-search #pj-found { margin: 10px 0 0; }
+/* The search ends the line of categories, as /calendar's .cal-find (Max 2026-12-17). */
+.pj-search { flex: 1 1 220px; margin: 0 0 0 10px; display: flex; }
+.pj-search input { flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--under); border-radius: 0; background: transparent; color: var(--ink); outline: 0; font: 17px var(--serif); padding: 2px 0 4px; }
+.pj-search input:focus { border-bottom-color: var(--ink); }
+.pj-search input::placeholder { color: var(--muted); opacity: 1; }
+#pj-found { margin: 10px 0 0; }
 .pj.q > :not(.keep):not(#list):not(#add):not(#catalog) { display: none; }
-.pj.q .pj-ctl { display: none; }
+.pj.q .pj-years, .pj.q .pj-cats > label { display: none; }
+.pj.q .pj-search { margin-left: 0; }
 /* One catalog with a year filter (Max 2026-12-17): radio chips, CSS rules per year come with the page. */
 .pj-ctl { margin: 2px 0 8px; }
 .pj-years { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
@@ -1687,6 +1686,7 @@ details.pj-cat .pj-list li:last-child { border-bottom: 0; }
   .pj-years { flex-wrap: nowrap; overflow-x: auto; margin: 0 0 14px; padding: 0 0 4px; scrollbar-width: none; }
   .pj-years label { font-size: 14px; padding: 6px 11px; }
   .pj-cats { gap: 2px 14px; font-size: 14px; }
+  .pj-search { flex-basis: 100%; margin: 6px 0 0; }
   .pj .pj-grp + .pj-grp .pj-gh { margin-top: 40px; }
 }
 /* An empty search on /calendar: authors and books to follow (Max 2026-11-16). */

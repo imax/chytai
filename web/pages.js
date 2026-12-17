@@ -3379,8 +3379,7 @@ ${mkBars(m.RUNS, { val: (r) => r.titles, text: (r) => `${mkNum(r.titles)} наз
   return layout({ title: "Книжковий ринок України", user, path: "/market", canonical: "/market", og, description: "Скільки книжок видають в Україні, що купують і як часто читають: відкриті дані Книжкової палати, Інституту книги й Мінкульту з графіками.", body });
 }
 
-// ---- «Українські книжкові проєкти» (/projects, Max 2026-12-16): web/projects.js, in /market's look, no script
-// (the list's «Лише нові» is a checkbox and CSS :has).
+// ---- «Українські книжкові проєкти» (/map, Max 2026-12-16): web/projects.js, in /market's look.
 const PJ_MON = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
 const PJ_MONTH = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
 // A launch: month and year in 2026 («жовтень 2026»), only the year before (Max 2026-12-17).
@@ -3389,6 +3388,8 @@ const pjName = (n) => n.split(/[:(]/)[0].trim();
 // The search's text (Max 2026-12-17: «Думаю тепер ще пошук треба»): lower case, one apostrophe, no quotes; the page's
 // script folds the query the same way (PJ_SEARCH).
 const pjFold = (s) => String(s).toLowerCase().replace(/[’ʼ`]/g, "'").replace(/[«»"“”]/g, "").replace(/ё/g, "е");
+// The search field ends the line of categories, as on /calendar (Max 2026-12-17: «рядок пошуку перенесемо там де категорії»).
+const PJ_FIND = `<form class="pj-search" role="search" onsubmit="return false"><input type="search" id="pj-q" placeholder="Знайти проєкт" autocomplete="off" aria-label="Знайти проєкт"></form>`;
 // While the field has words the page shows only the full list, its rows that hold every word, and the form to add one.
 const PJ_SEARCH = `<script>(() => {
   const f = document.getElementById("pj-q"), page = f.closest(".pj"), out = document.getElementById("pj-found");
@@ -3505,11 +3506,11 @@ const pjAnchor = (id, name) => `${id}-${require("./store").slugify(name.split(/[
 // What the search reads in a project (`data-q`, PJ_SEARCH).
 const pjQ = (x) => pjFold([x.n, x.w, x.c, x.m, x.u].filter(Boolean).join(" "));
 // The categories' short names in the line of links over the catalog.
-const PJ_CHIP = { "Трекери й читацькі щоденники": "Трекери", "Бібліотеки, каталоги, спільноти": "Бібліотеки", "Вебпроза, самвидав, поезія": "Вебпроза" };
+const PJ_CHIP = { "Трекери й читацькі щоденники": "Трекери", "Бібліотеки, каталоги, спільноти": "Бібліотеки" };
 // The catalog's order (Max 2026-12-17: «Магазини поставимо перед Бібліотеками», «Аудіо винести» as its own category; shops split into
-// книгарні / ціни / обмін, variant «на три»);
+// книгарні / ціни / обмін, variant «на три»; «Вебпроза» gone the same day: poetry and readers to Читалки, self-publishing to Бібліотеки);
 // a category not named here goes after them, the biggest first.
-const PJ_ORDER = ["Трекери й читацькі щоденники", "Читалки", "Книгарні", "Аудіокниги", "Порівняння цін", "Оренда та обмін", "Бібліотеки, каталоги, спільноти", "Для дітей", "Вебпроза, самвидав, поезія"];
+const PJ_ORDER = ["Трекери й читацькі щоденники", "Читалки", "Книгарні", "Аудіокниги", "Порівняння цін", "Оренда та обмін", "Бібліотеки, каталоги, спільноти", "Для дітей"];
 // One catalog of every app and service, new and old together (Max 2026-12-17, variant А of canvas
 // 8FsimaiYcWgjYGMjdLUkYk «/map: один каталог»: two catalogs with the same categories were one too many). A category is
 // a big heading with its count, newest first inside; products with no picture (and closed ones) are one line under
@@ -3584,7 +3585,7 @@ function pjAll(p, sel = {}) {
       return `<div class="pj-grp" data-c="${g.slug}"><h3 class="pj-gh" id="${a}"><a class="pj-a" href="#${a}">${esc(g.name)}</a>${counts(g.rows)}</h3><div class="pj-shots">${g.rows.filter(shown).map(card).join("")}</div>${rest(g.rows.filter((x) => !shown(x)))}</div>`;
     })
     .join("\n");
-  return { n: prods.length, html: `<style>${css}</style><div class="pj-ctl"><div class="pj-years" role="radiogroup" aria-label="Рік запуску">${chips}</div><div class="pj-cats" role="radiogroup" aria-label="Категорія">${cchips}</div></div>\n${body}` };
+  return { n: prods.length, html: `<style>${css}</style><div class="pj-ctl"><div class="pj-years" role="radiogroup" aria-label="Рік запуску">${chips}</div><div class="pj-cats">${cchips}${PJ_FIND}</div><p id="pj-found" class="small muted" hidden></p></div>\n${body}` };
 }
 function projectsPage({ og = "", user, p, add = {}, sel = {} }) {
   add = { ...add, owner: !!user?.owner, guest: !user };
@@ -3633,7 +3634,6 @@ ${cats
 <h1 class="keep">Українські книжкові проєкти</h1>
 <p class="lead keep">Здається, нові проєкти про книжки запускаються ледь не щодня. Ми спробували їх порахувати: застосунки, сервіси, медіа, клуби й блоги, нові й давні.</p>
 <p class="small muted keep">Зібрано ${esc(p.UPDATED)}. Не знайшли свій проєкт? <a class="text-link" href="#add">Додайте його</a>.</p>
-<form class="pj-search keep" role="search" onsubmit="return false"><input type="search" id="pj-q" placeholder="Знайти проєкт, наприклад «Абук»" autocomplete="off" aria-label="Знайти проєкт"><p id="pj-found" class="small muted" hidden></p></form>
 <div class="mk-nums pj-nums">${nums.map(([n, what]) => `<div><b>${n}</b><span>${esc(what)}</span></div>`).join("")}</div>
 
 <section class="block" id="catalog">${label("Застосунки й сервіси", `${all.n}`)}
@@ -3664,7 +3664,6 @@ ${year(2026)}
 </section>
 
 <section class="pj-all" id="list">
-<div class="pj-filter"><label><input type="checkbox" id="pj-new">Лише нові, з 2025 року</label><span class="muted small"><a class="text-link" href="#media">Медіа</a> · <a class="text-link" href="#blogs">Блогери</a></span></div>
 ${list}
 </section>
 ${pjAdded(add)}
