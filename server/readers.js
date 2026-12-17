@@ -31,14 +31,11 @@ const ANSWER_MAX = 1500; // characters of an answer Opus reads
 const KEPT_MAX = 4000; // characters of an answer kept for the card
 
 const SYSTEM = `You get the explanations readers of one book asked an AI for while reading it, numbered: where (chapter or page), the passage they marked, the reader's own question if they typed one, and the AI's answer.
-Build two things for the next reader, like the back matter of a good edition. Use only what the answers say; add no facts of your own. Ukrainian, plain words, no Russian.
+Build the index for the next reader, like the back matter of a good edition. Use only what the answers say; add no facts of your own. Ukrainian, plain words, no Russian.
 Answer JSON only:
-{"index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name), a place, an event, a term, or a memorable phrase of the book", "line": "≤ 8 words that help to recognise it: who or what it is", "n": [numbers of the explanations where it comes up, at most 6, the earliest first]}],
- "books": [{"title": "as usually titled in Ukrainian (the original title if it has no Ukrainian one)", "author": "first name and surname in Ukrainian, or \\"\\"", "orig": "the original title when not Ukrainian, else \\"\\"", "why": "why it is here: ≤ 14 words, how this book is linked to the book being read, as the answers say", "n": [numbers, at most 4]}]}
+{"index": [{"name": "an entry as the index at the back of a book lists it: a person (Surname, Name), a place, an event, a term, or a memorable phrase of the book", "line": "≤ 8 words that help to recognise it: who or what it is", "n": [numbers of the explanations where it comes up, at most 6, the earliest first]}]}
 - index: every person, place, event, term and phrase a reader could later want to find again, up to 150; one entry per thing (no duplicates under two names). Never an ordinary word only explained for its meaning. A light read whose answers only explain words gets an empty index.
-- books: every book, essay, poem, scripture or written work the answers talk about, whether the passage names it, hints at it or the answer brought it in. Never the book being read. Never a work by a Russian author. Most closely linked first.
-- why: a plain clause without the book's own title, in the manner of «з неї епіграф роману», «на неї відповідає герой у сцені суперечки», «звідти образ, який автор переносить у наш час». Never «варто прочитати», never praise.
-- A line or a why says who or what, never what happens later in the book being read or how anything ends.`;
+- A line says who or what, never what happens later in the book being read or how anything ends.`;
 
 const FILTER = `Each line is a question a reader typed while reading a book, with the passage and the start of the AI's answer.
 Decide for each whether another reader of the same book would want to see this question with its answer, without the asker's name.
@@ -583,6 +580,8 @@ class Readers {
     for (const e of index) e.at.sort((x, y) => cfiCmp(sortKey(x), sortKey(y)));
     index.sort((x, y) => x.name.replace(/^[«"„]/, "").localeCompare(y.name.replace(/^[«"„]/, ""), "uk"));
 
+    // «Ще почитати» is no longer asked for (Max 2026-12-17: «Вимкни … Ще почитати»): the prompt asks only the index, so
+    // a build keeps the books it had (none from now on; a rebuild empties them).
     const books = [];
     for (const b of a.books || []) {
       const title = line(b.title, 160);

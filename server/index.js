@@ -3615,7 +3615,7 @@ async function mentionWhys(acct, book, { caps = null } = {}) {
 // src/renderer/readers.js): from every reader's kept explanations of the same text (the «Про книжку» key; a paper
 // book by title and author). A book with readersLib.MIN of them is built by Opus in the background (READERS_RUN_MIN
 // after a start, then every 6 h, one book at a time), READERS_DAY_USD a day for all, Telegram once; stats day
-// `readers` { cost, n }. A built book's «Ще почитати» goes to the site's book page (POST /api/reader-more).
+// `readers` { cost, n }. Only the index: «Ще почитати» is neither asked for nor sent to the site (Max 2026-12-17).
 const readersLib = require("./readers");
 const readers = new readersLib.Readers({ dir: path.join(DATA_DIR, "readers"), apiKey: process.env.ANTHROPIC_API_KEY, match: (t, a, o) => mentions.match(t, a, o) });
 setTimeout(() => readers.cleanup(), 100000).unref();
@@ -3669,7 +3669,6 @@ function readersDay() {
   return (d.readers ??= { cost: 0, n: 0 });
 }
 let readersBusy = false;
-const readersSent = new Set(); // keys whose «Ще почитати» went to the site since this start
 async function readersRun() {
   if (readersBusy || !process.env.ANTHROPIC_API_KEY) return;
   readersBusy = true;
@@ -3695,8 +3694,6 @@ async function readersRun() {
       if (!READERS_NEW && !paperOk(g) && !readers.read(g.key, false)) continue;
       g.items = g.from.flatMap((r) => store.items.list(r.acct, r.kind, r.book).map((c) => readerItem(r.acct, r.kind, c)).filter(Boolean));
       if (!readers.due(g, min(g))) {
-        // Built before: its «Ще почитати» goes to the site once a start (a catalog match found since, a lost POST).
-        if (!readersSent.has(g.key)) readersSent.add(g.key), readersToSite(g.key).catch((err) => console.error(`reader-more ${g.key}:`, err.message));
         continue;
       }
       const z = readersDay();
@@ -3721,8 +3718,6 @@ async function readersRun() {
         z.n++;
         saveState();
         console.log(`readers: «${g.title}» ${g.items.length} explanations, ${((Date.now() - t) / 1000).toFixed(0)} s`);
-        readersSent.add(g.key);
-        readersToSite(g.key).catch((err) => console.error(`reader-more ${g.key}:`, err.message));
       } catch (err) {
         console.error(`readers «${g.title}»:`, err.message);
       }
@@ -3734,17 +3729,6 @@ async function readersRun() {
 }
 setTimeout(() => readersRun().catch((err) => console.error("readers:", err.message)), READERS_RUN_MIN * 60000).unref();
 setInterval(() => readersRun().catch((err) => console.error("readers:", err.message)), 6 * 3600000).unref();
-// «Ще почитати» on the site's page of the book (when the catalog has it): the books, the catalog's by their page.
-async function readersToSite(key) {
-  const r = readers.read(key, false);
-  const ownerKey = state.accounts?.[OWNER_ID]?.key;
-  if (!r || !ownerKey) return;
-  const cat = await mentions.match(r.title, r.author).catch(() => null);
-  if (!cat?.href) return;
-  const books = r.books.map((b) => ({ title: b.title, author: b.author, href: b.cat?.href || "" }));
-  const res = await fetch(`${WEB_URL}/api/reader-more`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: ownerKey, href: cat.href, books, index: r.index.length }), signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-}
 // The reader's book: its built file and where the reader is.
 async function readersFor(req, name) {
   const pb = !req.guest && paper.NAME.test(name) ? userState(req.acct).paper?.[name] : null;

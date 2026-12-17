@@ -1437,8 +1437,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `Readers.due`: again at ×1.2 and +5 after 3 days; ~$0.2–0.7 a book, $5 a day, Telegram once; stats day `readers`;
   a HEAD to its own address every 30 s keeps Fly's autostop from cutting a build; it still keeps `marks`, which nothing shows):
   an index (names, places, terms, ≤8 words, places = chapter labels or pages; the free shelf's «Словничок» names merged
-  in by `withNames`) and books the explanations lead to (title, author and a short why, ≤14 words, how it is linked to the book: Max
-  2026-12-03 «одну книжку на рядок і пояснення чому вона тут»; prompt `V` 2 rebuilt the 15); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
+  in by `withNames`); it no longer asks for books the explanations lead to («Ще почитати», Max 2026-12-17: «Вимкни»;
+  a rebuild leaves `books` empty, nothing posts them to the site); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives only what lies before the
   reader's place (all once finished). The page: an e-book's «Імена й поняття» is the second tab of its «Зміст» (Max 2026-12-05, «Поруч зі змістом»;
   phone-read.js `renderToc` / `tocTab`, `Readers.tab`; tabs only when `Readers.kinds` says there is one, `total` too, even before its first entry; the sheet
@@ -1447,9 +1447,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   A paper book keeps «Імена й поняття» in its «⋯», a sheet in `#rd-dialog` (`Readers.part`; Max
   2026-12-02, not in «Про книжку»), whole: every index entry; the index's sheet keeps one height (`.rd-full`) and its search sticks on top, so a narrowed list doesn't drop it under an iPhone's keyboard. Others' passages tinted
   in the text («Читачі вже питали тут», «Аа» → «Пояснення читачів») were taken out the same day (Max: «Не зайшло мені»):
-  don't bring them back. The site: after a build the reader
-  posts the catalog's books to `POST /api/reader-more` (owner reader key; table `reader_more`), the book page's
-  «Ще почитати» (`moreBlock` in pages.js) is hidden for now (`SHOW_MORE_READ` in web/server.js, Max 2026-12-02: «Будемо Читалку спочатку»). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
+  don't bring them back. The site's `POST /api/reader-more` (table `reader_more`) gets nothing since 2026-12-17; the book page's
+  «Ще почитати» (`moreBlock` in pages.js) is hidden (`SHOW_MORE_READ` in web/server.js, Max 2026-12-02: «Будемо Читалку спочатку»). Status: `curl -s https://app.chytai.org.ua/agent/readers -H "$H"`; build
   now: `POST {"run":true}`. New books paused (Max 2026-12-02, «будемо на цих тестувати»): `READERS_NEW = false`
   in server/index.js, only the 15 built ones are rebuilt as their explanations grow. Paper books (Max 2026-12-04, bot №23, variant В of
   canvas Y7aRdNJMxPkZUKCFd9eeZG): «Імена й поняття · Підготувати» in the paper page's «⋯» (`POST /api/readers/prepare`)

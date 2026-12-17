@@ -54,7 +54,7 @@ const LABELS = {
   "reader:search": "Читалка: пошук за змістом",
   "reader:shelves": "Читалка: полиці з фото й списків",
   "reader:folders": "Читалка: папки в «Мої книжки»",
-  "reader:readers": "Читалка: «Імена й поняття» і «Ще почитати»",
+  "reader:readers": "Читалка: «Імена й поняття»",
 };
 const label = (app, feature) => LABELS[`${app}:${feature}`] || (app === "reader" ? `Читалка: ${feature}` : feature);
 
