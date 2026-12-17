@@ -3478,6 +3478,9 @@ const pjAnchor = (id, name) => `${id}-${require("./store").slugify(name.split(/[
 const pjQ = (x) => pjFold([x.n, x.w, x.c, x.m, x.u].filter(Boolean).join(" "));
 // The categories' short names in the line of links over the catalog.
 const PJ_CHIP = { "Трекери й читацькі щоденники": "Трекери", "Магазини, ціни й обмін": "Магазини", "Бібліотеки, каталоги, спільноти": "Бібліотеки", "Вебпроза, самвидав, поезія": "Вебпроза" };
+// The catalog's order (Max 2026-12-17: «Магазини поставимо перед Бібліотеками», «Аудіо винести» as its own category);
+// a category not named here goes after them, the biggest first.
+const PJ_ORDER = ["Трекери й читацькі щоденники", "Для дітей", "Читалки", "Магазини, ціни й обмін", "Бібліотеки, каталоги, спільноти", "Вебпроза, самвидав, поезія", "Аудіокниги"];
 // One catalog of every app and service, new and old together (Max 2026-12-17, variant А of canvas
 // 8FsimaiYcWgjYGMjdLUkYk «/map: один каталог»: two catalogs with the same categories were one too many). A category is
 // a big heading with its count, newest first inside; products with no picture (and closed ones) are one line under
@@ -3497,7 +3500,7 @@ function pjAll(p) {
   for (const x of prods) (groups[x.c] ||= []).push(x);
   const cats = Object.entries(groups)
     .map(([name, rows]) => ({ name, rows: rows.sort((a, b) => (b.l || "").localeCompare(a.l || "") || (b.a || 0) - (a.a || 0)) }))
-    .sort((a, b) => b.rows.length - a.rows.length);
+    .sort((a, b) => (PJ_ORDER.indexOf(a.name) + 1 || 99) - (PJ_ORDER.indexOf(b.name) + 1 || 99) || b.rows.length - a.rows.length);
   const card = (x) => {
     const go = (inner) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${inner}</a>`;
     const img = `<img src="/projects-img/${x.img}.jpg" alt="${attr(x.n)}" width="640" height="400" loading="lazy">`;
