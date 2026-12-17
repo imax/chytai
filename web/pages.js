@@ -3477,6 +3477,9 @@ function projectsPage({ og = "", user, p, add = {} }) {
     .join("")}</div><span class="pj-y">${y}</span></div>`;
   const cat = p.catalog(true);
   const oldCat = p.catalog(false);
+  // New products with no picture (news-only launches, Chytai itself) are named under the catalog, so its count matches
+  // the chart's (ChatGPT's review, Max 2026-12-17: «112 нових, а показано 101»).
+  const noPic = p.LIST.filter((x) => x.k === "Продукт" && x.new && !x.img && !p.gone(x));
   const count = (gs) => gs.reduce((n, g) => n + g.rows.length, 0);
   const nums = [
     [s.total, `проєктів: ${s.kinds.map((k) => `${k.n} ${k.k === "Продукт" ? (k.n % 10 === 1 && k.n % 100 !== 11 ? "продукт" : k.n % 10 >= 2 && k.n % 10 <= 4 && (k.n % 100 < 10 || k.n % 100 >= 20) ? "продукти" : "продуктів") : k.k === "Блогери" ? "блогів" : "медіа й спільнот"}`).join(", ")}`],
@@ -3514,8 +3517,9 @@ ${year(2026)}
 <p class="mk-note">У 2026 році вийшло ${s.y26} нових продуктів, ушестеро більше, ніж у 2025-му. З серпня по жовтень по 9–11 на місяць, у листопаді 18 і за першу половину грудня 17. Десять сайтів, для яких відомий лише рік, у графіку не показані.</p>
 </section>
 
-<section class="block" id="new">${label("Що запустили у 2025–2026", `${count(cat)}`)}
+<section class="block" id="new">${label("Що запустили у 2025–2026", `${count(cat) + noPic.length}`)}
 ${pjCatalog(cat, "cat")}
+${noPic.length ? `<p class="small muted pj-rest">Ще ${noPic.length} без знімка: ${noPic.map((x) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>`).join(", ")}.</p>` : ""}
 </section>
 
 <section class="block" id="old">${label("Що працювало й раніше", `${count(oldCat)}`)}
@@ -3527,7 +3531,7 @@ ${pjCatalog(oldCat, "old", true)}
 <div><h3>Застосунки й сервіси</h3>${pjStack(s.cats.filter((c) => c.kind === "Продукт"))}</div>
 <div><h3>Медіа, спільноти й блоги</h3>${pjStack(s.cats.filter((c) => c.kind !== "Продукт"))}</div>
 </div>
-<p class="mk-note">Найбільший бум це читацькі щоденники й трекери: їх ${s.trackers.n}, і ${s.trackers.fresh} з них вийшли з 2025 року. У половини не більше двох оцінок в App Store. Найшвидше росте ReadRoom: 485 оцінок за три з половиною місяці. Друга хвиля дитяча: з 2025 року вийшло десять застосунків з казками на ніч і сім, що вчать читати. І новий жанр, сайти, що порівнюють ціни на книжки: 8 з 10 з'явилися з 2025 року, більшість у 2026-му.</p>
+<p class="mk-note">Найбільший бум це читацькі щоденники й трекери: їх ${s.trackers.n}, і ${s.trackers.fresh} з них вийшли з 2025 року. У половини з тих, що є в App Store, дві оцінки або жодної. Найбільше оцінок серед нових трекерів у ReadRoom: 485 за три з половиною місяці. Друга хвиля дитяча: з 2025 року вийшло десять застосунків з казками на ніч і сім, що вчать читати. І новий жанр, сайти, що порівнюють ціни на книжки: 8 з 10 з'явилися з 2025 року, більшість у 2026-му.</p>
 </section>
 
 <section class="block">${label("Аудиторія", "зеленим з 2025 року")}

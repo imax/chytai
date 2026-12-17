@@ -850,7 +850,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 - Max 2026-12-16: a count of Ukrainian book and reading projects (apps, services, media, clubs, blogs), made once by hand
   in a thread and kept as `web/projects.json` (fields at the top of projects.js); /market's look, no script (the list's
-  «Лише нові» is a checkbox + CSS `:has`), «Що запустили у 2025–2026» = every new product with a picture (a compact line of links on top jumps to every category, Max's variant Б 2026-12-17, short names in `PJ_SHORT`), then «Що працювало й раніше» = the older products still working, with pictures too (Max 2026-12-17: «для повноти, типу Абук»; `catalog(false)`, biggest audience first; new readers are «Читалки з AI», old ones «Читалки») (`img` in projects.json →
+  «Лише нові» is a checkbox + CSS `:has`), «Що запустили у 2025–2026» = every new product with a picture (a compact line of links on top jumps to every category, Max's variant Б 2026-12-17, short names in `PJ_SHORT`), then «Що працювало й раніше» = the older products still working, with pictures too (Max 2026-12-17: «для повноти, типу Абук»; `catalog(false)`, biggest audience first; new readers are «Читалки з AI», old ones «Читалки»); new products with no picture are one line «Ще N без знімка» under the new catalog, so its count = every new product (`img` in projects.json →
   `public/projects-img/<img>.jpg`, 640×400: the site's first screen or the app's icon with its App Store screenshots;
   not `public/projects/`: a
   static folder named like the page's address redirects it; the address was /projects at first, Max 2026-12-16 chose /map). og card `projects` (letter j). No links from
