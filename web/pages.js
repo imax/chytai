@@ -3412,8 +3412,12 @@ const PJ_SEARCH = `<script>(() => {
   };
   f.addEventListener("input", run);
   f.addEventListener("keydown", (e) => { if (e.key === "Escape") { f.value = ""; run(); } });
+  // «Пошук» in the nav line opens the field (Max 2026-12-17: «Пошук давай сховаємо в навігацію, щоб по кліку
+  // відкривався»); closing it clears the words.
+  const on = document.getElementById("pj-qon");
+  on.addEventListener("change", () => { if (on.checked) f.focus(); else { f.value = ""; run(); } });
   const q = new URL(location.href).searchParams.get("q");
-  if (q) { f.value = q; run(); }
+  if (q) { on.checked = true; f.value = q; run(); }
 })();</script>`;
 const pjNum = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "").replace(".", ",")} тис.` : String(n));
 // Bars of a whole with its new part: grey before 2025, green since.
@@ -3470,20 +3474,21 @@ function pjAdded(add) {
 // Short names for the catalogs' categories (the page's jump line now goes to the green blocks, Max 2026-12-17). New readers are «Читалки з AI» (Max 2026-12-17), the older ones just «Читалки».
 const PJ_TITLE = { "Читалки й AI": "Читалки з AI" };
 const PJ_OLD = { "Читалки й AI": "Читалки" };
-// Each card carries its category as a small link to the category's heading (Max 2026-12-17, variant Б of canvas
-// 8FsimaiYcWgjYGMjdLUkYk: «біля проєктів додамо його категорію? щоб перейти до інших»); the heading is a clear one with
-// the count. The tag is the name's first part («Обмін, оренда, вживані» → «Обмін»).
-const PJ_TAG = { "Діти": "Для дітей" };
+// A category is a clear heading with its count (variant Б of canvas 8FsimaiYcWgjYGMjdLUkYk, Max 2026-12-17; the tag
+// on every card was taken off the same day: «не треба назву категорії в кожен проєкт додавати»).
+// Every block and category has a readable anchor to share (Max 2026-12-17: «треба якорі для розділів, щоб можна було
+// пошарити»): the block's id and the category's first words in Latin letters («new-trekery», «media-podkasty»); the
+// heading itself links to it.
+const pjAnchor = (id, name) => `${id}-${require("./store").slugify(name.split(/[,:]| й | і /)[0])}`;
 function pjCatalog(groups, id, old) {
   const name = (g) => (old && PJ_OLD[g.name]) || PJ_TITLE[g.name] || g.name;
-  const tag = (g) => { const t = name(g).split(/[,:]| й /)[0].trim(); return PJ_TAG[t] || t; };
-  const card = (x, g, href) => {
+  const card = (x) => {
     const go = (inner) => `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${inner}</a>`;
     const img = `<img src="/projects-img/${x.img}.jpg" alt="${attr(x.n)}" width="640" height="400" loading="lazy">`;
     const when = [pjWhen(x.l), x.s].filter(Boolean).join(" · ");
-    return `<figure data-q="${attr(pjQ(x))}">${go(img)}<figcaption><a class="pj-ctag" href="#${href}">${esc(tag(g))}</a><b>${go(esc(x.n))}</b><span class="pj-cw">${esc(when)}</span><span>${esc(x.w)}</span></figcaption></figure>`;
+    return `<figure data-q="${attr(pjQ(x))}">${go(img)}<figcaption><b>${go(esc(x.n))}</b><span class="pj-cw">${esc(when)}</span><span>${esc(x.w)}</span></figcaption></figure>`;
   };
-  return `${groups.map((g, i) => `<div class="pj-grp"><h3 class="pj-gh" id="${id}-${i}"><span>${esc(name(g))}</span><small>${g.rows.length}</small></h3><div class="pj-shots">${g.rows.map((x) => card(x, g, `${id}-${i}`)).join("")}</div></div>`).join("\n")}`;
+  return `${groups.map((g) => { const a = pjAnchor(id, name(g)); return `<div class="pj-grp"><h3 class="pj-gh" id="${a}"><a class="pj-a" href="#${a}">${esc(name(g))}</a><small>${g.rows.length}</small></h3><div class="pj-shots">${g.rows.map(card).join("")}</div></div>`; }).join("\n")}`;
 }
 // What the search reads in a project (`data-q`, PJ_SEARCH).
 const pjQ = (x) => pjFold([x.n, x.w, x.c, x.m, x.u].filter(Boolean).join(" "));
@@ -3532,7 +3537,8 @@ function projectsPage({ og = "", user, p, add = {} }) {
 ${cats
   .map((c) => {
     const rows = items.filter((x) => x.c === c).sort((a, b) => !!p.gone(a) - !!p.gone(b) || (b.l || "").localeCompare(a.l || ""));
-    return `<div class="pj-cat${rows.some((x) => x.new) ? "" : " old"}"><h3>${esc(c)}</h3><ul class="pj-list">${rows
+    const a = pjAnchor(k === "Блогери" ? "blogs" : "media", c);
+    return `<div class="pj-cat${rows.some((x) => x.new) ? "" : " old"}"><h3 id="${a}"><a class="pj-a" href="#${a}">${esc(c)}</a></h3><ul class="pj-list">${rows
       .map((x) => {
         const name = x.u ? `<a href="${attr(x.u)}" target="_blank" rel="noopener nofollow">${esc(x.n)}</a>` : esc(x.n);
         const tags = `${x.new ? '<span class="pj-tag new">нове</span>' : ""}${x.s ? `<span class="pj-tag">${esc(x.s)}</span>` : ""}`;
@@ -3555,17 +3561,18 @@ ${cats
 <h1 class="keep">Українські книжкові проєкти</h1>
 <p class="lead keep">Здається, нові проєкти про книжки запускаються ледь не щодня. Ми спробували їх порахувати: застосунки, сервіси, медіа, клуби й блоги, нові й давні.</p>
 <p class="small muted keep">Зібрано ${esc(p.UPDATED)}. Не знайшли свій проєкт? <a class="text-link" href="#add">Додайте його</a>.</p>
-<form class="pj-search keep" role="search" onsubmit="return false"><input type="search" id="pj-q" placeholder="Знайти проєкт, наприклад «Абук»" autocomplete="off" aria-label="Знайти проєкт"><p id="pj-found" class="small muted" hidden></p>
-<nav class="pj-jump" aria-label="Розділи сторінки">${jump.map(([href, text, n]) => `<a href="#${href}">${esc(text)}${n ? `&nbsp;<small>${n}</small>` : ""}</a>`).join('&nbsp;<span class="dot">·</span> ')}</nav></form>
+<form class="pj-search keep" role="search" onsubmit="return false"><input type="checkbox" id="pj-qon" class="pj-qon" aria-label="Показати пошук">
+<nav class="pj-jump" aria-label="Розділи сторінки">${jump.map(([href, text, n]) => `<a href="#${href}">${esc(text)}${n ? `&nbsp;<small>${n}</small>` : ""}</a>`).join('&nbsp;<span class="dot">·</span> ')}&nbsp;<span class="dot">·</span> <label for="pj-qon" class="pj-qbtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Пошук</label></nav>
+<div class="pj-qbox"><input type="search" id="pj-q" placeholder="Знайти проєкт, наприклад «Абук»" autocomplete="off" aria-label="Знайти проєкт"><p id="pj-found" class="small muted" hidden></p></div></form>
 <div class="mk-nums pj-nums">${nums.map(([n, what]) => `<div><b>${n}</b><span>${esc(what)}</span></div>`).join("")}</div>
 
-<section class="block">${label("Нові застосунки й сервіси")}
+<section class="block" id="chart">${label("Нові застосунки й сервіси")}
 ${year(2026)}
 <p class="mk-note">У 2026 році вийшло ${s.y26} нових продуктів, ушестеро більше, ніж у 2025-му. З серпня по жовтень по 9–11 на місяць, у листопаді 18 і за першу половину грудня 17. Десять сайтів, для яких відомий лише рік, у графіку не показані.</p>
 </section>
 
 <section class="block" id="new">${label("Що запустили у 2025–2026", `${count(cat) + noPic.length}`)}
-${pjCatalog(cat, "cat")}
+${pjCatalog(cat, "new")}
 ${pjRest(noPic, p.gone)}
 </section>
 
@@ -3598,13 +3605,13 @@ ${list}
 </section>
 ${pjAdded(add)}
 
-<section class="block">${label("Як рахували")}
+<section class="block" id="how">${label("Як рахували")}
 <p class="mk-note first">Застосунки: топ-100 безкоштовних «Книг» в App Store Україна, пошук в App Store і Google Play (у Google Play лише розробники з адресою в Україні), каталог українських застосунків «Уява», сайти розробників. Оцінки й дати першого випуску з App Store, встановлення з Google Play. Сервіси, медіа й клуби: новини (Читомо, dev.ua, Forbes, mezha, rubryka), сайти проєктів, сторінки Telegram і YouTube, анонси в соцмережах.</p>
 <p class="mk-note">Український проєкт тут означає українську команду чи компанію; чотири застосунки, де ми цього не підтвердили, не враховано. Видавництва й книгарні самі по собі не рахували, лише їхні окремі цифрові продукти. Блоги лише найбільші. Дата Telegram-каналу це дата найстаршого допису, який ще видно. Відвідуваність сайтів ніде не публічна, тож її тут немає.</p>
 <p class="mk-note">Підрахунок занижений: маленьких нових проєктів більше, ніж видно пошуком, а закриті знайти важче, ніж живі. Знаєте проєкт, якого тут немає? <a class="text-link" href="#add">Додайте його</a>.</p>
 </section>
 ${pjAddBlock(add)}
-</section>${PJ_SEARCH}`;
+</section>${PJ_SEARCH}`.replace(/(<section class="block" id="([\w-]+)"><div class="label"><h2>)([^<]*)<\/h2>/g, '$1<a class="pj-a" href="#$2">$3</a></h2>');
   return layout({ title: "Українські книжкові проєкти", user, path: "/map", canonical: "/map", og, description: `${s.total} українських проєктів про книжки й читання: застосунки, сервіси, медіа, клуби й блоги. ${s.fresh} з'явилися з 2025 року. Графіки, скріншоти й повний список.`, body });
 }
 
