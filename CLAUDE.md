@@ -309,7 +309,10 @@ A flag only when Max asks for one, or when the change could break what readers u
 
 ## Readers' uploads become catalog books (`web/readerbooks.js`)
 
-- Before that, `PUT /api/books` refuses Russian and other languages (`server/language.js`). No content check (Max
+- Before that, `PUT /api/books` refuses Russian and other languages (`server/language.js`). The language is judged over a piece of
+  every file (a PDF: 24 pages spread over it), weighed by letters (`languageOfParts`): a quarter Russian = refused; else a
+  third or more Ukrainian or English lets it in, so a bilingual edition whose start is the original passes (Фоліо's
+  «Пампушка / Boule de Suif», French then Ukrainian, Max 2026-12-18). No content check (Max
   2026-12-15, after de Sade was refused: «Хай пропускає. Головне щоб не російською»).
 
 - A file just uploaded to the reader (tellSite → `/api/reader-library`, with `lang`, `fromName`, `added`) that the

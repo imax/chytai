@@ -4,6 +4,9 @@ const JSZip = require("jszip");
 
 const SAMPLE_CHARS = 40000; // enough text to decide, little enough to stay quick
 const MIN_LETTERS = 300; // below this the text says too little; the metadata decides
+const PART_CHARS = 8000; // from each file of the book (each page of a PDF), for a book in two languages
+const MAX_PARTS = 400;
+const PDF_PAGES = 24;
 
 // Letters that exist in one alphabet only. Old Ukrainian orthographies used ё and ъ too, so the
 // Ukrainian side wins unless the Russian-only letters clearly dominate.
@@ -50,13 +53,19 @@ async function epubSample(buffer) {
     if (id && href) items[id] = decodeURIComponent(href);
   }
   const spine = [...(opf || "").matchAll(/<itemref\b[^>]*idref="([^"]+)"/g)].map((m) => items[m[1]]).filter(Boolean);
+  // `text` = the book's start; `parts` = a piece of every spine file, so a book whose start is in another
+  // language than the rest (a bilingual edition: the French original, then the Ukrainian translation) is judged
+  // by all of it (`bookLanguage`).
   let text = "";
-  for (const href of spine) {
-    if (text.length >= SAMPLE_CHARS) break;
+  const parts = [];
+  for (const href of spine.slice(0, MAX_PARTS)) {
     const file = zip.file(base + href) || zip.file(href);
-    if (file) text += stripTags(await file.async("string")) + " ";
+    if (!file) continue;
+    const t = stripTags(await file.async("string"));
+    if (text.length < SAMPLE_CHARS) text += t + " ";
+    parts.push(t.slice(0, PART_CHARS));
   }
-  return { text: text.slice(0, SAMPLE_CHARS * 2), metaLang };
+  return { text: text.slice(0, SAMPLE_CHARS * 2), metaLang, parts };
 }
 
 async function pdfSample(buffer) {
@@ -67,8 +76,15 @@ async function pdfSample(buffer) {
     const content = await (await doc.getPage(p)).getTextContent();
     text += content.items.map((i) => i.str || "").join(" ") + " ";
   }
+  // Pages spread over the whole file, for a book in two languages.
+  const parts = [];
+  const step = Math.max(1, doc.numPages / PDF_PAGES);
+  for (let i = 0; i < PDF_PAGES && Math.floor(i * step) < doc.numPages; i++) {
+    const content = await (await doc.getPage(Math.floor(i * step) + 1)).getTextContent();
+    parts.push(content.items.map((x) => x.str || "").join(" ").slice(0, PART_CHARS));
+  }
   doc.cleanup?.();
-  return { text, metaLang: "" };
+  return { text, metaLang: "", parts };
 }
 
 // Chytai reads books in Ukrainian and English only (Max 2026-11-08: explanations cost tokens). The language of a
@@ -93,10 +109,31 @@ function languageOf(text, metaLang = "") {
   if (meta === "ru") return "ru";
   return "";
 }
+// A whole book: each part (a file, a PDF page) on its own, weighed by its letters. A book that is a quarter
+// Russian or more is Russian; else one with a third or more in Ukrainian or English is that, so a bilingual
+// edition (Фоліо's «Пампушка / Boule de Suif»: French, then Ukrainian; Max 2026-12-18) comes in, while a French
+// novel with a Ukrainian foreword does not. A book whose parts say too little goes by its start, as before.
+const letters = (t) => (t.match(CYRILLIC) || []).length + (t.match(LATIN) || []).length + (t.match(OTHER_SCRIPT) || []).length;
+function languageOfParts(parts, text, metaLang = "") {
+  const by = {};
+  let all = 0;
+  for (const p of parts || []) {
+    const n = letters(p);
+    const lang = n >= MIN_LETTERS && languageOf(p, metaLang);
+    if (!lang) continue;
+    by[lang] = (by[lang] || 0) + n;
+    all += n;
+  }
+  if (!all) return languageOf(text, metaLang);
+  if ((by.ru || 0) >= all / 4) return "ru";
+  const best = ["uk", "en"].sort((a, b) => (by[b] || 0) - (by[a] || 0))[0];
+  if ((by[best] || 0) >= all / 3) return best;
+  return Object.entries(by).sort((a, b) => b[1] - a[1])[0][0];
+}
 async function bookLanguage(name, buffer) {
   try {
-    const { text, metaLang } = /\.pdf$/i.test(name) ? await pdfSample(buffer) : await epubSample(buffer);
-    return languageOf(text, metaLang);
+    const { text, metaLang, parts } = /\.pdf$/i.test(name) ? await pdfSample(buffer) : await epubSample(buffer);
+    return languageOfParts(parts, text, metaLang);
   } catch {
     return "";
   }
@@ -112,4 +149,4 @@ async function isRussian(name, buffer) {
   }
 }
 
-module.exports = { isRussian, bookLanguage, languageOf, verdictFromText, langFromText, epubSample, stripTags };
+module.exports = { isRussian, bookLanguage, languageOf, languageOfParts, verdictFromText, langFromText, epubSample, stripTags };
