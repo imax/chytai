@@ -49,6 +49,11 @@
   // goes straight to the camera (the cover).
   // An iPhone app built before 2026-11-02 has no camera permission, and iOS closes it on the camera.
   const OLD_APP = /ChytaiApp/.test(navigator.userAgent) && !/ChytaiApp\/camera/.test(navigator.userAgent);
+  // The Android app's WebView (react-native-webview) gives a `capture` input the camera only once Android's camera
+  // permission is granted; before that it never answers the page, and Chromium then ignores every later file input
+  // of the page, «Вибрати файл» too, until the app restarts (2026-12-18, a tester: both «Додати книжку» buttons did
+  // nothing). There no input ever asks for the camera: our own camera sheet (getUserMedia asks the permission).
+  const ANDROID_APP = /ChytaiApp/.test(navigator.userAgent) && /Android/i.test(navigator.userAgent);
   function pickPhoto(camera = false) {
     if (OLD_APP) {
       showNotice("Фото в цій версії аппки поки не працює. Відкрийте app.chytai.org.ua у Safari або дочекайтеся оновлення.", false);
@@ -58,7 +63,7 @@
       const input = document.createElement("input");
       input.type = "file";
       input.accept = "image/*";
-      if (camera) input.setAttribute("capture", "environment");
+      if (camera && !ANDROID_APP) input.setAttribute("capture", "environment");
       input.onchange = () => resolve(input.files[0] || null);
       input.click();
     });
@@ -101,7 +106,9 @@
   // (Max 2026-11-22): «Про книжку» and «Чому варто читати» from its title and author, before «Додати». «Не та книжка»
   // lists the catalog's other matches («Це вона?»), each opening its own card.
   async function coverPhoto() {
-    const file = await pickPhoto(true);
+    const file = ANDROID_APP && CAM_OK ? await camera("Сфотографуйте обкладинку") : await pickPhoto(true);
+    const m = $("#paper-mark");
+    if (m.open) (m.onclose = null), m.close();
     if (!file) return;
     const d = $("#paper-found");
     d.found = d.card = null;
@@ -690,7 +697,7 @@
     stream = null;
     $("#pm-video").srcObject = null;
   }
-  function camera() {
+  function camera(hint = "Сфотографуйте сторінку") {
     return new Promise((resolve) => {
       const d = $("#paper-mark");
       const v = $("#pm-video");
@@ -705,7 +712,7 @@
       };
       d.dataset.mode = "cam";
       $("#pm-shot").hidden = false;
-      $("#pm-hint").textContent = "Сфотографуйте сторінку";
+      $("#pm-hint").textContent = hint;
       $("#pm-cancel").textContent = "Скасувати";
       $("#pm-cancel").onclick = () => done(null, true);
       d.onclose = () => done(null);

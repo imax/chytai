@@ -726,6 +726,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   cover's card (`showCard`): «Про книжку» / «Чому варто читати» by `GET /api/guide?paper=1&title&author` (the same kept
   answer the book gets once added), then «Додати»; «Не та книжка» = the catalog's other matches. Not now (Max): several
   photos in one question (№9), choosing in a bookshop (№15).
+  The Android app never gets a `capture` file input (paper.js `ANDROID_APP`): react-native-webview leaves it unanswered
+  until Android's camera permission is granted, and Chromium then ignores every later file input («Вибрати файл» too)
+  until the app restarts (2026-12-18, a tester). The cover's photo there is our own camera sheet (`camera(hint)`).
   A photo's page number: Sonnet, then Opus when it sees none (`readPageNumber`, bot №18); the reader's log says
   «paper: page number N|none, calls, ms»; a question waits 12 s for it. Misses are tracked (bot №24): stats day
   `pagenum` {n, none} and the last 40 missed photos for 30 days in `DATA_DIR/pagenum-miss`; `GET
