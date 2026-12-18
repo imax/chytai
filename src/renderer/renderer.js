@@ -508,6 +508,10 @@ function typographyCss() {
       -webkit-font-smoothing: antialiased; font-optical-sizing: auto; }
     p, li, blockquote { line-height: inherit !important; }
     p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; widows: 2; orphans: 2; }
+    /* Chromium never hyphenates a paragraph's last word, so a long one left a hole in the line before it (Max
+       2026-12-18, bot: «майже нещасною.»). An empty box after it makes it a word like any other. Zero size, no node
+       (CFIs stay); not in an empty paragraph (it would get a line), a picture's or one with an explanation's block. */
+    :where(p:not(:empty):not([data-pic-box]):not([data-ask]))::after { content: ""; display: inline-block; }
     h1, h2, h3 { line-height: 1.3 !important; hyphens: manual; }
     pre, code, kbd, samp { font-family: ui-monospace, Menlo, monospace !important; }
     /* epub.js pads a scrolled page by 1/12 of its width; use the same side space as page mode instead. */

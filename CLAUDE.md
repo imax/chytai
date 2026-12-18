@@ -1125,6 +1125,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   which then carries `data-shy-odd` on <html> for `shyAt` (there every soft hyphen is ours). So do words joined by a
   no-break space («руки в\u00A0найбруднішому», Max 2026-12-16: a hole in the line before it), since Chromium's
   hyphenation (Android, Linux) gives up on the whole joined run (`GLUE`, `CHUNK`; runs over 60 characters left alone).
+  Chromium never hyphenates a paragraph's last word (a hole in the line before it, Max 2026-12-18, bot №11): an empty
+  inline-block `p::after` in `typographyCss` makes it a word like any other (CSS only; not on an empty paragraph, a
+  picture's or one with an explanation's block).
   The in-book search skips soft hyphens (search.js `findIn`, not epub.js `find`).
   A chapter whose text is Ukrainian in a book that says `ru` (or else) is marked `lang="uk"` (`ukLang`, bot №76/80:
   Android hyphenated it by Russian rules and never broke a word with і/ї/є); then «Переклад» is hidden too (`bookUk`).
