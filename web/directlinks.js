@@ -20,6 +20,8 @@ const DAY_USD = 15; // Max 2026-12-19: «15 на день для цієї зад
 const RUN_MS = 20 * 60 * 1000;
 const AGAIN_FOUND = 180;
 const AGAIN_MISSED = 30;
+const AGAIN_PRICE = 7; // a Yakaboo page's price and stock are read again after a week
+const PRICE_MS = 8 * 60 * 1000; // of a run's 20 minutes, prices first
 const SHOPS = {
   y: { name: "Yakaboo", domain: "yakaboo.ua" },
   e: { name: "Книгарня «Є»", domain: "book-ye.com.ua" },
@@ -109,8 +111,14 @@ class DirectLinks {
   }
 
   links() {
-    if (!this.cache || Date.now() - this.cache.at > 10 * 60 * 1000) this.cache = { at: Date.now(), links: JSON.parse(this.db.get("direct:links") || "{}") };
+    if (!this.cache || Date.now() - this.cache.at > 10 * 60 * 1000) this.cache = { at: Date.now(), links: JSON.parse(this.db.get("direct:links") || "{}"), info: JSON.parse(this.db.get("direct:info") || "{}") };
     return this.cache.links;
+  }
+
+  // What a Yakaboo page said when read: {url: [price | null, "є" | "немає" | "", day, format]}.
+  info() {
+    this.links();
+    return this.cache.info;
   }
 
   linkFor(book) {
@@ -125,22 +133,69 @@ class DirectLinks {
     const l = book && this.linkFor(book);
     if (!l) return book;
     const rows = [];
+    const info = this.info();
+    // A Yakaboo page that was read has its format, price and stock (Max 2026-12-19, «Цирцея»): out of stock = «немає»,
+    // which «Де взяти» shows only when no shop has it; its other formats' pages only once read and in stock.
+    const read = (url, fmt) => {
+      const i = info[url];
+      return i ? { format: i[3] || fmt, price: i[1] === "є" && i[0] ? `${i[0]} ₴` : "", status: i[1] === "немає" ? "немає" : "є" } : { format: fmt, price: "", status: "є" };
+    };
     for (const [s, v] of Object.entries(l)) {
       if (!Array.isArray(v) || !v[0]) continue;
       const name = s === "p" ? "Google Play" : SHOPS[s].name;
-      rows.push({ id: `direct-${s}-${book.id}`, shelf: { id: `direct-${s}`, name, kind: "shop" }, links: [{ label: name, url: v[0] }], format: v[1] || "папір", price: s === "p" && v[2] ? `${v[2]} ₴` : "", status: "є", direct: true, ...(s === "y" ? { pin: true } : {}) });
+      const r = s === "y" ? read(v[0], v[1] || "папір") : { format: v[1] || "папір", price: s === "p" && v[2] ? `${v[2]} ₴` : "", status: "є" };
+      rows.push({ id: `direct-${s}-${book.id}`, shelf: { id: `direct-${s}`, name, kind: "shop" }, links: [{ label: name, url: v[0] }], ...r, direct: true, ...(s === "y" ? { pin: true } : {}) });
+    }
+    for (const [f, url] of Object.entries(l.yf || {})) {
+      const i = info[url];
+      if (!i || i[1] !== "є" || !i[0] || url === l.y?.[0]) continue;
+      rows.push({ id: `direct-y${f}-${book.id}`, shelf: { id: "direct-y", name: SHOPS.y.name, kind: "shop" }, links: [{ label: SHOPS.y.name, url }], format: i[3] || f, price: `${i[0]} ₴`, status: "є", direct: true, pin: true });
     }
     return rows.length ? { ...book, shops: [...(book.shops || book.editions || []), ...rows] } : book;
+  }
+
+  // Books readers want (most wanted first), then the rest they touched.
+  order() {
+    const s = this.store;
+    const wants = new Map();
+    for (const entries of s.entries.values())
+      for (const [id, e] of Object.entries(entries)) if (e.status === "want") ((c) => wants.set(c, (wants.get(c) || 0) + 1))(s.canonical(id));
+    return [...new Set([...[...wants.keys()].sort((a, b) => wants.get(b) - wants.get(a)), ...s.withReaders()])];
+  }
+
+  // Books with a Yakaboo page whose formats were never looked for, or a page read over a week ago (or never).
+  priceQueue(now = kyivDay()) {
+    const links = JSON.parse(this.db.get("direct:links") || "{}");
+    const info = JSON.parse(this.db.get("direct:info") || "{}");
+    const old = (url) => !info[url] || dayNum(now) - dayNum(info[url][2]) >= AGAIN_PRICE;
+    const due = (l) => l?.y?.[0] && (!l.yfAt || [l.y[0], ...Object.values(l.yf || {})].some(old));
+    const rank = new Map(this.order().map((id, i) => [id, i]));
+    return Object.keys(links).filter((id) => due(links[id])).sort((a, b) => (rank.get(a) ?? 1e9) - (rank.get(b) ?? 1e9));
+  }
+
+  // One book's Yakaboo pages: its other formats looked for once (again when the page is looked for again), each page
+  // read. Returns the book's links and the pages' info, to be written by run().
+  async prices(id, l, info, day, now) {
+    const b = this.store.book(id);
+    if (!l.yfAt && b) {
+      const got = await this.yakabooMore({ title: b.title, author: b.author || "" }, day);
+      l.yf = Object.fromEntries(Object.entries(got).filter(([, u]) => u !== l.y[0]));
+      l.yfAt = now;
+    }
+    for (const url of [...new Set([l.y[0], ...Object.values(l.yf || {})])]) {
+      if (info[url] && dayNum(now) - dayNum(info[url][2]) < AGAIN_PRICE) continue;
+      if (day.usd >= DAY_USD) return false;
+      const r = await this.readPage("y", url, day);
+      // A page that failed keeps what it said before, and is tried again next week.
+      info[url] = r.error ? [info[url]?.[0] ?? null, info[url]?.[1] || "", now, info[url]?.[3] || ""] : [r.price, r.stock, now, r.format];
+    }
+    return true;
   }
 
   // What to look for, most wanted first: [{ id, kind: "uk" | "en", q: {title, author, isbn} }].
   queue(now = kyivDay()) {
     const s = this.store;
-    const wants = new Map();
-    const touched = s.withReaders();
-    for (const entries of s.entries.values())
-      for (const [id, e] of Object.entries(entries)) if (e.status === "want") ((c) => wants.set(c, (wants.get(c) || 0) + 1))(s.canonical(id));
-    const ids = [...new Set([...[...wants.keys()].sort((a, b) => wants.get(b) - wants.get(a)), ...touched])];
+    const ids = this.order();
     const tried = JSON.parse(this.db.get("direct:tried") || "{}");
     const due = (id) => {
       const t = tried[id];
@@ -378,7 +433,30 @@ class DirectLinks {
     const start = Date.now();
     const day = this.spent(now);
     let done = 0;
+    let priced = 0;
     try {
+      for (const id of this.priceQueue(now)) {
+        if (priced >= limit || day.usd >= DAY_USD || Date.now() - start > PRICE_MS) break;
+        const links = JSON.parse(this.db.get("direct:links") || "{}");
+        const info = JSON.parse(this.db.get("direct:info") || "{}");
+        const l = links[id];
+        if (!l?.y) continue;
+        try {
+          if (!(await this.prices(id, l, info, day, now))) break;
+        } catch (e) {
+          const m = this.err(e);
+          this.log(`direct: price ${id}: ${m}`);
+          if (/rate|overloaded|429|529/i.test(m)) break;
+          continue;
+        }
+        priced++;
+        // The links again, now: the search below or another run may have written meanwhile.
+        const fresh = JSON.parse(this.db.get("direct:links") || "{}");
+        if (fresh[id]?.y?.[0] === l.y[0]) fresh[id] = { ...fresh[id], yf: l.yf, yfAt: l.yfAt };
+        this.db.set("direct:links", JSON.stringify(fresh));
+        this.db.set("direct:info", JSON.stringify(info));
+        this.db.set("direct:day", JSON.stringify(day));
+      }
       const queue = this.queue(now);
       for (const task of queue) {
         if (done >= limit || day.usd >= DAY_USD || Date.now() - start > RUN_MS) break;
@@ -396,6 +474,8 @@ class DirectLinks {
         const links = JSON.parse(this.db.get("direct:links") || "{}");
         const tried = JSON.parse(this.db.get("direct:tried") || "{}");
         const row = Object.fromEntries(Object.entries(found).filter(([, v]) => v));
+        // A Yakaboo page found again keeps its formats' pages; a new one is looked at anew.
+        if (row.y && links[task.id]?.y?.[0] === row.y[0]) Object.assign(row, { yf: links[task.id].yf, yfAt: links[task.id].yfAt });
         if (Object.keys(row).length) links[task.id] = row;
         else delete links[task.id];
         const all = Object.values(found).every((v) => v);
@@ -407,7 +487,7 @@ class DirectLinks {
         this.db.set("direct:day", JSON.stringify(day));
       }
       this.cache = null;
-      if (done) this.log(`direct: ${done} books, $${day.usd.toFixed(2)} today (${day.searches} searches)`);
+      if (done || priced) this.log(`direct: ${done} books, ${priced} priced, $${day.usd.toFixed(2)} today (${day.searches} searches)`);
       return done;
     } finally {
       this.running = false;
@@ -419,9 +499,11 @@ class DirectLinks {
     const links = JSON.parse(this.db.get("direct:links") || "{}");
     const tried = JSON.parse(this.db.get("direct:tried") || "{}");
     const per = { y: 0, e: 0, a: 0, p: 0 };
-    for (const l of Object.values(links)) for (const k of Object.keys(l)) per[k] = (per[k] || 0) + 1;
+    for (const l of Object.values(links)) for (const k of Object.keys(l)) if (k in per) per[k]++;
     const q = this.queue(now);
-    return { on: this.db.get("direct:on") !== "off", key: !!this.googleKey, today: this.spent(now), tried: Object.keys(tried).length, withLinks: Object.keys(links).length, per, queue: q.length, next: q.slice(0, 5).map((t) => `${t.kind}: ${t.q.title}`), lastError: this.db.get("direct:err") || "" };
+    const info = Object.values(JSON.parse(this.db.get("direct:info") || "{}"));
+    const prices = { pages: info.length, inStock: info.filter((i) => i[1] === "є").length, out: info.filter((i) => i[1] === "немає").length, formats: Object.values(links).filter((l) => l.yfAt).length, ebook: Object.values(links).filter((l) => l.yf?.["e-book"]).length, audio: Object.values(links).filter((l) => l.yf?.["аудіо"]).length, due: this.priceQueue(now).length };
+    return { prices, on: this.db.get("direct:on") !== "off", key: !!this.googleKey, today: this.spent(now), tried: Object.keys(tried).length, withLinks: Object.keys(links).length, per, queue: q.length, next: q.slice(0, 5).map((t) => `${t.kind}: ${t.q.title}`), lastError: this.db.get("direct:err") || "" };
   }
 }
 

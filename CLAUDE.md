@@ -944,6 +944,15 @@ A flag only when Max asks for one, or when the change could break what readers u
   with a direct page drops its «Шукати» link. Status: `curl -s https://chytai.org.ua/agent/direct-links -H "$H"`;
   run now `POST {"run":true,"limit":20}`; off `{"on":false}`. The trial and its tables: branch
   claude/project-thread-yjl3s7 `scripts/direct-links/`.
+- Yakaboo's prices, stock and formats (Max 2026-12-19, «Цирцея»: paper out of stock, the e-book 299 грн): Anthropic's
+  web fetch opens Yakaboo's pages (our server can't); `readPage` (Haiku, `READ`) answers format, price, stock, and a price
+  is kept only when its number stands in the fetched text with «грн»/«₴» (`priceRx`). Yakaboo sells each format on its
+  own page: `yakabooMore` finds the e-book's and the audiobook's by one search (`l.yf`, `l.yfAt`; a Russian /x.html =
+  /ua/x.html). Meta `direct:info` {url: [price, "є"|"немає"|"", day, format]}, read again after a week (`AGAIN_PRICE`);
+  each run does prices first (`priceQueue`, `PRICE_MS`), then the search. A Yakaboo row out of stock is «немає» (shown
+  only when no shop has it); a format page only once read and in stock. «Є»'s page says nothing of stock (and costs 4×):
+  not read. Try one book: `POST {"probe":{"id":"<work id>"}}` (`"url"` for one page, `"more":"audio"` a second search),
+  nothing kept, ~2 cents.
 
 ## Книгарня «Сенс» in «Де взяти» (`web/sens.js`)
 

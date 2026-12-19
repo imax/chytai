@@ -908,6 +908,7 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
     const firstShops = [];
     for (const e of list) if (!e.pin && firstShops.length < 2 && !firstShops.some((x) => x.shelf.id === e.shelf.id)) firstShops.push(e);
     for (const e of list) if (e.pin && !firstShops.some((x) => x.shelf.id === e.shelf.id)) firstShops.push(e);
+    firstShops.sort((a, b) => list.indexOf(a) - list.indexOf(b)); // a pinned page with a price stands where its price puts it
     // The same shop, reader and price in another edition (Абук's two «Тигролови» read by Борис Лобода) is not another row.
     const said = new Set(firstShops.map((e) => [e.shelf.id, e.narrator, e.price].join("|")));
     const rest = list.filter((e) => !firstShops.includes(e) && ((k) => !said.has(k) && said.add(k))([e.shelf.id, e.narrator, e.price].join("|")));
