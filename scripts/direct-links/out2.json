@@ -1,0 +1,3368 @@
+{
+ "summary": {
+  "at": "2026-12-19T08:36:33.483Z",
+  "model": "claude-haiku-5-5",
+  "books": 38,
+  "searches": 70,
+  "inTok": 1107651,
+  "outTok": 15735,
+  "cost": 0.82,
+  "stats": {
+   "B:play": {
+    "books": 38,
+    "found": 24
+   },
+   "B:amazon": {
+    "books": 38,
+    "found": 33
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "long-walk-to-forever",
+   "title": "Long Walk to Forever",
+   "author": "Kurt Vonnegut",
+   "group": "B",
+   "q": {
+    "title": "Long Walk to Forever",
+    "author": "Kurt Vonnegut",
+    "isbn": "9780871296252"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 4,
+     "same": 2,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9780871296252"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/087129625X",
+     "how": "isbn",
+     "title": "Long Walk to Forever: Bryan P. Harnetiaux, Kurt Vonnegut: 9780871296252: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780871296252\"",
+       "n": 2,
+       "pick": "https://www.amazon.com/Long-Walk-Forever-Bryan-Harnetiaux/dp/087129625X",
+       "pickTitle": "Long Walk to Forever: Bryan P. Harnetiaux, Kurt Vonnegut: 9780871296252: Amazon.com: Books",
+       "why": "The Amazon listing matches ISBN 9780871296252 (ISBN-13 978-0871296252) and is titled Long Walk to Forever by Kurt Vonnegut, in English. It is a paperback, but it is a 20-page stage adaptation by Bryan P. Harnetiaux (Dramatic Publishing), not the original novella, so it may not be the intended book. The listing also shows it as currently unavailable.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Long-Walk-Forever-Bryan-Harnetiaux/dp/087129625X",
+         "title": "Long Walk to Forever: Bryan P. Harnetiaux, Kurt Vonnegut: 9780871296252: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "a-clean-well-lighted-place",
+   "title": "A Clean, Well-Lighted Place",
+   "author": "Ernest Hemingway",
+   "group": "B",
+   "q": {
+    "title": "A Clean, Well-Lighted Place",
+    "author": "Ernest Hemingway",
+    "isbn": "9789354992575"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=74-EEAAAQBAJ&rdid=book-74-EEAAAQBAJ&rdot=1&source=gbs_api",
+     "title": "A Clean Well Lighted Place — Ernest Hemingway, General Press",
+     "price": "53.49 UAH",
+     "how": "books-api",
+     "isbn": "9789354992575"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B0BBRKFPPV",
+     "how": "title+author",
+     "title": "A Clean Well Lighted Place eBook : Ernest Hemingway, GP Editors: Kindle Store",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9789354992575\"",
+       "n": 3,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search for the ISBN returned no product page for Hemingway's \"A Clean, Well-Lighted Place\". The results were unrelated items (a TV series, a video game, and a computer book), so no matching English-language edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://luna.amazon.com/game/star-wars-galactic-racer/B0HLN4GG5K",
+         "title": "Play STAR WARS: Galactic Racer™"
+        },
+        {
+         "url": "https://www.amazon.com/-/zh_TW/Alka-Sabharwal-Sangeeta-Panchal/dp/9354970850",
+         "title": "KEYBOARD WIN 10-OFFICE 2016 BOOK 10: 9789354970856: Alka Sabharwal and Sangeeta Panchal: 圖書"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"A Clean, Well-Lighted Place\" Hemingway",
+       "n": 10,
+       "pick": "https://www.amazon.com/Clean-Well-Lighted-Place-ebook/dp/B0BBRKFPPV",
+       "pickTitle": "A Clean Well Lighted Place eBook : Ernest Hemingway, GP Editors: Kindle Store",
+       "why": "This Kindle edition's product details list ISBN-13 978-9354992575, which matches the requested ISBN, and the language is English. It is a short-story edition by Ernest Hemingway, so it is the same work rather than a study guide or adaptation. The listing is attributed to GP Editors as well, so it is a different publisher's edition of the same story, but the ISBN match confirms it is the wanted book.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Clean-Well-Lighted-Place-Ernest-Hemingway-ebook/dp/B0C23SDTQ5",
+         "title": "A Clean Well-Lighted Place - Kindle edition by Ernest Hemingway. Health, Fitness & Dieting Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Clean-Well-Lighted-Place-ebook/dp/B0BBRKFPPV",
+         "title": "A Clean Well Lighted Place eBook : Ernest Hemingway, GP Editors: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Clean-Lighted-Place-Creative-Short/dp/1556702434",
+         "title": "A Clean, Well Lighted Place (Creative Short Story): Ernest Hemingway: 9781556702433: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/clean-well-lighted-place-ernest-hemingway/s?k=a+clean+well+lighted+place+by+ernest+hemingway",
+         "title": "A Clean Well Lighted Place By Ernest Hemingway"
+        },
+        {
+         "url": "https://www.amazon.com/Well-Lighted-Painful-Nothing-Hemingways-Silvernotes-ebook/dp/B010W50UM0",
+         "title": "“A Clean Well-Lighted Place” The Painful Nature of Nothing in Hemingway’s Short Story (Silvernotes Book 4) eBook : Silverman, Andrew: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/clean-well-lighted-place/s?k=a+clean+well+lighted+place",
+         "title": "A Clean Well Lighted Place"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "mal-goes-to-war",
+   "title": "Mal Goes to War",
+   "author": "Edward Ashton",
+   "group": "B",
+   "q": {
+    "title": "Mal Goes to War",
+    "author": "Edward Ashton",
+    "isbn": "9781837861811"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=KZb3EAAAQBAJ&rdid=book-KZb3EAAAQBAJ&rdot=1&source=gbs_api",
+     "title": "Mal Goes to War — Edward Ashton",
+     "price": "296.27 UAH",
+     "how": "books-api",
+     "isbn": "9781837861811"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B0C2MXQ347",
+     "how": "title+author",
+     "title": "Mal Goes to War: A Novel - Kindle edition by Ashton, Edward. Mystery, Thriller & Suspense Kindle eBooks @ Amazon.com.",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781837861811\"",
+       "n": 6,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The single search for 9781837861811 returned no product page for «Mal Goes to War» by Edward Ashton. The results were for unrelated books (Kelpie the Boy Wizard, Abolition Geography, The Story of Art) and TV pages, so no matching English-language edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/Kelpie-Boy-Wizard-Ken-Mennell/dp/1837861706",
+         "title": "Kelpie the Boy Wizard: 60th Anniversary: Ken Mennell: 9781837861705: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Abolition-Geography-Essays-Towards-Liberation/dp/1839761717",
+         "title": "Abolition Geography: Essays Towards Liberation: Gilmore, Ruth Wilson, Bhandar, Brenna, Toscano, Alberto: 9781839761713: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/-/es/Kelpie-Boy-Wizard-60th-Anniversary/dp/1837861706",
+         "title": "Kelpie the Boy Wizard: 60th Anniversary: 9781837861705: Ken Mennell: Libros"
+        },
+        {
+         "url": "https://www.amazon.com/-/he/EH-Gombrich/dp/1838666583",
+         "title": "The Story of Art: 9781838666583: Gombrich, EH, Gombrich, Leonie: ספרים"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"Mal Goes to War\" Ashton",
+       "n": 10,
+       "pick": "https://www.amazon.com/Mal-Goes-War-Edward-Ashton-ebook/dp/B0C2MXQ347",
+       "pickTitle": "Mal Goes to War: A Novel - Kindle edition by Ashton, Edward. Mystery, Thriller & Suspense Kindle eBooks @ Amazon.com.",
+       "why": "Amazon Kindle edition of \"Mal Goes to War: A Novel\" by Edward Ashton, in English, published by St. Martin's Press on April 9, 2024 (287 pages). The listing shows ASIN B0C2MXQ347 and ISBN-13 978-1250286321, which differs from the ISBN 9781837861811 you gave, so it may be a different edition or the ISBN may be for another format; it is the same title and author, and the search results did not show the ISBN you specified.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Mal-Goes-War-Edward-Ashton-ebook/dp/B0C2MXQ347",
+         "title": "Mal Goes to War: A Novel - Kindle edition by Ashton, Edward. Mystery, Thriller & Suspense Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Audible-Mal-Goes-to-War/dp/B0C3PCFDQ6",
+         "title": "Mal Goes to War: A Novel (Audible Audio Edition): Edward Ashton, John Pirhalla, Katharine Chin, Macmillan Audio: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Kindle-Store-Edward-Ashton/s?rh=n%3A133140011%2Cp_27%3AEdward%2BAshton",
+         "title": "Edward Ashton: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Books-Edward-Ashton/s?rh=n:283155,p_27:Edward%2BAshton",
+         "title": "Edward Ashton: Books"
+        },
+        {
+         "url": "https://www.amazon.com/edward-ashton-books/s?k=edward+ashton+books",
+         "title": "Edward Ashton Books"
+        },
+        {
+         "url": "https://www.amazon.com/After-Fall-Edward-Ashton/dp/1250376238",
+         "title": "After The Fall: 9781250376237: Ashton, Edward: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "leonardo-da-vinci",
+   "title": "Leonardo da Vinci",
+   "author": "Walter Isaacson",
+   "group": "B",
+   "q": {
+    "title": "Leonardo da Vinci",
+    "author": "Walter Isaacson",
+    "isbn": "9781501139154"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 10,
+     "same": 10,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9781501139154"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/1501139150",
+     "how": "isbn",
+     "title": "Leonardo da Vinci: 9781501139154: Isaacson, Walter: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781501139154\"",
+       "n": 6,
+       "pick": "https://us.amazon.com/Leonardo-Vinci-Walter-Isaacson/dp/1501139150",
+       "pickTitle": "Leonardo da Vinci: 9781501139154: Isaacson, Walter: Books",
+       "why": "Amazon product page for Walter Isaacson's \"Leonardo da Vinci\" with ISBN-13 978-1501139154 matching the requested ISBN; listed in English, 624 pages, hardcover, Simon & Schuster, October 2017.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://us.amazon.com/Leonardo-Vinci-Walter-Isaacson/dp/1501139150",
+         "title": "Leonardo da Vinci: 9781501139154: Isaacson, Walter: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Seven-Husbands-Evelyn-Hugo-Novel/dp/1501139231",
+         "title": "The Seven Husbands of Evelyn Hugo: A Novel: Reid, Taylor Jenkins: 9781501139239: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Energy-Codes-7-Step-System-Awaken/dp/1501169319",
+         "title": "The Energy Codes: The 7-Step System to Awaken Your Spirit, Heal Your Body, and Live Your Best Life: Morter, Dr Sue, Taylor PhD, Jill Bolte: 9781501169311: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Anxiety-Seminar-Jacques-Lacan/dp/1509506829",
+         "title": "Anxiety: The Seminar of Jacques Lacan, Book X: 9781509506828: Lacan, Jacques, Miller, Jacques-Alain: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Tommyknockers-Stephen-King/dp/1501144286",
+         "title": "The Tommyknockers: 9781501144288: King, Stephen: Books"
+        },
+        {
+         "url": "https://www.amazon.com/-/es/Leonardo-Vinci-Walter-Isaacson/dp/1501139150",
+         "title": "Leonardo da Vinci: 9781501139154: Isaacson, Walter: Libros"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "benjamin-franklin-an-american-life",
+   "title": "Benjamin Franklin: An American Life",
+   "author": "Walter Isaacson",
+   "group": "B",
+   "q": {
+    "title": "Benjamin Franklin: An American Life",
+    "author": "Walter Isaacson",
+    "isbn": "9780743258074"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=Y1ltGr-VF-IC&rdid=book-Y1ltGr-VF-IC&rdot=1&source=gbs_api",
+     "title": "A Benjamin Franklin Reader — Walter Isaacson",
+     "price": "645.62 UAH",
+     "how": "books-api",
+     "isbn": "9780743258074"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/074325807X",
+     "how": "isbn",
+     "title": "Benjamin Franklin: An American Life: 9780743258074: Isaacson, Walter: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780743258074\"",
+       "n": 6,
+       "pick": "https://www.amazon.com/Benjamin-Franklin-American-Walter-Isaacson/dp/074325807X",
+       "pickTitle": "Benjamin Franklin: An American Life: 9780743258074: Isaacson, Walter: Books",
+       "why": "The English-language Amazon.com product page for Walter Isaacson's biography Benjamin Franklin: An American Life, listing ISBN 9780743258074, Simon & Schuster, June 2004, paperback, 608 pages, language English.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Benjamin-Franklin-American-Walter-Isaacson/dp/074325807X",
+         "title": "Benjamin Franklin: An American Life: 9780743258074: Isaacson, Walter: Books"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Tempest-Folger-Shakespeare-Library/dp/0743482832",
+         "title": "The Tempest (Folger Shakespeare Library): 9780743482837: William Shakespeare, Barbara A. Mowat, Paul Werstine: Books"
+        },
+        {
+         "url": "https://www.amazon.com/All-Your-Worth-Ultimate-Lifetime/dp/074326987X",
+         "title": "All Your Worth: The Ultimate Lifetime Money Plan: Warren, Elizabeth, Tyagi, Amelia Warren: 9780743269872: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/You-Are-Badass%C2%AE-Ultimate-Collectors/dp/0762486074",
+         "title": "You Are a Badass® (Ultimate Collector's Edition): How to Stop Doubting Your Greatness and Start Living an Awesome Life: Sincero, Jen: 9780762486076: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/-/es/Benjamin-Franklin-American-Walter-Isaacson/dp/074325807X",
+         "title": "Benjamin Franklin: An American Life: 9780743258074: Isaacson, Walter: Libros"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-chrysanthemums",
+   "title": "The Chrysanthemums",
+   "author": "John Steinbeck",
+   "group": "B",
+   "q": {
+    "title": "The Chrysanthemums",
+    "author": "John Steinbeck",
+    "isbn": "9780718196479"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=rY3nAQAAQBAJ&rdid=book-rY3nAQAAQBAJ&rdot=1&source=gbs_api",
+     "title": "The Chrysanthemums — John Steinbeck",
+     "price": "58.78 UAH",
+     "how": "books-api",
+     "isbn": "9780718196479"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B00KXIB7XI",
+     "how": "title+author",
+     "title": "The Chrysanthemums (Penguin Modern Classics) eBook : Steinbeck, John: Kindle Store",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780718196479\"",
+       "n": 5,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search returned no product page for ISBN 9780718196479 or for The Chrysanthemums by John Steinbeck. The results were unrelated titles (Rings of Power, Blade Runner 2099, Rain Fall, a Bible, and a book on non-Muslims in Muslim-majority societies), so none qualifies.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/Rain-Fall-Barry-Eisler/dp/0718145577",
+         "title": "Rain Fall: Eisler, Barry: 9780718145576: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/-/he/Billy-Graham-Ruth-Bell/dp/0718012798",
+         "title": "Holy Bible: New Century Version, Red, Leathersoft, Snap Flower Closure: 9780718012793: Billy Graham & Ruth Bell Graham: ספרים"
+        },
+        {
+         "url": "https://www.amazon.com/-/es/Kajsa-Ahlstrand/dp/0718892445",
+         "title": "Non-Muslims in Muslim Majority Societies: With Focus on the Middle East and Pakistan: 9780718892449: Ahlstrand, Kajsa, Gunner, Göran: Libros"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The Chrysanthemums\" Steinbeck",
+       "n": 10,
+       "pick": "https://www.amazon.com/-/zh_TW/John-Steinbeck-ebook/dp/B00KXIB7XI",
+       "pickTitle": "The Chrysanthemums (Penguin Modern Classics) eBook : Steinbeck, John: Kindle Store",
+       "why": "Kindle e-book of \"The Chrysanthemums\" by John Steinbeck (Penguin Modern Classics), English language, with ISBN-13 978-0718196479 matching the requested ISBN. The page is a product page for this single story, not a study guide or a collection.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Chrysanthemums-Other-Stories-John-Steinbeck/dp/0146000986",
+         "title": "The Chrysanthemums and Other Stories: Steinbeck, John: 9780146000980: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Chrysanthemums-Tale-Blazers-American-Literature/dp/0895986957",
+         "title": "The Chrysanthemums: Steinbeck, John: 9780895986955: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Chrysanthemums-Tale-Blazers-Literature-2007-01-01/dp/B01K17BQI6",
+         "title": "The Chrysanthemums (Tale Blazers): Steinbeck, John: 9780895986955: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Chrysanthemums-John-Steinbeck/s?k=The+Chrysanthemums+John+Steinbeck",
+         "title": "The Chrysanthemums John Steinbeck"
+        },
+        {
+         "url": "https://www.amazon.com/Long-Valley-Twentieth-century-Classics/dp/0140187456",
+         "title": "The Long Valley (Twentieth-century Classics): 9780140187458: Steinbeck, John, Timmerman, John H.: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Short-Stories-John-Steinbeck-Anthologies/s?rh=n:10307,p_lbr_one_browse-bin:John%2BSteinbeck",
+         "title": "John Steinbeck - Short Stories / Short Stories & Anthologies: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "for-esme-with-love-and-squalor",
+   "title": "For Esmé—with Love and Squalor",
+   "author": "J. D. Salinger",
+   "group": "B",
+   "q": {
+    "title": "For Esmé—with Love and Squalor",
+    "author": "J. D. Salinger",
+    "isbn": "9780241988817"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=n5unDwAAQBAJ&rdid=book-n5unDwAAQBAJ&rdot=1&source=gbs_api",
+     "title": "For Esmé - with Love and Squalor — J. D. Salinger",
+     "price": "652.5 UAH",
+     "how": "books-api",
+     "isbn": "9780241988817"
+    },
+    "amazon": {
+     "url": "",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780241988817\"",
+       "n": 10,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search returned no product page for «For Esmé—with Love and Squalor» by J. D. Salinger under ISBN 9780241988817. The results were unrelated titles (e.g., Switch Bitch, Transcendent Kingdom, The Castle), so no matching English-language listing could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Switch-Bitch-Roald-Dahl/dp/0241955726",
+         "title": "Switch Bitch: Dahl, Roald: 9780241955727: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Penguin-Book-Norse-Myths-Vikings/dp/0241982073",
+         "title": "The Penguin Book of Norse Myths: Gods of the Vikings: Crossley-Holland, Kevin: 9780241982075: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Fight-Right-author/dp/0241598370",
+         "title": "Fight Right: How Successful Couples Turn Conflict into Connection: Julie Schwartz Gottman, John M. Gottman: 9780241598375: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Pocket-Pop-Up-Peekaboo-Bedtime-author/dp/0241680824",
+         "title": "Pocket Pop-Up Peekaboo! Bedtime: D.K. Publishing: 9780241680827: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"For Esmé—with Love and Squalor\" Salinger",
+       "n": 10,
+       "pick": "https://us.amazon.com/Esme-Love-Squalor-J-Salinger/dp/0241950457",
+       "pickTitle": "For Esme, with Love and Squalor: J. D. Salinger: 9780241950456: Amazon.com: Books",
+       "why": "Amazon listing for the Penguin Books paperback reissue (January 2010) of J. D. Salinger's 'For Esme, with Love and Squalor' in English. The ISBN is 978-0241950456, which is a different ISBN from the requested 9780241988817, so this is another edition of the same work rather than the exact ISBN. A search result for the Kindle edition from Penguin (August 2019) lists ISBN-13 978-0241988817, the exact ISBN you asked for, but that page is not the one chosen here because its URL is the Kindle page for 'For Esmé - with Love and Squalor: And Other Stories' and it is an e-book listing for the collection rather than the paper edition.",
+       "reason": "title differs",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Esme-Love-Squalor/dp/0450042928",
+         "title": "For Esme - With Love and Squalor: J.D. Salinger: 9780450042928: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Esme-Love-Squalor-Other-Stories/dp/0141049251",
+         "title": "For Esm - With Love and Squalor: J.D. Salinger: 9780141049250: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Esme%CC%81-love-squalor/dp/0450030261",
+         "title": "For Esmé - with love and squalor: Salinger, J. D: 9780450030260: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/For-Esme-Love-and-Squalor/dp/0450051706",
+         "title": "For Esme Love and Squalor: J.D. Salinger: 9780450051708: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Esme-Love-Squalor-J-Salinger/dp/0241950457",
+         "title": "For Esme, with Love and Squalor: J. D. Salinger: 9780241950456: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Esm%C3%A9-Love-Squalor-Other-Stories-ebook/dp/B07W6G3MJ3",
+         "title": "For Esmé - with Love and Squalor: And Other Stories - Kindle edition by Salinger, J. D.. Literature & Fiction Kindle eBooks @ Amazon.com."
+        }
+       ]
+      },
+      {
+       "how": "title",
+       "q": "\"For Esmé—with Love and Squalor\" book",
+       "n": 10,
+       "pick": "https://us.amazon.com/Esme-Love-Squalor-J-Salinger/dp/0241950457",
+       "pickTitle": "For Esme, with Love and Squalor: J. D. Salinger: 9780241950456: Amazon.com: Books",
+       "why": "This Amazon listing is the Penguin reissue paperback of J. D. Salinger's \"For Esme, with Love and Squalor\" in English (ISBN-13 978-0241950456). It is the same title and author, but its ISBN differs from the requested 9780241988817. The ISBN 9780241988817 appears in the Kindle e-book listing for \"For Esmé - with Love and Squalor: And Other Stories\" (dp/B07W6G3MJ3), which is the e-book edition of the same book and is also in English. I chose the paperback because the exact ISBN match is for the e-book, and that listing is not a clean product page for the requested ISBN; the e-book page at https://www.amazon.com/Esm%C3%A9-Love-Squalor-Other-Stories-ebook/dp/B07W6G3MJ3 would be the closer match to the ISBN you gave.",
+       "reason": "title differs",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Esme-Love-Squalor-Other-Stories/dp/0140092056",
+         "title": "For Esme-With Love and Squalor, and Other Stories: J.D. Salinger: 9780140092059: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Esme%CC%81-love-squalor/dp/0450030261",
+         "title": "For Esmé - with love and squalor: Salinger, J. D: 9780450030260: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Esme-Love-Squalor-Other-Stories/dp/0141049251",
+         "title": "For Esm - With Love and Squalor: J.D. Salinger: 9780141049250: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Esme-Love-Squalor-J-Salinger/dp/0241950457",
+         "title": "For Esme, with Love and Squalor: J. D. Salinger: 9780241950456: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Esme-Love-Squalor-J-Salinger/dp/0450021661",
+         "title": "For Esme with Love and Squalor: J.D. Salinger: 9780450021664: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Esme-squalor-Signet-modern-classics/dp/B0006BXRK8",
+         "title": "For Esmé-with love and squalor (NEL Signet modern classics): Salinger, J. D: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-dream-of-reason",
+   "title": "The Dream of Reason",
+   "author": "Anthony Gottlieb",
+   "group": "B",
+   "q": {
+    "title": "The Dream of Reason",
+    "author": "Anthony Gottlieb",
+    "isbn": "9780393352986"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=sTkpTFNHgvIC&rdid=book-sTkpTFNHgvIC&rdot=1&source=gbs_api",
+     "title": "The Dream of Reason — Anthony Gottlieb",
+     "price": "593.13 UAH",
+     "how": "books-api",
+     "isbn": "9780393352986"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0393352986",
+     "how": "isbn",
+     "title": "Dream of Reason: A History of Western Philosophy from the Greeks to the Renaissance: Gottlieb, Anthony: 9780393352986: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780393352986\"",
+       "n": 7,
+       "pick": "https://us.amazon.com/dp/0393352986",
+       "pickTitle": "Dream of Reason: A History of Western Philosophy from the Greeks to the Renaissance: Gottlieb, Anthony: 9780393352986: Amazon.com: Books",
+       "why": "This Amazon page is for Anthony Gottlieb's \"Dream of Reason: A History of Western Philosophy from the Greeks to the Renaissance\" (2nd edition, ISBN-13 978-0393352986, W. W. Norton). It is the English-language book with a paperback and Kindle option, matching the ISBN in the request. The title is the same work as \"The Dream of Reason\" with a slightly different subtitle form; the page itself is a product page for this book.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://us.amazon.com/dp/0393352986",
+         "title": "Dream of Reason: A History of Western Philosophy from the Greeks to the Renaissance: Gottlieb, Anthony: 9780393352986: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Worlds-Together-Apart-Beginnings-Humankind/dp/039353202X",
+         "title": "Worlds Together, Worlds Apart: A History of the World from the Beginnings of Humankind to the Present: 9780393532029: Adelman, Jeremy, Pollard, Elizabeth, Rosenberg, Clifford, Tignor, Robert: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Norton-Introduction-Literature-Portable-Twelfth/dp/039393893X",
+         "title": "The Norton Introduction to Literature: 9780393938937: Mays, Kelly J.: Books"
+        },
+        {
+         "url": "https://www.amazon.com/American-Government-Purpose-Twelfth-chapters/dp/0393912078",
+         "title": "American Government: Power and Purpose (Full Twelfth Edition (with policy chapters)): Lowi, Theodore J., Ginsberg, Benjamin, Shepsle, Kenneth A., Ansolabehere, Stephen: 9780393912074: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Concise-History-Western-Music-Fifth/dp/0393124258",
+         "title": "Concise History of Western Music: 9780393124255: Hanning, Barbara Russano: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "what-does-it-all-mean-a-very-short-introduction-to-philosoph",
+   "title": "What Does It All Mean? A Very Short Introduction to Philosophy",
+   "author": "Thomas Nagel",
+   "group": "B",
+   "q": {
+    "title": "What Does It All Mean? A Very Short Introduction to Philosophy",
+    "author": "Thomas Nagel",
+    "isbn": ""
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 10,
+     "same": 0,
+     "notForSale": [],
+     "isbn": ""
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B00524YROY",
+     "how": "title+author",
+     "title": "What Does It All Mean?: A Very Short Introduction to Philosophy - Kindle edition by Nagel, Thomas. Politics & Social Sciences Kindle eBooks @ Amazon.com.",
+     "tried": [
+      {
+       "how": "title+author",
+       "q": "\"What Does It All Mean? A Very Short Introduction to Philosophy\" Nagel",
+       "n": 10,
+       "pick": "https://www.amazon.com/What-Does-All-Mean-Introduction-ebook/dp/B00524YROY",
+       "pickTitle": "What Does It All Mean?: A Very Short Introduction to Philosophy - Kindle edition by Nagel, Thomas. Politics & Social Sciences Kindle eBooks @ Amazon.com.",
+       "why": "Kindle e-book product page for the English-language book by Thomas Nagel, Oxford University Press edition (ISBN 9780199878888). The title and author match the requested work, and the page lists the language as English.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/What-Does-All-Mean-Introduction-ebook/dp/B00524YROY",
+         "title": "What Does It All Mean?: A Very Short Introduction to Philosophy - Kindle edition by Nagel, Thomas. Politics & Social Sciences Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/What-Does-All-Mean-Introduction/dp/B011DAXPJS",
+         "title": "What Does It All Mean?: A Very Short Introduction to Philosophy 1st edition by Nagel, Thomas (1987) Hardcover: Nagel, Thomas: 0884100508921: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/What-Does-All-Mean-Introduction/dp/B08VL3WCTR",
+         "title": "What Does It All Mean?: A Very Short Introduction to Philosophy (Audible Audio Edition): Thomas Nagel, Adriel Brandt, Upfront Books: Books"
+        },
+        {
+         "url": "https://www.amazon.com/What-Does-All-Mean-Introduction/dp/B00D5TDLPE",
+         "title": "What Does it All Mean? : A Very Short Introduction to Philosophy(Hardback) - 1987 Edition: Nagel, Thomas: 0884149818845: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Short-Introduction-Philosophy-Thomas-Paperback/dp/B00HS7WZHO",
+         "title": "What Does It All Mean? A Very Short Introduction to Philosophy by Nagel, Thomas (1987) Paperback: Thomas Nagel: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/WhatDoes-Mean-text-First-byT-Nagel/dp/B004ES568A",
+         "title": "WhatDoes It All Mean?(text only)1st (First)edition byT.Nagel: Thomas Nagel: 9780310343752: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-life-of-greece",
+   "title": "The Life of Greece",
+   "author": "Will Durant",
+   "group": "B",
+   "q": {
+    "title": "The Life of Greece",
+    "author": "Will Durant",
+    "isbn": "9780671418007"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 10,
+     "same": 8,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9780671418007"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0671418009",
+     "how": "isbn",
+     "title": "The Story of Civilization, Vol II: The Life of Greece by Will Durant.: Durant, Will: 9780671418007: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780671418007\"",
+       "n": 8,
+       "pick": "https://www.amazon.com/Story-Civilization-Vol-II-Durant/dp/0671418009",
+       "pickTitle": "The Story of Civilization, Vol II: The Life of Greece by Will Durant.: Durant, Will: 9780671418007: Amazon.com: Books",
+       "why": "Amazon product page for The Story of Civilization, Vol II: The Life of Greece by Will Durant, with ISBN-13 9780671418007 and English as the language. It is the hardcover edition, so it is a paper book rather than an e-book, but it matches the requested ISBN and work.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Story-Civilization-Vol-II-Durant/dp/0671418009",
+         "title": "The Story of Civilization, Vol II: The Life of Greece by Will Durant.: Durant, Will: 9780671418007: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/Total-Swimming-Perfect-Exercise-Fireside/dp/0671428071",
+         "title": "Total Swimming: How the Perfect Exercise Can Offer Rewards Both to the Body and to the Inner Self: Wiener, Harvey S.: 9780671428075: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Ghost-Story-Peter-Straub/dp/0671441981",
+         "title": "Ghost Story: Peter Straub: 9780671441982: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Harvey-Penicks-Little-Red-Book/dp/0671759922",
+         "title": "Harvey Penick's Little Red Book: Lessons And Teachings From A Lifetime In Golf: Penick, Harvey: 9780671759926: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-renaissance",
+   "title": "The Renaissance",
+   "author": "Will Durant",
+   "group": "B",
+   "q": {
+    "title": "The Renaissance",
+    "author": "Will Durant",
+    "isbn": "9781567310160"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=XvWpHsfKVoMC&rdid=book-XvWpHsfKVoMC&rdot=1&source=gbs_api",
+     "title": "The Renaissance — Will Durant",
+     "price": "569.62 UAH",
+     "how": "books-api",
+     "isbn": "9781567310160"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/1567310168",
+     "how": "isbn",
+     "title": "The Renaissance: A History of Civilization in Italy from 1304-1576 A.D.: Durant, Will: 9781567310160: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781567310160\"",
+       "n": 3,
+       "pick": "https://us.amazon.com/Renaissance-History-Civilization-1304-1576-D/dp/1567310168",
+       "pickTitle": "The Renaissance: A History of Civilization in Italy from 1304-1576 A.D.: Durant, Will: 9781567310160: Amazon.com: Books",
+       "why": "Amazon US product page for The Renaissance: A History of Civilization in Italy from 1304-1576 A.D. by Will Durant, listing ISBN-13 978-1567310160, English language, hardcover (Fine Communications, 1992). It is the same work and an acceptable edition.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://us.amazon.com/Renaissance-History-Civilization-1304-1576-D/dp/1567310168",
+         "title": "The Renaissance: A History of Civilization in Italy from 1304-1576 A.D.: Durant, Will: 9781567310160: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/-/es/Renaissance-History-Civilization-1304-1576-D/dp/1567310168",
+         "title": "The Renaissance: A History of Civilization in Italy from 1304-1576 A.D.: 9781567310160: Durant, Will: Libros"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "life-on-the-mississippi-1883-by-mark-twain-memoir-by-mark-tw",
+   "title": "Life on the Mississippi",
+   "author": "Mark Twain",
+   "group": "B",
+   "q": {
+    "title": "Life on the Mississippi",
+    "author": "Mark Twain",
+    "isbn": "9798786828437"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=HpbWDwAAQBAJ&rdid=book-HpbWDwAAQBAJ&rdot=1&source=gbs_api",
+     "title": "Life on the Mississippi by Mark Twain - Delphi Classics (Illustrated) — Mark Twain",
+     "price": "53.49 UAH",
+     "how": "books-api",
+     "isbn": "9798786828437"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B0DBRLPKTM",
+     "how": "title",
+     "title": "Life on the Mississippi: Mark Twain: 9798890968494: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9798786828437\"",
+       "n": 8,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is a product page for Mark Twain's \"Life on the Mississippi\" with ISBN 9798786828437. The results were unrelated books (legal ethics, qualitative research, a Mars sci-fi novel in German, and others) and a streaming and game page, so no matching English-language edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://luna.amazon.com/game/star-wars-galactic-racer/B0HLN4GG5K",
+         "title": "Play STAR WARS: Galactic Racer™"
+        },
+        {
+         "url": "https://www.amazon.com/Legal-Profession-Contemporary-Practice-American/dp/B0DFZM2NRL",
+         "title": "The Legal Profession: Ethics in Contemporary Practice (American Casebook Series): 9798887869124: Southworth, Ann, Fisk, Catherine: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Legal-Profession-Contemporary-Practice-American/dp/B0D2YFSMNT",
+         "title": "The Legal Profession: Ethics in Contemporary Practice (American Casebook Series): 9798887865638: Southworth, Ann, Fisk, Catherine: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Step-Step-Conducting-Qualitative-Research/dp/B0CNFMDXS7",
+         "title": "A Step-by-Step Guide to Conducting Qualitative Research: Dr. Bunnie Claxton, Marie Mallory: 9798765787427: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Mayo-Clinic-Healthy-Aging-Comprehensive/dp/B0BQYKS8ND",
+         "title": "Mayo Clinic on Healthy Aging: An Easy and Comprehensive Guide to Keeping Your Body Young, Your Mind Sharp and Your Spirit Fulfilled: LeBrasseur Ph.D., Nathan K., Chen M.D., Christina: 9798887700236: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"Life on the Mississippi\" Twain",
+       "n": 10,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search returned no listing with ISBN 9798786828437. Several English-language editions of Mark Twain's Life on the Mississippi appeared, but none matches the given ISBN, so I can't confirm this book's product page.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-Classics-Mark-Twain/dp/0553210815",
+         "title": "Life on the Mississippi: Twain, Mark: 9780553210811: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Life-Mississippi-Steamboat-America-Vanishing/dp/B0GYWR8GWT",
+         "title": "Life on the Mississippi: A Steamboat Pilot’s America and the Vanishing World of the Mississippi: Twain, Mark, Publishing, Heritage Ink: 9798259236219: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-Memoirs-Misadventures-History/dp/B0DLTY74GN",
+         "title": "Life on the Mississippi: Memoirs and Misadventures: Life, Humor, and History Along the Mississippi: Twain, Mark, Collexion, Codex: 9798345292662: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-memoir-steamboat-American/dp/154528038X",
+         "title": "Life on the Mississippi (1883). By: Mark Twain: Life on the Mississippi (1883) is a memoir by Mark Twain of his days as a steamboat pilot on the ... American Civil War, and also a travel book.: Twain, Mark: 9781545280386: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-Mark-Twain/dp/1980644039",
+         "title": "Life On The Mississippi: Twain, Mark: 9781980644033: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-Mark-Twain-ebook/dp/B0B9NWHC78",
+         "title": "Life on the Mississippi eBook : Twain, Mark: Kindle Store"
+        }
+       ]
+      },
+      {
+       "how": "title",
+       "q": "\"Life on the Mississippi\" book",
+       "n": 10,
+       "pick": "https://www.amazon.com/Life-Mississippi-Mark-Twain/dp/B0DBRLPKTM",
+       "pickTitle": "Life on the Mississippi: Mark Twain: 9798890968494: Amazon.com: Books",
+       "why": "This is the only listing whose ISBN-13 (979-8890968494) differs from the requested 9798786828437, but none of the results shows that ISBN, so no result confirms an exact ISBN match. The listing is an English-language Mark Twain 'Life on the Mississippi' (Lushena Books, 2024), so it is a plausible match for the same work, but it is not verified as the requested ISBN. No result carries ISBN 9798786828437.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-AmazonClassics-Mark-Twain-ebook/dp/B07QJ3NG53",
+         "title": "Life on the Mississippi (AmazonClassics Edition) eBook : Twain, Mark: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-memoir-steamboat-American/dp/154528038X",
+         "title": "Life on the Mississippi (1883). By: Mark Twain: Life on the Mississippi (1883) is a memoir by Mark Twain of his days as a steamboat pilot on the ... American Civil War, and also a travel book.: Twain, Mark: 9781545280386: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-Original-Literature-Classics/dp/B0D8FXZ8FG",
+         "title": "Life on the Mississippi: The Original 1883 Text Travel Literature Classics: Twain, Mark: 9798327852761: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Life-Mississippi-Mark-Twain/dp/1710871482",
+         "title": "Life On The Mississippi: Twain, Mark: 9781710871487: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-Mark-Twain/dp/B0DBRLPKTM",
+         "title": "Life on the Mississippi: Mark Twain: 9798890968494: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Life-Mississippi-Classic-Memoir-Adventure-ebook/dp/B0GP3DR6NG",
+         "title": "Life on the Mississippi: A Classic Memoir of Adventure and River Life by Mark Twain - Kindle edition by Twain, Mark. Literature & Fiction Kindle eBooks @ Amazon.com."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-history-of-the-decline-and-fall-of-the-roman-empire",
+   "title": "The History of the Decline and Fall of the Roman Empire",
+   "author": "Edward Gibbon",
+   "group": "B",
+   "q": {
+    "title": "The History of the Decline and Fall of the Roman Empire",
+    "author": "Edward Gibbon",
+    "isbn": "9781519117502"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=5j0pskLEL30C&rdid=book-5j0pskLEL30C&rdot=1&source=gbs_api",
+     "title": "The History of the Decline and Fall of the Roman Empire — Edward Gibbon",
+     "price": "771.25 UAH",
+     "how": "books-api",
+     "isbn": "9781519117502"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B01BU0P3CS",
+     "how": "title",
+     "title": "THE HISTORY OF THE DECLINE AND FALL OF THE ROMAN EMPIRE (All 6 Volumes): From Trajan to Constantinople's Downfall: Rome, Christendom, Islam, and Barbarian Empires eBook : Gibbon, Edward: Kindle Store",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781519117502\"",
+       "n": 2,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search for ISBN 9781519117502 returned only unrelated titles (a piano sheet music collection and The Prodigies of Egypt). No product page for Gibbon's The History of the Decline and Fall of the Roman Empire matching this ISBN appeared, so no URL can be given.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Shalom-Aleichem-Collection-Klezmer-Arranged/dp/151902830X",
+         "title": "Shalom Aleichem"
+        },
+        {
+         "url": "https://www.amazon.com/Prodigies-Egypt-Murtada-ibn-al-Afif/dp/1515177955",
+         "title": "The Prodigies of Egypt: ibn al-'Afif, Murtada, Davies, John: 9781515177951: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The History of the Decline and Fall of the Roman Empire\" Gibbon",
+       "n": 10,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the results is a product page for ISBN 9781519117502 specifically. The results are other editions and volumes of Gibbon's work (for example, Penguin's abridged edition, Folio Society, Cosimo, Kessinger, HardPress, and Digital Fire Kindle editions), but none carries that ISBN or is confirmed as the exact book wanted, so no URL can be given with confidence.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/History-Decline-Empire-Penguin-Classics/dp/0140437649",
+         "title": "The History of the Decline and Fall of the Roman Empire: Abridged Edition (Penguin Classics): Womersley, David, Gibbon, Edward, Womersley, David, Womersley, David: 9780140437645: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Roman-Empire-Volumes/dp/B000BRUDMM",
+         "title": "The History of the Decline and Fall of the Roman Empire (8 Volumes Set): Edward Gibbon, Betty Radice, Betty Radice: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire-ebook/dp/B0DYJ7P4WB",
+         "title": "The History of the Decline and Fall of the Roman Empire eBook : Edward Gibbon, Digital Fire: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/160520126X",
+         "title": "The History of the Decline and Fall of the Roman Empire (4): Gibbon, Edward: 9781605201269: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/B0DWXZ7BSC",
+         "title": "The History of the Decline and Fall of the Roman Empire Volume 1: Original Version: Gibbon, Esq., Edward, Milman, Rev. H. H.: 9798310495326: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/1318780659",
+         "title": "History of the Decline and Fall of the Roman Empire: Gibbon, Edward: 9781318780655: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title",
+       "q": "\"The History of the Decline and Fall of the Roman Empire\" book",
+       "n": 10,
+       "pick": "https://www.amazon.com/HISTORY-DECLINE-ROMAN-EMPIRE-Volumes-ebook/dp/B01BU0P3CS",
+       "pickTitle": "THE HISTORY OF THE DECLINE AND FALL OF THE ROMAN EMPIRE (All 6 Volumes): From Trajan to Constantinople's Downfall: Rome, Christendom, Islam, and Barbarian Empires eBook : Gibbon, Edward: Kindle Store",
+       "why": "Kindle e-book of Gibbon's complete six-volume The History of the Decline and Fall of the Roman Empire, in English. It is the same work, but not the ISBN you gave (9781519117502), which does not appear in the results, so the edition may differ.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/B001AT99M0",
+         "title": "The History of the Decline and Fall of the Roman Empire (6 volume set): Edward Gibbon: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/1313522252",
+         "title": "The History of the Decline and Fall of the Roman Empire: 1737-1794, Gibbon Edward: 9781313522250: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/1287352162",
+         "title": "The History of the Decline and Fall of the Roman Empire: Gibbon, Edward, Milman, Henry Hart, Guizot, M: 9781287352167: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/1021785156",
+         "title": "The History Of The Decline And Fall Of The Roman Empire, 8: Complete In Eight Volumes: Gibbon, Edward: 9781021785152: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/1379645921",
+         "title": "The History of the Decline and Fall of the Roman Empire. A new Edition. of 6; Volume 1: Gibbon, Edward: 9781379645924: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Decline-Fall-Roman-Empire/dp/1678009083",
+         "title": "The History of the Decline and Fall of the Roman Empire, Volume 1: Gibbon, Edward: 9781678009083: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-story-of-philosophy",
+   "title": "The Story of Philosophy",
+   "author": "Will Durant",
+   "group": "B",
+   "q": {
+    "title": "The Story of Philosophy",
+    "author": "Will Durant",
+    "isbn": "9780486850801"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=Hw1pEAAAQBAJ&rdid=book-Hw1pEAAAQBAJ&rdot=1&source=gbs_api",
+     "title": "The Story of Philosophy — Will Durant",
+     "price": "419.13 UAH",
+     "how": "books-api",
+     "isbn": "9780486850801"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B00873GLOQ",
+     "how": "title+author",
+     "title": "The Story of Philosophy - Kindle edition by Durant, Will. Politics & Social Sciences Kindle eBooks @ Amazon.com.",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780486850801\"",
+       "n": 2,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search for the ISBN 9780486850801 returned no product page for Will Durant's The Story of Philosophy. The results were an unrelated Amazon video page for The Rings of Power and a Dover birdwatching workbook, so neither matches this book.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Beginning-Birdwatchers-Book-Stickers-Childrens/dp/0486410595",
+         "title": "Beginning Birdwatcher's Book: With 48 Stickers (Dover Kids Activity Books): Barlowe, Sy: 9780486410593: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The Story of Philosophy\" Durant",
+       "n": 10,
+       "pick": "https://www.amazon.com/Story-Philosophy-Will-Durant-ebook/dp/B00873GLOQ",
+       "pickTitle": "The Story of Philosophy - Kindle edition by Durant, Will. Politics & Social Sciences Kindle eBooks @ Amazon.com.",
+       "why": "This Amazon Kindle page is for Will Durant's The Story of Philosophy in English, a 737-page e-book published by Simon & Schuster (2012). It is the original 1926 work, not an adaptation, summary or study guide. The ISBN given in the request, 9780486850801, does not appear on this page, so the edition matches by title and author only. The listing's ISBN-13 is 978-1476702605, with ISBN-10 9780671739164, and these differ from the requested ISBN. Other English listings on the same search (for example the Tradd Street Press paperback at 9781025429649) are also this book, but this Kindle page was chosen as the best single match.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Story-Philosophy-Will-Durant-ebook/dp/B00873GLOQ",
+         "title": "The Story of Philosophy - Kindle edition by Durant, Will. Politics & Social Sciences Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Story-Philosophy-Will-Durant/dp/1025429648",
+         "title": "The Story of Philosophy: Durant, Will: 9781025429649: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Story-Philosophy-Will-Durant-ebook/dp/B0B9RG22BL",
+         "title": "The Story of Philosophy - Kindle edition by Will Durant, GP Editors. Politics & Social Sciences Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Story-Philosophy-Will-Durant-ebook/dp/B0G7TDB2Y7",
+         "title": "The Story of Philosophy - Kindle edition by Will Durant. Politics & Social Sciences Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Story-Philosophy-Will-Durant-ebook/dp/B0BWSLLZBC",
+         "title": "The Story of Philosophy eBook : Durant, Will: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Story-Philosophy-Deluxe-Age-Faith/dp/B0DP5F96BL",
+         "title": "The Story of Philosophy, Deluxe Edition, The Lives and Opinions of the Greater Philosophers, with The Age of Faith: Includes Bonus Book - The Age of Faith: The Climax of Christianity 1095-1300, From the Crusades through Dante Will Durant, Ph.D. (Audible Audio Edition): Will Durant PhD, Richard Smoley, David Markus, Brian Conover, Maple Spring Publishing: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-covent-garden-ladies",
+   "title": "The Covent Garden Ladies",
+   "author": "Hallie Rubenhold",
+   "group": "B",
+   "q": {
+    "title": "The Covent Garden Ladies",
+    "author": "Hallie Rubenhold",
+    "isbn": "9781448153916"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=-zLLNtUMofgC&rdid=book--zLLNtUMofgC&rdot=1&source=gbs_api",
+     "title": "The Covent Garden Ladies — Hallie Rubenhold",
+     "price": "711.87 UAH",
+     "how": "books-api",
+     "isbn": "9781448153916"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/1784165956",
+     "how": "title+author",
+     "title": "The Covent Garden Ladies: the book that inspired BBC2’s ‘Harlots’: Rubenhold, Hallie: 9781784165956: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781448153916\"",
+       "n": 3,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The single search for the ISBN returned no product page for 'The Covent Garden Ladies' by Hallie Rubenhold. The results were unrelated items (a Lord of the Rings TV series page and a mathematics book), so no matching page could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/INDEX-ANALYSIS-APPROACH-THEORY-WORK/dp/B01E1TIU98",
+         "title": "INDEX ANALYSIS APPROACH THEORY AT WORK: 0: 9781447164845: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Index-Analysis-Approach-Monographs-Mathematics/dp/1447164849",
+         "title": "Index Analysis: Approach Theory at Work (Springer Monographs in Mathematics): Lowen, R.: 9781447164845: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The Covent Garden Ladies\" Rubenhold",
+       "n": 10,
+       "pick": "https://www.amazon.com/The-Covent-Garden-Ladies/dp/1784165956",
+       "pickTitle": "The Covent Garden Ladies: the book that inspired BBC2’s ‘Harlots’: Rubenhold, Hallie: 9781784165956: Amazon.com: Books",
+       "why": "This is an English-language product page for the Hallie Rubenhold book «The Covent Garden Ladies» (the 2020 Black Swan edition, ISBN-13 978-1784165956, paperback). The page is for the same work as the requested ISBN 9781448153916, which is a different edition of the same book. Its language is listed as English, and the search results also show a 2005 English edition and an English audiobook under the same title.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/The-Covent-Garden-Ladies/dp/1784165956",
+         "title": "The Covent Garden Ladies: the book that inspired BBC2’s ‘Harlots’: Rubenhold, Hallie: 9781784165956: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Covent-Garden-Ladies-General-Extraordinary/dp/0752437399",
+         "title": "The Covent Garden Ladies: Pimp General Jack and the Extraordinary Story of Harris' List: 9780752437392: Rubenhold, Hallie: Books"
+        },
+        {
+         "url": "https://www.amazon.com/The-Covent-Garden-Ladies/dp/B07WDLGB1N",
+         "title": "The Covent Garden Ladies (Audible Audio Edition): Hallie Rubenhold, Emily Pennant-Rea, Hallie Rubenhold, W. F. Howes Ltd: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Covent-Garden-Ladies-General-Extraordinary/dp/1684575079",
+         "title": "The Covent Garden Ladies: Pimp General Jack & the Extraordinary Story of Harris' List: 9781684575077: Rubenhold, Hallie, Rayner, Lucy: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Covent-Garden-Ladies-General-Extraordinary/dp/B07Z6L7ZM4",
+         "title": "The Covent Garden Ladies: Pimp General Jack & The Extraordinary Story of Harris' List (Audible Audio Edition): Hallie Rubenhold, Lucy Rayner, HighBridge, a division of Recorded Books: Audible Books & Originals"
+        },
+        {
+         "url": "https://www.amazon.com/Hallie-Rubenhold/e/B001RQ77VG",
+         "title": "Hallie Rubenhold: Books, Biography, Blog, Audiobooks, Kindle"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "history-of-the-peloponnesian-war",
+   "title": "History of the Peloponnesian War",
+   "author": "Thucydides",
+   "group": "B",
+   "q": {
+    "title": "History of the Peloponnesian War",
+    "author": "Thucydides",
+    "isbn": "9780141909394"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=1byKQSdfYMwC&rdid=book-1byKQSdfYMwC&rdot=1&source=gbs_api",
+     "title": "History of the Peloponnesian War — Thucydides",
+     "price": "652.5 UAH",
+     "how": "books-api",
+     "isbn": "9780141909394"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0140440399",
+     "how": "title",
+     "title": "History of the Peloponnesian War: Thucydides, Finley, M. I., Warner, Rex, Finley, M. I.: 9780140440393: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780141909394\"",
+       "n": 4,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search for the ISBN returned no product page for Thucydides' History of the Peloponnesian War. The results were unrelated titles (The Terminal List, The Rings of Power, Heroes of Olympus, The Snowman), so no matching English edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Demigod-Diaries-Heroes-Olympus/dp/0141344377",
+         "title": "Heroes Of Olympus The Demigod Diaries: Riordan, Rick: 9780141344379: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Snowman-Raymond-Briggs/dp/0141364270",
+         "title": "The Snowman: 9780141364278: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"History of the Peloponnesian War\" Thucydides",
+       "n": 10,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the results is clearly the product page for ISBN 9780141909394 (the Penguin Classics edition). The results are product pages for other editions or printings of Thucydides' History, in English, with different ISBNs and publishers (such as the 2021 East India Publishing and Independently published editions). The ISBN 9780141909394 does not appear in any result, so I cannot confirm that a listed page is the exact book requested. Because another edition of the same work is acceptable, I could have selected one, but the brief asks for a page of the same work in the wanted language, and I did not find one I can verify as the same title and author in an acceptable edition, so I am leaving url empty.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/1774261057",
+         "title": "History of the Peloponnesian War: Thucydides, Crawley, Richard: 9781774261057: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Complete-Hardcover/dp/138794178X",
+         "title": "The History of the Peloponnesian War: The Battles and Sieges of Ancient Greece and Sparta - Complete in Eight Books (Hardcover): Thucydides, Crawley, Richard: 9781387941780: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/B0G2SQGHKZ",
+         "title": "The History of the Peloponnesian War: Thucydides, Benitez, Paula, Crawley, Richard: 9798275002591: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides-ebook/dp/B07CLDL4MH",
+         "title": "The History Of The Peloponnesian War eBook : Thucydides: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/B0FD7YG94C",
+         "title": "The History of the Peloponnesian War: Thucydides, Crawley, Richard: 9798288015663: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/1986574903",
+         "title": "History of the Peloponnesian War: Thucydides, Anderson, Taylor, Crawley, Richard: 9781986574907: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title",
+       "q": "\"History of the Peloponnesian War\" book",
+       "n": 10,
+       "pick": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/0140440399",
+       "pickTitle": "History of the Peloponnesian War: Thucydides, Finley, M. I., Warner, Rex, Finley, M. I.: 9780140440393: Amazon.com: Books",
+       "why": "This is the Penguin Classics paperback of Thucydides' History of the Peloponnesian War in English, translated by Rex Warner with an introduction by M. I. Finley. It is the same work as the requested ISBN 9780141909394, which is a different edition (a Penguin Classics title), so this is an alternate edition of the same book rather than the exact ISBN. The listing does not show the ISBN 9780141909394, so this match is by title, author and publisher only.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/0140440399",
+         "title": "History of the Peloponnesian War: Thucydides, Finley, M. I., Warner, Rex, Finley, M. I.: 9780140440393: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/1541603389",
+         "title": "The History of the Peloponnesian War: Thucydides, Low, Professor Polly, Waterfield, Robin: 9781541603387: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/1986574903",
+         "title": "History of the Peloponnesian War: Thucydides, Anderson, Taylor, Crawley, Richard: 9781986574907: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/1549748246",
+         "title": "The History of the Peloponnesian War: Thucydides, Crawley, R.: 9781549748240: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Hellenica-Aftermath-ebook/dp/B081CMWKFN",
+         "title": "The History of the Peloponnesian War & Hellenica: The Complete History of the Peloponnesian War and Its Aftermath eBook : Thucydides, Xenophon, Crawley, Richard, Dakyns, Henry Graham: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/History-Peloponnesian-War-Thucydides/dp/9395675195",
+         "title": "The History of the Peloponnesian War: Thucydides, Thucydides: 9789395675192: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-great-british-dream-factory-the-strange-history-of-our-n",
+   "title": "The Great British Dream Factory: The Strange History of Our National Imagination",
+   "author": "Dominic Sandbrook",
+   "group": "B",
+   "q": {
+    "title": "The Great British Dream Factory: The Strange History of Our National Imagination",
+    "author": "Dominic Sandbrook",
+    "isbn": "9780141979311"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=IlPBBwAAQBAJ&rdid=book-IlPBBwAAQBAJ&rdot=1&source=gbs_api",
+     "title": "The Great British Dream Factory — Dominic Sandbrook",
+     "price": "771.25 UAH",
+     "how": "books-api",
+     "isbn": "9780141979311"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0141979305",
+     "how": "title+author",
+     "title": "The Great British Dream Factory: Sandbrook, Dominic: 9780141979304: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780141979311\"",
+       "n": 3,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is a product page for The Great British Dream Factory by Dominic Sandbrook. The results returned unrelated titles (The Rings of Power, Heroes of Olympus, The Snowman), so no matching English-language edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Demigod-Diaries-Heroes-Olympus/dp/0141344377",
+         "title": "Heroes Of Olympus The Demigod Diaries: Riordan, Rick: 9780141344379: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Snowman-Raymond-Briggs/dp/0141364270",
+         "title": "The Snowman: 9780141364278: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The Great British Dream Factory\" Sandbrook",
+       "n": 10,
+       "pick": "https://www.amazon.com/Great-British-Dream-Factory/dp/0141979305",
+       "pickTitle": "The Great British Dream Factory: Sandbrook, Dominic: 9780141979304: Amazon.com: Books",
+       "why": "Amazon product page for the English-language Penguin UK paperback of Dominic Sandbrook's \"The Great British Dream Factory\" (ISBN-13 978-0141979304, a 2016 reprint of the same work). The ISBN in the request, 9780141979311, is not the one listed on this page, but it is the same title and author in the same language, and the page is a book product page rather than a review, category, or adaptation.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Great-British-Dream-Factory/dp/0141979305",
+         "title": "The Great British Dream Factory: Sandbrook, Dominic: 9780141979304: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Great-British-Dream-Factory-Imagination/dp/0241004659",
+         "title": "The Great British Dream Factory: The Strange History of Our National Imagination: 9780241004654: Dominic Sandbrook: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Great-British-Dream-Factory-Imagination/dp/B018EHSYX0",
+         "title": "The Great British Dream Factory: The Strange History of Our National Imagination (Audible Audio Edition): Dominic Sandbrook, David Thorpe, Audible Studios: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Arts-Photography-Dominic-Sandbrook-Books/s?rh=n:1,p_27:Dominic%2BSandbrook",
+         "title": "Dominic Sandbrook - Arts & Photography: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Books-Dominic-Sandbrook/s?rh=n:283155,p_27:Dominic%2BSandbrook&page=2",
+         "title": "Dominic Sandbrook: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Never-Had-So-Good-History/dp/B0CZXWZV3L",
+         "title": "Never Had It So Good: A History of Britain from Suez to the Beatles (Audible Audio Edition): Dominic Sandbrook, Dominic Sandbrook, Roger Davis, Little, Brown Audio: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "helen-of-troy",
+   "title": "Helen of Troy",
+   "author": "Bettany Hughes",
+   "group": "B",
+   "q": {
+    "title": "Helen of Troy",
+    "author": "Bettany Hughes",
+    "isbn": "9781400076000"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 4,
+     "same": 3,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9781400076000"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B001714ZY8",
+     "how": "title+author",
+     "title": "Helen of Troy: Goddess, Princess, Whore: 9781400041787: Hughes, Bettany: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781400076000\"",
+       "n": 6,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search for the ISBN 9781400076000 returned no product page for Bettany Hughes's «Helen of Troy». The results were for other books, such as Lorraine Adams's Harbor, Joan Didion's The Year of Magical Thinking, and Gary Shteyngart's Super Sad True Love Story, none of which match the requested title or author.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Harbor-Lorraine-Adams/dp/1400076889",
+         "title": "Harbor (Vintage Contemporaries): Adams, Lorraine: 9781400076888: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Year-Magical-Thinking-Joan-Didion/dp/1400078431",
+         "title": "The Year of Magical Thinking: National Book Award Winner (Vintage International): Didion, Joan: 9781400078431: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Queen-Moms-Kingpin-Dads-Make/dp/1400083001",
+         "title": "Queen Bee Moms & Kingpin Dads: Dealing with the Parents, Teachers, Coaches, and Counselors Who Can Make-or Break-Your Child's Future: Wiseman, Rosalind, Rapoport, Elizabeth: 9781400083008: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Morning-Noon-Night-Finding-Meaning/dp/1400065860",
+         "title": "Morning, Noon, and Night: Finding the Meaning of Life's Stages Through Books: Weinstein, Arnold: 9781400065868: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Super-Sad-True-Love-Story/dp/1400066409",
+         "title": "Super Sad True Love Story: A Novel: Shteyngart, Gary: 9781400066407: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/-/he/Morning-Noon-Night-Finding-Meaning/dp/1400065860",
+         "title": "Morning, Noon, and Night: Finding the Meaning of Life's Stages Through Books: 9781400065868: Weinstein, Arnold: ספרים"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"Helen of Troy\" Hughes",
+       "n": 10,
+       "pick": "https://www.amazon.com/Helen-Troy-Goddess-Princess-Whore/dp/B001714ZY8",
+       "pickTitle": "Helen of Troy: Goddess, Princess, Whore: 9781400041787: Hughes, Bettany: Books",
+       "why": "Amazon.com product page for Bettany Hughes's \"Helen of Troy: Goddess, Princess, Whore\" in English (Knopf hardcover, ISBN-13 978-1400041787). It is the same work as the requested book, though it is a different edition from ISBN 9781400076000, which the search results did not show directly. The page is a paper edition and the same title and author.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Helen-Troy-Goddess-Princess-Whore-ebook/dp/B004KKX6L6",
+         "title": "Helen of Troy: Goddess, Princess, Whore eBook : Hughes, Bettany: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Helen-Troy-Goddess-Princess-Whore/dp/B002J48O2G",
+         "title": "Helen of Troy : Goddess, Princess, Whore: Bettany Hughes: 8601410028411: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/dp/B000SEK3I2",
+         "title": "Helen of Troy: The Story Behind the Most Beautiful Woman in the World eBook : Hughes, Bettany: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Helen-Troy-Bettany-Hughes/dp/B000EOTEHW",
+         "title": "Helen of Troy : Bettany Hughes: Movies & TV"
+        },
+        {
+         "url": "https://us.amazon.com/Helen-Troy-Goddess-Princess-Whore/dp/1400041783",
+         "title": "Helen of Troy: Goddess, Princess, Whore: Hughes, Bettany: 9781400041787: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Helen-Troy-Story-Behind-Beautiful-ebook/dp/B000SEK3I2",
+         "title": "Helen of Troy: The Story Behind the Most Beautiful Woman in the World eBook : Hughes, Bettany: Kindle Store"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-once-and-future-king",
+   "title": "The Once and Future King",
+   "author": "T. H. White",
+   "group": "B",
+   "q": {
+    "title": "The Once and Future King",
+    "author": "T. H. White",
+    "isbn": "9780006153108"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 10,
+     "same": 9,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9780006153108"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0006153100",
+     "how": "isbn",
+     "title": "The Once and Future King - the Classic Arthurian Epic: White, T. H.: 9780006153108: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780006153108\"",
+       "n": 5,
+       "pick": "https://www.amazon.com/Once-Future-King-Classic-Arthurian/dp/0006153100",
+       "pickTitle": "The Once and Future King - the Classic Arthurian Epic: White, T. H.: 9780006153108: Amazon.com: Books",
+       "why": "This Amazon product page lists ISBN-13 9780006153108 for T. H. White's The Once and Future King, the English-language paperback (Fontana/Collins, New Ed, 640 pages), matching the requested book.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Once-Future-King-Classic-Arthurian/dp/0006153100",
+         "title": "The Once and Future King - the Classic Arthurian Epic: White, T. H.: 9780006153108: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://aws.amazon.com/blogs/security/using-ml-kem-keys-in-aws-kms-to-replace-rsa-encryption/",
+         "title": "Using ML-KEM keys in AWS KMS to replace RSA encryption"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-anthropocene-reviewed",
+   "title": "The Anthropocene Reviewed",
+   "author": "John Green",
+   "group": "B",
+   "q": {
+    "title": "The Anthropocene Reviewed",
+    "author": "John Green",
+    "isbn": "9780525556558"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=_C0JEAAAQBAJ&rdid=book-_C0JEAAAQBAJ&rdot=1&source=gbs_api",
+     "title": "The Anthropocene Reviewed — John Green",
+     "price": "889.99 UAH",
+     "how": "books-api",
+     "isbn": "9780525556558"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0525555218",
+     "how": "title+author",
+     "title": "The Anthropocene Reviewed (Signed Edition): Essays on a Human-Centered Planet: Green, John: 9780525555216: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780525556558\"",
+       "n": 6,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is the product page for The Anthropocene Reviewed by John Green (ISBN 9780525556558). The results were unrelated books (The Ugly Cry, The Ringed Castle, What If? 2, Last Night at the Telegraph Club, and others) plus a TV series listing, so no qualifying URL was found.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Ugly-Cry-Despite-Grandmothers-Horrible/dp/052555937X",
+         "title": "The Ugly Cry: How I Became a Person (Despite My Grandmother's Horrible Advice): Henderson, Danielle: 9780525559375: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Ringed-Castle-Legendary-Lymond-Chronicles/dp/0525565280",
+         "title": "The Ringed Castle: Book Five in the Legendary Lymond Chronicles: Dunnett, Dorothy, Dunnett, Dorothy: 9780525565284: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Learning-Library-Super-Dee-Dooper-Animal-Facts/dp/0525581642",
+         "title": "The Cat in the Hat's Learning Library Super-Dee-Dooper Book of Animal Facts: Carbone, Courtney: 9780525581642: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/What-Additional-Scientific-Hypothetical-Questions/dp/0525537112",
+         "title": "What If? 2: Additional Serious Scientific Answers to Absurd Hypothetical Questions: Munroe, Randall: 9780525537113: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Last-Night-at-Telegraph-Club/dp/0525555250",
+         "title": "Last Night at the Telegraph Club: 9780525555254: Lo, Malinda: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The Anthropocene Reviewed\" Green",
+       "n": 10,
+       "pick": "https://www.amazon.com/Anthropocene-Reviewed-Signed-John-Green/dp/0525555218",
+       "pickTitle": "The Anthropocene Reviewed (Signed Edition): Essays on a Human-Centered Planet: Green, John: 9780525555216: Amazon.com: Books",
+       "why": "Amazon product page for the English-language paperback (signed edition, Dutton, 2021) by John Green under the same title; it is a different ISBN from the one you gave (9780525556558), but it is the same work and edition family. The page lists the language as English. A Kindle e-book page (dp/B08GJVLGGX) also exists, but I've chosen the print page.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Anthropocene-Reviewed-Signed-John-Green/dp/0525555218",
+         "title": "The Anthropocene Reviewed (Signed Edition): Essays on a Human-Centered Planet: Green, John: 9780525555216: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Anthropocene-Reviewed-John-Green-ebook/dp/B08GJVLGGX",
+         "title": "The Anthropocene Reviewed: Essays on a Human-Centered Planet - Kindle edition by Green, John. Literature & Fiction Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Anthropocene-Reviewed-John-Green/dp/0593412427",
+         "title": "The Anthropocene Reviewed: Essays on a Human-Centered Planet (Random House Large Print): Green, John: 9780593412428: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/The-Anthropocene-Reviewed/dp/B08GL11MDJ",
+         "title": "The Anthropocene Reviewed: Essays on a Human-Centered Planet (Audible Audio Edition): John Green, John Green, Penguin Audio: Books"
+        },
+        {
+         "url": "https://www.amazon.com/The-Anthropocene-Reviewed/dp/B08JJT9HPF",
+         "title": "The Anthropocene Reviewed : Complexly John Green: Audible Books & Originals"
+        },
+        {
+         "url": "https://www.amazon.com/Postales-Antropoceno-Anthropocene-Reviewed-Spanish/dp/1644734737",
+         "title": "Tu mundo y el mío. Postales del Antropoceno / The Anthropocene Reviewed (Spanish Edition): Green, John: 9781644734735: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "money",
+   "title": "Money",
+   "author": "Martin Amis",
+   "group": "B",
+   "q": {
+    "title": "Money",
+    "author": "Martin Amis",
+    "isbn": "9781446401644"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=qQb6UTtBg8IC&rdid=book-qQb6UTtBg8IC&rdot=1&source=gbs_api",
+     "title": "Money — Martin Amis",
+     "price": "593.13 UAH",
+     "how": "books-api",
+     "isbn": "9781446401644"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B004GKMV3O",
+     "how": "title+author",
+     "title": "Money: A Suicide Note - Kindle edition by Amis, Martin. Literature & Fiction Kindle eBooks @ Amazon.com.",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781446401644\"",
+       "n": 3,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search for ISBN 9781446401644 returned no product page for Martin Amis's «Money». The results were unrelated books (Blade Runner 2099 soundtrack, a 1050–1701 English history anthology, and a public health textbook), so there is no matching shop listing to report.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/Miscellaneous-Fragments-Subjects-Particularly-Relative/dp/1446027864",
+         "title": "Curious Miscellaneous Fragments On Various Subjects, More Particularly Relative To English History, From The Year 1050, To The Year 1701, Compiled From British Writers During That Period.: Helme, William: 9781446027868: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/-/es/Public-Health-101-Populations-Essential/dp/1449601499",
+         "title": "Public Health 101: Healthy People - Healthy Populations (Essential Public Health): 9781449601492: Riegelman, Richard: Libros"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"Money\" Amis",
+       "n": 10,
+       "pick": "https://www.amazon.com/Money-Suicide-Note-Martin-Amis-ebook/dp/B004GKMV3O",
+       "pickTitle": "Money: A Suicide Note - Kindle edition by Amis, Martin. Literature & Fiction Kindle eBooks @ Amazon.com.",
+       "why": "This Kindle edition of Martin Amis's novel Money: A Suicide Note is in English and its listed ISBN-13 is 978-1446401644, matching the requested ISBN. It is an e-book edition of the same work, not an adaptation, summary, or study guide.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Money-Suicide-Note-Penguin-Ink/dp/0143116959",
+         "title": "Money: A Suicide Note (Penguin Ink): Amis, Martin, Krak, Bert: 9780143116950: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Money-Suicide-Note-Martin-Amis/dp/1250359430",
+         "title": "Money: Amis, Martin: 9781250359438: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Money-Martin-Amis/dp/0140088911",
+         "title": "Money: Amis, Martin: 9780140088915: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Money-Suicide-Note-Martin-Amis-ebook/dp/B004GKMV3O",
+         "title": "Money: A Suicide Note - Kindle edition by Amis, Martin. Literature & Fiction Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Money-A-suicide-note/dp/0224022768",
+         "title": "Money: Amis, Martin: 9780224022767: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Money-French-Edition/dp/2253087610",
+         "title": "Money, Money: Amis, Martin: 9782253087618: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "mother-courage-and-her-children",
+   "title": "Mother Courage and Her Children",
+   "author": "Bertolt Brecht",
+   "group": "B",
+   "q": {
+    "title": "Mother Courage and Her Children",
+    "author": "Bertolt Brecht",
+    "isbn": "9781408125755"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 10,
+     "same": 5,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9781408125755"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/1408125757",
+     "how": "isbn",
+     "title": "Mother Courage and Her Children (Modern Plays): Brecht, Bertolt, Kushner, Tony: 9781408125755: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781408125755\"",
+       "n": 3,
+       "pick": "https://www.amazon.com/Mother-Courage-Children-Modern-Plays/dp/1408125757",
+       "pickTitle": "Mother Courage and Her Children (Modern Plays): Brecht, Bertolt, Kushner, Tony: 9781408125755: Amazon.com: Books",
+       "why": "Amazon product page for the English-language paperback of Brecht's Mother Courage and Her Children in Tony Kushner's translation (Methuen Drama, Modern Plays), ISBN-13 9781408125755, matching the requested ISBN and language.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Mother-Courage-Children-Modern-Plays/dp/1408125757",
+         "title": "Mother Courage and Her Children (Modern Plays): Brecht, Bertolt, Kushner, Tony: 9781408125755: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Abracadabra-Violin-Pupils-book-Through/dp/1408114607",
+         "title": "Abracadabra Violin (Pupil's book): The Way to Learn Through Songs and Tunes: 9781408114605: Davey, Peter: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Storm-Chaser-Dicing-Worlds-Extreme/dp/1408112620",
+         "title": "Storm Chaser!: Dicing with the World's Most Deadly Storms (Extreme!): Gifford, Clive: 9781408112625: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "stolen-revolution-betrayal-and-hope-in-modern-iran",
+   "title": "Stolen Revolution: Betrayal and Hope in Modern Iran",
+   "author": "Yeganeh Torbati, Bozorgmehr Sharafedin",
+   "group": "B",
+   "q": {
+    "title": "Stolen Revolution: Betrayal and Hope in Modern Iran",
+    "author": "Yeganeh Torbati, Bozorgmehr Sharafedin",
+    "isbn": "9780385550307"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 1,
+     "same": 1,
+     "notForSale": [
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9780385550307"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B0FPKS3ZZH",
+     "how": "title+author",
+     "title": "Stolen Revolution: Betrayal and Hope in Modern Iran - Kindle edition by Torbati, Yeganeh, Sharafedin, Bozorgmehr. Politics & Social Sciences Kindle eBooks @ Amazon.com.",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780385550307\"",
+       "n": 3,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search for ISBN 9780385550307 returned only unrelated books (James by Percival Everett with ISBN 9780385550369, and Eve by Cat Bohannon). No product page for Stolen Revolution by Yeganeh Torbati and Bozorgmehr Sharafedin appeared in the results, so no matching URL can be given.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/James-Novel-Percival-Everett/dp/0385550367",
+         "title": "James (Pulitzer Prize Winner): A Novel: 9780385550369: Everett, Percival: Books"
+        },
+        {
+         "url": "https://www.amazon.com/James/dp/B0DV8ZXLT5",
+         "title": "James: 9780385550369: Everett, Percival: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Eve-Female-Drove-Million-Evolution/dp/0385350546",
+         "title": "Eve: How the Female Body Drove 200 Million Years of Human Evolution: Bohannon, Cat: 9780385350549: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"Stolen Revolution\" Torbati",
+       "n": 10,
+       "pick": "https://www.amazon.com/Stolen-Revolution-Betrayal-Hope-Modern-ebook/dp/B0FPKS3ZZH",
+       "pickTitle": "Stolen Revolution: Betrayal and Hope in Modern Iran - Kindle edition by Torbati, Yeganeh, Sharafedin, Bozorgmehr. Politics & Social Sciences Kindle eBooks @ Amazon.com.",
+       "why": "Amazon Kindle edition of the English-language book by Yeganeh Torbati and Bozorgmehr Sharafedin, with the same title and the ISBN-13 978-0385550307 listed in its product details. It is the e-book version of the wanted work, not an adaptation, guide or summary. A separate Amazon hardcover page (ISBN-10 0385550316) also exists for the same book, but the search results did not return it as a distinct page for this query.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Stolen-Revolution-Betrayal-Hope-Modern/dp/0385550316",
+         "title": "Stolen Revolution: Betrayal and Hope in Modern Iran: 9780385550314: Torbati, Yeganeh, Sharafedin, Bozorgmehr: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Stolen-Revolution-Betrayal-Hope-Modern-ebook/dp/B0FPKS3ZZH",
+         "title": "Stolen Revolution: Betrayal and Hope in Modern Iran - Kindle edition by Torbati, Yeganeh, Sharafedin, Bozorgmehr. Politics & Social Sciences Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Stolen-Revolution-Betrayal-Hope-Modern/dp/B0FSTFT7Z8",
+         "title": "Stolen Revolution: Betrayal and Hope in Modern Iran (Audible Audio Edition): Yeganeh Torbati, Bozorgmehr Sharafedin, Nikki Massoud, Random House Audio: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Stolen-Revolution-Betrayal-Hope-Modern-ebook/dp/B0FYCSGZR9",
+         "title": "Stolen Revolution: Betrayal and Hope in Modern Iran - Kindle edition by Sharafedin, Bozorgmehr, Torbati, Yeganeh. Politics & Social Sciences Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/stores/author/B0GFBK9ZB1",
+         "title": "Yeganeh Torbati: books, biography, latest update"
+        },
+        {
+         "url": "https://www.amazon.com/Best-Sellers-Iran-History/zgbs/books/4999",
+         "title": "Amazon Best Sellers: Best Iran History"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-eyre-affair",
+   "title": "The Eyre Affair",
+   "author": "Jasper Fforde",
+   "group": "B",
+   "q": {
+    "title": "The Eyre Affair",
+    "author": "Jasper Fforde",
+    "isbn": "9781844569199"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=Yr32gqStb8UC&rdid=book-Yr32gqStb8UC&rdot=1&source=gbs_api",
+     "title": "The Eyre Affair — Jasper Fforde",
+     "price": "699.99 UAH",
+     "how": "books-api",
+     "isbn": "9781844569199"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B000OCXHC2",
+     "how": "title+author",
+     "title": "The Eyre Affair: A Thursday Next Novel eBook : Fforde, Jasper: Kindle Store",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781844569199\"",
+       "n": 5,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is a product page for The Eyre Affair by Jasper Fforde. The results are for other books (Angel by Elizabeth Taylor, Late Marxism, Semantics with Applications, Mindful Calligraphy, The Score), so no matching English-language listing was found.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Angel-Virago-Classic-Elizabeth-Taylor-ebook/dp/B00GVFSJ38",
+         "title": "Angel: A Virago Modern Classic (Virago Modern Classics Book 135) - Kindle edition by Taylor, Elizabeth, Mantel, Hilary. Literature & Fiction Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Late-Marxism-Persistence-Dialectic-Thinkers/dp/1844675750",
+         "title": "Late Marxism: Adorno, Or, The Persistence of the Dialectic (Radical Thinkers): Jameson, Fredric: 9781844675753: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Semantics-Applications-Appetizer-Undergraduate-Computer/dp/1846286913",
+         "title": "Semantics with Applications: An Appetizer (Undergraduate Topics in Computer Science): Nielson, Hanne Riis, Nielson, Flemming: 9781846286919: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Mindful-Calligraphy-Callimantra/dp/1849945519",
+         "title": "Mindful Calligraphy: Callimantra: 9781849945516: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Score-Howard-Marks/dp/1846552699",
+         "title": "The Score: Marks, Howard: 9781846552694: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The Eyre Affair\" Fforde",
+       "n": 10,
+       "pick": "https://www.amazon.com/Eyre-Affair-Thursday-Next-Novel-ebook/dp/B000OCXHC2",
+       "pickTitle": "The Eyre Affair: A Thursday Next Novel eBook : Fforde, Jasper: Kindle Store",
+       "why": "Amazon Kindle e-book page for The Eyre Affair by Jasper Fforde (Thursday Next, Book 1), in English. The ISBN-13 on this listing is 978-1101158517, which is not the requested 9781844569199. Result 7 (dp/B00GVG0782, Hodder & Stoughton Kindle edition) lists ISBN-13 978-1844569199 that matches the requested ISBN, so it may be the closer match, but I selected B000OCXHC2 because it is a clean English e-book product page for the same work.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Eyre-Affair-Thursday-Next-Novel/dp/0142001805",
+         "title": "The Eyre Affair: A Thursday Next Novel: Fforde, Jasper: 9780142001806: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Eyre-Affair-Thursday-Next-Novel-ebook/dp/B000OCXHC2",
+         "title": "The Eyre Affair: A Thursday Next Novel eBook : Fforde, Jasper: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Eyre-Affair-Thursday-Next-Novel/dp/0143145703",
+         "title": "The Eyre Affair: A Thursday Next Novel: Fforde, Jasper, Duerden, Susan: 9780143145707: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Eyre-Affair-CD-Jasper-Fforde/dp/1565115465",
+         "title": "The Eyre Affair: 9781565115460: Fforde, Jasper, Sastre, Elizabeth: Books"
+        },
+        {
+         "url": "https://us.amazon.com/dp/B000OCXHC2",
+         "title": "The Eyre Affair: A Thursday Next Novel eBook : Fforde, Jasper: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Eyre-Affair-Thursday-Next/dp/1840328681",
+         "title": "The Eyre Affair: Jasper Fforde, Juliet Stevenson: 9781840328684: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "my-struggle-book-1",
+   "title": "My Struggle: Book 1",
+   "author": "Karl Ove Knausgaard",
+   "group": "B",
+   "q": {
+    "title": "My Struggle: Book 1",
+    "author": "Karl Ove Knausgaard",
+    "isbn": "9780374711122"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 10,
+     "same": 7,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9780374711122"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B00BCFZLJ2",
+     "how": "title+author",
+     "title": "My Struggle: Book 1 eBook : Knausgaard, Karl Ove, Bartlett, Don: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780374711122\"",
+       "n": 6,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is a product page for My Struggle: Book 1 by Karl Ove Knausgaard (ISBN 9780374711122). The results are unrelated titles (Neagley, Rings of Power, Galactic Racer, Fancy Bear Goes Phishing, Smoke and Ashes, Art Cities of the Future).",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8LJGD7H",
+         "title": "Watch Neagley"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://luna.amazon.com/game/star-wars-galactic-racer/B0HLN4GG5K",
+         "title": "Play STAR WARS: Galactic Racer™"
+        },
+        {
+         "url": "https://www.amazon.com/Fancy-Bear-Goes-Phishing-Extraordinary/dp/0374601178",
+         "title": "Fancy Bear Goes Phishing: The Dark History of the Information Age, in Five Extraordinary Hacks: Shapiro, Scott J.: 9780374601171: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Smoke-Ashes-Opiums-Hidden-Histories/dp/0374602921",
+         "title": "Smoke and Ashes: Opium's Hidden Histories: Ghosh, Amitav: 9780374602925: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Art-Cities-Future-21st-Century-Avant-Gardes/dp/0714865362",
+         "title": "Art Cities of the Future: 21st-Century Avant-Gardes: Kapur, Geeta, Wilson-Goldie, Kaelen, Shier, Reid: 9780714865362: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"My Struggle\" Knausgaard",
+       "n": 10,
+       "pick": "https://www.amazon.com/My-Struggle-Karl-Ove-Knausgaard-ebook/dp/B00BCFZLJ2",
+       "pickTitle": "My Struggle: Book 1 eBook : Knausgaard, Karl Ove, Bartlett, Don: Books",
+       "why": "This is the Kindle e-book product page for My Struggle: Book 1 by Karl Ove Knausgaard (translated by Don Bartlett), listed in English, which matches the requested English-language e-book edition of this book. The search results do not show this page's ISBN as 9780374711122, but the listing's ISBN-13 is 978-0374711122, the same ISBN as the requested book.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/My-Struggle-Karl-Ove-Knausgaard/dp/0914671006",
+         "title": "My Struggle: Book One: 9780914671008: Knausgaard, Karl Ove, Bartlett, Don: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Struggle-Book-One-Karl-Knausgaard/dp/1935744186",
+         "title": "My Struggle Book One: Knausgaard, Karl Ove, Bartlett, Don: 9781935744184: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/My-Struggle-6-Book-Series/dp/B07PGJMWXZ",
+         "title": "My Struggle : Knausgaard, Karl Ove, Bartlett, Don, Aitken, Martin: Books"
+        },
+        {
+         "url": "https://www.amazon.com/My-Struggle-Book-Man-Love/dp/0374534152",
+         "title": "My Struggle: Book 2: Knausgaard, Karl Ove, Bartlett, Don: 9780374534158: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/My-Struggle-Karl-Ove-Knausgaard/dp/0914671170",
+         "title": "My Struggle: Book Four: 9780914671176: Knausgaard, Karl Ove, Bartlett, Don: Books"
+        },
+        {
+         "url": "https://www.amazon.com/he/dp/B074C585K8",
+         "title": "My Struggle (6 book series) Kindle Edition"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "lab-girl",
+   "title": "Lab Girl",
+   "author": "Hope Jahren",
+   "group": "B",
+   "q": {
+    "title": "Lab Girl",
+    "author": "Hope Jahren",
+    "isbn": "9780349006178"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=Ib0kCgAAQBAJ&rdid=book-Ib0kCgAAQBAJ&rdot=1&source=gbs_api",
+     "title": "Lab Girl — Hope Jahren",
+     "price": "861.64 UAH",
+     "how": "books-api",
+     "isbn": "9780349006178"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0345809866",
+     "how": "title+author",
+     "title": "Lab Girl: Jahren, Hope: 9780345809865: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780349006178\"",
+       "n": 7,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is a product page for Lab Girl by Hope Jahren (ISBN 9780349006178). The results were unrelated books with different ISBNs (e.g., 9780349115979, 9780349439303, 9780349015903), so no matching English edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Ten-Days-D-Day-Countdown-Liberation/dp/0349115974",
+         "title": "Ten Days to D-Day Countdown to the Liberation of Europe /anglais: STAFFORD DAVID: 9780349115979: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/Redeeming-6-Chloe-Walsh/dp/0349439303",
+         "title": "Redeeming 6: Epic, emotional and addictive romance from the TikTok phenomenon (The Boys of Tommen): Chloe Walsh: 9780349439303: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Fran-Lebowitz-Reader/dp/0349015902",
+         "title": "The fran lebowitz reader: Lebowitz, Fran: 9780349015903: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/If-the-Sun-Never-Sets/dp/034943834X",
+         "title": "If the Sun Never Sets: Ana Huang: 9780349438344: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"Lab Girl\" Jahren",
+       "n": 10,
+       "pick": "https://www.amazon.com/Lab-Girl-Hope-Jahren/dp/0345809866",
+       "pickTitle": "Lab Girl: Jahren, Hope: 9780345809865: Amazon.com: Books",
+       "why": "Amazon product page for the English-language Lab Girl by Hope Jahren (Knopf Canada, 2016, 304 pages, paperback edition). The ISBN on the page (978-0345809865) is not the one you gave (9780349006178), so it is a different edition of the same work. The page lists the title and author and states English as the language; it is a paper edition, not an e-book. Other English editions in the results include the Kindle edition at https://www.amazon.com/Lab-Girl-Hope-Jahren-ebook/dp/B010PDP31W, which may suit you better if you want an e-book.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Lab-Girl-Hope-Jahren/dp/1101873728",
+         "title": "Lab Girl: A Memoir: Jahren, Hope: 9781101873724: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Lab-Girl-Hope-Jahren/dp/1101874937",
+         "title": "Lab Girl: Jahren, Hope: 9781101874936: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Lab-Girl-Hope-Jahren/dp/0345809866",
+         "title": "Lab Girl: Jahren, Hope: 9780345809865: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Lab-Girl-Hope-Jahren-ebook/dp/B010PDP31W",
+         "title": "Lab Girl eBook : Jahren, Hope: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Lab-Girl-Hope-Jahren-audiobook/dp/B01D1QOI0M",
+         "title": "Lab Girl: A Memoir (Audible Audio Edition): Hope Jahren, Hope Jahren, Random House Audio: Audible Books & Originals"
+        },
+        {
+         "url": "https://www.amazon.com/Lab-Girl-Story-Trees-Science/dp/0345809874",
+         "title": "Lab Girl: A Story of Trees, Science, and Love: Jahren, Hope: 9780345809872: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-origin-of-capitalism-a-longer-view",
+   "title": "The Origin of Capitalism: A Longer View",
+   "author": "Ellen Meiksins Wood",
+   "group": "B",
+   "q": {
+    "title": "The Origin of Capitalism: A Longer View",
+    "author": "Ellen Meiksins Wood",
+    "isbn": "9781859843925"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 10,
+     "same": 2,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9781859843925"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/1859843921",
+     "how": "isbn",
+     "title": "The Origin of Capitalism: A Longer View: 9781859843925: Wood, Ellen Meiksins: 圖書",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781859843925\"",
+       "n": 8,
+       "pick": "https://www.amazon.com/-/zh_TW/Origin-Capitalism-Longer-View/dp/1859843921",
+       "pickTitle": "The Origin of Capitalism: A Longer View: 9781859843925: Wood, Ellen Meiksins: 圖書",
+       "why": "This Amazon product page is for The Origin of Capitalism: A Longer View by Ellen Meiksins Wood, with ISBN-13 978-1859843925 listed in the details. It lists the language as English and the format as paperback (Verso, 2002 revised edition), so it matches the wanted English-language edition.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/-/zh_TW/Origin-Capitalism-Longer-View/dp/1859843921",
+         "title": "The Origin of Capitalism: A Longer View: 9781859843925: Wood, Ellen Meiksins: 圖書"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/Whiteout-Drugs-Press-Alexander-Cockburn/dp/1859842585",
+         "title": "Whiteout: The CIA, Drugs and the Press: Cockburn, Alexander, St. Clair, Jeffrey: 9781859842584: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Tolstoy-Death-Ilyich-Russian-Texts/dp/185399359X",
+         "title": "Tolstoy: Death of Ivan Ilyich (Russian Texts): 9781853993596: Tolstoy, L.N., Beresford, Michael: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Kent-Our-Century-People-Lived/dp/1859831591",
+         "title": "Kent - Our Century by the People Who Lived It: \"Kent Messenger\": 9781859831595: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "folio-040216",
+   "title": "The Strange Case of Dr. Jekyll and Mr. Hyde",
+   "author": "Роберт Льюїс Стівенсон",
+   "group": "B",
+   "q": {
+    "title": "The Strange Case of Dr. Jekyll and Mr. Hyde",
+    "author": "Роберт Льюїс Стівенсон",
+    "isbn": ""
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 0,
+     "same": 0,
+     "notForSale": [],
+     "isbn": ""
+    },
+    "amazon": {
+     "url": "",
+     "tried": [
+      {
+       "how": "title+author",
+       "q": "\"The Strange Case of Dr\" Стівенсон",
+       "n": 10,
+       "pick": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/B0G14YLHJC",
+       "pickTitle": "The Strange Case of Dr. Jekyll and Mr. Hyde: 9798273246850: ROBERT LOUIS STEVENSON: Books",
+       "why": "This is an Amazon product page for an English-language paperback of The Strange Case of Dr. Jekyll and Mr. Hyde by Robert Louis Stevenson, listing English as the language. It is a standalone edition of the novella itself, not a study guide, adaptation or summary. Other results also match the title and author, so a different edition could be substituted if preferred.",
+       "reason": "author not in result",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/B0G14YLHJC",
+         "title": "The Strange Case of Dr. Jekyll and Mr. Hyde: 9798273246850: ROBERT LOUIS STEVENSON: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Jekyll-Robert-Louis-Stevenson/dp/1678625736",
+         "title": "The Strange Case of Dr. Jekyll and Mr. Hyde by Robert Louis Stevenson: Stevenson, Robert Louis, Stevenson, Robert Louis: 9781678625733: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/B08JF5KVPC",
+         "title": "The Strange Case of Dr. Jekyll & Mr. Hyde: The Original 1886 Classic: Stevenson, Robert Louis: 9798688873832: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/B08K9XD2CQ",
+         "title": "The Strange Case of Dr. Jekyll and Mr. Hyde: Louis Stevenson, Robert: 9798691390968: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Jekyll-Other-Stories/dp/1593081316",
+         "title": "The Strange Case of Dr. Jekyll and Mr. Hyde and Other Stories: Stevenson, Robert Louis, Davidson, Jenny, Davidson, Jenny: 9781593081317: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/B0H8ZWTZZ3",
+         "title": "Strange Case of Dr Jekyll and Mr Hyde: Stevenson, Robert Louis, Fenwick, Samuel: 9798187463121: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title",
+       "q": "\"The Strange Case of Dr\" book",
+       "n": 10,
+       "pick": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/1713326477",
+       "pickTitle": "The Strange Case of Dr. Jekyll and Mr. Hyde: Stevenson, Robert Louis: 9781713326472: Amazon.com: Books",
+       "why": "Amazon product page for an English-language paperback of Robert Louis Stevenson's novella, matching the title and author; the search listed several other English editions as well, and I picked this one because its listing shows the title and author in the expected form.",
+       "reason": "author not in result",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/B08JF5KVPC",
+         "title": "The Strange Case of Dr. Jekyll & Mr. Hyde: The Original 1886 Classic: Stevenson, Robert Louis: 9798688873832: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/B0DH4NKN5S",
+         "title": "The Strange Case of Dr. Jekyll and Mr. Hyde: The 1886 Gothic Horror Classic: Stevenson, Robert Louis, Publishing, Pen Pulse: 9798339361060: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/1713326477",
+         "title": "The Strange Case of Dr. Jekyll and Mr. Hyde: Stevenson, Robert Louis: 9781713326472: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/1505234514",
+         "title": "The Strange Case of Dr. Jekyll and Mr. Hyde: Louis Stevenson, Robert: 9781505234510: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/1400150760",
+         "title": "The Strange Case of Dr. Jekyll & Mr. Hyde: Stevenson, Robert Louis, Brick, Scott: 9781400150762: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Strange-Case-Dr-Jekyll-Hyde/dp/B0B5KNW1Z7",
+         "title": "The Strange Case Of Dr. Jekyll And Mr. Hyde: Stevenson, Robert Louis: 9798840174999: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-origin-of-wealth-evolution-complexity-and-the-radical-re",
+   "title": "The Origin of Wealth: Evolution, Complexity, and the Radical Remaking of Economics",
+   "author": "Eric D. Beinhocker",
+   "group": "B",
+   "q": {
+    "title": "The Origin of Wealth: Evolution, Complexity, and the Radical Remaking of Economics",
+    "author": "Eric D. Beinhocker",
+    "isbn": "9781448106226"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=yC56DwAAQBAJ&rdid=book-yC56DwAAQBAJ&rdot=1&source=gbs_api",
+     "title": "The Origin Of Wealth — Eric Beinhocker",
+     "price": "889.99 UAH",
+     "how": "books-api",
+     "isbn": "9781448106226"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0712676619",
+     "how": "title+author",
+     "title": "The Origin Of Wealth: Evolution, Complexity, and the Radical Remaking of Economics: Beinhocker, Eric: 9780712676618: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781448106226\"",
+       "n": 1,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The only search result returned was an Amazon page for the film Blade Runner 2099, not a product page for The Origin of Wealth by Eric D. Beinhocker, so no matching book page could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The Origin of Wealth\" Beinhocker",
+       "n": 10,
+       "pick": "https://www.amazon.com/Origin-Wealth-Radical-Remaking-Economics/dp/0712676619",
+       "pickTitle": "The Origin Of Wealth: Evolution, Complexity, and the Radical Remaking of Economics: Beinhocker, Eric: 9780712676618: Amazon.com: Books",
+       "why": "This is an English-language Amazon product page for Eric Beinhocker's The Origin of Wealth: Evolution, Complexity, and the Radical Remaking of Economics, a paperback from Random House Business. The ISBN-13 shown (978-0712676618) is a different edition from the ISBN you gave (9781448106226), but it is another edition of the same work, which the task allows. Other English listings (the Kindle edition, the Harvard Business Review Press edition with a different subtitle) were not chosen because the first result matches the wanted title and author most closely.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Origin-Wealth-Radical-Remaking-Economics/dp/0712676619",
+         "title": "The Origin Of Wealth: Evolution, Complexity, and the Radical Remaking of Economics: Beinhocker, Eric: 9780712676618: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Origin-Wealth-Remaking-Economics-Business-ebook/dp/B077G7834G",
+         "title": "The Origin of Wealth: The Radical Remaking of Economics and What it Means for Business and Society eBook : Beinhocker, Eric D.: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Origin-Wealth-Evolution-Complexity-Economics-ebook/dp/B07KK2CMVF",
+         "title": "The Origin Of Wealth: Evolution, Complexity, and the Radical Remaking of Economics eBook : Beinhocker, Eric: Kindle Store"
+        },
+        {
+         "url": "https://us.amazon.com/Origin-Wealth-Remaking-Economics-Business/dp/1422121038",
+         "title": "The Origin of Wealth: The Radical Remaking of Economics and What it Means for Business and Society: Beinhocker, Eric D.: 9781422121030: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Origin-Wealth-Economics-Beinhocker-2007-12-23/dp/B01NANDH80",
+         "title": "The Origin of Wealth: The Radical Remaking of Economics and What it Means for Bu by Eric D. Beinhocker (2007-12-23): Eric D. Beinhocker: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Eric-D.-Beinhocker/e/B001JS2TB0",
+         "title": "Eric D. Beinhocker: Books, Biography, Blog, Audiobooks, Kindle"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "a-short-stay-in-hell",
+   "title": "A Short Stay in Hell",
+   "author": "Steven L. Peck",
+   "group": "B",
+   "q": {
+    "title": "A Short Stay in Hell",
+    "author": "Steven L. Peck",
+    "isbn": "9781807840587"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=7uvOEQAAQBAJ&rdid=book-7uvOEQAAQBAJ&rdot=1&source=gbs_api",
+     "title": "A Short Stay in Hell — Steven L. Peck",
+     "price": "593.13 UAH",
+     "how": "books-api",
+     "isbn": "9781807840587"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B0FCYFDRG4",
+     "how": "title+author",
+     "title": "A Short Stay in Hell: The viral sensation psychological horror short book that readers can’t stop talking about eBook : Peck, Steven L.: Kindle Store",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781807840587\"",
+       "n": 7,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The single search for the ISBN 9781807840587 returned no product page for «A Short Stay in Hell» by Steven L. Peck. The results were unrelated titles, such as Blade Runner 2099, Computer Forensics, and a children's board book, so no matching English-language edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/Learn-Computer-Forensics-searching-analyzing/dp/1803238305",
+         "title": "Learn Computer Forensics: Your one-stop guide to searching, analyzing, acquiring, and securing digital evidence, 2nd Edition: William Oettinger: 9781803238302: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Slide-See-Things-That-Books/dp/1805078283",
+         "title": "Slide and See Things That Go: A Brightly Illustrated Board Book About Vehicles with Fun Sliders for Toddlers (Slide and See Books): 9781805078289: Watt, Fiona, Baggott, Stella: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Cr%C3%A9atrice-mode-Collection-Automne-Jhabille/dp/1803706287",
+         "title": "Créatrice de mode Collection Automne - J'habille mes amies: Watt, Fiona, Baggott, Stella, Miller, Antonia, Duran, Véronique: 9781803706283: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"A Short Stay in Hell\" Peck",
+       "n": 10,
+       "pick": "https://www.amazon.com/Short-Stay-Hell-life-changing-existential-ebook/dp/B0FCYFDRG4",
+       "pickTitle": "A Short Stay in Hell: The viral sensation psychological horror short book that readers can’t stop talking about eBook : Peck, Steven L.: Kindle Store",
+       "why": "Amazon Kindle e-book product page for \"A Short Stay in Hell\" by Steven L. Peck, English language, and its listed ISBN-13 978-1807840587 matches the requested ISBN. It is the same work, in the wanted English-language e-book format, so it is the best match.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Short-Stay-Hell-Steven-Peck/dp/0983748446",
+         "title": "A Short Stay in Hell: 9780983748441: Peck, Steven L: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Short-Stay-Hell-life-changing-existential-ebook/dp/B0FCYFDRG4",
+         "title": "A Short Stay in Hell: The viral sensation psychological horror short book that readers can’t stop talking about eBook : Peck, Steven L.: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Short-Stay-Hell-Steven-Peck/dp/180784059X",
+         "title": "A Short Stay in Hell: 9781807840594: Steven L. Peck: Books"
+        },
+        {
+         "url": "https://www.amazon.com/dp/B0089G9YN6?plink=MfqvKMbLAjY7I9Y2",
+         "title": "A Short Stay in Hell (Audible Audio Edition): Steven L. Peck, Sergei Burbank, Strange Violin Editions: Audible Books & Originals"
+        },
+        {
+         "url": "https://www.amazon.com/Kindle-Store-Steven-L-Peck/s?rh=n:133140011,p_27:Steven%2BL.%2B%2BPeck",
+         "title": "Steven L. Peck: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Steven-L.-Peck/e/B001K8EL2Y",
+         "title": "Steven L. Peck: Books, Biography, Blog, Audiobooks, Kindle"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "folio-095558",
+   "title": "Down and Out in Paris and London",
+   "author": "Джордж Орвелл",
+   "group": "B",
+   "q": {
+    "title": "Down and Out in Paris and London",
+    "author": "Джордж Орвелл",
+    "isbn": ""
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 0,
+     "same": 0,
+     "notForSale": [],
+     "isbn": ""
+    },
+    "amazon": {
+     "url": "",
+     "tried": [
+      {
+       "how": "title+author",
+       "q": "\"Down and Out in Paris and London\" Орвелл",
+       "n": 10,
+       "pick": "https://www.amazon.com/Penguin-Classics-Paris-London-Modern/dp/0141393033",
+       "pickTitle": "Penguin Classics Down and Out in Paris and London (Penguin Modern Classics): Orwell, George: 9780141393032: Amazon.com: Books",
+       "why": "Product page for Orwell's «Down and Out in Paris and London» in English (Penguin Classics edition, paperback, ISBN 9780141393032). It is the book itself, not a study guide or adaptation; other English editions from the same search, such as the Oxford World's Classics and Vintage editions, would also fit.",
+       "reason": "author not in result",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Penguin-Classics-Paris-London-Modern/dp/0141393033",
+         "title": "Penguin Classics Down and Out in Paris and London (Penguin Modern Classics): Orwell, George: 9780141393032: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell/dp/0786161477",
+         "title": "Down and Out in Paris and London: Orwell, George, Davidson, Frederick: 9780786161478: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell-ebook/dp/B003K16PAU",
+         "title": "Down And Out In Paris And London - Kindle edition by Orwell, George. Literature & Fiction Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell/dp/0141042702",
+         "title": "Down and Out in Paris and London: Orwell, George: 9780141042701: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell/dp/1784878995",
+         "title": "Down and Out in Paris and London: Orwell, George, Hudson, Kerry: 9781784878993: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell/dp/8194628695",
+         "title": "Down And Out In Paris And London: 9788194628699: George Orwell: Books"
+        }
+       ]
+      },
+      {
+       "how": "title",
+       "q": "\"Down and Out in Paris and London\" book",
+       "n": 10,
+       "pick": "https://www.amazon.com/Down-Paris-London-George-Orwell/dp/015626224X",
+       "pickTitle": "Down And Out In Paris And London: From the author of 1984―a penniless writer's raw, semi-autobiographical journey through poverty in Paris and London: Orwell, George: 9780156262248: Amazon.com: Books",
+       "why": "Amazon product page for Orwell's \"Down and Out in Paris and London\" in English, paperback, Mariner Books Classics edition. The page lists George Orwell as author and English as the language, so it matches the wanted book and edition.",
+       "reason": "author not in result",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell/dp/015626224X",
+         "title": "Down And Out In Paris And London: From the author of 1984―a penniless writer's raw, semi-autobiographical journey through poverty in Paris and London: Orwell, George: 9780156262248: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell/dp/0756970865",
+         "title": "Down and Out in Paris and London: George Orwell: 9780756970864: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell/dp/0141184388",
+         "title": "Down and Out in Paris and London: Orwell, George, Murphy, Dervla: 9780141184388: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Down-Out-Paris-London-Abridged-ebook/dp/B0DTHX4F8R",
+         "title": "Down and Out in Paris and London: An Abridged Memoir of Poverty, Hardship and Humanity (SeraShaw Press) - Kindle edition by George Orwell, Seraphina Shaw. Literature & Fiction Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Down-Out-Paris-London-Hardship-ebook/dp/B0CGNT9Z1C",
+         "title": "Down and Out in Paris and London: George Orwell's Gritty Tale of Hardship eBook : George Orwell: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Down-Paris-London-George-Orwell-ebook/dp/B0GT25954T",
+         "title": "Down and out in Paris and London - Kindle edition by Orwell, George. Politics & Social Sciences Kindle eBooks @ Amazon.com."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-innocents-abroad",
+   "title": "The Innocents Abroad",
+   "author": "Mark Twain",
+   "group": "B",
+   "q": {
+    "title": "The Innocents Abroad",
+    "author": "Mark Twain",
+    "isbn": "9781786568175"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=F5XWDwAAQBAJ&rdid=book-F5XWDwAAQBAJ&rdot=1&source=gbs_api",
+     "title": "The Innocents Abroad by Mark Twain - Delphi Classics (Illustrated) — Mark Twain",
+     "price": "53.49 UAH",
+     "how": "books-api",
+     "isbn": "9781786568175"
+    },
+    "amazon": {
+     "url": "",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781786568175\"",
+       "n": 10,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is a product page for The Innocents Abroad by Mark Twain. The results are unrelated titles such as Lonely Planet guides, a Conan comics omnibus, and a book on price psychology, so no matching English-language edition could be identified from this search.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Lonely-Planet-Kyoto-Travel-Guide/dp/1786570637",
+         "title": "Lonely Planet Kyoto (Travel Guide): Morgan, Kate, Milner, Rebecca: 9781786570635: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Lonely-Planet-Antarctica-Travel-Guide/dp/1786572478",
+         "title": "Lonely Planet Antarctica (Travel Guide): Averbuck, Alexis, Brown, Cathy: 9781786572479: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Lonely-Planet-Iceland-Travel-Guide/dp/1786574713",
+         "title": "Lonely Planet Iceland (Country Guide): Lonely Planet, Bain, Carolyn, Averbuck, Alexis: 9781786574718: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The Innocents Abroad\" Twain",
+       "n": 10,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search returned several English-language Amazon listings for Mark Twain's The Innocents Abroad, but none carries the requested ISBN 9781786568175. Matching on title and author alone would mean picking one of many different editions, so I couldn't identify the specific product page with confidence.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Mark-Twain/dp/142093211X",
+         "title": "The Innocents Abroad: Twain, Mark: 9781420932119: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Mark-Twain/dp/1440426740",
+         "title": "The Innocents Abroad: Twain, Mark: 9781440426742: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Mark-Twain/dp/1710868155",
+         "title": "The Innocents Abroad: Twain, Mark + Free Shipping"
+        },
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Mark-Twain/dp/1528718607",
+         "title": "The Innocents Abroad: Twain, Mark: 9781528718608: Amazon.com: Books"
+        },
+        {
+         "url": "https://us.amazon.com/INNOCENTS-ABROAD-Mark-Twain/dp/B0DN9NN58M",
+         "title": "THE INNOCENTS ABROAD: Twain, Mark: 9798300032791: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Mark-Twain/dp/1537432907",
+         "title": "The Innocents Abroad: Twain, Mark: 9781537432908: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title",
+       "q": "\"The Innocents Abroad\" book",
+       "n": 10,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search returned many English-language Amazon listings of The Innocents Abroad, but none shows ISBN 9781786568175, the ISBN the user gave. The listings found carry other ISBNs (for example 9781840226362, 9781440426742 and 9781500496654), which are other editions. The user asked for a product page matching that ISBN, so I am returning an empty url rather than substituting a different edition.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Wordsworth-Classics/dp/1840226366",
+         "title": "The Innocents Abroad (Wordsworth Classics): Mark Twain: 9781840226362: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Twains-Classic-Travelogue/dp/B0F4MSW21C",
+         "title": "The Innocents Abroad: Mark Twain’s Classic Satire Travelogue: Twain, Mark, Library, Nightbloom: 9798317422097: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Mark-Twain/dp/1440426740",
+         "title": "The Innocents Abroad: Twain, Mark: 9781440426742: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Mark-Twain/dp/1582881243",
+         "title": "The Innocents Abroad: Twain, Mark: 9781582881249: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Innocents-Abroad-Mark-Twain/dp/1537432907",
+         "title": "The Innocents Abroad: Twain, Mark: 9781537432908: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/INNOCENTS-ABROAD-Mark-Twain/dp/B0DN9NN58M",
+         "title": "THE INNOCENTS ABROAD: Twain, Mark: 9798300032791: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "a-man-without-a-country",
+   "title": "A Man Without a Country",
+   "author": "Kurt Vonnegut Jr.",
+   "group": "B",
+   "q": {
+    "title": "A Man Without a Country",
+    "author": "Kurt Vonnegut Jr.",
+    "isbn": ""
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 7,
+     "same": 0,
+     "notForSale": [],
+     "isbn": ""
+    },
+    "amazon": {
+     "url": "",
+     "tried": [
+      {
+       "how": "title+author",
+       "q": "\"A Man Without a Country\" Jr.",
+       "n": 10,
+       "pick": "https://www.amazon.com/man-without-country-kurt-vonnegut/dp/081297736x",
+       "pickTitle": "A Man Without a Country: Vonnegut, Kurt: 9780812977363: Amazon.com: Books",
+       "why": "Amazon listing for Kurt Vonnegut's A Man Without a Country in English, paperback from Random House Trade Paperbacks (ISBN 978-0812977363). It is the book's own product page, not an adaptation, summary, or other work.",
+       "reason": "not a /dp/ page",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Man-Without-Country-Kurt-Vonnegut/dp/B00EMZOHVW",
+         "title": "A Man Without A Country: Kurt Vonnegut Jr.: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Man-Without-Country-Publisher-Paperbacks/dp/B004RVFX3M",
+         "title": "A Man Without a Country Publisher: Random House Trade Paperbacks: Kurt Vonnegut Jr.: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/dp/B000GVHTHA",
+         "title": "A Man Without A Country: And Other Patriotic Stories.: John M. Foote, R. Pallen Coleman, J. L. G. Ferris, Earl K. Bergey: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Man-Without-Country-Kurt-Vonnegut/dp/0747586055",
+         "title": "A Man without a Country: 9780747586050: Vonnegut, Kurt: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Man-Without-Country-Kurt-Vonnegut/dp/0747584060",
+         "title": "A Man Without a Country: Vonnegut, Kurt.: 9780747584063: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Man-Without-Country-Kurt-Vonnegut/dp/B001F7AP5W",
+         "title": "A Man Without a Country: Kurt Vonnegut, Daniel Simon: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title",
+       "q": "\"A Man Without a Country\" book",
+       "n": 10,
+       "pick": "https://us.amazon.com/Man-Without-Country-Kurt-Vonnegut/dp/158322713X",
+       "pickTitle": "A Man Without a Country: Kurt Vonnegut, Daniel Simon: 9781583227138: Amazon.com: Books",
+       "why": "Amazon product page for Kurt Vonnegut's A Man Without a Country (Seven Stories Press, 2005; 160 pages, English), a paperback/hardcover edition of this same book. Other Vonnegut listings in the results (Kindle, Easton Press, Bloomsbury) are also editions of the same work, but this page is the clearest match.",
+       "reason": "author not in result",
+       "results": [
+        {
+         "url": "https://us.amazon.com/Man-Without-Country-Kurt-Vonnegut/dp/158322713X",
+         "title": "A Man Without a Country: Kurt Vonnegut, Daniel Simon: 9781583227138: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/dp/B000GVHTHA",
+         "title": "A Man Without A Country: And Other Patriotic Stories.: John M. Foote, R. Pallen Coleman, J. L. G. Ferris, Earl K. Bergey: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Man-Without-Country-Kurt-Vonnegut/dp/0747584060",
+         "title": "A Man Without a Country: Vonnegut, Kurt.: 9780747584063: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Man-Without-Country-Kurt-Vonnegut/dp/0747586055",
+         "title": "A Man without a Country: 9780747586050: Vonnegut, Kurt: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Man-Without-Country-Kurt-Vonnegut-ebook/dp/B071ZKMJJJ",
+         "title": "A Man Without a Country - Kindle edition by Vonnegut, Kurt. Literature & Fiction Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Without-Country-Edward-Everett-Hale/dp/0517182521",
+         "title": "The Man Without a Country: Hale, Edward Everett: 9780517182529: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "revenge-aka-the-stars-tennis-balls",
+   "title": "Revenge (aka The Stars’ Tennis Balls)",
+   "author": "Stephen Fry",
+   "group": "B",
+   "q": {
+    "title": "Revenge (aka The Stars’ Tennis Balls)",
+    "author": "Stephen Fry",
+    "isbn": "9781588363435"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=RRV0DbfOsqUC&rdid=book-RRV0DbfOsqUC&rdot=1&source=gbs_api",
+     "title": "Revenge — Stephen Fry",
+     "price": "632.14 UAH",
+     "how": "books-api",
+     "isbn": "9781588363435"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B000FBFNLK",
+     "how": "title+author",
+     "title": "Revenge: A Novel - Kindle edition by Fry, Stephen. Literature & Fiction Kindle eBooks @ Amazon.com.",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781588363435\"",
+       "n": 2,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The search for ISBN 9781588363435 returned only unrelated products (a Carol Dweck book and a Ducati workshop manual). No product page for Stephen Fry's «Revenge (aka The Stars' Tennis Balls)» appeared, so no matching URL can be given.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Mindset-Psychology-Carol-S-Dweck-ebook/dp/B000FCKPHG",
+         "title": "Mindset: The New Psychology of Success - Kindle edition by Dweck, Carol S.. Health, Fitness & Dieting Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/-/he/Ducati-Factory-Workshop-Manual-CYLINDER/dp/1588501035",
+         "title": "Ducati Factory Workshop Manual: 160cc, 250cc & 350cc NARROW CASE, SINGLE CYLINDER, OHC MODELS: 9781588501035: Ducati Meccanica: ספרים"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"Revenge\" Fry",
+       "n": 10,
+       "pick": "https://www.amazon.com/Revenge-Novel-Stephen-Fry-ebook/dp/B000FBFNLK",
+       "pickTitle": "Revenge: A Novel - Kindle edition by Fry, Stephen. Literature & Fiction Kindle eBooks @ Amazon.com.",
+       "why": "This Amazon page is the Kindle edition of Stephen Fry's novel Revenge (a reprint, published by Random House, language English), and its listed ISBN-13 is 978-1588363435, matching the requested ISBN. It is an e-book of the same work, so it fits the wanted English-language e-book option.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Revenge-Novel-Stephen-Fry/dp/0375506233",
+         "title": "Revenge: A Novel: Fry, Stephen: 9780375506239: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Revenge-Novel-Stephen-Fry-ebook/dp/B000FBFNLK",
+         "title": "Revenge: A Novel - Kindle edition by Fry, Stephen. Literature & Fiction Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Revenge-Novel-Stephen-Fry/dp/0812968190",
+         "title": "Revenge: A Novel: Fry, Stephen: 9780812968194: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Revenge/dp/B0753CTY55",
+         "title": "Revenge - Kindle edition by Fry, Colette. Literature & Fiction Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Revenge-9-book-series/dp/B0753CTY55",
+         "title": "Revenge (9 book series) Kindle Edition"
+        },
+        {
+         "url": "https://www.amazon.com/Revenge-Annie-Charlie-Alan-Paperback/dp/B00YTK48EQ",
+         "title": "The Revenge of Annie Charlie by Fry, Alan (1990) Paperback: Alan Fry: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "the-coming-of-the-third-reich",
+   "title": "The coming of the Third Reich",
+   "author": "Richard J. Evans",
+   "group": "B",
+   "q": {
+    "title": "The coming of the Third Reich",
+    "author": "Richard J. Evans",
+    "isbn": "9780718196806"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=v7urSs8pNUAC&rdid=book-v7urSs8pNUAC&rdot=1&source=gbs_api",
+     "title": "The Coming of the Third Reich — Richard J. Evans",
+     "price": "889.99 UAH",
+     "how": "books-api",
+     "isbn": "9780718196806"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0143034693",
+     "how": "title+author",
+     "title": "The Coming of the Third Reich: Richard J. Evans: 9780143034698: Amazon.com: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780718196806\"",
+       "n": 6,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is a product page for Richard J. Evans's 'The Coming of the Third Reich' (ISBN 9780718196806). The results were unrelated titles (Kissinger, Clarkson, a Bible, Mexican Gothic, a TV series, a film), so no matching shop page could be confirmed.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/White-House-Years-1968-72/dp/0718118685",
+         "title": "The White House Years, 1968-72: Henry A. Kissinger: 9780718118686: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Mexican-Gothic-Silvia-Moreno-Garcia/dp/0525620788",
+         "title": "Mexican Gothic: 9780525620785: Moreno-Garcia, Silvia: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Another-Thing-World-According-Clarkson/dp/0718149858",
+         "title": "And Another Thing : The World According to Clarkson Volume 2: Jeremy Clarkson: 9780718149857: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Deluxe-Bible-Leathersoft-Letter-Comfort/dp/0718075226",
+         "title": "NKJV, Deluxe Gift Bible, Leathersoft, Blue, Red Letter, Comfort Print: Holy Bible, New King James Version: Thomas Nelson: 9780718075224: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"The coming of the Third Reich\" Evans",
+       "n": 10,
+       "pick": "https://www.amazon.com/Coming-Third-Reich-Richard-Evans/dp/0143034693",
+       "pickTitle": "The Coming of the Third Reich: Richard J. Evans: 9780143034698: Amazon.com: Books",
+       "why": "Amazon product page for the English-language paperback of The Coming of the Third Reich by Richard J. Evans (Penguin Books, 2005 reprint, Book 1 of the Third Reich Trilogy). Its ISBN-13 is 978-0143034698, which is a different edition from the ISBN 9780718196806 you gave, but it is the same work in English. The search results also list a Kindle edition (dp/B0023SDQGW) and a 2004 Penguin Press hardcover (dp/1594200041); I chose the paperback page as the main match. The Kindle page at dp/B008NBQW8C carries the ISBN-13 978-0718196806 you asked about, so it may be the closest match if you want that exact edition.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Coming-Third-Reich-Richard-Evans/dp/0143034693",
+         "title": "The Coming of the Third Reich: Richard J. Evans: 9780143034698: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Coming-Third-Reich-History-Book-ebook/dp/B0023SDQGW",
+         "title": "The Coming of the Third Reich (The Third Reich Trilogy Book 1) eBook : Evans, Richard J.: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Coming-Third-Reich-Richard-Evans/dp/1594200041",
+         "title": "The Coming of the Third Reich: Richard J. Evans: 9781594200045: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Coming-Third-Reich-Richard-Evans/dp/B08Z8FRH5B",
+         "title": "The Coming of the Third Reich: Richard J. Evans: 9798200644841: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Coming-Third-Reich-Destroyed-Democracy-ebook/dp/B008NBQW8C",
+         "title": "The Coming of the Third Reich: How the Nazis Destroyed Democracy and Seized Power in Germany eBook : Evans, Richard J.: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Coming-Third-Reich-Richard-Evans/dp/B0007XWNGO",
+         "title": "The Coming of the Third Reich: Evans, Richard J.: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "diary-of-samuel-pepys",
+   "title": "Diary of Samuel Pepys",
+   "author": "Samuel Pepys",
+   "group": "B",
+   "q": {
+    "title": "Diary of Samuel Pepys",
+    "author": "Samuel Pepys",
+    "isbn": "9780520225794"
+   },
+   "shops": {
+    "play": {
+     "url": "",
+     "n": 10,
+     "same": 10,
+     "notForSale": [
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE",
+      "NOT_FOR_SALE"
+     ],
+     "isbn": "9780520225794"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/0520225791",
+     "how": "isbn",
+     "title": "The Diary of Samuel Pepys, Vol. 1: 1660: 9780520225794: Pepys, Samuel, Latham, Robert, Mathews, William G.: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780520225794\"",
+       "n": 10,
+       "pick": "https://us.amazon.com/Diary-Samuel-Pepys-Vol-1660/dp/0520225791",
+       "pickTitle": "The Diary of Samuel Pepys, Vol. 1: 1660: 9780520225794: Pepys, Samuel, Latham, Robert, Mathews, William G.: Books",
+       "why": "This Amazon page is for the English-language paperback of The Diary of Samuel Pepys, Vol. 1: 1660 by Samuel Pepys (edited by Robert Latham and William Mathews), and it lists ISBN-13 978-0520225794, matching the requested ISBN. It is a single-volume product page for this book, not a search, category or review page.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://us.amazon.com/Diary-Samuel-Pepys-Vol-1660/dp/0520225791",
+         "title": "The Diary of Samuel Pepys, Vol. 1: 1660: 9780520225794: Pepys, Samuel, Latham, Robert, Mathews, William G.: Books"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/Land-Open-Graves-California-Anthropology/dp/0520282752",
+         "title": "The Land of Open Graves: Living and Dying on the Migrant Trail (California Series in Public Anthropology) (Volume 36): 9780520282759: De Leon, Jason, Wells, Michael: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Reproducing-Women-Medicine-Metaphor-Childbirth/dp/0520260686",
+         "title": "Reproducing Women: Medicine, Metaphor, and Childbirth in Late Imperial China: 9780520260689: Yi-Li Wu: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Ive-Got-Light-Freedom-Mississippi/dp/0520251768",
+         "title": "I've Got the Light of Freedom: The Organizing Tradition and the Mississippi Freedom Struggle, With a New Preface: 9780520251762: Payne, Charles M.: Books"
+        },
+        {
+         "url": "https://www.amazon.com/History-Modern-Tibet-2/dp/0520259955",
+         "title": "A History of Modern Tibet, volume 2: The Calm before the Storm: 1951-1955: Goldstein, Melvyn C. C.: 9780520259959: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "an-instance-of-the-fingerpost",
+   "title": "An Instance of the Fingerpost",
+   "author": "Iain Pears",
+   "group": "B",
+   "q": {
+    "title": "An Instance of the Fingerpost",
+    "author": "Iain Pears",
+    "isbn": "9781101640111"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=59IPV0UX_AMC&rdid=book-59IPV0UX_AMC&rdot=1&source=gbs_api",
+     "title": "An Instance of the Fingerpost — Iain Pears",
+     "price": "771.25 UAH",
+     "how": "books-api",
+     "isbn": "9781101640111"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B00AFYOQP6",
+     "how": "title+author",
+     "title": "An Instance of the Fingerpost eBook : Pears, Iain: Books",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9781101640111\"",
+       "n": 7,
+       "pick": "",
+       "pickTitle": "",
+       "why": "The single search for ISBN 9781101640111 returned no product page for An Instance of the Fingerpost by Iain Pears. The results were unrelated titles (The Terminal List, Blade Runner 2099, All Quiet on the Western Front, Anne Boleyn, The Martian, and others), so no matching English-language edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/Western-Everymans-Library-Contemporary-Classics/dp/1101908084",
+         "title": "All Quiet on the Western Front: Introduction by Norman Stone (Everyman's Library Contemporary Classics Series): 9781101908082: Remarque, Erich Maria, Murdoch, Brian, Stone, Norman: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Anne-Boleyn-Kings-Obsession-Queens/dp/110196653X",
+         "title": "Anne Boleyn, A King's Obsession: A Novel (Six Tudor Queens): 9781101966532: Weir, Alison: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Broadway-Books-Martian-Mass-Market/dp/B07DR3NM1S",
+         "title": "Broadway Books The Martian (Mass Market MTI): A Novel: 9781101905005: Weir, Andy: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Global-Local-Making-Things-Globalization/dp/1101871210",
+         "title": "From Global to Local: The Making of Things and the End of Globalization: Livesey, Finbarr: 9781101871218: Amazon.com: Books"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"An Instance of the Fingerpost\" Pears",
+       "n": 10,
+       "pick": "https://us.amazon.com/Instance-Fingerpost-Iain-Pears-ebook/dp/B00AFYOQP6",
+       "pickTitle": "An Instance of the Fingerpost eBook : Pears, Iain: Books",
+       "why": "Kindle edition of Iain Pears's novel An Instance of the Fingerpost, language English, listing ISBN-13 978-1101640111, which matches the requested ISBN. It is the e-book version the user asked for.",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Instance-Fingerpost-Iain-PEARS/dp/0224044664",
+         "title": "An Instance Of The Fingerpost: Pears, Iain: 9780224044660: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Instance-Fingerpost-Iain-Pears/dp/1573227951",
+         "title": "An Instance of the Fingerpost: A Novel: 9781573227957: Pears, Iain: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Instance-Fingerpost-Iain-Pears-ebook/dp/B00AFYOQP6",
+         "title": "An Instance of the Fingerpost eBook : Pears, Iain: Books"
+        },
+        {
+         "url": "https://www.amazon.com/instance-fingerpost-Iain-Pears/dp/B0040YM11I",
+         "title": "An instance of the fingerpost: Pears, Iain [cover art details by El Greco, Barthel Bruyn the Elder, and an unknown artist]: 9780425167724: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Instance-Fingerpost-Novel-Iain-Pears/dp/B000BNPGDC",
+         "title": "An Instance of the Fingerpost : A Novel: Pears, Iain: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/An-Instance-of-the-Fingerpost/dp/B005EJUKZC",
+         "title": "An Instance of the Fingerpost (Audible Audio Edition): Iain Pears, Gareth Armstrong, Roger May, Christopher Oxford, David McAlister, Isis Publishing Ltd: Audible Books & Originals"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "rubicon-the-last-years-of-the-roman-republic",
+   "title": "Rubicon: The Last Years of the Roman Republic",
+   "author": "Tom Holland",
+   "group": "B",
+   "q": {
+    "title": "Rubicon: The Last Years of the Roman Republic",
+    "author": "Tom Holland",
+    "isbn": "9780748131051"
+   },
+   "shops": {
+    "play": {
+     "url": "https://play.google.com/store/books/details?id=CKx-OsbbWsEC&rdid=book-CKx-OsbbWsEC&rdot=1&source=gbs_api",
+     "title": "Rubicon — Tom Holland",
+     "price": "1023.28 UAH",
+     "how": "books-api",
+     "isbn": "9780748131051"
+    },
+    "amazon": {
+     "url": "https://www.amazon.com/dp/B004YD1RYM",
+     "how": "title+author",
+     "title": "Rubicon: The Triumph and Tragedy of the Roman Republic eBook : Holland, Tom: Kindle Store",
+     "tried": [
+      {
+       "how": "isbn",
+       "q": "\"9780748131051\"",
+       "n": 7,
+       "pick": "",
+       "pickTitle": "",
+       "why": "None of the search results is a product page for Tom Holland's Rubicon (ISBN 9780748131051). The results are unrelated titles such as Rings of Power, Blade Runner 2099, ACCA tax textbooks, EMDR protocols and a microbiology book, so no matching English-language edition could be identified.",
+       "reason": "nothing picked",
+       "results": [
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H9PFG4BM",
+         "title": "Watch The Lord of the Rings: The Rings of Power - Season 3"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0HCLVTLFF",
+         "title": "Watch The Terminal List - Season 2"
+        },
+        {
+         "url": "https://www.amazon.com/gp/video/detail/B0H8MH1JP1",
+         "title": "Watch Blade Runner 2099"
+        },
+        {
+         "url": "https://www.amazon.com/ACCA-Textbook-Finance-1998-Paper/dp/0748337806",
+         "title": "ACCA Paper 11: Tax Planning FA98 Text (This Title Has Been Superseded) (ACCA): unknown author: 9780748337804: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Movement-Desensitization-Reprocessing-Scripted-Protocols/dp/0826131670",
+         "title": "Eye Movement Desensitization and Reprocessing (EMDR)Therapy Scripted Protocols and Summary Sheets: Treating Anxiety, Obsessive-Compulsive, and Mood-Related Conditions: 9780826131676: Luber PhD, Marilyn: Books"
+        },
+        {
+         "url": "https://www.amazon.com/-/es/R-Baird/dp/0748404376",
+         "title": "Microbial Quality Assurance in Pharmaceuticals, Cosmetics, and Toiletries (Gender, Change & Society): 9780748404377: Baird, R., Bloomfield, Sally F.: Libros"
+        }
+       ]
+      },
+      {
+       "how": "title+author",
+       "q": "\"Rubicon\" Holland",
+       "n": 10,
+       "pick": "https://us.amazon.com/Rubicon-Triumph-Tragedy-Roman-Republic-ebook/dp/B004YD1RYM",
+       "pickTitle": "Rubicon: The Triumph and Tragedy of the Roman Republic eBook : Holland, Tom: Kindle Store",
+       "why": "Kindle edition by Tom Holland, English, Abacus imprint; its product details list ISBN-13 978-0748131051, the ISBN you gave, so it is the same book in the requested language (e-book).",
+       "reason": "",
+       "results": [
+        {
+         "url": "https://www.amazon.com/Rubicon-Tom-Holland/dp/1400078970",
+         "title": "Rubicon: Tom Holland: 9781400078974: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Rubicon-Last-Years-Roman-Republic/dp/038550313X",
+         "title": "Rubicon: The Last Years of the Roman Republic: Holland, Tom: 9780385503136: Amazon.com: Books"
+        },
+        {
+         "url": "https://www.amazon.com/Rubicon-CD-Tom-Holland/dp/1405503599",
+         "title": "Rubicon: 9781405503594: Tom Holland: Books"
+        },
+        {
+         "url": "https://us.amazon.com/Rubicon-Triumph-Tragedy-Roman-Republic-ebook/dp/B004YD1RYM",
+         "title": "Rubicon: The Triumph and Tragedy of the Roman Republic eBook : Holland, Tom: Kindle Store"
+        },
+        {
+         "url": "https://www.amazon.com/Rubicon-Last-Years-Roman-Republic-ebook/dp/B0012RMVEI",
+         "title": "Rubicon: The Last Years of the Roman Republic - Kindle edition by Holland, Tom. Politics & Social Sciences Kindle eBooks @ Amazon.com."
+        },
+        {
+         "url": "https://www.amazon.com/Rubicon-Triumph-Tragedy-Roman-Republic/dp/034911563X",
+         "title": "Rubicon: The Triumph and Tragedy of the Roman Republic: Tom Holland: 8601404298097: Amazon.com: Books"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
