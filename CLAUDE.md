@@ -26,7 +26,9 @@ Reader design (Max 2026-11-28): read `docs/reader-design.md` before you change h
 ## Prove it works before you push
 
 1. `scripts/fetch-test-db.sh`: a scrubbed copy of last night's production DB into `data/web/` (e-mails are
-   `<id>@test.invalid`, the owner is `owner@test.invalid`).
+   `<id>@test.invalid`, the owner is `owner@test.invalid`). The release URL answers 504 now and then: fetch the
+   asset with `gh api -H "Accept: application/octet-stream" repos/imax/chytai/releases/assets/<id>` (id from
+   `releases/tags/test-db`) and run the script with `CHYTAI_TEST_DB_URL=file://<path>`.
 2. The site and the reader have their own dependencies (Max 2026-11-17): `npm ci --prefix web` for the site
    (web/package.json), `npm ci` at the root for the reader. Then `CHYTAI_ROLE=web PORT=8090 node web/server.js`. Covers in screenshots need `vipsthumbnail` (as in
    web/Dockerfile): `apt-get install -y libvips-tools`, else /t/ thumbs fail (srv log «thumbs: … vipsthumbnail») and
@@ -195,7 +197,7 @@ Each was built and removed by Max; the file in `docs/` that holds the feature sa
   claude/project-thread-fnm48i), «Перед главою», «Як читати», «Що ви могли пропустити»; «Розмови»; «Ще почитати»;
   others' passages tinted in the text; minutes and «Цей тиждень», printing, «Дати почитати», OPDS links; the old
   screens (Пошук, Клуб, Бібліотека, the tab bar, the API key field), bottom tabs and the avatar sheet; «Ще читаю»;
-  the home menu's «Позначити прочитаною» / «Зберегти на телефон»; the upload porn check (only «not Russian» stays).
+  the home menu's «Позначити прочитаною» / «Зберегти на телефон»; the upload porn check (only «not Russian» stays); swipe-left row actions in «Мої книжки» («намудрили»).
 
 ## Where things are described (`docs/`)
 
