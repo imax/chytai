@@ -2512,13 +2512,14 @@ bg.every("sens-feed", 6 * 3600 * 1000, () => sens.run(), { db: store.db, first: 
 // Direct book pages in Yakaboo, «Є», Amazon and Google Play found by web search (directlinks.js; Max 2026-12-19), for
 // books readers want or read: hourly, $15 a Kyiv day at most. Off: POST /agent/direct-links {"on": false}.
 const directLinks = new (require("./directlinks").DirectLinks)({ store, log: console.log });
-bg.register("direct-links", directLinks, { run: false });
+bg.register("direct-links", directLinks, { run: false, probe: false });
 bg.every("direct-links", 3600 * 1000, () => directLinks.run(), { db: store.db, first: 12 * 60 * 1000 });
 const withShops = (book) => directLinks.withDirect(pubshops.withOwn(sens.withShop(megogo.withShop(book))));
 // GET = how far it got (per shop, today's spend, what is next); POST {"run": true, "limit": n} runs now, {"on": bool}.
 app.get("/agent/direct-links", agentOk, (req, res) => res.json(directLinks.status()));
 app.post("/agent/direct-links", agentOk, async (req, res) => {
   if (typeof req.body?.on === "boolean") store.db.set("direct:on", req.body.on ? "on" : "off");
+  if (req.body?.probe) return res.json(await directLinks.probe(req.body.probe).catch((e) => ({ error: String(e.message || e) })));
   if (req.body?.run) directLinks.run({ limit: Number(req.body.limit) || Infinity }).catch((e) => console.error("direct-links:", e));
   res.json(directLinks.status());
 });

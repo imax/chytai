@@ -90,6 +90,16 @@ const tidy = (s, url) => {
   return url.replace(/[?#].*$/, "");
 };
 
+// Reading a shop's page (Max 2026-12-19, «Цирцея»: paper out of stock at Yakaboo, the e-book 299 грн, audio 449):
+// our server can't open Yakaboo or «Є», Anthropic's web fetch can. Haiku answers the page's format, price and
+// stock; a price is kept only when its number stands in the fetched text with «грн» or «₴».
+const READ =
+  "You read one page of a Ukrainian online bookshop. Call web_fetch exactly once on the URL you are given. Then answer with JSON only: {\"format\": \"paper\"|\"ebook\"|\"audio\"|\"\", \"price\": number|null, \"inStock\": true|false|null, \"why\": \"…\"}. format = what this page sells (Yakaboo: «Електронна книга» = ebook, «Аудіокнига» = audio, else paper). price = what one pays for it on this page now, in hryvnias (the current price, never a crossed-out one, never a number from the title, another book or another format). inStock = false when the page says it is not available («Немає в наявності», «Очікується», «Повідомити про надходження», no buy button), true when it can be bought now, null when the page doesn't say. Never guess.";
+const MORE =
+  "You find the e-book and the audiobook of a book in the Ukrainian bookshop Yakaboo. Call web_search exactly once with the query you are given, word for word. Then answer with JSON only: {\"ebook\": \"…\", \"audio\": \"…\", \"why\": \"…\"}. ebook = the result that is this very book's «Електронна книга» product page in Ukrainian, audio = its «Аудіокнига» page, else \"\". Never a paper book's page, a search, category or author page, or another book.";
+const FORMAT_CODE = { paper: "папір", ebook: "e-book", audio: "аудіо" };
+const priceRx = (n) => new RegExp(`(^|[^\\d])${String(n).replace(/\B(?=(\d{3})+$)/g, "[\\s\\u00a0]?")}([.,]00)?[\\s\\u00a0]*(грн|₴|uah)`, "i");
+
 class DirectLinks {
   constructor({ store, log = () => {}, client = null, fetchImpl = fetch, googleKey = process.env.GOOGLE_BOOKS_KEY || "" }) {
     Object.assign(this, { store, log, fetchImpl, googleKey, db: store.db });
@@ -187,6 +197,105 @@ class DirectLinks {
       /* no pick */
     }
     return results.find((x) => x.url === pick.url) || null;
+  }
+
+  // Money for one call: Haiku's tokens and $0.01 a search (a fetch costs only its tokens).
+  bill(r, day) {
+    const u = r.usage || {};
+    const searches = u.server_tool_use?.web_search_requests || 0;
+    const usd = ((u.input_tokens || 0) + (u.cache_read_input_tokens || 0)) * 0.1e-6 + (u.output_tokens || 0) * 0.5e-6 + searches * 0.01;
+    day.searches += searches;
+    day.usd += usd;
+    return { usd, tokens: u.input_tokens || 0 };
+  }
+
+  json(r) {
+    const text = r.content.filter((c) => c.type === "text").map((c) => c.text).join("");
+    try {
+      return JSON.parse((text.match(/\{[\s\S]*\}/) || ["{}"])[0]);
+    } catch {
+      return {};
+    }
+  }
+
+  // One shop page: { format, price, stock: "є" | "немає" | "" }, or { error }.
+  async readPage(shop, url, day, { fresh = false, keep = false } = {}) {
+    const domain = SHOPS[shop].domain;
+    const tool = fresh
+      ? { type: "web_fetch_20260318", name: "web_fetch", max_uses: 1, allowed_domains: [domain], use_cache: false }
+      : { type: "web_fetch_20250910", name: "web_fetch", max_uses: 1, allowed_domains: [domain], max_content_tokens: 30000 };
+    const r = await this.client.messages.create({
+      model: MODEL,
+      max_tokens: 800,
+      thinking: { type: "disabled" },
+      system: READ,
+      tools: [tool],
+      messages: [{ role: "user", content: `URL: ${url}` }],
+    });
+    const cost = this.bill(r, day);
+    const res = r.content.filter((c) => c.type === "web_fetch_tool_result").map((c) => c.content || {});
+    const error = res.map((c) => c.error_code).find(Boolean);
+    const text = res.map((c) => c.content?.source?.data || "").join("\n");
+    const a = this.json(r);
+    const out = { format: FORMAT_CODE[a.format] || "", price: null, stock: "", ...cost, chars: text.length };
+    if (error || !text) return { ...out, error: error || "no page" };
+    const n = Math.round(Number(a.price));
+    if (n > 0 && priceRx(n).test(text)) out.price = n;
+    out.stock = a.inStock === false ? "немає" : a.inStock === true && out.price ? "є" : "";
+    if (keep) Object.assign(out, { why: a.why || "", said: a, text: text.slice(0, 3000) });
+    return out;
+  }
+
+  // Yakaboo sells each format on a page of its own: the e-book's and the audiobook's, found by one search.
+  async yakabooMore(q, day, { keep = false } = {}) {
+    const query = `"${plainTitle(q.title)}" ${surname(q.author)} електронна книга аудіокнига`.trim();
+    const r = await this.client.messages.create({
+      model: MODEL,
+      max_tokens: 1500,
+      thinking: { type: "disabled" },
+      system: MORE,
+      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1, allowed_domains: [SHOPS.y.domain] }],
+      messages: [{ role: "user", content: `Book: «${q.title}» by ${q.author || "?"}.\nQuery: ${query}` }],
+    });
+    this.bill(r, day);
+    const results = r.content.filter((c) => c.type === "web_search_tool_result").flatMap((c) => (Array.isArray(c.content) ? c.content : [])).map((x) => ({ url: x.url, title: x.title || "" }));
+    const a = this.json(r);
+    const out = {};
+    for (const [k, f] of [["ebook", "e-book"], ["audio", "аудіо"]]) {
+      const got = results.find((x) => x.url === a[k]);
+      if (!got) continue;
+      let u;
+      try {
+        u = new URL(got.url);
+      } catch {
+        continue;
+      }
+      if (!u.hostname.replace(/^www\./, "").endsWith(SHOPS.y.domain) || CHECK.y(u, got.title, q)) continue;
+      out[f] = tidy("y", got.url);
+    }
+    if (keep) out.seen = { query, results, said: a };
+    return out;
+  }
+
+  // For a thread (POST /agent/direct-links {"probe": …}): what the pages of one book say now, nothing kept.
+  async probe({ id, url, shop = "y", fresh = false, more = true } = {}) {
+    if (!this.client) return { error: "no key" };
+    const day = this.spent();
+    const got = { pages: [] };
+    const read = async (s, u) => got.pages.push({ shop: s, url: u, ...(await this.readPage(s, u, day, { fresh, keep: true }).catch((e) => ({ error: String(e.message || e) }))) });
+    if (url) await read(shop, url);
+    else {
+      const b = this.store.book(id);
+      const l = this.linkFor(b) || {};
+      for (const s of ["y", "e"]) if (l[s]?.[0]) await read(s, l[s][0]);
+      if (more && b && l.y) {
+        got.more = await this.yakabooMore({ title: b.title, author: b.author || "" }, day, { keep: true }).catch((e) => ({ error: String(e.message || e) }));
+        for (const f of ["e-book", "аудіо"]) if (got.more?.[f] && got.more[f] !== l.y[0]) await read("y", got.more[f]);
+      }
+    }
+    got.usd = day.usd - this.spent().usd;
+    this.db.set("direct:day", JSON.stringify(day));
+    return got;
   }
 
   // A shop's page for the book: ISBN («Є» finds most by it), then «title» + surname, then the title alone.
