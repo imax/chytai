@@ -10,6 +10,12 @@ works lives in `docs/` (index at the end): read the feature's file before you ch
 same commit. Add here only a new way of working, tool, endpoint or rule that every thread must know (Max 2026-11-09,
 split 2026-12-19). Short recipes, not history; the why of a decision goes to `docs/decisions.md`.
 
+This file is about HOW we work (shipping, testing, production, process), which changes rarely. WHAT the product does
+changes often (Max 2026-12-19: «додав свайп, прибрав свайп, потім знову додав»), so product decisions don't live here:
+they are history in `docs/decisions.md` (dated, with the why) and `docs/taken-out.md`. Read them as context for the
+feature at hand, never as a ban on other features or a rule for new ones; Max's newer word always wins. Before you
+bring back something that was taken out, say so to Max in one line.
+
 Reader design (Max 2026-11-28): read `docs/reader-design.md` before you change how the reader looks or what it says
 (colours, fonts, buttons, pages, dialogs, copy, names). A new design rule or name from Max goes there in the same commit.
 
@@ -174,11 +180,6 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Answer Max in Ukrainian. No time estimates.
 - Max's Chrome (claude-in-chrome) may be used whenever his Mac is online (Max 2026-12-19); the container's
   Playwright is still the first choice for checking our own pages.
-- Reader UI: on a phone every `<dialog>` is a sheet from the bottom edge, a swipe down closes it (`swipe` in
-  src/renderer/motion.js; a dialog must be in index.html when motion.js runs). A notice's button goes into `#notice`
-  beside `.notice-text`; deleting a thing a tap can hit by mistake gives «Повернути» and deletes on the server after
-  8 s. The app's own UI can't be selected (`user-select: none`, end of style.css): text a reader may copy goes into
-  the list of selectable classes there.
 - Others see a reader's note or shelf entry only through `store.publicNote` / `publicEntry` (no Russian paragraphs, no
   private «Для себе», no chat labels): a new place that shows someone's entry to others goes through them.
 - Every Claude call puts its fixed text first with `cache_control` after it; a short-answer Haiku 5.5 call sends
@@ -186,18 +187,6 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Every landing page ships with its own link picture (og:image) with the page's own title and words (Max 2026-12-07).
 - A thread doesn't rewrite Max's own texts (web/welcome-mail.md, web/applink-mail.md, the reader's landing copy,
   web/giveaway.md): only what he asks.
-
-## Taken out: don't bring back unasked
-
-Each was built and removed by Max; the file in `docs/` that holds the feature says more.
-- Site: «Статті» (2026-11-10, to Max's blog; export in project files `chytai-articles-export/`), the homepage box for
-  requests in one's own words (smart-search), SocialFetch for Threads, /community «Схожий смак», the «Запитай Chytai»
-  block on the homepage, the book page's «Ще почитати» (hidden, `SHOW_MORE_READ`).
-- Reader: «Словничок» underlines, proactive hints and words prepared ahead; the recap «Що було досі» (parked on branch
-  claude/project-thread-fnm48i), «Перед главою», «Як читати», «Що ви могли пропустити»; «Розмови»; «Ще почитати»;
-  others' passages tinted in the text; minutes and «Цей тиждень», printing, «Дати почитати», OPDS links; the old
-  screens (Пошук, Клуб, Бібліотека, the tab bar, the API key field), bottom tabs and the avatar sheet; «Ще читаю»;
-  the home menu's «Позначити прочитаною» / «Зберегти на телефон»; the upload porn check (only «not Russian» stays); swipe-left row actions in «Мої книжки» («намудрили»).
 
 ## Where things are described (`docs/`)
 
@@ -221,3 +210,5 @@ hyphens, theme, look per device), `book-screen.md` (end of book, in-book search,
 поняття»), `mentions.md` («Згадані книжки»), `topics.md` («Книжкові теми»), `want.md` («Хочу прочитати»), `diary.md`
 («Щоденник»), `paper-books.md`, `offline-sync-updates.md` (offline, place across devices, new versions), `app-shell.md`
 (Android, iPhone widget, app/App.js), `landing.md`. Publishers' books: `docs/publisher-requirements.md`.
+
+Product history: `docs/decisions.md` (why), `docs/taken-out.md` (features built and removed).

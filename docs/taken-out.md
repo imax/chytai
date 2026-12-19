@@ -1,0 +1,15 @@
+# Taken out
+
+Features that were built and then removed by Max, as of the date given. This is history, not a ban: Max may bring any of
+them back, and a removal says nothing about other features (a swipe taken out of one list doesn't mean no swipes
+anywhere). Before bringing one back unasked, mention it to Max in one line. The why is in `docs/decisions.md`; the
+feature's own file in `docs/` says more.
+
+- Site: «Статті» (2026-11-10, to Max's blog; export in project files `chytai-articles-export/`), the homepage box for
+  requests in one's own words (smart-search), SocialFetch for Threads, /community «Схожий смак», the «Запитай Chytai»
+  block on the homepage, the book page's «Ще почитати» (hidden, `SHOW_MORE_READ`).
+- Reader: «Словничок» underlines, proactive hints and words prepared ahead; the recap «Що було досі» (parked on branch
+  claude/project-thread-fnm48i), «Перед главою», «Як читати», «Що ви могли пропустити»; «Розмови»; «Ще почитати»;
+  others' passages tinted in the text; minutes and «Цей тиждень», printing, «Дати почитати», OPDS links; the old
+  screens (Пошук, Клуб, Бібліотека, the tab bar, the API key field), bottom tabs and the avatar sheet; «Ще читаю»;
+  the home menu's «Позначити прочитаною» / «Зберегти на телефон»; the upload porn check (only «not Russian» stays); swipe-left row actions in «Мої книжки» («намудрили»).
