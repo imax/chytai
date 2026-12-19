@@ -42,6 +42,7 @@ const LABELS = {
   "site:genretrial": "Проби",
   "site:overviewtrial": "Проби",
   "site:tekst": "Тексти з поясненнями",
+  "site:directlinks": "Прямі посилання на магазини",
   "reader:ai": "Читалка: пояснення й переклад",
   "reader:paper": "Читалка: паперові книжки",
   "reader:content": "Читалка: перевірка завантажень",

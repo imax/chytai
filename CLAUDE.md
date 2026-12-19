@@ -930,6 +930,21 @@ A flag only when Max asks for one, or when the change could break what readers u
   -H "$H"` (ask again; `?again=1`, `?groups=a,b`); add now: `POST {"run":true,"limit":200,"groups":[…]}` (up to 3,000, past the day's cap); daily:
   `POST {"on":true,"groups":[…]}`. Both only with Max's OK in the thread.
 
+## Direct shop pages in «Де взяти» (`web/directlinks.js`)
+
+- Max 2026-12-19: Yakaboo and «Є» block robots, so Claude's web search (Haiku 5.5, `allowed_domains` = one shop, one
+  search a call) finds the book's page and our own check keeps it only when the address is a product page and the
+  result's title is the book's (`CHECK`). Ukrainian books (or a work's Ukrainian translation) get Yakaboo and «Є»; a
+  work with no Ukrainian translation, in Latin letters, gets Google Play (Books API, `country=UA`: sold to Ukraine or
+  not, the price in ₴, no AI) and Amazon (`/dp/<ASIN>`). No Kobo, no Yakaboo for English books (Max: DRM, not sold to
+  Ukraine, imports to order). Only books readers want (most wanted first), then the rest of `store.withReaders()`.
+- Hourly in the jobs process, $4 a Kyiv day (`DAY_USD`); meta `direct:links` {id: {y, e, a, p}}, `direct:tried`
+  (again after 180 days when all found, 30 when not), `direct:day`, `direct:err`. `withShops` adds the rows
+  (`direct: true`, no price but Play's); a Yakaboo page is `pin`: always in its row, never under «ще» (Max). A shop
+  with a direct page drops its «Шукати» link. Status: `curl -s https://chytai.org.ua/agent/direct-links -H "$H"`;
+  run now `POST {"run":true,"limit":20}`; off `{"on":false}`. The trial and its tables: branch
+  claude/project-thread-yjl3s7 `scripts/direct-links/`.
+
 ## Книгарня «Сенс» in «Де взяти» (`web/sens.js`)
 
 - Сенс gave us their Google Merchant Center feed (Max 2026-11-26), ~19k products, ~58 MB. Its address carries their
@@ -1593,6 +1608,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   Book.ua, Абук, publishers' own shops), and `shops` = {name: {kind, formats}}; the page picks the reader's itself
   (no extra call). Tile = the lowest price in a picked shop (+ its name when 2+ picked). Yakaboo, «Є», Readeat give no stock. Feeds = online stock, not a shop's own shelf.
 - Yakaboo and «Є» (Max 2026-12-02): both behind Cloudflare to servers, so a row «Шукати» links to their own search
+  when directlinks.js has no page for the book
   (title before «:»/«(» + author's surname, Ukrainian books only, no price): `pages.shopSearch`, the site's `where`,
   `/api/reader-want` → `search`, want.js `lines`. Feed requests sent by Max (project files `chytai-yakaboo-ye/`).
   A book in Latin letters gets Amazon and Google Books the same way (Max 2026-12-09, `pages.abroadSearch`, the site's

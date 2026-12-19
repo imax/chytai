@@ -904,14 +904,18 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
     const own = mine.find(([l]) => l === label)?.[1] || [];
     if (!list.length && !own.length) continue;
     // A shop named once in the short line; its other editions wait under «ще».
+    // A direct Yakaboo page (directlinks.js `pin`) is always in the line, after the two (Max 2026-12-19).
     const firstShops = [];
-    for (const e of list) if (firstShops.length < 2 && !firstShops.some((x) => x.shelf.id === e.shelf.id)) firstShops.push(e);
+    for (const e of list) if (!e.pin && firstShops.length < 2 && !firstShops.some((x) => x.shelf.id === e.shelf.id)) firstShops.push(e);
+    for (const e of list) if (e.pin && !firstShops.some((x) => x.shelf.id === e.shelf.id)) firstShops.push(e);
     // The same shop, reader and price in another edition (Абук's two «Тигролови» read by Борис Лобода) is not another row.
     const said = new Set(firstShops.map((e) => [e.shelf.id, e.narrator, e.price].join("|")));
     const rest = list.filter((e) => !firstShops.includes(e) && ((k) => !said.has(k) && said.add(k))([e.shelf.id, e.narrator, e.price].join("|")));
     rows.push(row(label, [...own.map((e) => short(e, true)), ...firstShops.map((e) => short(e))].join(` <span class="muted">·</span> `), rest.length ? ` <details class="where-more"><summary>ще ${rest.length}</summary>${rest.map((e) => `<span>${full(e)}</span>`).join("")}</details>` : ""));
   }
-  const look = [...shopSearch(book), ...far];
+  // A shop with a direct page (directlinks.js) needs no search link; Google Play's page stands for Google Books' search.
+  const direct = new Set(eds.filter((e) => e.direct).map((e) => e.shelf.name));
+  const look = [...shopSearch(book), ...far].filter((l) => !direct.has(l.label) && !(l.label === "Google Books" && direct.has("Google Play")));
   if (look.length) rows.push(row("Шукати", look.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
   if (links.length) rows.push(row("Інше", links.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
   // No shop has it at all (a book a reader brought from outside, Max 2026-10-30): the want-mail (wantmail.js) says when one does.
