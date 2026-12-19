@@ -296,7 +296,9 @@ class DirectLinks {
     if (error || !text) return { ...out, error: error || "no page" };
     const n = Math.round(Number(a.price));
     if (n > 0 && priceRx(n).test(text)) out.price = n;
-    out.stock = a.inStock === false ? "немає" : a.inStock === true && out.price ? "є" : "";
+    // «Немає» only when the page itself says so (Haiku might read a missing buy button as out of stock).
+    const gone = /немає в наявності|нема в наявності|очікується|сповістити про наявність|повідомити про надходження/i.test(text);
+    out.stock = a.inStock === false && gone ? "немає" : a.inStock === true && out.price ? "є" : "";
     if (keep) Object.assign(out, { why: a.why || "", said: a, text: text.slice(0, 3000) });
     return out;
   }
