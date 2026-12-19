@@ -1,0 +1,2127 @@
+[
+ {
+  "id": "mal-goes-to-war",
+  "url": "https://chytai.org.ua/book/mal-goes-to-war",
+  "title": "Mal Goes to War",
+  "author": "Edward Ashton",
+  "isbn": "",
+  "year": "2024",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Mal Goes to War",
+   "author": "Edward Ashton",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "a-clean-well-lighted-place",
+  "url": "https://chytai.org.ua/book/a-clean-well-lighted-place",
+  "title": "A Clean, Well-Lighted Place",
+  "author": "Ernest Hemingway",
+  "isbn": "",
+  "year": "1990",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "A Clean, Well-Lighted Place",
+   "author": "Ernest Hemingway",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "for-esme-with-love-and-squalor",
+  "url": "https://chytai.org.ua/book/for-esme-with-love-and-squalor",
+  "title": "For Esmé—with Love and Squalor",
+  "author": "J. D. Salinger",
+  "isbn": "",
+  "year": "2019",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "For Esmé—with Love and Squalor",
+   "author": "J. D. Salinger",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "long-walk-to-forever",
+  "url": "https://chytai.org.ua/book/long-walk-to-forever",
+  "title": "Long Walk to Forever",
+  "author": "Kurt Vonnegut",
+  "isbn": "",
+  "year": "1990",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Long Walk to Forever",
+   "author": "Kurt Vonnegut",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-chrysanthemums",
+  "url": "https://chytai.org.ua/book/the-chrysanthemums",
+  "title": "The Chrysanthemums",
+  "author": "John Steinbeck",
+  "isbn": "",
+  "year": "2007",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Chrysanthemums",
+   "author": "John Steinbeck",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-origins-of-totalitarianism",
+  "url": "https://chytai.org.ua/book/the-origins-of-totalitarianism",
+  "title": "The Origins of Totalitarianism",
+  "author": "Hannah Arendt",
+  "isbn": "",
+  "year": "1973",
+  "lang": "en",
+  "ukTwin": {
+   "id": "dzherela-totalitaryzmu",
+   "title": "Джерела тоталітаризму",
+   "author": "Ганна Арендт",
+   "isbn": ""
+  },
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Джерела тоталітаризму",
+   "author": "Ганна Арендт",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "try-zozuli-z-poklonom",
+  "url": "https://chytai.org.ua/book/try-zozuli-z-poklonom",
+  "title": "Три зозулі з поклоном",
+  "author": "Григір Тютюнник",
+  "isbn": "",
+  "year": "2026",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "readeat.com",
+   "play.google.com"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Три зозулі з поклоном",
+   "author": "Григір Тютюнник",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "benjamin-franklin-an-american-life",
+  "url": "https://chytai.org.ua/book/benjamin-franklin-an-american-life",
+  "title": "Benjamin Franklin: An American Life",
+  "author": "Walter Isaacson",
+  "isbn": "",
+  "year": "2003",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Benjamin Franklin: An American Life",
+   "author": "Walter Isaacson",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "burlaka-713475",
+  "url": "https://chytai.org.ua/book/pid-tinniu-saturna-cholovichi-psykhichni-travmy-ta-yikhnie-z",
+  "title": "Під тінню Сатурна. Чоловічі психічні травми та їхнє зцілення",
+  "author": "Джеймс Холліс",
+  "isbn": "9786177840588",
+  "year": "1994",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Під тінню Сатурна. Чоловічі психічні травми та їхнє зцілення",
+   "author": "Джеймс Холліс",
+   "isbn": "9786177840588"
+  }
+ },
+ {
+  "id": "einstein-his-life-and-universe",
+  "url": "https://chytai.org.ua/book/einstein-his-life-and-universe",
+  "title": "Einstein: His Life and Universe",
+  "author": "Walter Isaacson",
+  "isbn": "",
+  "year": "2007",
+  "lang": "en",
+  "ukTwin": {
+   "id": "einshtein-zhyttia-i-vsesvit-heniia",
+   "title": "Ейнштейн. Життя і всесвіт генія",
+   "author": "Волтер Айзексон",
+   "isbn": ""
+  },
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Ейнштейн. Життя і всесвіт генія",
+   "author": "Волтер Айзексон",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "leonardo-da-vinci",
+  "url": "https://chytai.org.ua/book/leonardo-da-vinci",
+  "title": "Leonardo da Vinci",
+  "author": "Walter Isaacson",
+  "isbn": "",
+  "year": "2017",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Leonardo da Vinci",
+   "author": "Walter Isaacson",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "apolohiia-sokrata",
+  "url": "https://chytai.org.ua/book/apolohiia-sokrata",
+  "title": "Апологія Сократа",
+  "author": "Платон",
+  "isbn": "",
+  "year": "",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Апологія Сократа",
+   "author": "Платон",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "nashformat-523820",
+  "url": "https://chytai.org.ua/book/korotka-istoriia-filosofii",
+  "title": "Коротка історія філософії",
+  "author": "Найджел Ворбертон",
+  "isbn": "9786178115951",
+  "year": "2011",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "nashformat.ua",
+   "starylev.com.ua",
+   "mbooks.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Коротка історія філософії",
+   "author": "Найджел Ворбертон",
+   "isbn": "9786178115951"
+  }
+ },
+ {
+  "id": "the-dream-of-reason",
+  "url": "https://chytai.org.ua/book/the-dream-of-reason",
+  "title": "The Dream of Reason",
+  "author": "Anthony Gottlieb",
+  "isbn": "",
+  "year": "2000",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Dream of Reason",
+   "author": "Anthony Gottlieb",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "what-does-it-all-mean-a-very-short-introduction-to-philosoph",
+  "url": "https://chytai.org.ua/book/what-does-it-all-mean-a-very-short-introduction-to-philosoph",
+  "title": "What Does It All Mean? A Very Short Introduction to Philosophy",
+  "author": "Thomas Nagel",
+  "isbn": "",
+  "year": "1987",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "What Does It All Mean? A Very Short Introduction to Philosophy",
+   "author": "Thomas Nagel",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "bohdan-138671",
+  "url": "https://chytai.org.ua/book/smert-artura",
+  "title": "Смерть Артура",
+  "author": "Томас Мелорі",
+  "isbn": "9789661064781",
+  "year": "1485",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "bohdan-books.com",
+   "book.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Смерть Артура",
+   "author": "Томас Мелорі",
+   "isbn": "9789661064781"
+  }
+ },
+ {
+  "id": "folio-026206",
+  "url": "https://chytai.org.ua/book/pryhody-heklberri-finna",
+  "title": "Пригоди Гекльберрі Фінна",
+  "author": "Марк Твен",
+  "isbn": "9786175513644",
+  "year": "1884",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "folio.com.ua",
+   "mbooks.com.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Пригоди Гекльберрі Фінна",
+   "author": "Марк Твен",
+   "isbn": "9786175513644"
+  }
+ },
+ {
+  "id": "life-on-the-mississippi-1883-by-mark-twain-memoir-by-mark-tw",
+  "url": "https://chytai.org.ua/book/life-on-the-mississippi-1883-by-mark-twain-memoir-by-mark-tw",
+  "title": "Life on the Mississippi",
+  "author": "Mark Twain",
+  "isbn": "",
+  "year": "1883",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Life on the Mississippi",
+   "author": "Mark Twain",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "starylev-2816",
+  "url": "https://chytai.org.ua/book/palimpsesty",
+  "title": "Палімпсести",
+  "author": "Василь Стус",
+  "isbn": "",
+  "year": "1981",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "starylev.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Палімпсести",
+   "author": "Василь Стус",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "fabula-216174",
+  "url": "https://chytai.org.ua/book/obmiriuvannia-svitu",
+  "title": "Обмірювання світу",
+  "author": "Данієль Кельман",
+  "isbn": "9786175223635",
+  "year": "2005",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "ranok.com.ua",
+   "mbooks.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Обмірювання світу",
+   "author": "Данієль Кельман",
+   "isbn": "9786175223635"
+  }
+ },
+ {
+  "id": "folio-498934",
+  "url": "https://chytai.org.ua/book/makbet-shekspir",
+  "title": "Макбет",
+  "author": "Вільям Шекспір",
+  "isbn": "9786175519912",
+  "year": "1606",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "folio.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Макбет",
+   "author": "Вільям Шекспір",
+   "isbn": "9786175519912"
+  }
+ },
+ {
+  "id": "knyharka-z-paryzha",
+  "url": "https://chytai.org.ua/book/knyharka-z-paryzha",
+  "title": "Книгарка з Парижа",
+  "author": "Керрі Меєр",
+  "isbn": "",
+  "year": "2021",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Книгарка з Парижа",
+   "author": "Керрі Меєр",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "laboratoriya-shogun-azijska-saga-1-u-dvoh-chastynah",
+  "url": "https://chytai.org.ua/book/shogun-aziiska-saha-1-u-dvokh-chastynakh",
+  "title": "Шьоґун. Азійська сага 1. У двох частинах",
+  "author": "Джеймс Клавелл",
+  "isbn": "2002088221573",
+  "year": "1975",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "laboratory.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Шьоґун. Азійська сага 1. У двох частинах",
+   "author": "Джеймс Клавелл",
+   "isbn": "2002088221573"
+  }
+ },
+ {
+  "id": "nashformat-027616",
+  "url": "https://chytai.org.ua/book/velych-i-nytsist-istoriia-pro-cherchyllia-yoho-rodynu-ta-spr",
+  "title": "Велич і ницість. Історія про Черчилля, його родину та спротив під час Лондонського бліцу",
+  "author": "Ерік Ларсон",
+  "isbn": "9786178115692",
+  "year": "2020",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Велич і ницість. Історія про Черчилля, його родину та спротив під час Лондонського бліцу",
+   "author": "Ерік Ларсон",
+   "isbn": "9786178115692"
+  }
+ },
+ {
+  "id": "shcheodnu-320627",
+  "url": "https://chytai.org.ua/book/dzhyn",
+  "title": "Джин",
+  "author": "Ален Роб-Ґріє",
+  "isbn": "9786175226643",
+  "year": "1981",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "ranok.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Джин",
+   "author": "Ален Роб-Ґріє",
+   "isbn": "9786175226643"
+  }
+ },
+ {
+  "id": "the-history-of-the-decline-and-fall-of-the-roman-empire",
+  "url": "https://chytai.org.ua/book/the-history-of-the-decline-and-fall-of-the-roman-empire",
+  "title": "The History of the Decline and Fall of the Roman Empire",
+  "author": "Edward Gibbon",
+  "isbn": "",
+  "year": "1776",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The History of the Decline and Fall of the Roman Empire",
+   "author": "Edward Gibbon",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-life-of-greece",
+  "url": "https://chytai.org.ua/book/the-life-of-greece",
+  "title": "The Life of Greece",
+  "author": "Will Durant",
+  "isbn": "",
+  "year": "1939",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Life of Greece",
+   "author": "Will Durant",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-renaissance",
+  "url": "https://chytai.org.ua/book/the-renaissance",
+  "title": "The Renaissance",
+  "author": "Will Durant",
+  "isbn": "",
+  "year": "1953",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Renaissance",
+   "author": "Will Durant",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-story-of-philosophy",
+  "url": "https://chytai.org.ua/book/the-story-of-philosophy",
+  "title": "The Story of Philosophy",
+  "author": "Will Durant",
+  "isbn": "",
+  "year": "1926",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Story of Philosophy",
+   "author": "Will Durant",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "history-of-the-peloponnesian-war",
+  "url": "https://chytai.org.ua/book/history-of-the-peloponnesian-war",
+  "title": "History of the Peloponnesian War",
+  "author": "Thucydides",
+  "isbn": "",
+  "year": "1974",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "History of the Peloponnesian War",
+   "author": "Thucydides",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "folio-789018",
+  "url": "https://chytai.org.ua/book/bez-gruntu-domontovych",
+  "title": "Без ґрунту",
+  "author": "Віктор Домонтович",
+  "isbn": "9786175512494",
+  "year": "1930",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "folio.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Без ґрунту",
+   "author": "Віктор Домонтович",
+   "isbn": "9786175512494"
+  }
+ },
+ {
+  "id": "the-covent-garden-ladies",
+  "url": "https://chytai.org.ua/book/the-covent-garden-ladies",
+  "title": "The Covent Garden Ladies",
+  "author": "Hallie Rubenhold",
+  "isbn": "",
+  "year": "2020",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Covent Garden Ladies",
+   "author": "Hallie Rubenhold",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-great-british-dream-factory-the-strange-history-of-our-n",
+  "url": "https://chytai.org.ua/book/the-great-british-dream-factory-the-strange-history-of-our-n",
+  "title": "The Great British Dream Factory: The Strange History of Our National Imagination",
+  "author": "Dominic Sandbrook",
+  "isbn": "",
+  "year": "2015",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Great British Dream Factory: The Strange History of Our National Imagination",
+   "author": "Dominic Sandbrook",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "essays",
+  "url": "https://chytai.org.ua/book/essays",
+  "title": "Essays",
+  "author": "Michel de Montaigne",
+  "isbn": "",
+  "year": "1580",
+  "lang": "en",
+  "ukTwin": {
+   "id": "proby",
+   "title": "Проби",
+   "author": "Мішель де Монтень",
+   "isbn": ""
+  },
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Проби",
+   "author": "Мішель де Монтень",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "folio-240721",
+  "url": "https://chytai.org.ua/book/animal-farm-orvell",
+  "title": "Animal Farm",
+  "author": "Джордж Орвелл",
+  "isbn": "9789660393691",
+  "year": "1945",
+  "lang": "en",
+  "ukTwin": {
+   "id": "kolhosp-tvaryn",
+   "title": "Колгосп тварин",
+   "author": "Джордж Орвелл",
+   "isbn": "9786176643234"
+  },
+  "shops": [
+   "folio.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "abuk.com.ua",
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Колгосп тварин",
+   "author": "Джордж Орвелл",
+   "isbn": "9786176643234"
+  }
+ },
+ {
+  "id": "helen-of-troy",
+  "url": "https://chytai.org.ua/book/helen-of-troy",
+  "title": "Helen of Troy",
+  "author": "Bettany Hughes",
+  "isbn": "",
+  "year": "2011",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Helen of Troy",
+   "author": "Bettany Hughes",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "stone-810479",
+  "url": "https://chytai.org.ua/book/druha-svitova-viina",
+  "title": "Друга світова війна",
+  "author": "Ентоні Бівор",
+  "isbn": "9786178144807",
+  "year": "2012",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Друга світова війна",
+   "author": "Ентоні Бівор",
+   "isbn": "9786178144807"
+  }
+ },
+ {
+  "id": "the-anthropocene-reviewed",
+  "url": "https://chytai.org.ua/book/the-anthropocene-reviewed",
+  "title": "The Anthropocene Reviewed",
+  "author": "John Green",
+  "isbn": "",
+  "year": "2019",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Anthropocene Reviewed",
+   "author": "John Green",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-once-and-future-king",
+  "url": "https://chytai.org.ua/book/the-once-and-future-king",
+  "title": "The Once and Future King",
+  "author": "T. H. White",
+  "isbn": "",
+  "year": "2022",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Once and Future King",
+   "author": "T. H. White",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "lobster-8996",
+  "url": "https://chytai.org.ua/book/kytai-portret-tsyvilizatsii",
+  "title": "Китай. Портрет цивілізації",
+  "author": "Майкл Вуд",
+  "isbn": "978-617-8730-57-4",
+  "year": "2019",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "lobster.net.ua",
+   "mbooks.com.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Китай. Портрет цивілізації",
+   "author": "Майкл Вуд",
+   "isbn": "978-617-8730-57-4"
+  }
+ },
+ {
+  "id": "kondor-549250",
+  "url": "https://chytai.org.ua/book/patetychna-sonata-vybrani-piesy",
+  "title": "Патетична соната. Вибрані п'єси",
+  "author": "Микола Куліш",
+  "isbn": "9786178052188",
+  "year": "1930",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "mbooks.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Патетична соната. Вибрані п'єси",
+   "author": "Микола Куліш",
+   "isbn": "9786178052188"
+  }
+ },
+ {
+  "id": "money",
+  "url": "https://chytai.org.ua/book/money",
+  "title": "Money",
+  "author": "Martin Amis",
+  "isbn": "",
+  "year": "1984",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Money",
+   "author": "Martin Amis",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "stolen-revolution-betrayal-and-hope-in-modern-iran",
+  "url": "https://chytai.org.ua/book/stolen-revolution-betrayal-and-hope-in-modern-iran",
+  "title": "Stolen Revolution: Betrayal and Hope in Modern Iran",
+  "author": "Yeganeh Torbati, Bozorgmehr Sharafedin",
+  "isbn": "",
+  "year": "2026",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Stolen Revolution: Betrayal and Hope in Modern Iran",
+   "author": "Yeganeh Torbati, Bozorgmehr Sharafedin",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "fabula-076648",
+  "url": "https://chytai.org.ua/book/til",
+  "title": "Тіль",
+  "author": "Данієль Кельман",
+  "isbn": "9786175220306",
+  "year": "2017",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "ranok.com.ua",
+   "mbooks.com.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Тіль",
+   "author": "Данієль Кельман",
+   "isbn": "9786175220306"
+  }
+ },
+ {
+  "id": "folio-477557",
+  "url": "https://chytai.org.ua/book/burmese-days",
+  "title": "Burmese Days",
+  "author": "Джордж Орвелл",
+  "isbn": "9786175513248",
+  "year": "1934",
+  "lang": "en",
+  "ukTwin": {
+   "id": "birmanski-budni",
+   "title": "Бірманські будні",
+   "author": "Джордж Орвелл",
+   "isbn": "9786177585342"
+  },
+  "shops": [
+   "folio.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "abuk.com.ua",
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Бірманські будні",
+   "author": "Джордж Орвелл",
+   "isbn": "9786177585342"
+  }
+ },
+ {
+  "id": "imia-rozy",
+  "url": "https://chytai.org.ua/book/imia-rozy",
+  "title": "Ім’я рози",
+  "author": "Умберто Еко",
+  "isbn": "9789660396517",
+  "year": "2007",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "folio.com.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "amazon.com",
+   "books.google.com",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Ім’я рози",
+   "author": "Умберто Еко",
+   "isbn": "9789660396517"
+  }
+ },
+ {
+  "id": "mother-courage-and-her-children",
+  "url": "https://chytai.org.ua/book/mother-courage-and-her-children",
+  "title": "Mother Courage and Her Children",
+  "author": "Bertolt Brecht",
+  "isbn": "",
+  "year": "1941",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Mother Courage and Her Children",
+   "author": "Bertolt Brecht",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "ksd-897",
+  "url": "https://chytai.org.ua/book/bahach-bidniak",
+  "title": "Багач, бідняк",
+  "author": "Ірвін Шоу",
+  "isbn": "9786171508774",
+  "year": "1970",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "ksd.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Багач, бідняк",
+   "author": "Ірвін Шоу",
+   "isbn": "9786171508774"
+  }
+ },
+ {
+  "id": "komora-306",
+  "url": "https://chytai.org.ua/book/muzei-pokynutykh-sekretiv",
+  "title": "Музей покинутих секретів",
+  "author": "Оксана Забужко",
+  "isbn": "9786177286454",
+  "year": "2009",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "komorabooks.com",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Музей покинутих секретів",
+   "author": "Оксана Забужко",
+   "isbn": "9786177286454"
+  }
+ },
+ {
+  "id": "stylet-059451",
+  "url": "https://chytai.org.ua/book/porivnialni-zhyttiepysy",
+  "title": "Порівняльні життєписи",
+  "author": "Плутарх",
+  "isbn": "9786178393199",
+  "year": "100",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "sens.in.ua",
+   "mbooks.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Порівняльні життєписи",
+   "author": "Плутарх",
+   "isbn": "9786178393199"
+  }
+ },
+ {
+  "id": "the-eyre-affair",
+  "url": "https://chytai.org.ua/book/the-eyre-affair",
+  "title": "The Eyre Affair",
+  "author": "Jasper Fforde",
+  "isbn": "",
+  "year": "2009",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Eyre Affair",
+   "author": "Jasper Fforde",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "laboratoriya-77-dniv-lyutogo-ukraina-mizh-dvoma-symvolichnymy-datamy-rosijskoi-ideologii-vijny",
+  "url": "https://chytai.org.ua/book/77-dniv-liutoho-ukraina-mizh-dvoma-symvolichnymy-datamy-rosi",
+  "title": "77 днів лютого. Україна між двома символічними датами російської ідеології війни",
+  "author": "Reporters",
+  "isbn": "9786178203399",
+  "year": "2022",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "laboratory.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "starylev.com.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "77 днів лютого. Україна між двома символічними датами російської ідеології війни",
+   "author": "Reporters",
+   "isbn": "9786178203399"
+  }
+ },
+ {
+  "id": "laboratoriya-buddenbroky-zanepad-odniei-rodyny",
+  "url": "https://chytai.org.ua/book/buddenbroky-zanepad-odniiei-rodyny",
+  "title": "Будденброки. Занепад однієї родини",
+  "author": "Томас Манн",
+  "isbn": "9786178299934",
+  "year": "1901",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "laboratory.ua",
+   "sens.in.ua",
+   "mbooks.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Будденброки. Занепад однієї родини",
+   "author": "Томас Манн",
+   "isbn": "9786178299934"
+  }
+ },
+ {
+  "id": "odissei-v-amerytsi-boiova-travma-ta-trudnoshchi-povernennia-",
+  "url": "https://chytai.org.ua/book/odissei-v-amerytsi-boiova-travma-ta-trudnoshchi-povernennia",
+  "title": "Одіссей в Америці. Бойова травма та труднощі повернення до цивільного життя",
+  "author": "Джонатан Шей",
+  "isbn": "",
+  "year": "2002",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Одіссей в Америці. Бойова травма та труднощі повернення до цивільного життя",
+   "author": "Джонатан Шей",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "ababahalamaha-418754",
+  "url": "https://chytai.org.ua/book/melnychuk-kniaz-rosy",
+  "title": "Мельничук: Князь роси",
+  "author": "Тарас Мельничук",
+  "isbn": "9786175850329",
+  "year": "",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "store.ababahalamaha.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Мельничук: Князь роси",
+   "author": "Тарас Мельничук",
+   "isbn": "9786175850329"
+  }
+ },
+ {
+  "id": "fabula-276041",
+  "url": "https://chytai.org.ua/book/nul",
+  "title": "Нуль",
+  "author": "Щепан Твардох",
+  "isbn": "9786175227381",
+  "year": "2023",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "ranok.com.ua",
+   "mbooks.com.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Нуль",
+   "author": "Щепан Твардох",
+   "isbn": "9786175227381"
+  }
+ },
+ {
+  "id": "memoirs-of-a-geisha",
+  "url": "https://chytai.org.ua/book/memoirs-of-a-geisha",
+  "title": "Memoirs of a Geisha",
+  "author": "Arthur Golden",
+  "isbn": "",
+  "year": "1997",
+  "lang": "en",
+  "ukTwin": {
+   "id": "memuary-heishi",
+   "title": "Мемуари гейші",
+   "author": "Артур Ґолден",
+   "isbn": "9786171507944"
+  },
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Мемуари гейші",
+   "author": "Артур Ґолден",
+   "isbn": "9786171507944"
+  }
+ },
+ {
+  "id": "vivat-304167",
+  "url": "https://chytai.org.ua/book/vchorich-berk",
+  "title": "Вчоріч",
+  "author": "Каро Клер Берк",
+  "isbn": "9786171715868",
+  "year": "2024",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "starylev.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Вчоріч",
+   "author": "Каро Клер Берк",
+   "isbn": "9786171715868"
+  }
+ },
+ {
+  "id": "my-struggle-book-1",
+  "url": "https://chytai.org.ua/book/my-struggle-book-1",
+  "title": "My Struggle: Book 1",
+  "author": "Karl Ove Knausgaard",
+  "isbn": "",
+  "year": "2013",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "My Struggle: Book 1",
+   "author": "Karl Ove Knausgaard",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "starylev-103",
+  "url": "https://chytai.org.ua/book/divchyna-z-perlovoiu-serezhkoiu",
+  "title": "Дівчина з перловою сережкою",
+  "author": "Трейсі Шевальє",
+  "isbn": "",
+  "year": "1999",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "starylev.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Дівчина з перловою сережкою",
+   "author": "Трейсі Шевальє",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "lab-girl",
+  "url": "https://chytai.org.ua/book/lab-girl",
+  "title": "Lab Girl",
+  "author": "Hope Jahren",
+  "isbn": "",
+  "year": "2016",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Lab Girl",
+   "author": "Hope Jahren",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "folio-040216",
+  "url": "https://chytai.org.ua/book/the-strange-case-of-dr-jekyll-and-mr-hyde",
+  "title": "The Strange Case of Dr. Jekyll and Mr. Hyde",
+  "author": "Роберт Льюїс Стівенсон",
+  "isbn": "9786175511671",
+  "year": "1886",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "folio.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "abuk.com.ua",
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Strange Case of Dr. Jekyll and Mr. Hyde",
+   "author": "Роберт Льюїс Стівенсон",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "laboratoriya-yak-gitler-ukrav-rozhevogo-krolyka-velyka-vijna-ta-malenka-divchynka-knyga-1",
+  "url": "https://chytai.org.ua/book/yak-hitler-ukrav-rozhevoho-krolyka-velyka-viina-ta-malenka-d",
+  "title": "Як Гітлер украв рожевого кролика",
+  "author": "Джудіт Керр",
+  "isbn": "9786178620912",
+  "year": "1971",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "laboratory.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Як Гітлер украв рожевого кролика",
+   "author": "Джудіт Керр",
+   "isbn": "9786178620912"
+  }
+ },
+ {
+  "id": "trust",
+  "url": "https://chytai.org.ua/book/trust",
+  "title": "Trust",
+  "author": "Hernán Díaz",
+  "isbn": "",
+  "year": "2022",
+  "lang": "en",
+  "ukTwin": {
+   "id": "dovira",
+   "title": "Довіра",
+   "author": "Ернан Діас",
+   "isbn": "9786171704732"
+  },
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Довіра",
+   "author": "Ернан Діас",
+   "isbn": "9786171704732"
+  }
+ },
+ {
+  "id": "nashformat-518662",
+  "url": "https://chytai.org.ua/book/skhodynky",
+  "title": "Сходинки",
+  "author": "Сильвестр Сталлоне",
+  "isbn": "9786178651596",
+  "year": "",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Сходинки",
+   "author": "Сильвестр Сталлоне",
+   "isbn": "9786178651596"
+  }
+ },
+ {
+  "id": "the-origin-of-capitalism-a-longer-view",
+  "url": "https://chytai.org.ua/book/the-origin-of-capitalism-a-longer-view",
+  "title": "The Origin of Capitalism: A Longer View",
+  "author": "Ellen Meiksins Wood",
+  "isbn": "",
+  "year": "1999",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Origin of Capitalism: A Longer View",
+   "author": "Ellen Meiksins Wood",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-origin-of-wealth-evolution-complexity-and-the-radical-re",
+  "url": "https://chytai.org.ua/book/the-origin-of-wealth-evolution-complexity-and-the-radical-re",
+  "title": "The Origin of Wealth: Evolution, Complexity, and the Radical Remaking of Economics",
+  "author": "Eric D. Beinhocker",
+  "isbn": "",
+  "year": "2007",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Origin of Wealth: Evolution, Complexity, and the Radical Remaking of Economics",
+   "author": "Eric D. Beinhocker",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "komora-249",
+  "url": "https://chytai.org.ua/book/vony-b-i-mukhy-ne-skryvdyly",
+  "title": "Вони б і мухи не скривдили",
+  "author": "Славенка Дракуліч",
+  "isbn": "9786177286300",
+  "year": "2004",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "komorabooks.com",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Вони б і мухи не скривдили",
+   "author": "Славенка Дракуліч",
+   "isbn": "9786177286300"
+  }
+ },
+ {
+  "id": "blood-meridian",
+  "url": "https://chytai.org.ua/book/blood-meridian",
+  "title": "Blood Meridian",
+  "author": "Cormac McCarthy",
+  "isbn": "",
+  "year": "1985",
+  "lang": "en",
+  "ukTwin": {
+   "id": "kryvavyi-merydian",
+   "title": "Кривавий меридіан",
+   "author": "Кормак Маккарті",
+   "isbn": ""
+  },
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Кривавий меридіан",
+   "author": "Кормак Маккарті",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "hamnet",
+  "url": "https://chytai.org.ua/book/hamnet",
+  "title": "Гамнет",
+  "author": "Меґґі О'Фаррелл",
+  "isbn": "9786171701021",
+  "year": "2020",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Гамнет",
+   "author": "Меґґі О'Фаррелл",
+   "isbn": "9786171701021"
+  }
+ },
+ {
+  "id": "the-innocents-abroad",
+  "url": "https://chytai.org.ua/book/the-innocents-abroad",
+  "title": "The Innocents Abroad",
+  "author": "Mark Twain",
+  "isbn": "",
+  "year": "1869",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org",
+   "gutenberg.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The Innocents Abroad",
+   "author": "Mark Twain",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "a-short-stay-in-hell",
+  "url": "https://chytai.org.ua/book/a-short-stay-in-hell",
+  "title": "A Short Stay in Hell",
+  "author": "Steven L. Peck",
+  "isbn": "",
+  "year": "2009",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "A Short Stay in Hell",
+   "author": "Steven L. Peck",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "vikhola-917200",
+  "url": "https://chytai.org.ua/book/smikh-u-kintsi-tuneliu-notatky-ukrainskoho-anestezioloha",
+  "title": "Сміх у кінці тунелю. Нотатки українського анестезіолога",
+  "author": "Іван Черненко",
+  "isbn": "9786178782542",
+  "year": "",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "sens.in.ua",
+   "mbooks.com.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Сміх у кінці тунелю. Нотатки українського анестезіолога",
+   "author": "Іван Черненко",
+   "isbn": "9786178782542"
+  }
+ },
+ {
+  "id": "arkan-vovkiv",
+  "url": "https://chytai.org.ua/book/arkan-vovkiv",
+  "title": "Аркан вовків",
+  "author": "Павло Дерев'янко",
+  "isbn": "",
+  "year": "2022",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "readeat.com",
+   "amazon.com",
+   "books.google.com",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Аркан вовків",
+   "author": "Павло Дерев'янко",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "folio-167056",
+  "url": "https://chytai.org.ua/book/ostriv-naperedodni",
+  "title": "Острів напередодні",
+  "author": "Умберто Еко",
+  "isbn": "9786175517178",
+  "year": "1994",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "folio.com.ua",
+   "mbooks.com.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Острів напередодні",
+   "author": "Умберто Еко",
+   "isbn": "9786175517178"
+  }
+ },
+ {
+  "id": "folio-095558",
+  "url": "https://chytai.org.ua/book/down-and-out-in-paris-and-london",
+  "title": "Down and Out in Paris and London",
+  "author": "Джордж Орвелл",
+  "isbn": "9786175513255",
+  "year": "1933",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "folio.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "amazon.com",
+   "google.com"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Down and Out in Paris and London",
+   "author": "Джордж Орвелл",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "laboratoriya-gabsburgy-zlet-i-zanepad-volodariv-svitu",
+  "url": "https://chytai.org.ua/book/habsburhy-zlet-i-zanepad-volodariv-svitu",
+  "title": "Габсбурги. Злет і занепад володарів світу",
+  "author": "Мартін Рейді",
+  "isbn": "9786178401245",
+  "year": "2020",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "laboratory.ua",
+   "sens.in.ua",
+   "mbooks.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Габсбурги. Злет і занепад володарів світу",
+   "author": "Мартін Рейді",
+   "isbn": "9786178401245"
+  }
+ },
+ {
+  "id": "laboratoriya-mobilizovana-natsiya-nimetska-vijna-19391945",
+  "url": "https://chytai.org.ua/book/mobilizovana-natsiia-nimetska-viina-1939-1945",
+  "title": "Мобілізована нація. Німецька війна 1939–1945",
+  "author": "Ніколас Старгардт",
+  "isbn": "9786178401481",
+  "year": "2015",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "laboratory.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Мобілізована нація. Німецька війна 1939–1945",
+   "author": "Ніколас Старгардт",
+   "isbn": "9786178401481"
+  }
+ },
+ {
+  "id": "laboratoriya-zagin-neprykayanyh-vcheni-i-shpyguny-yaki-staly-na-zavadi-atomnij-bombi-gitlera",
+  "url": "https://chytai.org.ua/book/zahin-neprykaianykh-vcheni-i-shpyhuny-yaki-staly-na-zavadi-a",
+  "title": "Загін неприкаяних. Вчені і шпигуни які стали на заваді атомній бомбі Гітлера",
+  "author": "Сем Кін",
+  "isbn": "9786178367688",
+  "year": "2010",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "sens.in.ua",
+   "laboratory.ua",
+   "mbooks.com.ua",
+   "starylev.com.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Загін неприкаяних. Вчені і шпигуни які стали на заваді атомній бомбі Гітлера",
+   "author": "Сем Кін",
+   "isbn": "9786178367688"
+  }
+ },
+ {
+  "id": "a-man-without-a-country",
+  "url": "https://chytai.org.ua/book/a-man-without-a-country",
+  "title": "A Man Without a Country",
+  "author": "Kurt Vonnegut Jr.",
+  "isbn": "",
+  "year": "2005",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "A Man Without a Country",
+   "author": "Kurt Vonnegut Jr.",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "revenge-aka-the-stars-tennis-balls",
+  "url": "https://chytai.org.ua/book/revenge-aka-the-stars-tennis-balls",
+  "title": "Revenge (aka The Stars’ Tennis Balls)",
+  "author": "Stephen Fry",
+  "isbn": "",
+  "year": "2000",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Revenge (aka The Stars’ Tennis Balls)",
+   "author": "Stephen Fry",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "the-coming-of-the-third-reich",
+  "url": "https://chytai.org.ua/book/the-coming-of-the-third-reich",
+  "title": "The coming of the Third Reich",
+  "author": "Richard J. Evans",
+  "isbn": "",
+  "year": "2003",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "The coming of the Third Reich",
+   "author": "Richard J. Evans",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "apollon-11",
+  "url": "https://chytai.org.ua/book/apollon-11",
+  "title": "Аполлон 11",
+  "author": "Craig Nelson",
+  "isbn": "9786178509064",
+  "year": "2025",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "readeat.com"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Аполлон 11",
+   "author": "Craig Nelson",
+   "isbn": "9786178509064"
+  }
+ },
+ {
+  "id": "an-instance-of-the-fingerpost",
+  "url": "https://chytai.org.ua/book/an-instance-of-the-fingerpost",
+  "title": "An Instance of the Fingerpost",
+  "author": "Iain Pears",
+  "isbn": "",
+  "year": "1997",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "An Instance of the Fingerpost",
+   "author": "Iain Pears",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "abuk-6940",
+  "url": "https://chytai.org.ua/book/revoliutsiia",
+  "title": "Революція",
+  "author": "Олександр Турчинов",
+  "isbn": "",
+  "year": "",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Революція",
+   "author": "Олександр Турчинов",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "diary-of-samuel-pepys",
+  "url": "https://chytai.org.ua/book/diary-of-samuel-pepys",
+  "title": "Diary of Samuel Pepys",
+  "author": "Samuel Pepys",
+  "isbn": "",
+  "year": "1950",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org",
+   "gutenberg.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Diary of Samuel Pepys",
+   "author": "Samuel Pepys",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "vavylon-447899",
+  "url": "https://chytai.org.ua/book/snidanok-chempioniv-vonnegut",
+  "title": "Сніданок чемпіонів",
+  "author": "Курт Воннеґут",
+  "isbn": "9789669778246",
+  "year": "1973",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "starylev.com.ua",
+   "mbooks.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Сніданок чемпіонів",
+   "author": "Курт Воннеґут",
+   "isbn": "9789669778246"
+  }
+ },
+ {
+  "id": "meridian-209123",
+  "url": "https://chytai.org.ua/book/internat-zhadan",
+  "title": "Інтернат",
+  "author": "Сергій Жадан",
+  "isbn": "9789669767905",
+  "year": "2017",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "sens.in.ua",
+   "mbooks.com.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Інтернат",
+   "author": "Сергій Жадан",
+   "isbn": "9789669767905"
+  }
+ },
+ {
+  "id": "meridian-596484",
+  "url": "https://chytai.org.ua/book/viina-z-tylnoho-boku",
+  "title": "Війна з тильного боку",
+  "author": "Андрій Любка",
+  "isbn": "9786177807154",
+  "year": "2016",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "books-xxi.com.ua",
+   "starylev.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Війна з тильного боку",
+   "author": "Андрій Любка",
+   "isbn": "9786177807154"
+  }
+ },
+ {
+  "id": "folio-149896",
+  "url": "https://chytai.org.ua/book/eneida",
+  "title": "Енеїда",
+  "author": "Іван Котляревський",
+  "isbn": "9786175510407",
+  "year": "1798",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "bookchef.ua",
+   "bohdan-books.com",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "ksd.ua",
+   "book.ua",
+   "abuk.com.ua",
+   "sluhay.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Енеїда",
+   "author": "Іван Котляревський",
+   "isbn": "9786175510407"
+  }
+ },
+ {
+  "id": "meridian-509095",
+  "url": "https://chytai.org.ua/book/hra-v-perevdiahannia",
+  "title": "Гра в перевдягання",
+  "author": "Артем Чех",
+  "isbn": "9786178138448",
+  "year": "",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "books-xxi.com.ua",
+   "mbooks.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Гра в перевдягання",
+   "author": "Артем Чех",
+   "isbn": "9786178138448"
+  }
+ },
+ {
+  "id": "rubicon-the-last-years-of-the-roman-republic",
+  "url": "https://chytai.org.ua/book/rubicon-the-last-years-of-the-roman-republic",
+  "title": "Rubicon: The Last Years of the Roman Republic",
+  "author": "Tom Holland",
+  "isbn": "",
+  "year": "2003",
+  "lang": "en",
+  "ukTwin": null,
+  "shops": [
+   "amazon.com",
+   "google.com",
+   "openlibrary.org"
+  ],
+  "group": "B",
+  "q": {
+   "title": "Rubicon: The Last Years of the Roman Republic",
+   "author": "Tom Holland",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "starylev-103809",
+  "url": "https://chytai.org.ua/book/likarnia-sviatoho-panteleimona",
+  "title": "Лікарня Святого Пантелеймона",
+  "author": "Артур Дронь",
+  "isbn": "",
+  "year": "",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "starylev.com.ua",
+   "mbooks.com.ua",
+   "sens.in.ua",
+   "abuk.com.ua",
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "bookflow.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Лікарня Святого Пантелеймона",
+   "author": "Артур Дронь",
+   "isbn": ""
+  }
+ },
+ {
+  "id": "starylev-8580",
+  "url": "https://chytai.org.ua/book/svidchennia",
+  "title": "Свідчення",
+  "author": "Вікторія Амеліна",
+  "isbn": "",
+  "year": "2024",
+  "lang": "uk",
+  "ukTwin": null,
+  "shops": [
+   "yakaboo.ua",
+   "book-ye.com.ua",
+   "starylev.com.ua"
+  ],
+  "group": "A",
+  "q": {
+   "title": "Свідчення",
+   "author": "Вікторія Амеліна",
+   "isbn": ""
+  }
+ }
+]
