@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Trial (2026-12-19): direct book pages in shops found by Claude's web search instead of «Шукати» links.
-// Not used by the site. node scripts/direct-links/run.js books.json out.json [limit]
+// Not used by the site. node scripts/direct-links/run.js books.json out.json [limit] [A|B]
 // Needs ANTHROPIC_API_KEY (or ./.env); GOOGLE_BOOKS_KEY optional.
 // Group A (a Ukrainian edition exists): Yakaboo and «Є» for that edition. Group B (English, no translation):
 // Yakaboo (imports), Amazon, Kobo, Google Play (Books API). Per shop: ISBN, then «title» + surname, then «title»,
@@ -11,8 +11,8 @@ if (!process.env.ANTHROPIC_API_KEY && fs.existsSync(".env"))
   for (const l of fs.readFileSync(".env", "utf8").split("\n")) { const m = l.match(/^([A-Z_]+)=(.*)$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ""); }
 const Anthropic = require(require.resolve("@anthropic-ai/sdk", { paths: [process.cwd(), path.join(process.cwd(), "web")] }));
 const client = new Anthropic();
-const [inFile, outFile, limitArg] = process.argv.slice(2);
-const books = JSON.parse(fs.readFileSync(inFile, "utf8")).slice(0, Number(limitArg) || undefined);
+const [inFile, outFile, limitArg, onlyGroup] = process.argv.slice(2);
+const books = JSON.parse(fs.readFileSync(inFile, "utf8")).filter((b) => !onlyGroup || b.group === onlyGroup).slice(0, Number(limitArg) || undefined);
 const MODEL = "claude-haiku-5-5";
 const MAX_SEARCHES = 450;
 let searches = 0, inTok = 0, outTok = 0;
@@ -47,7 +47,9 @@ const SHOPS = {
     if (!surnameIn(b.q.author, t)) return "author not in result";
     return ""; } },
 };
-const GROUP = { A: ["yakaboo", "ye"], B: ["yakaboo", "amazon", "kobo"] };
+// Round 2 (Max 2026-12-19): no Kobo (DRM, half not sold to Ukraine) and no Yakaboo for English books (British
+// catalog to order, weeks and dearer). English books: Amazon and Google Play only.
+const GROUP = { A: ["yakaboo", "ye"], B: ["amazon"] };
 const FORMAT = { A: "the Ukrainian-language edition (paper or e-book)", B: "the English-language book (paper or e-book)" };
 
 async function ask(b, shop, query) {
@@ -55,7 +57,7 @@ async function ask(b, shop, query) {
   searches++;
   const r = await client.messages.create({
     model: MODEL, max_tokens: 1500, thinking: { type: "disabled" },
-    system: "You find a book's product page in one online shop. Call web_search exactly once with the query you are given, word for word. Then answer with JSON only: {\"url\": \"…\", \"why\": \"…\"}. url = the result that is this very book's product page (same title and author; another edition of the same work is fine) in the wanted language, else \"\". Never a search, category, author or review page; never a different book.",
+    system: "You find a book's product page in one online shop. Call web_search exactly once with the query you are given, word for word. Then answer with JSON only: {\"url\": \"…\", \"why\": \"…\"}. url = the result that is this very book's product page (same title and author; another edition of the same work is fine) in the wanted language, else \"\". Never a search, category, author or review page; never a different book, and never an adaptation (play, film, graphic novel), study guide, summary or workbook of it.",
     tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1, allowed_domains: [SHOPS[shop].domain] }],
     messages: [{ role: "user", content: `Book: «${b.q.title}» by ${b.q.author || "?"}${b.q.isbn ? `, ISBN ${b.q.isbn}` : ""}. Wanted: ${FORMAT[b.group]}.\nQuery: ${query}` }],
   });
@@ -81,7 +83,8 @@ async function shopFor(b, shop) {
     tried.push({ how, q, n: a.results.length, pick: got?.url || "", pickTitle: got?.title || "", why: a.pick.why || "", reason, results: a.results.slice(0, 6) });
     if (got && !reason) {
       let url = got.url;
-      if (shop === "kobo") url = url.replace(/kobo\.com\/[a-z]{2}\/[a-z]{2}\//, "kobo.com/");
+      if (shop === "kobo") url = url.replace(/^https?:\/\/([a-z]{2}\.)?(www\.)?kobo\.com\/([a-z]{2}\/[a-z]{2}\/)?/, "https://www.kobo.com/");
+      if (shop === "amazon") { const asin = (url.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/) || [])[1]; if (asin) url = `https://www.amazon.com/dp/${asin}`; }
       return { url, how, title: got.title, tried };
     }
   }
@@ -93,8 +96,10 @@ async function play(b) {
   try {
     const j = await (await fetch(`https://www.googleapis.com/books/v1/volumes?${p}`, { signal: AbortSignal.timeout(10000) })).json();
     if (j.error) return { url: "", error: j.error.message };
-    const v = (j.items || []).find((x) => x.saleInfo?.saleability === "FOR_SALE" && x.saleInfo.buyLink && titleFits(b.q.title, x.volumeInfo.title) && (!b.q.author || surnameIn(b.q.author, (x.volumeInfo.authors || []).join(" "))));
-    return v ? { url: v.saleInfo.buyLink, title: `${v.volumeInfo.title} — ${(v.volumeInfo.authors || []).join(", ")}`, price: v.saleInfo.retailPrice ? `${v.saleInfo.retailPrice.amount} ${v.saleInfo.retailPrice.currencyCode}` : "", how: "books-api" } : { url: "", n: (j.items || []).length };
+    const same = (j.items || []).filter((x) => titleFits(b.q.title, x.volumeInfo.title) && (!b.q.author || surnameIn(b.q.author, (x.volumeInfo.authors || []).join(" "))));
+    const isbn = same.flatMap((x) => x.volumeInfo.industryIdentifiers || []).find((x) => x.type === "ISBN_13")?.identifier || "";
+    const v = same.find((x) => x.saleInfo?.saleability === "FOR_SALE" && x.saleInfo.buyLink);
+    return v ? { url: v.saleInfo.buyLink, title: `${v.volumeInfo.title} — ${(v.volumeInfo.authors || []).join(", ")}`, price: v.saleInfo.retailPrice ? `${v.saleInfo.retailPrice.amount} ${v.saleInfo.retailPrice.currencyCode}` : "", how: "books-api", isbn } : { url: "", n: (j.items || []).length, same: same.length, notForSale: same.map((x) => x.saleInfo?.saleability).filter(Boolean), isbn };
   } catch (e) { return { url: "", error: String(e.message || e) }; }
 }
 
@@ -105,8 +110,9 @@ async function play(b) {
     while (i < books.length) {
       const b = books[i++];
       const row = { id: b.id, title: b.title, author: b.author, group: b.group, q: b.q, shops: {} };
+      // English books: Google Books first (free with a key); its ISBN feeds the Amazon search when we have none.
+      if (b.group === "B") { row.shops.play = await play(b); if (!b.q.isbn && row.shops.play.isbn) b.q = { ...b.q, isbn: row.shops.play.isbn }; row.q = b.q; }
       for (const s of GROUP[b.group]) row.shops[s] = await shopFor(b, s);
-      if (b.group === "B") row.shops.play = await play(b);
       out.push(row);
       process.stdout.write(`${out.length}/${books.length} ${b.title}: ${Object.entries(row.shops).map(([k, v]) => `${k}${v.url ? "✓" : "·"}`).join(" ")}\n`);
     }
