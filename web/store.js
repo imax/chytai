@@ -561,12 +561,15 @@ class Store {
       .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     const byId = new Map(shelves.map((s) => [s.id, s]));
     // Names saved before a catalog's entities were decoded («Neurosurgeon&#x27;s Journey») are decoded here.
-    const { ent, isPromo, isLangAid, isAdult, isBundle } = require("./catalogs");
+    const { ent, isPromo, isLangAid, isAdult, isBundle, publisherName } = require("./catalogs");
+    // A shelf's name is its source's (a rename in catalogs.js shows at once, not at the shelf's next refresh).
+    for (const s of shelves) s.name = SOURCES.find((x) => x.id === s.id)?.name || s.name;
     for (const r of this.db.prepare("SELECT shelf, data, first_seen FROM items ORDER BY shelf, ord").all()) {
       const it = JSON.parse(r.data);
       it.seen = r.first_seen; // newest first in a shelf's «Нове»
       if (isPromo(it.title) || isLangAid(it.title) || isAdult(it) || isBundle(it)) continue;
       for (const k of ["title", "altTitle", "author", "series", "translator", "publisher"]) if (typeof it[k] === "string" && it[k].includes("&")) it[k] = ent(it[k]);
+      for (const k of ["edition", "publisher"]) if (it[k]) it[k] = publisherName(it[k]);
       byId.get(r.shelf)?.items.push(it);
     }
     this.shelves = shelves;

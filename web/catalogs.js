@@ -1192,7 +1192,7 @@ const SOURCES = [
   {
     id: "bohdan",
     kind: "publisher",
-    name: "Навчальна книга – Богдан",
+    name: "Богдан", // its full name «Навчальна книга – Богдан» is shown short (Max 2026-12-19), publisherName
     tagline: "Тернопільське видавництво: фантастика й світова класика в перекладах, дитячі книжки",
     url: "https://bohdan-books.com/",
     sitemap: "https://bohdan-books.com/sitemap-custom-products.xml",
@@ -1406,4 +1406,10 @@ async function bookuaSearch(q, { fetchImpl = fetch, limit = 10, timeout = 10000 
   });
 }
 
-module.exports = { placeholderCover, bookuaSearch, bookuaFiles, fileFormats, isPromo, isLangAid, isBundle, isAdult, bookuaTiles, bookuaProducts, SOURCES, fetchSource, buildShelves, refresh, volumeOf, ent, about, pageProducts, ldBookPage };
+// A publisher's name as we show it. «Навчальна книга – Богдан» (in any spelling: book.ua, MEGOGO, readers' saved
+// shops) is just «Богдан» everywhere (Max 2026-12-19, «Місто»).
+function publisherName(n) {
+  return typeof n === "string" && /^\s*(?:видавництво\s+)?«?навчальна\s+книга»?\s*[-–—]?\s*«?богдан»?\s*$/iu.test(n) ? "Богдан" : n;
+}
+
+module.exports = { publisherName, placeholderCover, bookuaSearch, bookuaFiles, fileFormats, isPromo, isLangAid, isBundle, isAdult, bookuaTiles, bookuaProducts, SOURCES, fetchSource, buildShelves, refresh, volumeOf, ent, about, pageProducts, ldBookPage };

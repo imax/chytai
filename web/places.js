@@ -79,7 +79,8 @@ function get(db, reader) {
   if (!reader) return null;
   tables(db);
   const r = db.prepare("SELECT shops, libs, formats, at FROM reader_places WHERE reader = ?").get(String(reader));
-  return r ? { shops: JSON.parse(r.shops), libs: JSON.parse(r.libs), formats: JSON.parse(r.formats || "[]"), at: r.at } : null;
+  // A shop saved under a name we since shortened («Навчальна книга – Богдан») keeps matching its row.
+  return r ? { shops: JSON.parse(r.shops).map(require("./catalogs").publisherName), libs: JSON.parse(r.libs), formats: JSON.parse(r.formats || "[]"), at: r.at } : null;
 }
 
 function set(db, reader, v, at = Date.now()) {

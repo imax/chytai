@@ -12,7 +12,7 @@
 // read from mbooks.com.ua's pages (catalogs.js mbooks) link to the same shop, so all those rows become one «MEGOGO BOOKS»
 // row per format.
 const { norm, sameAuthor, isRussian } = require("./store");
-const { ent, about } = require("./catalogs");
+const { ent, about, publisherName } = require("./catalogs");
 
 const FEED = "https://i.mbooks.com.ua/media/merchant_center_feed.xml";
 // No User-Agent of our own for now: their Cloudflare answers 403 to «Chytai/1.0 (…)» (2026-11-25). Max has MEGOGO's
@@ -84,7 +84,7 @@ class Megogo {
   withShop(book) {
     if (!book) return book;
     const l = this.linkFor(book);
-    const feed = l && { id: `megogo-${(l.url.match(/\/book\/(\d+)/) || [])[1]}`, shelf: { id: "megogo", name: NAME, kind: "shop" }, links: [{ label: NAME, url: l.url }], format: "папір", price: l.price ? `${l.price} ₴` : "", status: l.status, edition: l.brand, ...(l.date && l.status !== "є" ? { from: l.date } : {}) };
+    const feed = l && { id: `megogo-${(l.url.match(/\/book\/(\d+)/) || [])[1]}`, shelf: { id: "megogo", name: NAME, kind: "shop" }, links: [{ label: NAME, url: l.url }], format: "папір", price: l.price ? `${l.price} ₴` : "", status: l.status, edition: publisherName(l.brand), ...(l.date && l.status !== "є" ? { from: l.date } : {}) };
     const eds = book.editions || [];
     const ours = (e) => MBOOKS.test(e.links?.[0]?.url || "");
     const relabel = (e) => ({ ...e, shelf: { id: "megogo", name: NAME, kind: "shop" }, links: [{ label: NAME, url: e.links[0].url }], edition: e.edition || e.shelf?.name || "" });
