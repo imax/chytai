@@ -102,9 +102,9 @@
     }
   }
 
-  // «Сфотографувати обкладинку»: the photo gives a title and author, the catalog the book. Then the book's card
-  // (Max 2026-11-22): «Про книжку» and «Чому варто читати» from its title and author, before «Додати». «Не та книжка»
-  // lists the catalog's other matches («Це вона?»), each opening its own card.
+  // «Сфотографувати обкладинку»: the photo gives a title and author, the catalog the book. Then the book's card: one
+  // button «Почати читати» and the small «Не та книжка» (Max 2026-12-18, bot №16: no «Про книжку», no «Хочу прочитати»;
+  // the guide is still made once it is added). «Не та книжка» lists the catalog's other matches («Це вона?»).
   async function coverPhoto() {
     const file = ANDROID_APP && CAM_OK ? await camera("Сфотографуйте обкладинку") : await pickPhoto(true);
     const m = $("#paper-mark");
@@ -144,18 +144,18 @@
     // A card from elsewhere (`card`) keeps its own parts also for a book the catalog lacks (Згадані книжки).
     const more = ((b || d.found.fixed) && d.found.more) || {};
     // A card from elsewhere («Хочу прочитати», «Нотатки», «Згадані книжки») keeps «Про книжку» folded, asked only once
-    // unfolded (Max 2026-11-26, bot №64/№65/№67); the card of a new paper book shows it at once, to help choose.
+    // unfolded (Max 2026-11-26, bot №64/№65/№67); the card of a new paper book has none (bot №16).
     const fold = !!d.found.fixed;
     const unfolded = fold && d.aboutFor === `${c.title}|${c.author}`; // drawn again while open: stays open
     $("#pf-body").innerHTML = `<div class="pf-card"><span class="pf-card-c">${window.Shell.rcover({ title: c.title, authors: [c.author] }, c.cover || null)}</span>
         <span class="pf-x"><span class="pf-t${String(c.title || "").length > 48 ? " long" : ""}">${esc(c.title)}</span><span class="pf-a">${esc([c.author, c.translator && `пер. ${c.translator}`, c.year].filter(Boolean).join(" · "))}</span>${more.sub || ""}</span></div>
       ${more.top || ""}
-      ${fold ? `<section class="ab-block pf-fold${unfolded ? " open" : ""}"><button type="button" class="pp-row" data-pf-about><span>Про книжку</span><span class="ab-chev">›</span></button><div class="ab-inline pf-about" id="pf-about"${unfolded ? ` data-asked="1"` : " hidden"}></div></section>` : `<div class="ab-inline pf-about" id="pf-about"></div>`}
-      ${more.noAdd ? "" : `<button type="button" class="r-pill pf-add" data-pf-add>Додати в мої книжки</button>`}${!d.found.fixed ? `<button type="button" class="r-pill-line pf-add pf-want" data-pf-want>Хочу прочитати</button>` : ""}${more.foot || ""}
+      ${fold ? `<section class="ab-block pf-fold${unfolded ? " open" : ""}"><button type="button" class="pp-row" data-pf-about><span>Про книжку</span><span class="ab-chev">›</span></button><div class="ab-inline pf-about" id="pf-about"${unfolded ? ` data-asked="1"` : " hidden"}></div></section>` : ""}
+      ${more.noAdd ? "" : `<button type="button" class="r-pill pf-add" data-pf-add>${fold ? "Додати в мої книжки" : "Почати читати"}</button>`}${more.foot || ""}
       ${!d.found.fixed && (top.length || b) ? `<button type="button" class="r-link pf-asis" data-pf-list>Не та книжка</button>` : ""}`;
     window.ReadingTime?.count("cover-card");
-    if (!fold || unfolded) cardGuide(c, fold);
-    else peekGuide(c);
+    if (unfolded) cardGuide(c, true);
+    else if (fold) peekGuide(c);
   }
   // A folded «Про книжку» whose words are made already opens by itself (Max 2026-12-07: «якщо Про книжку вже є, то
   // показуй його розгорнутим»); the peek makes nothing, so a card never starts a guide unasked.
@@ -228,19 +228,6 @@
       d.close();
       window.ReadingTime?.count("cover-card-add");
       return add(c.href ? { title: c.title, author: c.author, cover: c.cover, href: c.href } : { title: c.title, author: c.author });
-    }
-    // «Хочу прочитати» for a book seen in a shop, not one's own (Max 2026-12-01, bot №1 of the week): onto the site's
-    // shelf as on a mentioned book's card; a book the catalog lacks is looked for first (mentions/wantnew).
-    const want = e.target.closest("[data-pf-want]");
-    if (want && d.card) {
-      const c = d.card;
-      want.disabled = true;
-      window.ReadingTime?.count("cover-card-want");
-      (c.href ? window.reader.mentionWant(c.href) : window.reader.mentionWantNew(c.title, c.author || "")).then(
-        (r) => (want.outerHTML = `<p class="mn-on">${r?.status && r.status !== "want" ? "✓ На вашій полиці" : "✓ У вашому «Хочу прочитати»"}</p>`, window.Want?.refresh?.()),
-        (err) => ((want.disabled = false), window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false)),
-      );
-      return;
     }
     if (e.target.closest("[data-pf-list]")) {
       d.card = null;

@@ -726,8 +726,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Paper books (Max 2026-11-22, bot №14 C and the cover's card): a tap on «стор. N» under the title opens «На якій ви
   сторінці?» (paper.js `pageSheet`): a number (a lower one too) or a photo (`/api/paper/scan?kind=pagenum&learn=<book>`:
   the number at once, then the page goes into what the reader has read, `learnPage`). «Додати паперову книжку» → the
-  cover's card (`showCard`): «Про книжку» / «Чому варто читати» by `GET /api/guide?paper=1&title&author` (the same kept
-  answer the book gets once added), then «Додати»; «Не та книжка» = the catalog's other matches. Not now (Max): several
+  cover's card (`showCard`): one button «Почати читати» and the small «Не та книжка» (the catalog's other matches); no
+  «Про книжку», no «Хочу прочитати» there (Max 2026-12-18, bot №16; the guide is made once it is added). Not now (Max): several
   photos in one question (№9), choosing in a bookshop (№15).
   The Android app never gets a `capture` file input (paper.js `ANDROID_APP`): react-native-webview leaves it unanswered
   until Android's camera permission is granted, and Chromium then ignores every later file input («Вибрати файл» too)
@@ -1658,7 +1658,8 @@ A flag only when Max asks for one, or when the change could break what readers u
   `peek` (`POST /api/library/finished` with `auto` → `/api/reader-read`: href, title, author, status, rating, note;
   nothing changes); `jumped` = the reader has been on under 60% of it (`coverage`: `u.progress[book].cov`, 50 slots of
   2%, filled by `/api/position`; a jump by the contents to the last part, Max 2026-11-28). The card comes every time
-  the end is reached (Max 2026-12-02), not once the site has it read with stars or words. When the catalog has the book, the
+  the end is reached (Max 2026-12-02), not once the site has it read with stars or words; in scroll mode or a PDF it comes again
+  when the reader leaves the end and comes back while the book has no stars or words (`doneAway`, bot №14). When the catalog has the book, the
   whole screen opens (`#done`: cover, the site's stars, a few words; Max 2026-12-06: no small card, «її непомітно»):
   on pages with a turn past the last page that leaves the page where it was (`doneNext`, wrapped into `rendition.next`;
   the rounded 100% comes a page early), scrolled to the book's bottom or a PDF's last page at once, unless the server

@@ -1439,7 +1439,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pf-who { margin: 0 0 14px; font-size: 15px; color: var(--r-ink2); }
 .pf-who a { color: inherit; text-decoration: none; }
 #paper-found .pf-add + .pf-page { margin-top: 16px; }
-#paper-found .pf-want, #paper-found .pf-add + .mn-on { margin-top: 10px; text-align: center; }
+#paper-found .pf-add + .mn-on { margin-top: 10px; text-align: center; }
 /* Where a mentioned book was met (mentions.js `whereHtml`): the explanations as in «Нотатки», the card's rule after them. */
 #paper-found .mn-where .nx-note:last-child .nx-acts2 { border-bottom: 0; padding-bottom: 4px; }
 .r-jh { display: none; margin: 0 0 6px; font: 600 32px/1.1 var(--r-serif); letter-spacing: -0.01em; }

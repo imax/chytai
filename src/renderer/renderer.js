@@ -927,6 +927,7 @@ function closeBook() {
   $("#done").classList.add("hidden");
   doneFor = doneBook = doneSite = null;
   doneWant = false;
+  doneAway = false;
   syncReading();
 }
 
@@ -983,8 +984,19 @@ let doneFor = null; // the book whose end was reached in this opening
 let doneBook = null; // the book the screen is for, while it can open
 let doneSite = null; // the site's shelf entry as it is
 let doneWant = false; // a turn past the last page came before the site answered
+let doneAway = false; // the reader left the end after the screen came (it comes again on coming back, bot №14)
 function doneCheck(atEnd) {
-  if (!atEnd || !current || current.preview || doneFor === current.path) return;
+  if (!atEnd) return void (doneAway = true);
+  if (!current || current.preview) return;
+  // Back at the end in scroll mode or a PDF (pages: a turn past it, doneNext) with the book still not rated: the screen
+  // again (Max 2026-12-18, bot №14: closed once to look for something, it never came back).
+  if (doneFor === current.path) {
+    const again = doneAway && doneBook === current.path && doneSite && doneSite.rating == null && !(doneSite.note || "").trim();
+    doneAway = false;
+    if (again && (current.pdf || scrolled()) && $("#done").classList.contains("hidden")) openDone();
+    return;
+  }
+  doneAway = false;
   doneFor = current.path;
   const forBook = current;
   window.reader
