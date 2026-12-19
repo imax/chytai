@@ -2510,7 +2510,7 @@ const sens = new (require("./sens").Sens)({ store, log: console.log });
 bg.register("sens", sens, { run: false });
 bg.every("sens-feed", 6 * 3600 * 1000, () => sens.run(), { db: store.db, first: 7 * 60 * 1000 });
 // Direct book pages in Yakaboo, «Є», Amazon and Google Play found by web search (directlinks.js; Max 2026-12-19), for
-// books readers want or read: hourly, $4 a Kyiv day at most. Off: POST /agent/direct-links {"on": false}.
+// books readers want or read: hourly, $15 a Kyiv day at most. Off: POST /agent/direct-links {"on": false}.
 const directLinks = new (require("./directlinks").DirectLinks)({ store, log: console.log });
 bg.register("direct-links", directLinks, { run: false });
 bg.every("direct-links", 3600 * 1000, () => directLinks.run(), { db: store.db, first: 12 * 60 * 1000 });

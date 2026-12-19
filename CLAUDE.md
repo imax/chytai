@@ -938,7 +938,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   work with no Ukrainian translation, in Latin letters, gets Google Play (Books API, `country=UA`: sold to Ukraine or
   not, the price in ₴, no AI) and Amazon (`/dp/<ASIN>`). No Kobo, no Yakaboo for English books (Max: DRM, not sold to
   Ukraine, imports to order). Only books readers want (most wanted first), then the rest of `store.withReaders()`.
-- Hourly in the jobs process, $4 a Kyiv day (`DAY_USD`); meta `direct:links` {id: {y, e, a, p}}, `direct:tried`
+- Hourly in the jobs process, $15 a Kyiv day (`DAY_USD`, Max 2026-12-19); meta `direct:links` {id: {y, e, a, p}}, `direct:tried`
   (again after 180 days when all found, 30 when not), `direct:day`, `direct:err`. `withShops` adds the rows
   (`direct: true`, no price but Play's); a Yakaboo page is `pin`: always in its row, never under «ще» (Max). A shop
   with a direct page drops its «Шукати» link. Status: `curl -s https://chytai.org.ua/agent/direct-links -H "$H"`;

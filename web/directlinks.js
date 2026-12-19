@@ -9,14 +9,14 @@
 //   Ukrainian book (or the Ukrainian translation of a work) → Yakaboo, Книгарня «Є».
 //   A work with no Ukrainian translation, in Latin letters → Google Play (Books API), Amazon.
 // Only books a reader did something with: «Хочу прочитати» first (most wanted first), then the rest of
-// store.withReaders(). $4 a Kyiv day at most (Max's rule: under $5 needs no question), ~3–4 cents a book.
+// store.withReaders(). $15 a Kyiv day at most (Max 2026-12-19), ~3–4 cents a book.
 // Kept: meta `direct:links` {work id: {y, e, a, p}} (each [url, format] or Play's [url, format, price]), `direct:tried`
 // {id: [day, found]} (a book with every shop found again after 180 days, else after 30), `direct:day` (the day's
 // spend). The web process reads the map every ten minutes (linkFor, withDirect), like bookflow.js.
 const { isRussian } = require("./store");
 
 const MODEL = "claude-haiku-5-5";
-const DAY_USD = 4;
+const DAY_USD = 15; // Max 2026-12-19: «15 на день для цієї задачі»
 const RUN_MS = 20 * 60 * 1000;
 const AGAIN_FOUND = 180;
 const AGAIN_MISSED = 30;
