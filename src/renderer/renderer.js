@@ -674,6 +674,7 @@ async function openEpub(payload, { posKey, source }) {
     evenMarks();
     return out;
   };
+  const r = rendition;
   rendition.on("rendered", (section, view) => {
     evenMarks();
     decorateNoteMarks();
@@ -687,7 +688,11 @@ async function openEpub(payload, { posKey, source }) {
         section?.unload?.();
       };
       view.unloads = true;
+      view.on("resized", () => keepAnchor(r));
     }
+    // The line at the top stays put when a chapter above changes height (keepAnchor).
+    const box = r.manager?.container;
+    if (box && !box.anchors) (box.anchors = true), box.addEventListener("scroll", () => noteAnchor(r), { passive: true });
   });
   rendition.on("keyup", onKey);
   rendition.hooks.content.register((contents) => contents.document.addEventListener("wheel", onWheel, { passive: true }));
@@ -878,6 +883,50 @@ function holdPlace(r, target, current) {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+}
+
+// Scroll mode: the line at the screen's top stays put when a chapter changes height. epub.js keeps the place only for a
+// chapter it put above the screen (prepend); one that came below and was scrolled past (appended) and then laid out
+// again (shown anew after being dropped off screen, its fonts arriving) moved the text under the reader (Max
+// 2026-12-18, bot №13/15: scrolling back from the end of «Ми тебе не чекали» went from 99% to 92%). The anchor is the
+// text at the top, noted at every scroll; after a chapter's resize the page moves back under it.
+let anchorAt = null; // { r: rendition, range, iframe, y: its top on screen }
+let anchorFix = 0;
+function noteAnchor(r) {
+  if (rendition !== r || !scrolled() || anchorFix) return;
+  anchorAt = null;
+  try {
+    const box = r.manager.container.getBoundingClientRect();
+    const view = r.manager.views.all().find((v) => {
+      const b = v.iframe?.getBoundingClientRect();
+      return v.contents && b && b.bottom > box.top + 1 && b.top < box.bottom;
+    });
+    const f = view?.iframe.getBoundingClientRect();
+    if (!f) return;
+    const doc = view.contents.document;
+    const range = doc.caretRangeFromPoint?.(doc.body.getBoundingClientRect().width / 2, Math.max(0, box.top - f.top) + 2);
+    if (!range || !doc.body.contains(range.startContainer)) return;
+    const rect = range.getClientRects()[0] || range.getBoundingClientRect();
+    anchorAt = { r, range, iframe: view.iframe, y: f.top + rect.top - box.top };
+  } catch {
+    anchorAt = null;
+  }
+}
+function keepAnchor(r) {
+  if (anchorFix || rendition !== r || !scrolled() || anchorAt?.r !== r) return;
+  anchorFix = requestAnimationFrame(() => {
+    anchorFix = 0;
+    const a = anchorAt;
+    try {
+      if (rendition !== r || !a?.iframe.isConnected || !a.range.startContainer.isConnected) return;
+      const box = r.manager.container.getBoundingClientRect();
+      const rect = a.range.getClientRects()[0] || a.range.getBoundingClientRect();
+      const diff = a.iframe.getBoundingClientRect().top + rect.top - box.top - a.y;
+      if (Math.abs(diff) > 2) r.manager.container.scrollTop += diff;
+    } catch {
+      /* the chapter went meanwhile */
+    }
+  });
 }
 
 // Scroll mode, iPhone: the text of a book showed for a moment as it opened and then the page stayed blank until

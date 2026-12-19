@@ -1176,7 +1176,10 @@ A flag only when Max asks for one, or when the change could break what readers u
   only if the reader is still on that page; meanwhile its place is held (`holding`), not sent. Taps `place-other`,
   `place-back`. Scroll mode keeps the first line on screen even when the top cuts it (renderer.js `topCfi`, caret at the
   top; also the anchor of a resize): epub.js's own start skipped it, and a line ending its paragraph gave the paragraph's
-  start, so each resize or reopen moved the place (bot №6, 2026-12-15). A new per-book key goes into posAt's rename / delete lists too.
+  start, so each resize or reopen moved the place (bot №6, 2026-12-15). The line at the top also stays put when a chapter above it changes
+  height (renderer.js `noteAnchor` at every scroll, `keepAnchor` on a view's `resized`): epub.js corrects only for a
+  chapter it prepends, so one scrolled past and laid out again taller threw the reader back (bot №13/15, 2026-12-19,
+  99% → 92%). Try: a content hook that makes a chapter taller on its next render, then scroll back up into it. A new per-book key goes into posAt's rename / delete lists too.
 - Reader «Інтервал» in «Аа» (Max 2026-12-08): a number 1,2–2,2 by 0,1, «− 1,6 +» like the font size (phone-read.js
   `spacingNow`, renderer.js `lineHeight`, the server clamps it); the old words tight / normal / loose still read.
 - Reader: how the text looks (theme, font, sizes, spacing, margins, column, page turns) is kept per device
