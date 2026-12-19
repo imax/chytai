@@ -1,0 +1,24 @@
+# A reader's months, /@nick/stats
+
+Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature updates this file in the same commit.
+
+- `entries.read_on` (`readOn`, `YYYY-MM-DD`): Goodreads' «Date Read» on import, today (Kyiv) when a book is newly marked
+  read in the current year (`setEntry`); `writeEntry` drops it when it doesn't fall in the entry's `year`. Old rows got
+  `updated`'s day once (db.js), exact for Goodreads imports, near for books marked on the site.
+- `/@<nick>/stats` (`statsPage` in pages.js, after Max's maxua.com/books): year tabs, the year's covers as one wall
+  (newest first, no months: Max «все за рік разом»; a cover's CSS tooltip: title, author, the reader's stars; a series
+  read that year is one cover with the count, `foldSeries`, the route gives rows `series`); the side column: the year's numbers, small month columns «По
+  місяцях» (only when 80%+ of the year has a month; a number shows on hover or a tap), genres; then «За всі роки»,
+  «Жанри» (`genreRows`: a book that is only «художня» goes in the grey line under the rows, Max: it filled them; the
+  streamgraph draws only books with a precise genre, a line counts the rest; orange = «Любовні, гумор та інше»), «Оцінки» (`ratingCols`, halves), and last «Жанри по роках» (Max: all years, so at the very
+  bottom; `genreStream`: an SVG streamgraph by genre family, `FAMILIES` / `--g-<key>` colours in style.css, no script; each year an HTML
+  column over it with a CSS tooltip, shown at once on hover). Linked from the shelf («статистика»). Open
+  to guests, noindex. Russian editions have no genres by rule: they fall in «Без жанру».
+  The link's picture (Max 2026-11-24): `/og/stats/<nick>.jpg`, «Статистика читання», the name and «За всі роки»
+  (`pages.statsAll`) drawn by libvips (`listImage.statsFile`, kept 30 days unused like a list's), in the site's fonts as
+  TTF (`web/og-fonts/`, from public/fonts by fontTools: Pango reads no woff2; a font change = convert again).
+  The profile /@nick shows the same picture.
+- Shelf quick picks (`.shelf-picks`, app.js `filters.pick`): «4,5+», «Українською», the reader's 3 biggest families;
+  rows carry `data-fam` and `data-uk`.
+- /community «Схожий смак» (readers with most read books in common) was taken out on 2026-12-07 (Max: «давай цей блок
+  приберем»): don't bring it back unasked.

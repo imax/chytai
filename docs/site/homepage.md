@@ -1,0 +1,24 @@
+# The homepage
+
+Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature updates this file in the same commit.
+
+- The homepage (2026-11-15, Max: «давай повернемо як було», then variant A on a design canvas): the search is plain again
+  (h1 «Я шукаю»). The «Запитай Chytai» block under the chips is gone (2026-11-26, Max: «не такий прям популярний»). A
+  guest's unfiltered homepage starts with the footer's band «Проєкт для тих, хто любить книжки» (Max's variant D,
+  canvas BhbekynuRLFeUwnDyXsEjD, no ✕; taps `intro`). One text, `ABOUT` in pages.js, for that band, the footer band on
+  other pages (`joinBand`, taps `join`) and /welcome's steps (`aboutSteps`): change it there. The band is the title,
+  Max's one sentence (`ABOUT.band`) and «Доєднатися», no links (Max 2026-11-30: «Хай реєструються, потім все
+  побачать»). The band's pages are `JOIN_PATHS`; a form opts out with `layout({ join: false })`. The welcome letter
+  (web/welcome-mail.md) is Max's own text: change only what he asks.
+  Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks, Для вас,
+  Добірки, Дочитують, Обговорюють, then Читалка (with «Безкоштовна класика →» to /publishers/chytai-free); «Українські
+  автори», «Хочуть прочитати», «Безкоштовно» only under a chip. Taps per block: `taps` table, `page = '/'`.
+  «Читають зараз» (Max 2026-12-03, bot №13, variant А): right after «Події», a cover row of readers' «Читаю зараз»
+  (`homeNow` in server.js, 2 min cache; newest first, one per book, the reader's name under it, not the books above;
+  only books marked in the last 7 days (Max 2026-12-14), books readers wrote into «Щоденник» that week too (`diaryRecent` in
+  server.js: meta `diary:recent`, 14 days, the book only; the reader's diary PUT / DELETE posts to `/api/reader-diary`
+  (`tellDiary`), the site's /diary notes its own in `diaryCall`); under 3 = no block; taps `reading`).
+  «Обговорюють зараз» is one line a topic (`clubRow(t, { tight: true })`), only topics active in the last 14 days
+  (`club.lively`); none = no block. «Події» right after Для вас: three lines (Max 2026-11-23) of the next 14
+  days (`homeEvents` in server.js: own shelf's authors, then author/festival/lecture before clubs; never one
+  that runs 5 days or more, bot №99; `calHome` reuses `calLine`). The test DB may have no upcoming events: copy some rows of `cal_events` from `/agent/sql` locally.

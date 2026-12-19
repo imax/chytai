@@ -1,0 +1,54 @@
+# Offline parts, place across devices, new versions, covers from the site
+
+Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature updates this file in the same commit.
+
+- Reader offline for the top parts (Max 2026-11-28, «максимально офлайн»; web-bridge.js «The top parts offline»): a
+  part's GET goes through `viewed(url)` (kv `view:<url>`, the copy when the server is 3 s late, 0.5 s once offline;
+  a late answer fires `chytai:view` and the page's next ask takes it, no second request), a change through
+  `write(method, url, body, apply)`: `apply(answer|null)` edits the kept copies (`editView`) and, offline, gives the
+  page its answer; the change waits in the IDB queue as type `call` and is sent in order (`chytai:synced` after).
+  A part only late (`inTime`, 3 s) uses the copy but says nothing: «Немає з'єднання» and `body.offline` only after a
+  request failed or `navigator.onLine` is false (`setOffline(v, slow)`, bot №100).
+  The home's blocks draw a part's kept copy at once (`reader.kept(url)`, want.js / scratch.js `warm`, Max 2026-12-13: «Хочу прочитати» came seconds late), then the server's. No `apply` = online only. A topic made offline is `local-…` until the server's id comes (`renamed`, event
+  `chytai:renamed`). Suggested books and shelf books are sent with their title (`title`, `dropBooks`), the server goes
+  by it (scratch `indexOf`, shelves `change`). `warmViews` fetches the parts, every shelf and their covers 8 s after a
+  load, every 6 h. sw.js keeps the site's /t/ covers in `chytai-thumbs` (1,500; /t/ sends ACAO *). Copies: the parts'
+  own 60 days, others the last 150; `settings.me` changes = another account, its copies and calls go. A new part:
+  its GET through `viewed`, its changes through `write` with an `apply`, a page listener for both events. Try:
+  Playwright `launchPersistentContext` + `setOffline(true)`, a browser UA (a headless one gets /t/ redirects).
+
+- Reader: the place in a book follows the newest device (Max 2026-12-07, bot №37, variant А): `u.posAt[path]` = {at,
+  dev, from} next to `u.positions` (PUT /api/position takes `at` and `dev`, the page's id in localStorage `chytai-dev`;
+  a place sent 2 min+ late that is older than another device's is dropped); `GET /api/position?path`, `/api/book`'s
+  `X-Book-Position-From`. Opening at another device's newer place says «Продовжуєте з iPhone: стор. N.» and «← Назад»
+  goes to this device's own (kv `here` / `hereAt`; renderer.js `placeFromOther`). A book opened from the device's copy
+  because the server slept, or left open while the app was away 15 s+, asks `laterPlace` (web-bridge.js) and moves
+  only if the reader is still on that page; meanwhile its place is held (`holding`), not sent. Taps `place-other`,
+  `place-back`. Scroll mode keeps the first line on screen even when the top cuts it (renderer.js `topCfi`, caret at the
+  top; also the anchor of a resize): epub.js's own start skipped it, and a line ending its paragraph gave the paragraph's
+  start, so each resize or reopen moved the place (bot №6, 2026-12-15). The line at the top also stays put when a chapter above it changes
+  height (renderer.js `noteAnchor` at every scroll, `keepAnchor` on a view's `resized`): epub.js corrects only for a
+  chapter it prepends, so one scrolled past and laid out again taller threw the reader back (bot №13/15, 2026-12-19,
+  99% → 92%). Try: a content hook that makes a chapter taller on its next render, then scroll back up into it. A new per-book key goes into posAt's rename / delete lists too.
+
+- Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
+  takes over by itself when the page is hidden; while it waits (`body.update-ready`), Мої книжки shows a filled «● Є нова
+  версія» button by the phone header's avatar and at the top of the computer's panel (`.r-upd`, Max's variant A,
+  like Chrome: seen at once, never at a page's bottom or only in settings); a tap reloads on the new version. The
+  settings keep «Версія від … · Оновити» (`#set-update`: asks the server, waits for the install, reloads). A new version another tab or window took over while this page stayed on screen also shows the button (`stale`; a tap reloads; Max 2026-11-26, a desktop window ran the day before's scripts), and a visible page looks for a new version on focus and every 30 min. Both on `window.chytaiUpdate` in web-bridge.js (`ready`, `apply`, `check`, `version`); sw.js answers
+  the message «version» with its hash and `BUILT` (the first start of that hash, `DATA_DIR/sw-versions.json`, so a
+  restart serves the same sw.js). Which version a device runs: the page posts `/api/sw-state` 20 s after a load (and sw.js when an install fails); the reader's Fly log has «sw: owner iphone-app now=<hash> [waiting=… | FAILED …]». The page also asks the server's /sw.js itself (`compare`: on load at 20 s, on focus at most every 2 min, «Оновити»):
+  WebKit left register() / update() / unregister() unsettled (Playwright's WebKit always; Max's iPhone 2026-11-28:
+  «Оновити» did nothing, a restart did), so `reg` comes from getRegistration() too, and a newer server version sets
+  `newer` (the button). `bringIn` asks update(), waits 8 s for a waiting worker, else deletes the old worker's cache
+  `chytai-<its version>` and reloads: that worker then serves the server's new files (`chytai:fresh` in localStorage
+  says which version the page runs). The log line adds `files=`, `server=` and `NO-REG`.
+  / answers `X-Reader-Version`: a worker that lacks / in its cache (installed while / was the landing) and gets a page of
+  another version empties its cache, so the page's own scripts come with it (2026-12-14: new page, old renderer.js, blank).
+  Try locally: change a file in src/renderer, restart the reader, `chytaiUpdate.check()` then `.apply()`, in Chromium
+  and in WebKit (recipe above).
+
+- Reader: covers the site sends the reader (`/api/reader-find`, `reader-want`, `reader-shelf`) are its /t/480 copies
+  (`readerCover` in web/server.js), never a shop's original: dozens of full-size pictures left Android's WebView
+  unpainted (bot №62). A new route that sends covers to the reader uses it. «Згадані книжки»' matches kept before 2026-11-27 with an original
+  go out without it and are found again (`mentions.known`, bot №16: the page went black on Android).

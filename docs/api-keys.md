@@ -4,10 +4,9 @@
 
 1. **Сайт** (Fly app `chytai-web`, web/server.js: «Чи варто читати?», огляди книжок, жанри, пошук українських видань, AI-проходи по каталогу):
    `fly secrets set ANTHROPIC_API_KEY=sk-ant-… -a chytai-web`
-2. **Читалка** (Fly app `chytai`, server/index.js: Пояснити / Запитати, перевірка завантажених файлів у server/content.js):
+2. **Читалка** (Fly app `chytai`, server/index.js: Пояснити / Запитати, «Про книжку», імена, теми та інше):
    `fly secrets set ANTHROPIC_API_KEY=sk-ant-… -a chytai`
-3. **Локально на Mac**: `~/Projects/chytai/.env`, рядок `ANTHROPIC_API_KEY=…`. Його читають десктопна читалка (Electron) і web/scripts/advice-sample.mjs. Потрібно лише для локального запуску.
-4. **Десктопна читалка, налаштування (⌘,)**: якщо ключ колись вставляли там, він зберігається зашифрованим у Keychain і має пріоритет над `.env`. Вставити новий або очистити поле.
+3. **Локально на Mac**: `~/Projects/chytai/.env`, рядок `ANTHROPIC_API_KEY=…`. Його читає web/scripts/advice-sample.mjs і скрипти проб на Mac. Потрібно лише для локального запуску.
 
 Після цього відкликати старий ключ на https://platform.claude.com → API Keys.
 

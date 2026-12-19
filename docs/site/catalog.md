@@ -1,0 +1,49 @@
+# Catalog: covers, publishers, translations, volumes, AI passes
+
+Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature updates this file in the same commit.
+
+## Placeholder covers (`catalogs.placeholderCover`)
+
+- A shop's stand-in for a cover not made yet (Lobster's «imortaly-N»: the original's cover blurred under «Обкладинка
+  готується»; Лабораторія's «Book cover coming soon») is dropped when the shelf is built, so the book shows its title
+  tile until a later refresh brings the real one (Max 2026-12-07). An announcement (status «анонс») with one is not
+  added at all until its real cover comes (Max: «може тоді не додавати такі?», some due «липень 2027»). A new
+  shop's stand-in goes into that regex.
+
+## The publisher over a book's title (`store.publisherOf`)
+
+- A book page names the publisher, never a format's shop (Max 2026-12-06: Абук, Book.ua sell what others publish): a
+  publisher shelf among the editions, else an edition's publisher name (a shelf of ours when the name matches, else plain
+  text), else the book's own shop (its exclusive). The «Опис з сайту …» line still names the shelf the text came from.
+
+## Translation pairs
+
+- A Ukrainian book and its original are paired in `web/seed/matches.json`: `translations` (`[original, uk]`, slugs or
+  ids) always stand, even next to another Ukrainian translation; `different` pairs are never linked. Check with
+  `store.linkTranslations()` and `store.pairLog` (kept / dropped with tier) on the test DB.
+- A series the data gets wrong goes in `matches.json` `series`: `{name, uk, books: [ids or slugs in order]}`; it wins
+  over Wikidata and Goodreads (`store.linkCycles`). Two editions of one book: `merges` `[keep, dup]`.
+- A shop's Ukrainian book whose original no catalog has: `matches.json` `originals` `{title, author, of, published}`;
+  the jobs process makes it once as a book (`store.seedOriginals`, meta `originals:seeded`) and pairs the two.
+
+## Volumes of one work (`store.linkEditions`, /admin/volumes)
+
+- Volumes of one work by one author are one page (Max 2026-10-25, «ти її або прочитав або ні»; meta `volumes:on`):
+  `volumeWork` («… Том 1», «… (у 2 томах)»); `store.volumeGroups`. Since 2026-12-01 also `volumeWorkMore` («Перший
+  том», «1 том», «Т. 3.», «Кн. 1-2», «Part 1»; no workbooks) and `numberedDup` («Трон зі скла. Книга 1» = «Трон зі
+  скла», the page keeps the bare name; one name with several numbers = real volumes, left apart; «Книга III» =
+  «Книга 3», «Том 21» = «Книга 21»), `store.numDups`. Both only once meta `volumes:more` is on (Max's button «З’єднати
+  нові» there; `setVolumesMore`); until then a group folds as before. With both on (since 2026-12-01) the page
+  says «Усе з’єднано, робити нічого не треба» and folds both lists (Max: «що мені з цим всим робити?»). «Окремі книжки» = `keepApart` (decisions
+  `different`). Check on the test DB: `store.volumeGroups.filter((g) => g.fresh.length)` and `store.numDups`.
+
+## AI passes over the catalog (`web/catalogpasses.js` on `web/aipass.js`)
+
+- A new pass is a def in `catalogpasses.js` (`model` may be `claude-sonnet-5-5` for text readers see). Trial first:
+  `curl -s https://chytai.org.ua/agent/ai-trial -H "$H" -H 'content-type: application/json' -d '{"key":"<key>"}'`
+  starts 200 (only with Max's OK in the thread), `GET /agent/ai-trial?key=<key>` gives the answers as text. Max looks
+  at `/admin/ai/<key>`; the whole catalog is his button there, or `{"key":"<key>","all":true}` from a thread once he
+  said so in it (answers in table `ai_answer`, then `def.apply`; a live pass reruns every 6 h for new candidates).
+- «З чого почати» on author pages is the pass `author-start`; `server.js authorStart()` reads it.
+  A pick names one edition; `authorStart` widens it to the original and its translations (`p.ids`), so hiding or
+  re-pairing an edition doesn't drop the book from the block.
