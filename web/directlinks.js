@@ -247,8 +247,8 @@ class DirectLinks {
   }
 
   // Yakaboo sells each format on a page of its own: the e-book's and the audiobook's, found by one search.
-  async yakabooMore(q, day, { keep = false } = {}) {
-    const query = `"${plainTitle(q.title)}" ${surname(q.author)} електронна книга аудіокнига`.trim();
+  async yakabooMore(q, day, { keep = false, words = "електронна книга аудіокнига" } = {}) {
+    const query = `"${plainTitle(q.title)}" ${surname(q.author)} ${words}`.trim();
     const r = await this.client.messages.create({
       model: MODEL,
       max_tokens: 1500,
@@ -270,15 +270,18 @@ class DirectLinks {
       } catch {
         continue;
       }
+      // The same page in Russian (/x.html, «Аудиокнига») is the Ukrainian one at /ua/x.html.
+      if (/^\/[^/]+\.html$/.test(u.pathname)) u.pathname = `/ua${u.pathname}`;
       if (!u.hostname.replace(/^www\./, "").endsWith(SHOPS.y.domain) || CHECK.y(u, got.title, q)) continue;
-      out[f] = tidy("y", got.url);
+      if (!(f === "e-book" ? /Електронна|Электронная/ : /Аудіокнига|Аудиокнига/).test(got.title)) continue;
+      out[f] = tidy("y", u.href);
     }
     if (keep) out.seen = { query, results, said: a };
     return out;
   }
 
   // For a thread (POST /agent/direct-links {"probe": …}): what the pages of one book say now, nothing kept.
-  async probe({ id, url, shop = "y", fresh = false, more = true } = {}) {
+  async probe({ id, url, shop = "y", fresh = false, more = true, shops = null } = {}) {
     if (!this.client) return { error: "no key" };
     const day = this.spent();
     const got = { pages: [] };
@@ -287,9 +290,15 @@ class DirectLinks {
     else {
       const b = this.store.book(id);
       const l = this.linkFor(b) || {};
-      for (const s of ["y", "e"]) if (l[s]?.[0]) await read(s, l[s][0]);
+      for (const s of shops || ["y"]) if (l[s]?.[0]) await read(s, l[s][0]);
       if (more && b && l.y) {
-        got.more = await this.yakabooMore({ title: b.title, author: b.author || "" }, day, { keep: true }).catch((e) => ({ error: String(e.message || e) }));
+        const q = { title: b.title, author: b.author || "" };
+        got.more = await this.yakabooMore(q, day, { keep: true }).catch((e) => ({ error: String(e.message || e) }));
+        if (more === "audio" && got.more && !got.more["аудіо"]) {
+          const a = await this.yakabooMore(q, day, { keep: true, words: "аудіокнига" }).catch((e) => ({ error: String(e.message || e) }));
+          got.audio = a;
+          if (a["аудіо"]) got.more["аудіо"] = a["аудіо"];
+        }
         for (const f of ["e-book", "аудіо"]) if (got.more?.[f] && got.more[f] !== l.y[0]) await read("y", got.more[f]);
       }
     }
