@@ -3039,11 +3039,14 @@ class Store {
   // before 2026-12-02); Books.md rows have no `added` and keep their own order below them. Under «Без дати»
   // (wanted books) the day added goes first: before 2026-12-02 a book added by hand could get a lower place than
   // an import's books (a reader: «бачити, яка книга остання»); within a year the order is the import's, by date read.
+  // Within a year the books with a day read (`readOn`) come first, the last read on top (Max 2026-12-19: a book
+  // added in October and finished in December sat under books finished before it); the rest keep the order above.
   library(reader) {
     const rank = (a, b) =>
-      !a.added || !b.added
+      (b.readOn || "").localeCompare(a.readOn || "") ||
+      (!a.added || !b.added
         ? (a.added ? 0 : 1) - (b.added ? 0 : 1) || (a.order ?? 0) - (b.order ?? 0)
-        : (a.year == null ? b.added.localeCompare(a.added) : 0) || (b.order ?? 0) - (a.order ?? 0) || (b.updated || "").localeCompare(a.updated || "");
+        : (a.year == null ? b.added.localeCompare(a.added) : 0) || (b.order ?? 0) - (a.order ?? 0) || (b.updated || "").localeCompare(a.updated || ""));
     return Object.entries(reader ? this.entriesOf(reader) : {})
       .map(([id, e]) => ({ id, ...e, book: this.book(id) }))
       .filter((r) => r.book)

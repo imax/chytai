@@ -5,6 +5,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - `entries.read_on` (`readOn`, `YYYY-MM-DD`): Goodreads' «Date Read» on import, today (Kyiv) when a book is newly marked
   read in the current year (`setEntry`); `writeEntry` drops it when it doesn't fall in the entry's `year`. Old rows got
   `updated`'s day once (db.js), exact for Goodreads imports, near for books marked on the site.
+- The shelf (`store.library`) orders a year by `readOn`, the last read on top, then the books with no day in their
+  old order (Max 2026-12-19: books finished in December sat under ones finished before).
 - `/@<nick>/stats` (`statsPage` in pages.js, after Max's maxua.com/books): year tabs, the year's covers as one wall
   (newest first, no months: Max «все за рік разом»; a cover's CSS tooltip: title, author, the reader's stars; a series
   read that year is one cover with the count, `foldSeries`, the route gives rows `series`); the side column: the year's numbers, small month columns «По
