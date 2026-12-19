@@ -19,7 +19,8 @@ const { measure } = require("./aimeter");
 const MODEL = "claude-haiku-5-5";
 const TEXT_V = 1; // a chapter read with an older prompt is read again
 const CAT_MAX = 20000;
-const CAT_DAYS = 30; // a title not in the catalog is asked again after this
+const CAT_DAYS = 7; // a title not in the catalog is asked again after this
+const CARD_AGAIN_MS = 3600000; // a card's tap asks the catalog again for a title it lacked longer ago than this
 const THUMB = /\/t\/\d+\//; // the site's cover copies (readerCover in web/server.js)
 const UNUSED_DAYS = 180;
 
@@ -186,6 +187,14 @@ class Mentions {
       return undefined;
     }
     return c.book || null;
+  }
+  // A tap on a title's card asks the catalog again when it lacked the title over an hour ago (Max 2026-12-19: «How to
+  // Read and Why» came into the catalog after an explanation named it, and its card kept the original without a cover).
+  // The original (`o`) stays; `en2` goes, so viaEnglish looks again by the original's names (no Haiku call; without an original `en2` stays).
+  again(title, author) {
+    const k = keyOf(title, author);
+    const c = this.cat[k];
+    if (c && !c.book && !this.asking.has(k) && Date.now() - c.at > CARD_AGAIN_MS) (c.at = 0), c.o !== undefined && delete c.en2;
   }
   // A title from the book's text is shown (underlined, kept in the reader's list) only when the catalog has that book
   // by its author (Max 2026-12-08, bot report id 148, variant Б of canvas Y2UfYySqW1pEcahyhDbfL3: «читають

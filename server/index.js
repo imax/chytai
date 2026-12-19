@@ -3938,6 +3938,7 @@ api.get("/mentions/card", async (req, res) => {
   // `href`: a book whose catalog page is known already (a topic's book in «Нотатки»): only its shelf state.
   const href = clean(req.query.href, 500);
   try {
+    if (!href) mentions.again(title, author);
     cat = href ? { href } : await mentions.match(title, author, clean(req.query.orig, 200));
     // Not in the catalog: the original (bot №17/№21), whose answer also names the English edition; only in English in
     // the catalog (bot №4): that edition is looked for once a book.

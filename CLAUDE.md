@@ -1456,7 +1456,7 @@ A flag only when Max asks for one, or when the change could break what readers u
   fail stay stored, unshown: `mentionShown`); `GET /api/mentions/text?book&href&c` when a chapter opens; the page underlines the first `q` of each
   book with CSS Highlight `bk` (never the DOM), «Налаштування» → «Згадані книжки» Підкреслювати / Ні (`#set-mentions`, `mentions`, per device; out of «Аа» since Max 2026-12-08: «Аа» is only how the text looks). The
   catalog match (`catalogFind`, title start + surname; a title with no author only whole, `fitsTitle`: «біблію» was «Біблія комедії», bot №38) is kept for all in `DATA_DIR/mentions/cat.json` (20k, not found
-  asked again after 30 days; a card whose Cyrillic title found nothing asks Haiku for the English edition once a
+  asked again after 7 days, and by a card's tap after an hour, `mentions.again`: a book added to the catalog later, Max 2026-12-19; a card whose Cyrillic title found nothing asks Haiku for the English edition once a
   book, `mentions.viaEnglish`, bot №4 2026-12-08). A title still not found gets its original (Max 2026-12-13, bot №17/№21,
   variant Б of canvas KmfRwDUWg3EKMP2MX6brrZ): `mentions.origin` asks Haiku once a title for all (`ORIG_PROMPT`: title,
   author, year, lang, English edition), then a cover by it from the site's `/api/reader-covers` (`mentionCover`, the
