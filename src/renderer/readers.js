@@ -103,7 +103,7 @@ window.Readers = (() => {
   }
   // The whole book's index under a blur with «Показати» (Max, bot №19; variant Б of canvas CL9jKivfCzE3RsHnQqLtyK
   // blurred only what lies ahead, then the same day А, all: «давай всі ховати і показувати "Обережно, можуть бути
-  // спойлери"»). Once shown: what is read, «ви тут», the rest. Shown once is shown for that book on this device (the
+  // спойлери"»). Once shown: the whole list in the book's order. Shown once is shown for that book on this device (the
   // last 100 books). A finished book has nothing ahead to spoil: no blur.
   const OPEN = "chytai-rd-open";
   const opened = () => {
@@ -123,9 +123,10 @@ window.Readers = (() => {
   function laterHtml(b, d, inBook) {
     const later = d.later || [];
     if (!later.length) return rowsHtml(b.path, d.index, inBook, d.order);
-    const here = `<p class="rd-here"><span>ви тут</span></p>`;
-    if (opened()[b.path]) return rowsHtml(b.path, d.index, inBook, d.order) + here + `<div data-rd-src="later">${rowsHtml(b.path, later, inBook, d.order)}</div>`;
-    return `<div class="rd-hide"><div class="rd-veil" role="group"><b>Обережно, можуть бути спойлери</b><button type="button" class="r-pill" data-act="rd-show" data-rd-show="1">Показати</button></div><div class="rd-blur" aria-hidden="true" inert>${rowsHtml(b.path, d.index, false, d.order)}${rowsHtml(b.path, later, false, d.order)}</div></div>`;
+    // One list in the book's order: what is read first anyway, and the line between was dropped (Max: «вона мало що дає»).
+    d.full = [...d.index, ...later];
+    if (opened()[b.path]) return `<div data-rd-src="full">${rowsHtml(b.path, d.full, inBook, d.order)}</div>`;
+    return `<div class="rd-hide"><div class="rd-veil" role="group"><b>Обережно, можуть бути спойлери</b><button type="button" class="r-pill" data-act="rd-show" data-rd-show="1">Показати</button></div><div class="rd-blur" aria-hidden="true" inert>${rowsHtml(b.path, d.full, false, d.order)}</div></div>`;
   }
   // The sections for a book (b: { path, paper }); "" when it has none or isn't loaded yet. kind: "index" / "more" = one.
   function about(b, { inBook = false, kind = "" } = {}) {
