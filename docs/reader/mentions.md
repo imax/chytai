@@ -30,7 +30,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   card's book for all. `mentionOrigin` runs both in the background. A reader's list = items kind `mentions` per book (`{id, title, author, chats, text, gone}`,
   not in `tally`); `GET /api/mentions[?book]`, the card `GET /api/mentions/card` («Де взяти» from the site's
   `/api/reader-want` with `hrefs`), «Хочу прочитати» `POST /api/mentions/want` (site `/api/reader-wantit`),
-  «Прибрати зі згаданих» `DELETE /api/mentions?book&id`. «Додати в тему» on the card (Max 2026-11-28, variant A of canvas
+  «Прибрати зі згаданих» `DELETE /api/mentions?book&id` on every card, also one opened from a title in the text or an
+  explanation (Max 2026-12-20: a wrong one, or one he doesn't like, met while reading; then `?book&title&author`, a title
+  not kept yet is kept as gone): gone for good in that book, its line in the text goes (`/api/mentions/text` leaves it
+  out) and its links in that book's explanations are plain words (`gone` in `GET /api/mentions?book`, mentions.js `prep`). «Додати в тему» on the card (Max 2026-11-28, variant A of canvas
   4NY9k5VDz5rgvscFk2sGwV, bot №87; «Де взяти · від N ₴ ›» folded under where it was met, `Want.buyFold`, Max 2026-12-20, bot №21: the whole block there
   «виглядає жахливо»; the button under the rows): a row under «Про книжку», the topics unfold in the card
   (`GET /api/scratch/topics`: names, counts, hand-added books; the last five, a search, «+ Нова тема» = `POST /api/scratch`
