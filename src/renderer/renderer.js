@@ -390,11 +390,7 @@ async function loadSettings() {
 function openSettings() {
   $("#set-theme").value = settings.theme || "auto";
   $("#set-model").value = settings.model;
-  $("#set-margins").value = settings.margins || "normal";
   $("#set-language").value = settings.language;
-  $("#set-font").value = settings.font;
-  $("#set-page-taps").value = settings.pageTaps ? "taps" : "scroll";
-  $("#set-desk-scroll").value = settings.deskScroll ? "scroll" : "pages";
   $("#set-mentions").value = settings.mentions === "off" ? "off" : "on";
   showVersion();
   $("#settings").showModal();
@@ -447,24 +443,13 @@ $("#settings").addEventListener("close", async () => {
     theme: $("#set-theme").value,
     model: $("#set-model").value,
     language: $("#set-language").value.trim() || "українська",
-    font: $("#set-font").value,
-    margins: $("#set-margins").value,
-    pageTaps: $("#set-page-taps").value === "taps",
-    deskScroll: $("#set-desk-scroll").value === "scroll",
     mentions: $("#set-mentions").value,
   };
   const mentionsChanged = patch.mentions !== (settings.mentions === "off" ? "off" : "on");
   if (mentionsChanged) window.ReadingTime?.count("look-mentions");
-  const fontChanged = patch.font !== settings.font;
-  const marginsChanged = patch.margins !== (settings.margins || "normal");
-  const wasScrolled = scrolled();
   settings = await window.reader.setSettings(patch);
-  if (wasScrolled !== scrolled()) return reopenBook();
-  document.body.dataset.margins = settings.margins || "normal";
   applyTheme();
-  if (marginsChanged) resizeView();
   if (mentionsChanged) window.Mentions?.remark();
-  if (fontChanged) applyTypography(true);
 });
 $("#btn-logout").onclick = () => window.reader.logout?.();
 $("#btn-search").onclick = () => window.BookSearch?.open();

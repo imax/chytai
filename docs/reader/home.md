@@ -52,7 +52,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   questions asked with no book); explanations asked there are kept chats and stay in their books. Don't bring it back unasked.
   New readers get «Підсвітка» once (Max 2026-11-30, variant Б of canvas 3aJGKt32e9saut7cLoWUSe; `src/renderer/tour.js`):
   the start screen marks the account `settings.tour = "due"`, the first «Мої книжки» with a book dims the page and rings
-  the real «+» (a computer: the top bar's «+ Додати книжку»); any end = `"done"` (never back), so the other device doesn't
+  the real control: a phone's avatar «М» (a guest's «+»), a computer's top bar «+ Додати книжку» (no icon row, Max
+  2026-12-20); any end = `"done"` (never back), so the other device doesn't
   repeat it; a tap on the ring ends it and presses the control. `?tour` shows it anyway. A new hint for newcomers is a
   step there (`STEPS`). Taps `tour-shown`, `act-tour-*` («Функції»).
   «Прибрати з «Читаю зараз»» (Max 2026-12-07; `#bm-nowoff`, home.js `nowOff`): the book menu's first row for a book the

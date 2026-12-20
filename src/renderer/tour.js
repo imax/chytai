@@ -5,26 +5,20 @@
 // walk and does what the control does. `?tour` shows it anyway (to look at it).
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
-  const ICONS = {
-    file: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
-    cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-    book: '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
-    bag: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
-  };
-  const icon = (k, t) => `<span><i><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg></i>${t}</span>`;
   const desk = () => innerWidth > 760;
   const shown = (el) => {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" ? el : null;
   };
-  // Max 2026-12-02 (the panel and «+» back, no tabs): one step, «+» on a phone, the panel's «Додати книжку» on a computer.
+  // One step: a computer's «+ Додати книжку»; a phone's avatar «М», where «Додати книжку» is since «лише головна» went
+  // to everyone (2026-12-20; a guest still has «+»). No row of icons over it: they looked like buttons (design review).
+  const hava = () => !desk() && shown($("#shell .r-head-home .r-hava"));
   const STEPS = [
     {
-      el: () => (desk() ? shown($("#r-panel .r-top-add")) : shown($("#shell .r-head-home .r-add-btn"))),
+      el: () => (desk() ? shown($("#r-panel .r-top-add")) : hava() || shown($("#shell .r-head-home .r-add-btn"))),
       t: "Додати",
-      p: "Тут додаєте свої книжки.",
-      top: `<div class="tour-ic">${icon("file", "Файл")}${icon("cam", "Паперова")}${icon("book", "Вільна полиця")}${icon("bag", "Куплені")}</div>`,
+      p: () => (hava() ? "Тут додаєте книжки, шукаєте й налаштовуєте." : "Тут додаєте свої книжки."),
     },
   ];
 
@@ -49,7 +43,7 @@
     hole.setAttribute("aria-label", el.getAttribute("aria-label") || el.textContent.trim() || s.t);
     const card = $(".tour-card", root);
     const last = step === STEPS.length - 1;
-    card.innerHTML = `${s.top || ""}<h2 class="tour-t" id="tour-t">${s.t}</h2><p class="tour-p">${s.p}</p>
+    card.innerHTML = `${s.top || ""}<h2 class="tour-t" id="tour-t">${s.t}</h2><p class="tour-p">${typeof s.p === "function" ? s.p() : s.p}</p>
       <div class="tour-f"><span class="tour-dots" aria-label="Крок ${step + 1} з ${STEPS.length}">${STEPS.map((_, i) => `<b${i === step ? ' class="on"' : ""}></b>`).join("")}</span>
         ${last ? "" : '<button type="button" class="r-link tour-skip" data-act="tour-skip">Пропустити</button>'}
         <button type="button" class="r-pill tour-go" data-act="${last ? "tour-done" : "tour-next"}">${last ? "Зрозуміло" : "Далі"}</button></div>`;
