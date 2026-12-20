@@ -733,4 +733,49 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
   return { kind: r.kind, ...(text ? { order: "text" } : {}), total: r.index.length, index, later, books };
 }
 
-module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, firstIn, exactFirst, MIN, MIN_PAPER };
+// The index as a source for explanations (Max 2026-12-20, «Дивись спочатку імена і поняття коли даєш пояснення»: one
+// word «Форестьє» got a guess, «чоловік із дружиною, що прийшли в гості», while the index knew Шарль and Мадлена).
+// Words as the page's lookup (src/renderer/readers.js) compares them: no accents, any case ending.
+const flatWords = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u00ad]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase().split(" ").filter(Boolean);
+const stemOf = (w) => w.slice(0, Math.max(4, w.length - 2));
+const sameWord = (w, x) => x === w || (w.length > 3 && x.length > 3 && (x.startsWith(stemOf(w)) || w.startsWith(stemOf(x))));
+// The entries a selected name may be: every word of the selection a word of the entry's name («Форестьє» → Шарль and
+// Мадлена; «Антоніни Куліш» → «Куліш, Антоніна»). A capitalised selection of up to five words only.
+function namesFor(index, text) {
+  const sel = flatWords(text);
+  if (!index?.length || !sel.length || sel.length > 5 || !/^\p{Lu}/u.test(String(text).trim())) return [];
+  return index.filter((e) => {
+    const words = flatWords(e.name);
+    return sel.every((w) => words.some((x) => sameWord(w, x)));
+  });
+}
+// The entries a passage mentions, those in `first` (the selection) ahead, `max` at most. A person or a place by its
+// capitalised words met capitalised in the text: all the words before a comma, or of a name in brackets («Васюта
+// Ніженський (Золотаренко)»), or one word no other entry has («Мадлена», «Леся»; «Петро» is two people's, so not alone).
+// A term («палата депутатів») by all its words.
+function namesIn(index, first, rest = "", max = 10) {
+  if (!index?.length) return [];
+  const capsOf = (s) => (String(s || "").match(/\p{Lu}[\p{L}\p{M}'’ʼ-]*/gu) || []).flatMap(flatWords);
+  const keyWords = (e) => capsOf(e.name).filter((w) => w.length >= 3);
+  const all = index.map(keyWords);
+  const own = (w, i) => !all.some((ws, j) => j !== i && ws.some((x) => sameWord(w, x)));
+  const parts = (name) => [name.replace(/\([^)]*\)/g, "").split(",")[0], ...(name.match(/\(([^)]*)\)/g) || [])];
+  const texts = [first, rest].map((s) => ({ caps: capsOf(s), all: flatWords(s) }));
+  const has = (t, e, i) => {
+    const seen = (w) => t.caps.some((x) => sameWord(w, x));
+    if (/^\p{Lu}/u.test(e.name)) {
+      if (all[i].some((w) => own(w, i) && seen(w))) return true;
+      return parts(e.name).some((part) => {
+        const words = capsOf(part).filter((w) => w.length >= 3);
+        return words.length && words.every(seen);
+      });
+    }
+    const words = flatWords(e.name.split(",")[0]).filter((w) => w.length >= 3);
+    return words.length && words.every((w) => t.all.some((x) => sameWord(w, x)));
+  };
+  const out = [];
+  for (const t of texts) index.forEach((e, i) => out.length < max && !out.includes(e) && has(t, e, i) && out.push(e));
+  return out;
+}
+
+module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, firstIn, exactFirst, namesFor, namesIn, MIN, MIN_PAPER };

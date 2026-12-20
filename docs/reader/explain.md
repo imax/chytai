@@ -26,3 +26,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (the next card reads them from the cache) and adds `EARLIER_NOTE`: don't repeat them, a few words where needed, no
   «як я вже казав». The kept card's messages leave them out. A page's own `earlier` is dropped. Paper books already
   had their earlier questions; their note got the same «don't repeat background» line. The system prompt is unchanged.
+
+- Names from the book's «Імена й поняття» (Max 2026-12-20): an account's e-book explanation gets the index entries the
+  passage names, up to the reader's place, as `<book_index>` + `NAMES_NOTE` in the last text block (after the earlier
+  cards' cache breakpoint): `indexHere` / `namesIn`, details in names-index.md.

@@ -44,6 +44,10 @@ const PROMPT = `A reader of a book selected one word and wants to know at once w
 // shows, or what a well-known place or person is.
 const NAME = `A reader of a book selected one capitalised word and wants to know at once what it means here. If it is the name of a character of this book, answer in Ukrainian with only what this sentence itself shows about them, in a few words, or just «персонаж книжки»; never guess family ties, ranks or roles. If it is a well-known real place, person or thing, say in a few words what it is. If it is not a name, give its meaning as used in this sentence: a plain synonym, or at most ten words. One line only: no notes, no doubts, no reasoning, no preamble, no quotes, no repeating the word, no full stop.`;
 
+// A name the book's index has more than once («Форестьє»: Шарль and Мадлена; Max 2026-12-20, «Дивись спочатку імена і
+// поняття»): the sentence picks from the index's lines, nothing guessed. Never kept: the next sentence may mean the other.
+const INDEX = `A reader of a book selected a name and wants to know at once who or what it is here. The book's index lists the entries below that this name may be. Using only those lines and the sentence, answer in Ukrainian who is meant here, in a few words: one entry's line, or two in one short phrase when the sentence means both (a couple, a family). If the sentence doesn't show which, name each briefly. Never add what the lines don't say. One line only: no notes, no doubts, no reasoning, no preamble, no quotes, no repeating the word, no full stop.`;
+
 // One clean meaning: its first line, without what a model sometimes adds after it (Max's «Кирило», 2026-11-17: a
 // Ukrainian answer, then «Actually I need to be careful: in "Чорна рада"…»). Ukrainian answer, so four Latin words
 // in a row are notes, not meaning.
@@ -72,7 +76,10 @@ function midName(word, sentence) {
 // kept, and one kept before is dropped, so the next tap asks again.
 const unsure = (t) => /\?|\bАле\s+(?:в|у)\s+контексті|\bчи то\b/i.test(t);
 
-async function meaning(apiKey, { word, sentence, title, author }) {
+async function meaning(apiKey, { word, sentence, title, author, names = [] }) {
+  // The book's index first: one entry is the answer, several go to the model with the sentence.
+  if (names.length === 1) return { text: names[0].line, index: true };
+  if (names.length > 1) return fromIndex(apiKey, { word, sentence, title, author, names });
   const k = `${title}|${author || ""}|${keyOf(word, sentence)}`;
   if (kept.has(k) && !unsure(kept.get(k))) return { text: kept.get(k), kept: true };
   kept.delete(k);
@@ -100,6 +107,20 @@ async function meaning(apiKey, { word, sentence, title, author }) {
   return { text, model: m.model, usage: m.usage };
 }
 
+async function fromIndex(apiKey, { word, sentence, title, author, names }) {
+  const client = new Anthropic({ apiKey });
+  const list = names.slice(0, 6).map((e) => `${e.name} — ${e.line}`).join("\n");
+  const m = await client.messages.create({
+    model: MODEL,
+    max_tokens: 1024,
+    system: [{ type: "text", text: INDEX, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: `Книжка: «${title}»${author ? `, ${author}` : ""}\nПокажчик:\n${list}\nРечення: ${sentence}\nСлово: ${word}` }],
+    output_config: { effort: "low" },
+  });
+  const text = tidy(m.content.filter((b) => b.type === "text").map((b) => b.text).join(""), 200);
+  return { text: text && !unsure(text) ? text : names.slice(0, 3).map((e) => `${e.name}: ${e.line}`).join("; "), model: m.model, usage: m.usage, index: true };
+}
+
 // Both calls' tokens, for the spend log.
 function sumUsage(a = {}, b = {}) {
   const out = { ...b };
@@ -107,4 +128,4 @@ function sumUsage(a = {}, b = {}) {
   return out;
 }
 
-module.exports = { meaning, tidy, midName, setFile, keyOf, unsure, PROMPT, MODEL };
+module.exports = { meaning, tidy, midName, setFile, keyOf, unsure, PROMPT, INDEX, MODEL };

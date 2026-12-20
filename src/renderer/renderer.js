@@ -1785,8 +1785,11 @@ function wordCard(sel) {
   const c = sel.context || {};
   const sentence = [String(c.before || "").split(/(?<=[.!?…])\s+/).pop(), text, String(c.after || "").split(/(?<=[.!?…])\s/)[0]].join(" ").replace(/\s+/g, " ").trim().slice(-600);
   window.reader
-    .word({ word: text, sentence, title: c.bookTitle || "", author: c.author || "" })
-    .then((r) => n === wordAsked && put(r.text || "не вдалося", !r.text))
+    .word({ word: text, sentence, title: c.bookTitle || "", author: c.author || "", book: current?.path || "", cfi: typeof sel.cfiRange === "string" ? sel.cfiRange : "" })
+    .then((r) => {
+      if (r.index) window.ReadingTime?.count("word-index");
+      if (n === wordAsked) put(r.text || "не вдалося", !r.text);
+    })
     .catch(() => n === wordAsked && put("немає зв'язку", true));
 }
 

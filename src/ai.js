@@ -151,6 +151,8 @@ function firstMessage(ctx, mode) {
   parts.push(`<context_before>\n${ctx.before || ""}\n</context_before>`);
   parts.push(`<selection>\n${ctx.selection}\n</selection>`);
   parts.push(`<context_after>\n${ctx.after || ""}\n</context_after>`);
+  const names = mode !== "translate" && Array.isArray(ctx.names) ? ctx.names.filter((e) => e?.name && e?.line).slice(0, 10) : [];
+  if (names.length) parts.push(`${NAMES_NOTE}\n<book_index>\n${names.map((e) => `${e.name} — ${e.line}`).join("\n")}\n</book_index>`);
   const earlier = mode !== "translate" && Array.isArray(ctx.earlier) ? ctx.earlier.filter((c) => c?.turns?.length) : [];
   if (earlier.length) parts.push(EARLIER_NOTE);
   if (mode === "translate") {
@@ -170,6 +172,11 @@ function firstMessage(ctx, mode) {
   blocks[blocks.length - 1].cache_control = { type: "ephemeral" };
   return { role: "user", content: [...blocks, { type: "text", text: parts.join("\n\n") }] };
 }
+
+// Max 2026-12-20 («Дивись спочатку імена і поняття коли даєш пояснення»): «Форестьє» got a guess while the book's
+// «Імена й поняття» knew both Шарль and Мадлена. server/index.js puts in the entries the passage names (indexHere,
+// namesIn), up to the reader's place.
+const NAMES_NOTE = `<book_index> lists entries of this book's own index of names and terms that this passage mentions, made from the whole text. Rely on it for who a person is, how people are related, and what a place or term is in this book, rather than guessing from the passage; where a name fits several entries, the passage shows which one. Don't mention the index itself.`;
 
 // Max 2026-12-20 («Троянки», «Любий друг»): each card was written on its own, so the same background came back five to
 // seven times (Мелос, «Агамемнон» Есхіла, «антисемітські штампи»), the same closing point about the hero too, and the

@@ -4704,14 +4704,17 @@ api.post("/word", guestsCannot("Без входу пояснень немає.")
   const word = String(req.body?.word || "").trim().slice(0, 60);
   if (!apiKey || !word) return res.status(400).json({ error: "word" });
   try {
+    // A name the book's «Імена й поняття» has comes from there (Max 2026-12-20), not from a guess.
+    const names = readersLib.namesFor(await indexHere(req, safeBookName(req.body?.book), req.body?.cfi).catch(() => []), word);
     const r = await require("./word").meaning(apiKey, {
       word,
       sentence: String(req.body?.sentence || word).replace(/\s+/g, " ").slice(0, 600),
       title: String(req.body?.title || "").slice(0, 300),
       author: String(req.body?.author || "").slice(0, 200),
+      names,
     });
     if (r.usage) recordExplain(req, { model: r.model, usage: r.usage }, { count: false });
-    res.json({ text: r.text });
+    res.json({ text: r.text, ...(r.index ? { index: true } : {}) });
   } catch (err) {
     res.status(502).json({ error: describeError(err) });
   }
@@ -4903,6 +4906,20 @@ function cfiBefore(a, b) {
   for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] < y[i];
   return x.length <= y.length;
 }
+// The reader's «Імена й поняття» of an e-book up to a place (Max 2026-12-20, «Дивись спочатку імена і поняття коли
+// даєш пояснення»): the entries reached by the selection's CFI, or the saved place, and two per cent past the saved
+// progress, so a name met on this very page is in. A finished book: all. [] when the book has none.
+async function indexHere(req, name, cfi) {
+  if (req.guest || !name || !/\.epub$/i.test(name)) return [];
+  const f = await readersFor(req, name);
+  const r = readersLib.withText(f?.r, f?.b ? readers.readText(f.b.key) : null);
+  if (!r?.index?.length) return [];
+  const u = userState(req.acct);
+  const pct = Number.isFinite(u.progress?.[name]?.pct) ? u.progress[name].pct + 2 : null;
+  const pos = readersLib.cfiKey(typeof cfi === "string" ? cfi : "") || readersLib.cfiKey(u.positions?.[name]);
+  return readersLib.forReader(r, { pos, pct, all: !!u.finished?.[name] }).index;
+}
+
 function earlierExplained(req, ctx) {
   const book = typeof ctx.book === "string" ? ctx.book : "";
   if (!book || paper.NAME.test(book)) return [];
@@ -4954,11 +4971,21 @@ api.post("/explain", async (req, res) => {
   // The earlier cards are the server's to add (a page's own list is dropped): an account's e-book explanation.
   if (request.context && typeof request.context === "object" && !request.context.paper) {
     delete request.context.earlier;
+    delete request.context.names;
     if (!req.guest && request.context.selection && !request.messages && request.mode !== "translate") {
       try {
         request.context.earlier = earlierExplained(req, request.context);
       } catch (err) {
         console.error("earlier explained:", err.message);
+      }
+      // Who the passage's names are, from the book's «Імена й поняття» (Max 2026-12-20), never the page's own list.
+      try {
+        const c = request.context;
+        const book = typeof c.book === "string" ? safeBookName(c.book) : "";
+        const index = await indexHere(req, book, c.cfi);
+        request.context.names = readersLib.namesIn(index, String(c.selection || ""), `${String(c.before || "").slice(-1500)} ${String(c.after || "").slice(0, 600)}`).map((e) => ({ name: e.name, line: e.line }));
+      } catch (err) {
+        console.error("explain names:", err.message);
       }
     }
   }

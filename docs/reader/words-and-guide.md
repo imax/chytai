@@ -13,7 +13,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (server/word.js, Sonnet low effort, ~1 s; one word = one meaning in a book, Max 2026-11-17: the first answer is kept
   by book + word for every reader and every sentence, `DATA_DIR/word-kept.json`, 5,000 at most). A capitalised word
   gets the `NAME` prompt (only what the sentence shows, never a guessed kinship); answers go through `tidy()`. One that
-  thinks aloud (a «?», «але в контексті», bot №20 2026-12-19) is asked once more and never kept (`unsure`). The
+  thinks aloud (a «?», «але в контексті», bot №20 2026-12-19) is asked once more and never kept (`unsure`). A name the book's «Імена й поняття» has comes from there first, never from the kept answer (Max 2026-12-20; names-index.md). The
   reader's «Адмінка» «Одне слово» = selected words, how many were in the book's list (`word-list`), and the cost.
   Proactive hints and words prepared ahead were tried and Max said no (2026-11-17): don't bring them back.
 - A free-shelf list by hand, still possible (only with Max's OK in the thread, one book at a time):
