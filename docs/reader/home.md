@@ -63,7 +63,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (the computer's row too: opened within 30 days, the current one first), up to 8 slides in `.r-now-car`, one whole book a
   swipe (scroll-snap, `scroll-snap-stop: always`, a 40 px gap hides the next one's edge, Max: «не показуємо край»), dots
   `.r-now-pips`. The page's html doesn't depend on the slide shown: `nowSync` (a captured scroll listener, and after each
-  `renderHome`) moves the dot and the head «⋯»'s `data-menu`, and scrolls back to the book shown before a redraw (`nowAt`).
+  `renderHome`) moves the dot and the head «⋯»'s `data-menu`, and scrolls back to the book shown before a redraw (`nowAt`). The carousel is as tall as the book on screen
+  (`nowSync` sets its height, slides keep their own; Max 2026-12-20: a short title had a gap under its button when another
+  book's title took a line more).
   Taps `now-swipe`.
   The pages a home block's «Усі» opens (`mine`, `want`, `mentions`; Max 2026-12-14, «на згаданих майже 300») have a
   search under the title from 13 books (home.js `qField` / `qWords` / `qFits`, `pageQ` per page, reset when the page

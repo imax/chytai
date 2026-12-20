@@ -3006,7 +3006,7 @@ button.rs-row { cursor: pointer; }
 
 /* «Читаю зараз» on a phone with several books (Max 2026-12-08, variant Р2): one whole book at a time, sideways, no edge
    of the next one showing; the padding keeps the cover's shadow and the gap hides the neighbour (home.js `nowHtml`). */
-.r-now-car { display: flex; gap: 40px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: -6px -20px -14px; padding: 6px 20px 14px; scroll-padding-inline: 20px; }
+.r-now-car { display: flex; gap: 40px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: -6px -20px -14px; padding: 6px 20px 14px; scroll-padding-inline: 20px; overflow-y: hidden; align-items: flex-start; transition: height .2s var(--ease-out); }
 .r-now-car::-webkit-scrollbar { display: none; }
 .r-now-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 .r-now-pips { display: flex; justify-content: center; gap: 7px; margin-top: 16px; }

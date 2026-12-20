@@ -1148,6 +1148,10 @@
     const path = slides[i]?.dataset.path;
     if (!put && path !== nowAt.path && nowAt.path) window.ReadingTime?.count("now-swipe");
     nowAt = { path, i };
+    // The block is as tall as the book on screen (Max 2026-12-20: a book with a short title had empty space under its
+    // button when another one's title took a line more): style.css `.r-now-car` lets each slide keep its own height.
+    const h = slides[i]?.offsetHeight;
+    if (h) car.style.height = `${h + 20}px`; // + the carousel's padding 6 + 14
     car.parentElement.querySelectorAll(".r-now-pips i").forEach((d, k) => d.classList.toggle("on", k === i));
     const dots = car.parentElement.querySelector(".r-now-more");
     if (dots && path) dots.dataset.menu = path;
@@ -1158,6 +1162,7 @@
     if (!e.target?.classList?.contains("r-now-car") || nowFrame) return;
     nowFrame = requestAnimationFrame(() => ((nowFrame = 0), nowSync(false)));
   }, true);
+  window.addEventListener("resize", () => page === "home" && nowSync(false)); // another width, another height
   const SLIDERS = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h9M15.5 6H17M3 14h3M9.5 14H17"/><circle cx="13.75" cy="6" r="1.75"/><circle cx="7.75" cy="14" r="1.75"/></svg>`;
   const lookBtn = `<button type="button" class="r-look-btn" data-act="mine-look" title="Мої книжки" aria-label="Як показувати мої книжки">${SLIDERS}</button>`;
   // The header's title, aside and which books show: shared with the folders' tiles (folders.js).
