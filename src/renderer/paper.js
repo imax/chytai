@@ -938,6 +938,7 @@
       // Only the book's words, without the explanation: it stays in «Запитання» anyway (Max, 2026-11-04).
       // A selection is its own quote; for marks on a photo the answer starts each passage with its words in bold.
       const quotes = c.sel && !c.img ? [c.sel] : marksQuoted(c.turns[0]?.a || "");
+      if (!quotes.length && !c.sel) quotes.push(...askedQuote(c.turns[0]?.q || "", c.turns[0]?.a || ""));
       let n;
       if (quotes.length) for (const q of quotes) n = (await addNote({ text: q, quote: true, page: c.page })) || n;
       else n = await addNote({ text: c.turns[0]?.q || c.sel || "Питання", comment: window.Mentions?.plain(last.a) ?? last.a, page: c.page });
@@ -998,6 +999,20 @@
   // bold words inside the explanation's bullets).
   function marksQuoted(text) {
     return [...text.matchAll(/^\*\*[«"“„]([^\n]+?)[»"”“]\*\*/gm)].map((m) => m[1].trim()).filter((q) => q.split(/\s+/).length >= 3);
+  }
+
+  // A quote typed or dictated as the question (bot №17 2026-12-19, «A scholar is a candle…»): the answer gives the
+  // book's words in bold «…», set right where the question misheard them; that passage is the note, not the talk.
+  function askedQuote(q, a) {
+    const words = (s) => s.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+    const qw = new Set(words(q));
+    if (qw.size < 4) return [];
+    for (const m of a.matchAll(/\*\*[«"“„]([^\n]+?)[»"”“]\*\*/g)) {
+      const t = m[1].replace(/\*/g, "").trim();
+      const tw = words(t);
+      if (tw.length >= 4 && tw.filter((w) => qw.has(w)).length >= tw.length * 0.6) return [t];
+    }
+    return [];
   }
 
   // ---------- Запитати / Пояснити: the answer right on the page (v3, Max: no card, there's no text it'd cover) ----------

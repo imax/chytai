@@ -2529,7 +2529,30 @@ api.get("/library", async (req, res) => {
   if (!req.guest) for (const [name, p] of Object.entries(u.paper || {})) list.push(paper.listEntry(name, p, u));
   res.json({ folders: [], books: list, free, lastBook: u.lastBook || (req.guest ? guestBooks(req)[0]?.name : null) || null });
   if (!req.guest) tidyListed(req, list).catch((err) => console.error("tidy listed:", err.message));
+  if (!req.guest) paperFromCatalog(req.acct, u).catch((err) => console.error("paper catalog:", err.message));
 });
+
+// A paper book added by a typed title the catalog lacked takes the catalog's book (its cover and page) once the catalog
+// has it (bot №18 2026-12-19: «How to Read and Why» came into the catalog later and kept the coloured block). Asked in
+// the background of the library's list, a few books at a time, at most every PAPER_CAT_MS a book (kept in memory).
+const PAPER_CAT_MS = 6 * 3600000;
+const paperCatAt = new Map();
+async function paperFromCatalog(acct, u) {
+  const due = Object.entries(u.paper || {}).filter(([n, p]) => p.title && !p.cover && !p.href && Date.now() - (paperCatAt.get(`${acct}/${n}`) || 0) > PAPER_CAT_MS).slice(0, 3);
+  if (!due.length) return;
+  if (paperCatAt.size > 5000) paperCatAt.clear();
+  let changed = false;
+  for (const [n, p] of due) {
+    paperCatAt.set(`${acct}/${n}`, Date.now());
+    mentions.again(p.title, p.author || "");
+    const b = await mentions.match(p.title, p.author || "").catch(() => null);
+    if (!b?.href || u.paper?.[n] !== p || p.href || p.cover) continue;
+    p.href = b.href;
+    if (typeof b.cover === "string" && /^https:\/\//.test(b.cover)) p.cover = b.cover;
+    changed = true;
+  }
+  if (changed) saveState();
+}
 
 api.get("/book", (req, res) => {
   const name = safeBookName(req.query.path);

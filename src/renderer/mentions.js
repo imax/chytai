@@ -379,8 +379,8 @@ window.Mentions = (() => {
       let top = `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
-      // «Де взяти» only on a «Хочу прочитати» card (Max 2026-12-16), never here.
-      const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
+      // «Де взяти» under the button, as on a «Хочу прочитати» card (Max 2026-12-19, bot №21; not a book one has).
+      const want = guest() || !data ? "" : wantHtml(cat, b, data.pending) + (b && !b.mine && window.Want?.buy ? window.Want.buy(b) : "");
       const page = cat?.href ? `<p class="pf-page"><a href="${esc(cat.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
       const drop = m.id && m.src ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";
       d.mention = m;

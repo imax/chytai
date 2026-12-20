@@ -139,8 +139,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the site's `POST /api/reader-community {id, key}` = other readers' «Читаю» from `social.all()` (no «Покинуто», kids'
   shelf, Russian; no noindex reader) and books written into «Щоденник» in 14 days (`diaryRecent`, Max 2026-12-14), newest first, one a book, minus every book on the asker's own shelf, one a reader (the «Читаю» marked last, bot №27); `n` = readers
   with it on «Читаю»; 2 min cache. The reader's `GET /api/community` (2 min per account, a kept part offline). Tiles carry
-  the reader's name; a tap = home.js `catalogCard(null, book, lead, who)` with «Читає X» and «Додати в тему» as on a mentioned book's
-  card (mentions.js `topicsFor`; the topic shows «Читає X» as its why; no «Читаю паперову», Max 2026-12-14, bot №4)
+  the reader's name; a tap = home.js `catalogCard(null, book, "", who)` with «Де взяти» (`Want.buy`, in place of «Читає X», Max 2026-12-19,
+  bot №21) and «Додати в тему» as on a mentioned book's card (mentions.js `topicsFor`; the topic shows «Читає X» as its why; no «Читаю паперову», Max 2026-12-14, bot №4)
   (taps `act-comm-*`); «Усі» = the
   site's /community. Only «Читаю» (Max: rated or wanted books would need explaining). `homeBlocks` puts a key new since
   the saved order after its default predecessor.

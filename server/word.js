@@ -67,19 +67,32 @@ function midName(word, sentence) {
   return at > 0 && /[\p{L}\d,;]\s+$/u.test(sentence.slice(0, at));
 }
 
+// An answer that thinks aloud in Ukrainian (bot №20 2026-12-19, «тронували»: «…у значенні «рушати»? Але в контексті
+// Фолі-Бержер: … тобто «царювали»»): a question or a «але в контексті» in one meaning. It is asked once more and never
+// kept, and one kept before is dropped, so the next tap asks again.
+const unsure = (t) => /\?|\bАле\s+(?:в|у)\s+контексті|\bчи то\b/i.test(t);
+
 async function meaning(apiKey, { word, sentence, title, author }) {
   const k = `${title}|${author || ""}|${keyOf(word, sentence)}`;
-  if (kept.has(k)) return { text: kept.get(k), kept: true };
+  if (kept.has(k) && !unsure(kept.get(k))) return { text: kept.get(k), kept: true };
+  kept.delete(k);
   const client = new Anthropic({ apiKey });
-  const m = await client.messages.create({
+  const ask = () => client.messages.create({
     model: MODEL,
     max_tokens: 1024,
     system: midName(word, sentence) ? NAME : PROMPT,
     messages: [{ role: "user", content: `Книжка: «${title}»${author ? `, ${author}` : ""}\nРечення: ${sentence}\nСлово: ${word}` }],
     output_config: { effort: "low" },
   });
-  const text = tidy(m.content.filter((b) => b.type === "text").map((b) => b.text).join(""), 200);
-  if (text) {
+  let m = await ask();
+  let text = tidy(m.content.filter((b) => b.type === "text").map((b) => b.text).join(""), 200);
+  if (unsure(text)) {
+    const first = m;
+    m = await ask();
+    text = tidy(m.content.filter((b) => b.type === "text").map((b) => b.text).join(""), 200);
+    m.usage = sumUsage(first.usage, m.usage);
+  }
+  if (text && !unsure(text)) {
     kept.set(k, text);
     if (kept.size > WORD_KEEP) kept.delete(kept.keys().next().value);
     save();
@@ -87,4 +100,11 @@ async function meaning(apiKey, { word, sentence, title, author }) {
   return { text, model: m.model, usage: m.usage };
 }
 
-module.exports = { meaning, tidy, midName, setFile, keyOf, PROMPT, MODEL };
+// Both calls' tokens, for the spend log.
+function sumUsage(a = {}, b = {}) {
+  const out = { ...b };
+  for (const [key, v] of Object.entries(a)) if (typeof v === "number") out[key] = v + (typeof b[key] === "number" ? b[key] : 0);
+  return out;
+}
+
+module.exports = { meaning, tidy, midName, setFile, keyOf, unsure, PROMPT, MODEL };

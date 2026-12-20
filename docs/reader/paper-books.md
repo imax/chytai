@@ -23,7 +23,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `shortQuotes`, Max 2026-12-13: «я памʼятаю сторінку», then: never cut a sentence); a piece the mark cut mid-sentence
   at either end («…the gamble …») is no sentence and never the one shown (2026-12-14: Max took it for another passage);
   the prompt leaves out a line a mark's tail only touches; on screen only, the kept answer
-  stays whole, so «В нотатки» saves the whole passage.
+  stays whole, so «В нотатки» saves the whole passage. A quote typed or dictated as the question: «В нотатки» saves the
+  answer's bold «…» passage that shares most of its words (paper.js `askedQuote`, bot №17 2026-12-19), not the talk.
+  A paper book added by a title the catalog lacked takes the catalog's cover and page once it is there (`paperFromCatalog`
+  in server/index.js, from the library's list, every 6 h a book, bot №18 2026-12-19).
   A photo question with no words of its own is headed «Обведене на фото» / «Сторінка з фото» (Max 2026-12-16, bot
   №9: the headings Haiku made from the answer, 2026-12-14–16, went; a chat's kept `title` is not shown).
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
