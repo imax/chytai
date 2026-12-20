@@ -4865,6 +4865,41 @@ async function paperBackground(req, ctx) {
   };
 }
 
+// A new explanation in an e-book sees this reader's recent explanations in the same book (Max 2026-12-20, «Троянки»
+// and «Любий друг»: each card is asked on its own, so Мелос, Кассандра's death in «Агамемноні» or the antisemitic
+// gossip came back five to seven times, and the new in a card got lost). Only cards from before this place, so no
+// later plot slips in. The window moves in steps of EARLIER_STEP, so the next card reads the same list back from
+// the prompt cache (src/ai.js puts a cache breakpoint after it) and pays only for the newest answer.
+const EARLIER_MIN = 8;
+const EARLIER_STEP = 4;
+const EARLIER_CHARS = 2500;
+// Where a CFI points, as numbers to compare: the path's steps and the character offset, without the [id]
+// assertions; a range counts from its start. null when it isn't an EPUB CFI.
+function cfiSteps(cfi) {
+  const m = /^epubcfi\((.*)\)$/.exec(String(cfi || ""));
+  if (!m) return null;
+  const [base, start = ""] = m[1].replace(/\[[^\]]*\]/g, "").split(",");
+  const steps = (base + start).split(/[/!:]/).filter(Boolean).map(Number);
+  return steps.length && steps.every(Number.isFinite) ? steps : null;
+}
+function cfiBefore(a, b) {
+  const x = cfiSteps(a);
+  const y = cfiSteps(b);
+  if (!x || !y) return true;
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] < y[i];
+  return x.length <= y.length;
+}
+function earlierExplained(req, ctx) {
+  const book = typeof ctx.book === "string" ? ctx.book : "";
+  if (!book || paper.NAME.test(book)) return [];
+  const cut = (v, max) => (String(v || "").length > max ? String(v).slice(0, max).replace(/\s+\S*$/, "") + "…" : String(v || ""));
+  const list = bookItems(req, "chats", book)
+    .filter((c) => c?.mode !== "translate" && c.turns?.[0]?.a && (!ctx.cfi || c.cfi !== ctx.cfi) && (!ctx.cfi || cfiBefore(c.cfi, ctx.cfi)))
+    .sort((a, b) => (a.at || 0) - (b.at || 0));
+  const from = Math.max(0, Math.floor((list.length - EARLIER_MIN) / EARLIER_STEP) * EARLIER_STEP);
+  return list.slice(from).map((c) => ({ sel: cut(c.sel, 200), turns: c.turns.filter((t) => t?.a).map((t) => ({ q: cut(t.q, 300), a: cut(t.a, EARLIER_CHARS) })) }));
+}
+
 api.post("/explain", async (req, res) => {
   const request = req.body?.request;
   if (!request || typeof request !== "object") return res.status(400).json({ error: "bad request" });
@@ -4900,6 +4935,17 @@ api.post("/explain", async (req, res) => {
       Object.assign(request.context, more);
     } catch (err) {
       console.error("paper background:", err.message);
+    }
+  }
+  // The earlier cards are the server's to add (a page's own list is dropped): an account's e-book explanation.
+  if (request.context && typeof request.context === "object" && !request.context.paper) {
+    delete request.context.earlier;
+    if (!req.guest && request.context.selection && !request.messages && request.mode !== "translate") {
+      try {
+        request.context.earlier = earlierExplained(req, request.context);
+      } catch (err) {
+        console.error("earlier explained:", err.message);
+      }
     }
   }
   if (req.guest) {

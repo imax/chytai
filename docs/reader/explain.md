@@ -17,3 +17,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   Nothing is drawn over the passage. The block is CSS only (`askBlocks` / `askTap` / `askCss` in renderer.js: the
   paragraph's `data-ask` + `::after`): never insert nodes into the book's DOM, every CFI (places, notes, explanations)
   would shift; epub.js `ignoreClass` is too buggy for that. After a layout change call `redrawMarks()`.
+
+- No repeats in one book (Max 2026-12-20, «Троянки», «Любий друг»: the same background 5–7 times). An account's new
+  explanation of a selection in an e-book (not a translation, not a follow-up) gets the reader's recent explanations
+  in that book: `earlierExplained` in server/index.js (kept `chats` before this place by CFI, by time; 8 to 11 of
+  them, the window moves in steps of 4 so the list stays the same between steps), the page sends `book` and `cfi` in
+  the context (runTurn). src/ai.js `firstMessage` puts each as its own block with a cache breakpoint after the last
+  (the next card reads them from the cache) and adds `EARLIER_NOTE`: don't repeat them, a few words where needed, no
+  «як я вже казав». The kept card's messages leave them out. A page's own `earlier` is dropped. Paper books already
+  had their earlier questions; their note got the same «don't repeat background» line. The system prompt is unchanged.

@@ -2184,7 +2184,9 @@ function runTurn(conv, question) {
 
   let request;
   if (!conv.messages) {
-    request = { context: { ...conv.context, question: question || undefined }, mode: conv.mode };
+    // The book and the place let the server add this reader's recent explanations in the book (server/index.js
+    // earlierExplained), so a new one doesn't retell them.
+    request = { context: { ...conv.context, question: question || undefined, book: current?.path, cfi: typeof conv.cfiRange === "string" ? conv.cfiRange : undefined }, mode: conv.mode };
   } else {
     request = { messages: [...conv.messages, { role: "user", content: question }], mode: conv.mode };
   }

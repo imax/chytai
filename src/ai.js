@@ -97,7 +97,7 @@ function paperMessage(ctx, mode) {
   ].filter(Boolean);
   // Background, not threads to tie together (Max 2026-12-01, bot №5 of the week: nearly every answer said «перегукується
   // з вашою нотаткою на с. 29», «відповідь на сумнів зі с. 33», mostly with no real link).
-  const apart = earlier.length || notes.length ? " Use the earlier questions and the notes only to know how far the reader is and who is who: answer this passage on its own. Don't tie it to an earlier answer, page or note («перегукується з…», «як на с. 33», «пор. вашу нотатку»), unless the passage itself points back to it or can't be understood without it." : "";
+  const apart = earlier.length || notes.length ? " Use the earlier questions and the notes only to know how far the reader is and who is who: answer this passage on its own. Don't tie it to an earlier answer, page or note («перегукується з…», «як на с. 33», «пор. вашу нотатку»), unless the passage itself points back to it or can't be understood without it. Don't repeat background an earlier answer already gave (Max 2026-12-20); a few words are enough where this passage needs it." : "";
   const knowing = known.length
     ? `Rely on what you know about the book and on these: ${known.join("; ")}. Don't open with a disclaimer about how well you know the book; where an answer needs a fact you don't have, say so in a few words at that point.${apart}`
     : "Rely on what you know about the book. If you don't know this book well, say so in one line and answer from general knowledge.";
@@ -151,6 +151,8 @@ function firstMessage(ctx, mode) {
   parts.push(`<context_before>\n${ctx.before || ""}\n</context_before>`);
   parts.push(`<selection>\n${ctx.selection}\n</selection>`);
   parts.push(`<context_after>\n${ctx.after || ""}\n</context_after>`);
+  const earlier = mode !== "translate" && Array.isArray(ctx.earlier) ? ctx.earlier.filter((c) => c?.turns?.length) : [];
+  if (earlier.length) parts.push(EARLIER_NOTE);
   if (mode === "translate") {
     parts.push("Translate the selection.");
   } else if (ctx.question) {
@@ -158,8 +160,21 @@ function firstMessage(ctx, mode) {
   } else {
     parts.push("Explain the selection.");
   }
-  return { role: "user", content: parts.join("\n\n") };
+  if (!earlier.length) return { role: "user", content: parts.join("\n\n") };
+  // One block per earlier card and a cache breakpoint after the last: the next card in the book sends the same
+  // blocks plus one, and reads these back from the cache (server/index.js earlierExplained moves its window in steps).
+  const blocks = earlier.map((c, i) => ({
+    type: "text",
+    text: `${i ? "" : "<earlier_explanations>\n"}<explanation passage="${String(c.sel || "").replace(/["\n]+/g, " ")}">\n${c.turns.map((t, j) => `${j && t.q ? `Q: ${t.q}\nA: ` : ""}${t.a}`).join("\n\n")}\n</explanation>${i === earlier.length - 1 ? "\n</earlier_explanations>" : ""}`,
+  }));
+  blocks[blocks.length - 1].cache_control = { type: "ephemeral" };
+  return { role: "user", content: [...blocks, { type: "text", text: parts.join("\n\n") }] };
 }
+
+// Max 2026-12-20 («Троянки», «Любий друг»): each card was written on its own, so the same background came back five to
+// seven times (Мелос, «Агамемнон» Есхіла, «антисемітські штампи»), the same closing point about the hero too, and the
+// new in a card got lost. Not a back-reference either (paper books, 2026-12-01: «перегукується з…» on every answer).
+const EARLIER_NOTE = `<earlier_explanations> holds your recent explanations to this reader in this book, oldest first; they have read them. Don't repeat what those already told: background, history, a myth, a book you already named, the same point about a character, a theme or the author's aim, the same closing remark. Where this passage needs such a point, a few words are enough, without pointing back to the earlier note («як я вже казав», «ми вже бачили»). Spend the answer on what is new in this passage; if little is new, a short answer is right.`;
 
 /**
  * Streams an explanation.
@@ -174,6 +189,8 @@ async function explain({ apiKey, model, language, style, customStyle, request, s
   const messages = request.messages
     ? request.messages.map((m) => (m.role === "assistant" && Array.isArray(m.content) ? { ...m, content: m.content.filter((b) => b.type === "text") } : m))
     : [firstMessage(request.context, request.mode)];
+  // The kept card goes on without the earlier cards: they were background for its first answer only.
+  const kept = request.messages || !request.context?.earlier?.length ? messages : [firstMessage({ ...request.context, earlier: null }, request.mode)];
 
   // Prompt caching: the system prompt is the same for every reader with the same style, so it sits behind a
   // cache breakpoint. A follow-up («Детальніше», a question) resends the whole card, so it also caches up
@@ -211,7 +228,7 @@ async function explain({ apiKey, model, language, style, customStyle, request, s
     throw new Error("Модель відмовилася відповідати на цей фрагмент.");
   }
   return {
-    messages: [...messages, { role: "assistant", content: message.content }],
+    messages: [...kept, { role: "assistant", content: message.content }],
     model: message.model + (message.usage?.speed === "fast" ? FAST : ""),
     truncated: message.stop_reason === "max_tokens",
     // Token counts for the server's usage stats (never shown to the reader).
