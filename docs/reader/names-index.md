@@ -13,8 +13,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   a rebuild leaves `books` empty, nothing posts them to the site); typed questions pass Haiku first (only shareable ones, rewritten neutral). Kept in
   `DATA_DIR/readers/<key>.json`, 180 days unused. `GET /api/readers?book&at&page` gives `index`, what lies before the
   reader's place (all once finished), and `later`, the rest at each entry's first place (Max, bot №19, 2026-12-20,
-  variant Б of canvas CL9jKivfCzE3RsHnQqLtyK): the tab draws it after a «ви тут» line, blurred (`inert`) under a card
-  «Далі в книжці» · «Показати» (`laterHtml`); shown once = shown for that book (localStorage `chytai-rd-open`, the last
+  then «давай всі ховати»): the whole list, `index` and `later`, comes blurred (`inert`) under a card «Обережно, можуть
+  бути спойлери» · «Показати» (`laterHtml`); then `index`, a «ви тут» line and `later`; no `later` (finished) = no
+  blur; shown once = shown for that book (localStorage `chytai-rd-open`, the last
   100 books; stats `readers-later`). The selection card's `lookup` and the «Зміст» search still know only `index`. The page: an e-book's «Імена й поняття» is the second tab of its «Зміст» (Max 2026-12-05, «Поруч зі змістом»;
   phone-read.js `renderToc` / `tocTab`, `Readers.tab`; tabs only when `Readers.kinds` says there is one, `total` too, even before its first entry; the sheet
   opens on «Зміст»); «Ще почитати» is nowhere in the reader since 2026-12-15 (Max: «давай викинемо»; the build still
@@ -44,8 +45,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `u.progress`; `c` chapter, `pt` part, `chapters(toc)`: «V» of «Частина друга»), kept in
   `DATA_DIR/readers/text/<text key>.json`; `/api/readers` merges it with the explanations' build (`withText`). With it
   the index goes in the book's order (`order: "text"`, Max 2026-12-05: «не за алфавітом, а за порядком появи»): the
-  sheet heads each entry's group with the chapter where it first comes up, what lies past the reader's place comes under
-  the blur above (it was left out until 2026-12-20). No «Ще почитати» from the text (Max: it depends on what a reader asks and notes; maybe later, after
+  sheet heads each entry's group with the chapter where it first comes up, what lies past the reader's place comes after
+  «ви тут», behind the blur above (it was left out until 2026-12-20). No «Ще почитати» from the text (Max: it depends on what a reader asks and notes; maybe later, after
   the book is finished, from the reader's own questions). By hand: `POST /agent/readers {"text":{"acct","book"}}` (`"again":true` builds a ready one anew)
   (`readersText`), `{"relabel":{"acct","book","dry"}}` = the kept build's places labelled again from the file's
   contents and made exact again (`seen` = the words round each, `missed` = no page), no model; `GET /agent/readers` → `text`, `?text=<key>` = one whole.

@@ -1,7 +1,7 @@
 // What earlier readers of a book had explained (Max 2026-12-02, server/readers.js): «Імена й поняття» (the index; was «Покажчик» until Max renamed it 2026-12-02) and «Ще почитати» as rows
 // of the book's «Нотатки» panel (each a sheet, `part`; in the e-book's «⋯» until 2026-12-05, a paper book's «⋯» still). The passages others asked about, tinted in the text with a card
 // «Читачі вже питали тут», were taken out the same day (Max: «Не зайшло мені»): don't bring them back.
-// What comes before the reader's place as is; the rest of the book (`later`) under a blur with «Показати» (bot №19).
+// The whole book's index (`index` read, `later` ahead) under a blur till «Показати» (bot №19).
 window.Readers = (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
@@ -101,9 +101,10 @@ window.Readers = (() => {
     if (want.length && window.PhoneRead?.pageAt?.(0)) setTimeout(() => spotAll(path, want), 0);
     return html;
   }
-  // What lies past the reader's place (Max, bot №19: «показувати все але заховати за блуром з попередженням»;
-  // variant Б of canvas CL9jKivfCzE3RsHnQqLtyK, 2026-12-20): what is read as before, then «ви тут» and the rest of
-  // the book under a blur with «Показати». Shown once is shown for that book on this device (the last 100 books).
+  // The whole book's index under a blur with «Показати» (Max, bot №19; variant Б of canvas CL9jKivfCzE3RsHnQqLtyK
+  // blurred only what lies ahead, then the same day А, all: «давай всі ховати і показувати "Обережно, можуть бути
+  // спойлери"»). Once shown: what is read, «ви тут», the rest. Shown once is shown for that book on this device (the
+  // last 100 books). A finished book has nothing ahead to spoil: no blur.
   const OPEN = "chytai-rd-open";
   const opened = () => {
     try {
@@ -121,11 +122,10 @@ window.Readers = (() => {
   }
   function laterHtml(b, d, inBook) {
     const later = d.later || [];
-    const read = rowsHtml(b.path, d.index, inBook, d.order);
-    if (!later.length) return read;
+    if (!later.length) return rowsHtml(b.path, d.index, inBook, d.order);
     const here = `<p class="rd-here"><span>ви тут</span></p>`;
-    if (opened()[b.path]) return read + here + `<div data-rd-src="later">${rowsHtml(b.path, later, inBook, d.order)}</div>`;
-    return `${read}${here}<div class="rd-hide"><div class="rd-veil" role="group"><b>Далі в книжці</b><span>Тут можуть бути спойлери.</span><button type="button" class="r-pill" data-act="rd-show" data-rd-show="1">Показати</button></div><div class="rd-blur" aria-hidden="true" inert>${rowsHtml(b.path, later, false, d.order)}</div></div>`;
+    if (opened()[b.path]) return rowsHtml(b.path, d.index, inBook, d.order) + here + `<div data-rd-src="later">${rowsHtml(b.path, later, inBook, d.order)}</div>`;
+    return `<div class="rd-hide"><div class="rd-veil" role="group"><b>Обережно, можуть бути спойлери</b><button type="button" class="r-pill" data-act="rd-show" data-rd-show="1">Показати</button></div><div class="rd-blur" aria-hidden="true" inert>${rowsHtml(b.path, d.index, false, d.order)}${rowsHtml(b.path, later, false, d.order)}</div></div>`;
   }
   // The sections for a book (b: { path, paper }); "" when it has none or isn't loaded yet. kind: "index" / "more" = one.
   function about(b, { inBook = false, kind = "" } = {}) {

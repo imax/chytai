@@ -3179,9 +3179,9 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
   #shell.solo .r-psolo-back { display: flex; position: absolute; left: 14px; top: calc(env(safe-area-inset-top) + 21px); margin: 0; }
   #shell.solo.panel-open #shell-main { transform: translateX(100vw); box-shadow: none; }
 }
-/* «Імена й поняття»: what lies past the reader's place under a blur with «Показати» (Max, bot №19, variant Б). */
+/* «Імена й поняття»: what lies past the reader's place under a blur with «Показати» (Max, bot №19). */
 .rd-hide { position: relative; }
-.rd-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; pointer-events: none; min-height: 220px; }
+.rd-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; pointer-events: none; min-height: 320px; }
 .rd-veil { position: absolute; z-index: 1; left: 50%; top: 24px; transform: translateX(-50%); width: min(320px, 92%); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 20px 18px 18px; background: var(--ms-bg, var(--r-paper)); border: 1px solid var(--r-rule); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .10); }
 .rd-veil b { font: 600 18px/1.3 var(--r-serif); color: var(--r-ink); }
 .rd-veil span { font: 14px/1.4 var(--r-sans); color: var(--r-ink2); }
