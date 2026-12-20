@@ -2494,7 +2494,8 @@
     .then(() => {
       if (settings.guest) return hide();
       if (settings.owner && new URLSearchParams(location.search).has("admin")) history.replaceState(history.state, "", "/"), setPage("admin", { push: false });
-      show("home");
+      // The book on screen before a reload opens again by itself (web-bridge.js `reopen`): no home in between.
+      return window.reader.reopened().then((ok) => ok || show("home"));
     })
-    .catch(() => show("home"));
+    .catch(() => (window.reader.unveil(), show("home")));
 })();

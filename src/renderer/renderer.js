@@ -3067,13 +3067,16 @@ document.addEventListener("drop", (e) => {
 });
 
 window.reader.onBookOpen((payload) =>
-  openBook(payload).catch((err) => {
-    // Never leave a half-opened book on screen with no way out: back to the library, with the reason.
-    console.error(err);
-    closeBook();
-    showNotice(`Не вдалося відкрити книжку: ${err.message}`, false);
-    window.Shell?.show("home");
-  }),
+  openBook(payload)
+    .catch((err) => {
+      // Never leave a half-opened book on screen with no way out: back to the library, with the reason.
+      console.error(err);
+      closeBook();
+      showNotice(`Не вдалося відкрити книжку: ${err.message}`, false);
+      window.Shell?.show("home");
+    })
+    // A book opened again after a reload is drawn now: the page shows again (web-bridge.js `reopen`).
+    .finally(() => window.reader.unveil?.()),
 );
 window.reader.onShowSettings(openSettings);
 window.reader.onBookConverting((name) => showNotice(`Конвертую «${name}» через Calibre…`, true));

@@ -983,6 +983,13 @@
   // On a slow connection a tapped book gave no sign for seconds (Max, 2026-11-02): a busy notice after a
   // moment, gone once the book opens or fails.
   const OPENING = "Відкриваю книжку…";
+  // The book that was on screen, opened again after a reload (life above): until it is there, the page shows only its
+  // background (html.reopening, index.html), never «Мої книжки» between the book and the book (Max 2026-12-20).
+  // `reopen` answers whether it opened; home.js shows itself only when it didn't. renderer.js unveils once it is drawn.
+  let reopen = null;
+  let lastOpened = null;
+  on("book:open")((p) => (lastOpened = p.path));
+  const unveil = () => document.documentElement.classList.remove("reopening");
   async function openServerBook(name) {
     const slow = setTimeout(() => typeof showNotice === "function" && showNotice(OPENING, true), 400);
     try {
@@ -1521,8 +1528,14 @@
         } else if (!settings.guest && life.restore()) {
           // The phone unloaded the page while this book was open: back to it, at its saved place (life above).
           const again = life.restore();
-          afterLoad(() => openServerBook(again));
+          reopen = new Promise((resolve) => {
+            // A book that takes long (no copy here, a slow network) gives the home screen back meanwhile.
+            setTimeout(() => resolve(false), 10000);
+            afterLoad(() => openServerBook(again).then(() => resolve(lastOpened === again), () => resolve(false)));
+          });
+          reopen.then((ok) => !ok && unveil());
         }
+        if (!reopen) unveil();
       }
       return settings;
     },
@@ -1740,6 +1753,8 @@
     },
     abort: (id) => streams.get(id)?.abort(),
     onBookOpen: on("book:open"),
+    reopened: () => reopen || Promise.resolve(false),
+    unveil,
     onBookPlace: on("book:place"),
     onBookConverting: on("book:converting"),
     onBookError: on("book:error"),

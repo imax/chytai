@@ -207,6 +207,9 @@ dialog menu button.primary { border: none; }
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); white-space: pre-wrap;
 }
 #notice:not(.hidden) { animation: notice-in 0.22s var(--ease-out); }
+/* A book on its way back after a reload (index.html, web-bridge.js `reopen`): only the background and «Відкриваю
+   книжку…» until it is on screen; the book lays out underneath (visibility keeps its size). */
+html.reopening body > :not(#notice) { visibility: hidden !important; }
 @keyframes notice-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 #notice .notice-text { flex: 1; }
 #notice .notice-link { color: var(--accent); font-weight: 600; white-space: nowrap; }

@@ -60,7 +60,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `/api/page-gone` (in the app also a note left hidden and not closed: shell 1.3.0 tells the page nothing; row `shell`
   = the UA after «ChytaiApp/», «camera/mic/widget» from the 1.5.0 build). The book on screen has its own note (`chytai:onscreen`), kept until the reader goes to the home
   screen: any load within 12 h reopens it at its saved place, even after pages that died before the book opened
-  (Max 2026-11-17); three deaths in a row with it = home screen. Rows in the reader's `state.stats.days[day].gone` (30 days);
+  (Max 2026-11-17); three deaths in a row with it = home screen. Until that book is drawn the page shows only its
+  background and «Відкриваю книжку…», never the home screen in between (Max 2026-12-20, «блим-блим» after unlocking the
+  phone, mostly a new version taking over while hidden): index.html sets `html.reopening` from the same note, the
+  bridge's `reopen` answers home.js whether it opened (else the home, also after 10 s), renderer.js unveils once drawn. Rows in the reader's `state.stats.days[day].gone` (30 days);
   the reader's «Адмінка» «Вивантаження» and a line in the technical report from 3 on screen a day (not on Огляд, Max 2026-11-13). To see
   memory on a phone width locally: Playwright WebKit, RSS of `WPEWebProcess`; kill it (`pkill -9 -x WPEWebProcess`)
   to fake an unload. epub.js keeps every chapter it loaded until the book closes: load one yourself → `unload()` it

@@ -23,6 +23,13 @@
       var t = (JSON.parse(localStorage.getItem("chytai-look")) || {}).theme || "auto";
       document.body.dataset.theme = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : /^(light|sepia|dark)$/.test(t) ? t : "light";
     } catch (e) {}
+    // A book that was on screen comes back after a reload (web-bridge.js life: the phone unloaded the page, or a new
+    // version took over while it was hidden): until it is open, nothing but the theme's background, not «Мої
+    // книжки» for a second between the book and the book (Max 2026-12-20, «блим-блим»). Same note and rules as life's.
+    try {
+      var s = JSON.parse(localStorage.getItem("chytai:onscreen") || "null"), now = Date.now();
+      if (s && s.book && now - (s.at || 0) < 12 * 3600000 && !((s.tries || 0) >= 3 && now - (s.triedAt || 0) < 5 * 60000)) document.documentElement.classList.add("reopening");
+    } catch (e) {}
   </script>
   <header id="toolbar">
     <div class="group">
