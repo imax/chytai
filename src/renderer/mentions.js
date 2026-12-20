@@ -376,7 +376,9 @@ window.Mentions = (() => {
         ? (og.lang !== "uk" && !same(og.title, m.title) ? `<span class="pf-sub">Українською: «${esc(m.title)}»</span>` : "") +
           (og.en && og.lang !== "en" ? `<span class="pf-sub">Англійською: «${esc(og.en.title)}»</span>` : "")
         : "";
-      let top = `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>`;
+      // «Де взяти» folded under where it was met (Max 2026-12-20, bot №21); not for a book one has.
+      const fold = !guest() && b && cat?.href && !b.mine && window.Want?.buyFold ? window.Want.buyFold({ ...b, href: cat.href }) : "";
+      let top = `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>${fold}`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
       // «Де взяти» only on a «Хочу прочитати» card (Max 2026-12-16), never here.

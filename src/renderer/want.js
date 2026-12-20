@@ -412,6 +412,27 @@
   }
   // The wanted book's card: «Читати», «Де взяти», or that the shops have none.
   // A book already in «Мої книжки»: only «Читати», no «Де взяти» (Max 2026-12-16: «нашо показувати де її взяти»).
+  // «Де взяти» folded into one row like «Про книжку», «· від N ₴» the lowest price (Max 2026-12-20, bot №21, variant Б):
+  // a «Спільнота» card and a mentioned book's; a tap unfolds the same block in place. "" = nowhere to get it.
+  const foldOpen = new Set(); // hrefs unfolded, so a card drawn again stays as it was
+  function buyFold(b) {
+    const body = buy(b).replace(/^<h3 class="pf-wh">Де взяти<\/h3>/, "");
+    if (!body) return "";
+    const prices = (b.get || []).flatMap((g) => g.shops.map((x) => uah(x.price))).filter(Boolean);
+    const from = prices.length ? ` <span class="r-want-m">· від ${Math.min(...prices)} ₴</span>` : "";
+    const open = foldOpen.has(b.href);
+    return `<section class="ab-block pf-fold${open ? " open" : ""}"><button type="button" class="pp-row" data-want-fold="${esc(b.href || "")}" data-act="where-fold"><span>Де взяти${from}</span><span class="ab-chev">›</span></button><div class="ab-inline"${open ? "" : " hidden"}>${body}</div></section>`;
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-want-fold]");
+    if (!btn) return;
+    const sec = btn.closest("section");
+    const open = !sec.classList.contains("open");
+    sec.classList.toggle("open", open);
+    sec.querySelector(".ab-inline").hidden = !open;
+    const k = btn.dataset.wantFold;
+    if (k) open ? foldOpen.add(k) : foldOpen.delete(k);
+  });
   const whereTop = (b) => (b.mine ? "" : buy(b) || (where(b) ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`));
   // The card: «Читати», «Де взяти», then the card's «Про книжку».
   function card(b) {
@@ -548,5 +569,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, buy, books: () => books || [], refresh: () => load(), warm };
+  window.Want = { blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, buy, buyFold, books: () => books || [], refresh: () => load(), warm };
 })();
