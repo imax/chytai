@@ -413,7 +413,8 @@
   // The wanted book's card: «Читати», «Де взяти», or that the shops have none.
   // A book already in «Мої книжки»: only «Читати», no «Де взяти» (Max 2026-12-16: «нашо показувати де її взяти»).
   // «Де взяти» folded into one row like «Про книжку», «· від N ₴» the lowest price (Max 2026-12-20, bot №21, variant Б):
-  // a «Спільнота» card and a mentioned book's; a tap unfolds the same block in place. "" = nowhere to get it.
+  // every book card (its own, «Спільнота», search, a mentioned book's, a topic's); a tap unfolds the same block in place.
+  // "" = nowhere to get it.
   const foldOpen = new Set(); // hrefs unfolded, so a card drawn again stays as it was
   function buyFold(b) {
     const body = buy(b).replace(/^<h3 class="pf-wh">Де взяти<\/h3>/, "");
@@ -433,7 +434,8 @@
     const k = btn.dataset.wantFold;
     if (k) open ? foldOpen.add(k) : foldOpen.delete(k);
   });
-  const whereTop = (b) => (b.mine ? "" : buy(b) || (where(b) ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`));
+  // Folded on «Хочу прочитати»'s own card too (Max 2026-12-20: «хочу прочитати блок, де взяти теж згортати по дефолту»).
+  const whereTop = (b) => (b.mine ? "" : buyFold(b) || (where(b) ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`));
   // The card: «Читати», «Де взяти», then the card's «Про книжку».
   function card(b) {
     // «Додати в тему» as on a mentioned book's card (Max 2026-12-15, bot №5).
@@ -444,8 +446,9 @@
     // No «Додати в мої книжки» here (Max 2026-11-24, bot №52): the book is on one's list already.
     window.Paper.card(
       { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, translator: b.translator || "" },
-      // «Де взяти» is text and stays on top; «Читати» goes under the rows (Max 2026-12-20: the main button at the bottom).
-      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${whereTop(b)}`, noAdd: true, foot: `${topics}${where(b)}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
+      // «Де взяти» folded on top; «Читати» goes under the rows (Max 2026-12-20: the main button at the bottom), else the
+      // grey «✓ У вашому «Хочу прочитати»» as on a mentioned book's card, so the same book reads the same from anywhere.
+      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${whereTop(b)}`, noAdd: true, foot: `${topics}${where(b) || `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>`}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
     );
   }
   // «Прибрати з «Хочу прочитати»» (Max 2026-11-26, bot №63): off the site's shelf, then the list again.

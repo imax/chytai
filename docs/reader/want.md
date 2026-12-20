@@ -12,10 +12,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   covers (Max's design B, canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (own files) / «Вільна полиця» (was «Можна читати зараз»,
   bot №95) / «Купити або напрокат» / «Бібліотеки» /
   «Поки немає» (open, Max 2026-11-25), under a cover «Читати» (opens it) or the lowest price; a tap = `Paper.card(b, {top, foot, noAdd})` with
-  «Читати», «Де взяти» (open on this card, Max 2026-12-16; folded `buyFold` on «Спільнота»'s and a mentioned book's, 2026-12-20, bot №21; «Читати» under the rows; a book already in «Мої книжки» gets «Читати» alone; want.js `whereAll`: friends' libraries, «Онлайн», one line a format with one's own shops first in
+  «Читати», «Де взяти» (folded `buyFold` «Де взяти · від N ₴ ›» on every book card: «Спільнота»'s and a mentioned book's 2026-12-20, bot №21; this card, the panel search's, a topic's and a friend's library's the same day, Max: «Хочу прочитати… де взяти теж згортати по дефолту», one card everywhere; a topic's and a friend's library's card get it in the `#mn-fold` slot that `Mentions.want` fills; «Читати» under the rows, else «✓ У вашому «Хочу прочитати»» as on a mentioned book's card; a book already in «Мої книжки» gets «Читати» alone; want.js `whereAll`: friends' libraries, «Онлайн», one line a format with one's own shops first in
   bold, «Шукати», «Напрокат», abroad, «Бібліотека» = only one's branches that hold it, `libNone` unshown as on the site
   since 2026-12-13, then the other language's version; gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»;
-  other cards, the panel search's catalog card too, keep only `Want.where` = «Читати»), «Додати в тему» (mentions.js
+  the panel search's catalog card has `Want.where` = «Читати» first, then its status), «Додати в тему» (mentions.js
   `topicsFor`, Max 2026-12-15, bot №5), the book's page and «Прибрати з «Хочу прочитати»» (`/api/mentions/want {off}` → the site's
   `/api/reader-wantit {off}`: only a book that is only wanted). A mentioned book the catalog lacks gets «Хочу прочитати»
   too, at once (Max 2026-12-02, variant Б of canvas RbrSYKq2KAEpawHYPtWU9c, bot report id 116): `/api/mentions/wantnew`

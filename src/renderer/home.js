@@ -1459,12 +1459,14 @@
     // Another reader's book («Спільнота») goes into a topic, as a mentioned book does, not onto one's paper shelf
     // (Max 2026-12-14, bot №4: «до чого тут читаю паперову»); the panel search's card keeps «Читаю паперову».
     const comm = !!given && !settings.guest && !!window.Mentions?.topicsFor;
+    // «Додати в тему» on the search's card too (Max 2026-12-20: one card everywhere, docs/reader-design.md «Картка книжки»).
+    const topics = !settings.guest && !!window.Mentions?.topicsFor;
     const paperRow = settings.guest || comm ? "" : `<p class="mn-dropp"><button type="button" class="r-link" data-pf-add data-act="${act}-paper">Читаю паперову</button></p>`;
     const d = $("#paper-found");
-    if (comm) window.Mentions.topicsFor(book, why);
+    if (topics) window.Mentions.topicsFor(book, why);
     // The text rows first, the main button under them (Max 2026-12-20: «кнопка, якщо вона є головна, то вона десь внизу
     // панелі, а не посередині»), as on a mentioned book's card.
-    const draw = (acts, where = "") => window.Paper.card(book, { top: lead + where, noAdd: true, foot: (comm ? window.Mentions.topicsHtml() : "") + acts + page });
+    const draw = (acts, where = "") => window.Paper.card(book, { top: lead + where, noAdd: true, foot: (topics ? window.Mentions.topicsHtml() : "") + acts + page });
     d.searchHref = b.href;
     draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
     if (settings.guest) return;
@@ -1477,9 +1479,10 @@
     const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="${act}-want">Хочу прочитати</button>`;
     // The second action under the main one is text (docs/reader-design.md §3). No «Де взяти» (Max 2026-12-07): the book's
     // page on the site has it; `Want.where` gives only «Читати» for a book one has.
-    // «Спільнота»'s card: «Де взяти» folded under «Читає X» (Max 2026-12-20, bot №21); not for a book one has.
+    // «Де взяти» folded under the lead line (Max 2026-12-20, bot №21; the search's card too, «щоб однаково»); not for a
+    // book one has. «Читати» for a book one has is the main button, so it goes first.
     const wb = data?.book ? { ...data.book, href: b.href, title: b.title, author: b.author } : null;
-    draw(want + paperRow + (wb && window.Want?.where ? window.Want.where(wb) : ""), wb && given && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "");
+    draw((wb && window.Want?.where ? window.Want.where(wb) : "") + want + paperRow, wb && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "");
   }
   // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
   document.addEventListener("want-added", (e) => {

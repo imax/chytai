@@ -333,6 +333,9 @@ window.Mentions = (() => {
     const slot = d.querySelector("#mn-want");
     if (!data || !d.open || d.mention !== m || !slot) return;
     slot.innerHTML = wantHtml(data.cat, data.book, data.pending);
+    // «Де взяти» folded in the card's `#mn-fold` (a topic's book, a friend's library), as on every book card.
+    const fold = d.querySelector("#mn-fold");
+    if (fold && data.book && data.cat?.href && !data.book.mine && window.Want?.buyFold) fold.outerHTML = window.Want.buyFold({ ...data.book, href: data.cat.href });
   }
   // Where the title was met (Max 2026-12-02: «як подивитися це пояснення»): the words «пояснення» / «у тексті» in
   // the card's «Згадано в …» line are links (Max 2026-12-16: «клікабельне пояснення краще», no rows «Розділ · Перейти»):
@@ -381,7 +384,6 @@ window.Mentions = (() => {
       let top = `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>${fold}`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
-      // «Де взяти» only on a «Хочу прочитати» card (Max 2026-12-16), never here.
       const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
       const page = cat?.href ? `<p class="pf-page"><a href="${esc(cat.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
       const drop = m.id && m.src ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";

@@ -734,7 +734,7 @@
   // `want` = a slot mentions.js fills) and the book's page here; no «Додати в мої книжки».
   function topicCard(b, top, acts, want = false) {
     const page = b.href ? `<p class="pf-page"><a href="${esc(b.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
-    window.Paper.card(b, { top, noAdd: true, foot: `${want ? `<div id="mn-want"></div>` : ""}${acts ? `<div class="nx-cacts">${acts}</div>` : ""}${page}` });
+    window.Paper.card(b, { top: top + (want ? `<div id="mn-fold"></div>` : ""), noAdd: true, foot: `${want ? `<div id="mn-want"></div>` : ""}${acts ? `<div class="nx-cacts">${acts}</div>` : ""}${page}` });
   }
   document.addEventListener("click", (e) => {
     const el = e.target.closest("#paper-found [data-nx-act]");
