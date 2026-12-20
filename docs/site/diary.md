@@ -13,12 +13,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   Changes wait in `ops` while offline and go on the next visit or when the tab comes back.
 - Page: phone one column («Записати читання» card, then the week and days); computer `.dy-cols`, the card right and
   sticky. Week bars Mon–Sun, ‹ › to earlier weeks, one scale (the longest day), days 14 then «Раніше». Reader's auto
-  entries show «у Читалці». Nav item «Щоденник», «щоденник» on one's own shelf, og picture `public/diary-og.jpg` (its words = the lead «Читай
+  entries show «у Читалці». No menu item (Max 2026-12-17), «щоденник» on one's own shelf, og picture `public/diary-og.jpg` (its words = the lead «Читай
   більше зі щоденником.», Max 2026-12-14), the guests' band (`JOIN_PATHS`; ABOUT.band names «щоденник читання»).
   «Що читають інші» (Max 2026-12-14) under both columns: `homeNow(30)` (the homepage's «Читають зараз» over 30 days,
   since 7 gave under 3 books), minus the viewer's own, 6 covers, under 3 = no block.
   Taps blocks `diary`, `diary-days`, `diary-others` (`dy-*` targets in admin.js).
-- On a reader's page /@nick (Max 2026-12-14/15, `pages.profileDiary`): the week's time, bars Mon–Sun and the week's
+- On a reader's page /@nick (Max 2026-12-14/15, `pages.profileDiary`, headed «Щоденник читання», Max 2026-12-20: plain on a screenshot): the week's time, bars Mon–Sun and the week's
   books with their time (the week before when this one is empty). The owner always sees it, with «Бачите лише ви ·
   показувати всім»; others only once the owner chose that (`POST /api/diary/shown {on}`, meta `diary:shown`, events
   `diary` `shown|hidden`): the diary was private. Drawn after the page: `GET /@nick/diary-part` (HTML, "" = none;
