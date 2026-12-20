@@ -1300,5 +1300,15 @@
     ],
     "wanted": true,
     "source": "https://standardebooks.org/ebooks/mark-twain/the-adventures-of-huckleberry-finn"
+  },
+  {
+    "name": "burroughs-tarzan-of-the-apes.epub",
+    "title": "Tarzan of the Apes",
+    "authors": "Edgar Rice Burroughs",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://standardebooks.org/ebooks/edgar-rice-burroughs/tarzan-of-the-apes"
   }
 ]
