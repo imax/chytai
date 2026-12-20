@@ -140,7 +140,8 @@ A flag only when Max asks for one, or when the change could break what readers u
 - A thread may set `off` / `owner` / `test`:
   `curl -s https://chytai.org.ua/agent/flags -H "$H" -H 'content-type: application/json' -d '{"name":"x","who":"owner"}'`.
   `all` is only Max's.
-- The reader has the same flags: its server asks the site (`POST /api/reader-flags`, a minute's cache per account) and
+- The reader has the same flags: its server asks the site (`POST /api/reader-flags`, a minute's cache per account; the last answer is kept with the account, so a restart
+  draws the same flags) and
   puts the names that are on into `settings.flags`; the page checks `settings.flags?.includes("name")`.
 - When a flag is on for everyone, soon take it out of the code and out of `KNOWN`: its stored row goes at
   the next start. Only a flag in `KNOWN` can be set.

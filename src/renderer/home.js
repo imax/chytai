@@ -860,8 +860,7 @@
     const b = comm?.books?.[i];
     if (!b) return;
     const who = b.n > 1 ? `Читають ${b.who} і ${b.n - 1 === 1 ? "ще один читач" : `ще ${b.n - 1}`}` : `Читає ${b.who}`;
-    // «Де взяти» in place of «Читає Володимир» (Max 2026-12-19, bot №21); who reads it still goes into a topic's «чому».
-    catalogCard(null, b, "", who);
+    catalogCard(null, b, `<p class="pf-who"><a href="${esc(b.whoHref)}" target="_blank" rel="noopener" data-act="comm-who">${esc(who)}</a></p>`, who);
   }
   function topicsCardHtml() {
     const t = window.Scratch?.topicsBrief?.();
@@ -1474,10 +1473,9 @@
     if (!d.open || d.searchHref !== b.href) return;
     const st = data?.book?.status || "";
     const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="${act}-want">Хочу прочитати</button>`;
-    // The second action under the main one is text (docs/reader-design.md §3). `Want.where` gives only «Читати» for a
-    // book one has; «Спільнота»'s card adds «Де взяти» for one one hasn't (Max 2026-12-19, bot №21), the panel search's not.
-    const wb = data?.book ? { ...data.book, href: b.href, title: b.title, author: b.author } : null;
-    draw(want + paperRow + (wb && window.Want?.where ? window.Want.where(wb) : "") + (wb && given && !wb.mine && window.Want?.buy ? window.Want.buy(wb) : ""));
+    // The second action under the main one is text (docs/reader-design.md §3). No «Де взяти» (Max 2026-12-07): the book's
+    // page on the site has it; `Want.where` gives only «Читати» for a book one has.
+    draw(want + paperRow + (data?.book && window.Want?.where ? window.Want.where({ ...data.book, href: b.href, title: b.title, author: b.author }) : ""));
   }
   // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
   document.addEventListener("want-added", (e) => {

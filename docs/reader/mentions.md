@@ -31,7 +31,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   not in `tally`); `GET /api/mentions[?book]`, the card `GET /api/mentions/card` («Де взяти» from the site's
   `/api/reader-want` with `hrefs`), «Хочу прочитати» `POST /api/mentions/want` (site `/api/reader-wantit`),
   «Прибрати зі згаданих» `DELETE /api/mentions?book&id`. «Додати в тему» on the card (Max 2026-11-28, variant A of canvas
-  4NY9k5VDz5rgvscFk2sGwV, bot №87; under «Хочу прочитати» the want card's «Де взяти», `Want.buy`, Max 2026-12-19, bot №21, not for a book in «Мої книжки»): a row under «Про книжку», the topics unfold in the card
+  4NY9k5VDz5rgvscFk2sGwV, bot №87; no «Де взяти» there, №89; tried 2026-12-20, bot №21, Max: «виглядає жахливо»): a row under «Про книжку», the topics unfold in the card
   (`GET /api/scratch/topics`: names, counts, hand-added books; the last five, a search, «+ Нова тема» = `POST /api/scratch`
   with `mention`), then «Тема: … × + ще». The book goes in as a hand-added book (`PATCH /api/scratch/:id {mention, on}`,
   scratch.js `mention`: an `ai.books` entry with `wanted` and `mention` = the book it was met in, shown «Згадано в «…»»;

@@ -220,9 +220,14 @@ const glossOf = (lib) => glossLibs.get(lib.id) || glossLibs.set(lib.id, new (req
 // Lists made by parts while «Словничок» was on for every book (2026-11-18 – 12-05), kept in accounts/<id>/glossary/v2/.
 const lazyLibs = new Map();
 const lazyOf = (lib) => lazyLibs.get(lib.id) || lazyLibs.set(lib.id, new (require("./glossary").Glossary)({ dir: path.join(lib.glossary, "v2"), v2: true })).get(lib.id);
+// The last answer is kept with the account too (Max 2026-12-20: after a deploy, and so after every cold start, the
+// phone drew the home without his `reader-solo` trial: the first ask waits 1.5 s, the site answered later, and the
+// page got no flags). A restart starts from that copy and asks the site in the background.
 function readerFlags(acct) {
+  const a = state.accounts[acct];
+  if (!flagsKept.has(acct) && Array.isArray(a?.flags)) flagsKept.set(acct, { list: a.flags, at: 0 });
   const kept = flagsKept.get(acct);
-  const key = state.accounts[acct]?.key;
+  const key = a?.key;
   if (!key || (kept && Date.now() - kept.at < 60000)) return Promise.resolve(kept?.list || []);
   if (kept) kept.at = Date.now(); // one question at a time
   const asked = fetch(`${WEB_URL}/api/reader-flags`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key }), signal: AbortSignal.timeout(5000) })
@@ -231,6 +236,7 @@ function readerFlags(acct) {
     .then((j) => {
       const list = Array.isArray(j?.flags) ? j.flags.map(String) : kept?.list || [];
       flagsKept.set(acct, { list, at: Date.now() });
+      if (j && state.accounts[acct] && JSON.stringify(state.accounts[acct].flags || []) !== JSON.stringify(list)) (state.accounts[acct].flags = list), saveState();
       return list;
     });
   // The first time the page waits a moment for the answer; later the copy kept here answers at once.

@@ -12,7 +12,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   covers (Max's design B, canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (own files) / «Вільна полиця» (was «Можна читати зараз»,
   bot №95) / «Купити або напрокат» / «Бібліотеки» /
   «Поки немає» (open, Max 2026-11-25), under a cover «Читати» (opens it) or the lowest price; a tap = `Paper.card(b, {top, foot, noAdd})` with
-  «Читати», «Де взяти» (this card, and since 2026-12-19 a mentioned book's and «Спільнота»'s, bot №21; a book already in «Мої книжки» gets «Читати» alone; want.js `whereAll`: friends' libraries, «Онлайн», one line a format with one's own shops first in
+  «Читати», «Де взяти» (only on this card, Max 2026-12-16; on «Спільнота»'s and a mentioned book's for an hour on 2026-12-20, bot №21, taken back: «виглядає жахливо»; a book already in «Мої книжки» gets «Читати» alone; want.js `whereAll`: friends' libraries, «Онлайн», one line a format with one's own shops first in
   bold, «Шукати», «Напрокат», abroad, «Бібліотека» = only one's branches that hold it, `libNone` unshown as on the site
   since 2026-12-13, then the other language's version; gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»;
   other cards, the panel search's catalog card too, keep only `Want.where` = «Читати»), «Додати в тему» (mentions.js
