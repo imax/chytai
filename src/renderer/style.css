@@ -822,7 +822,6 @@ body[data-theme="dark"] #settings menu button.primary, body[data-theme="dark"] #
 #trash-dialog::backdrop { background: rgba(27, 26, 23, .45); }
 #trash-dialog .tr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 #trash-dialog h2 { font: 400 30px/1.15 var(--r-serif); margin: 0; }
-#trash-dialog .tr-done { flex: none; background: none; border: none; padding: 0; color: var(--r-ink); font: 500 15px var(--r-sans); cursor: pointer; }
 #trash-dialog small { display: block; margin: 8px 0 0; font-size: 14px; color: var(--r-ink2); line-height: 1.5; padding-bottom: 16px; border-bottom: 1px solid var(--r-ink); }
 #trash-list { list-style: none; margin: 0; padding: 0; max-height: none; overflow: visible; gap: 0; }
 #trash-list li { display: flex; align-items: flex-start; justify-content: flex-start; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--r-rule); }
@@ -2572,7 +2571,6 @@ html, body, #viewer .epub-container { overscroll-behavior: none; }
 .r-home-sec .r-want-g { margin-bottom: 0; }
 /* One sheet for small lists (home.js `sheet`): «Налаштувати пошук» on «Хочу прочитати». */
 .hs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.hs-head .r-link { color: var(--r-ochre); font: 500 15px var(--r-sans); text-decoration: none; }
 .rs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); font: inherit; text-align: left; }
 button.rs-row { cursor: pointer; }
 .rs-row b { display: block; font: 500 16px/1.25 var(--r-sans); }
@@ -2806,7 +2804,6 @@ button.rs-row { cursor: pointer; }
 /* In a book's panel the reader's colours are the panel's (--m-*). */
 /* A passage other readers asked about: their kept answers (readers.js). */
 #rd-dialog .answer { font: 16px/1.55 var(--r-serif); -webkit-user-select: text; user-select: text; }
-.rd-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
 /* «Папки» in «Мої книжки» (folders.js, Max 2026-12-02, variant Б): a tile a folder, three covers fanned, «Прочитані» last
    and quieter; page «folder» is the folder's grid. Two tiles a row on a phone, four on a computer. */
 .r-head-f h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
@@ -3147,7 +3144,6 @@ button.rs-row { cursor: pointer; }
 .dy-auto .dk-nums { flex-wrap: wrap; row-gap: 10px; }
 .dy-hint { margin: 0; font: 13px var(--r-sans); color: var(--r-ink2); }
 body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
-@media (max-width: 760px) { #r-sheet.dy-sheet .hs-head .r-link { display: none; } } /* a swipe down closes it; «Готово» beside «Записати» read as a second save */
 @media (min-width: 761px) {
   .dy-dadd { display: inline-flex; }
   #r-sheet.dy-sheet { width: 480px; }
@@ -3190,3 +3186,15 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
 .rd-veil span { font: 14px/1.4 var(--r-sans); color: var(--r-ink2); }
 .rd-veil .r-pill { margin-top: 8px; color: var(--r-btn); font: 500 15px var(--r-sans); }
 #msheet .rd-veil .r-pill { color: var(--m-sheet); }
+
+/* One × in every window's top right corner (motion.js addX; design review, Max 2026-12-20). The holder sticks to
+   the top while a long window scrolls; the button takes the window's own background so text slides under it. */
+dialog > .dx-at { position: sticky; top: 10px; height: 0; z-index: 5; background: inherit; }
+dialog > .dx-at .dx { position: absolute; top: -8px; right: -10px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: none; border-radius: 999px; background: inherit; color: var(--r-ink2, var(--muted)); cursor: pointer; }
+dialog > .dx-at:focus { outline: none; }
+dialog > .dx-at .dx:hover { color: var(--r-ink, var(--fg)); }
+dialog > .dx-at .dx:focus:not(:focus-visible) { outline: none; }
+dialog > .dx-at .dx svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#book-menu.pop > .dx-at { display: none; } /* a computer's small menu by ⋯ closes on a click outside, like any menu */
+/* The first line of a window leaves room for the ×. */
+dialog:has(> .dx-at) :is(form > h2:first-child, .bm-head, .ab-head, .hs-head, .tr-head, .ms-who, .pf-card, .pf-h) { padding-right: 34px; }

@@ -197,6 +197,7 @@
     d.querySelector("#sd-sub").hidden = !sub;
     d.querySelector("#sd-body").innerHTML = body;
     d.querySelector(".ab-foot .r-pill").textContent = done;
+    d.querySelector(".ab-foot").hidden = !then; // only a button that does something; × closes (design review 2026-12-20)
     onDone = then;
     if (!d.open) d.showModal();
     document.activeElement?.blur?.();

@@ -299,7 +299,7 @@ window.Readers = (() => {
     // The index keeps its height while its search narrows the list (Max 2026-12-02, bug video: on an iPhone the
     // sheet shrank to one row and dropped under the keyboard, its field out of sight).
     d.classList.toggle("rd-full", kind === "index" && (kept.get(b.path)?.index?.length || 0) > 8);
-    document.querySelector("#rd-body").innerHTML = `<div class="rd-part">${html}</div><div class="rd-foot"><button type="button" class="r-link" data-rd-close>Закрити</button></div>`;
+    document.querySelector("#rd-body").innerHTML = `<div class="rd-part">${html}</div>`;
     if (!d.open) d.showModal();
     d.scrollTop = 0;
   }

@@ -387,7 +387,6 @@
       <menu>
         <button type="button" id="btn-keys" class="link desktop-only" title="Клавіатурні скорочення (?)">Клавіші</button>
         <button type="button" id="btn-logout" class="link web-only" title="Вийти з облікового запису на цьому пристрої">Вийти</button>
-        <button value="cancel" formnovalidate>Скасувати</button>
         <button value="save" class="primary" id="settings-save">Зберегти</button>
       </menu>
     </form>
@@ -413,7 +412,6 @@
         <button value="aside" id="bm-aside" class="danger">Видалити</button>
         <button value="delete" id="bm-delete" class="danger">Видалити</button>
       </div>
-      <menu><button value="cancel" formnovalidate>Скасувати</button></menu>
     </form>
   </dialog>
 
@@ -425,7 +423,6 @@
       <div id="cf-grid"></div>
       <label class="cf-q">Не та? Шукати інакше<input id="cf-q" type="search" enterkeyhint="search" autocomplete="off" /></label>
       <input type="file" id="cf-file" accept="image/*" hidden />
-      <p class="ab-foot"><button value="close" class="r-pill">Готово</button></p>
     </form>
   </dialog>
 
@@ -443,7 +440,6 @@
       <h2>Мої бібліотеки</h2>
       <p id="lb-sub"></p>
       <div id="lb-body"></div>
-      <p class="ab-foot"><button value="close" class="r-pill">Готово</button></p>
     </form>
   </dialog>
 
@@ -459,7 +455,7 @@
   <!-- A sheet for short lists (home.js `sheet`): «Налаштувати пошук» on «Хочу прочитати». -->
   <dialog id="r-sheet">
     <form method="dialog">
-      <div class="hs-head"><h2 id="rs-title" tabindex="-1" autofocus></h2><button value="close" class="r-link">Готово</button></div>
+      <div class="hs-head"><h2 id="rs-title" tabindex="-1" autofocus></h2></div>
       <div id="rs-body"></div>
     </form>
   </dialog>
@@ -471,7 +467,7 @@
       <div id="ab-body"></div>
       <div id="ab-before"></div>
       <div id="ab-topic"></div>
-      <p class="ab-foot"><a id="ab-link" target="_blank" rel="noopener" hidden></a><button value="close" class="r-pill">Закрити</button></p>
+      <p class="ab-foot"><a id="ab-link" target="_blank" rel="noopener" hidden></a></p>
     </form>
   </dialog>
   <!-- Paper books (paper.js): what a cover photo found, and the question/explanation card. -->
@@ -480,7 +476,7 @@
   <dialog id="rd-dialog"><div id="rd-body"></div></dialog>
   <dialog id="paper-page"><div id="pg-body"></div></dialog>
   <!-- Marking a photo of a paper book's page (v3): circle or underline with a finger, the AI explains what's marked. -->
-  <dialog id="paper-mark">
+  <dialog id="paper-mark" data-no-x>
     <div class="pm-head"><button type="button" id="pm-cancel" class="r-link">Скасувати</button><span id="pm-hint">Обведіть, що пояснити</span><button type="button" id="pm-clear" class="r-link">Очистити</button></div>
     <div class="pm-stage"><video id="pm-video" playsinline muted autoplay></video><div class="pm-pic"><img id="pm-img" alt="" /><canvas id="pm-canvas"></canvas></div></div>
     <div class="pm-foot pm-foot-mark"><button type="button" id="pm-go" class="r-pill">Далі</button></div>
@@ -488,7 +484,7 @@
   </dialog>
   <dialog id="trash-dialog">
     <form method="dialog">
-      <div class="tr-head"><h2 tabindex="-1" autofocus>Видалені книжки</h2><button value="close" class="tr-done">Готово</button></div>
+      <div class="tr-head"><h2 tabindex="-1" autofocus>Видалені книжки</h2></div>
       <small>Книжки зберігаються 30 днів разом з прогресом і нотатками, потім видаляються назавжди.</small>
       <ul id="trash-list"></ul>
     </form>
@@ -511,7 +507,6 @@
       </label>
       <menu>
         <button type="button" id="edit-reset" class="link" title="Повернути назву, автора й обкладинку з файлу">Як у файлі</button>
-        <button value="cancel" formnovalidate>Скасувати</button>
         <button value="save" class="primary">Зберегти</button>
       </menu>
     </form>
@@ -539,7 +534,6 @@
         <dt><kbd>⌘,</kbd></dt><dd>Налаштування</dd>
         <dt><kbd>?</kbd></dt><dd>Ця підказка</dd>
       </dl>
-      <menu><button value="close" class="primary">Зрозуміло</button></menu>
     </form>
   </dialog>
 

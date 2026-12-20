@@ -23,7 +23,24 @@
     setTimeout(finish, 320); // in case the animation never runs (hidden tab, reduced motion quirks)
   }
 
+  // One way to close every window (design review, Max 2026-12-20): a × in its top right corner, the same on a
+  // phone's sheet and a computer's window. Buttons at the bottom only do something (Зберегти, Записати), never
+  // just close. data-no-x: a full-screen tool with its own bar (paper-mark). A pop-up menu hides it (style.css).
+  const X = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+  function addX(dialog) {
+    if (dialog.hasAttribute("data-no-x") || dialog.querySelector(":scope > .dx-at")) return;
+    const at = document.createElement("div");
+    at.className = "dx-at";
+    // A window opens with the focus on its first focusable element: not the ×, or a computer draws a ring round it.
+    // A window with no autofocus of its own (its heading) puts it on this holder, which shows nothing.
+    if (!dialog.querySelector("[autofocus]")) (at.tabIndex = -1), (at.autofocus = true);
+    at.innerHTML = `<button type="button" class="dx" aria-label="Закрити">${X}</button>`;
+    at.firstChild.addEventListener("click", () => animateClose(dialog, "cancel"));
+    dialog.prepend(at);
+  }
+
   function setup(dialog) {
+    addX(dialog);
     dialog.close = (value) => animateClose(dialog, value);
     dialog.addEventListener("cancel", (e) => {
       e.preventDefault();
