@@ -1,7 +1,7 @@
 // What earlier readers of a book had explained (Max 2026-12-02, server/readers.js): «Імена й поняття» (the index; was «Покажчик» until Max renamed it 2026-12-02) and «Ще почитати» as rows
 // of the book's «Нотатки» panel (each a sheet, `part`; in the e-book's «⋯» until 2026-12-05, a paper book's «⋯» still). The passages others asked about, tinted in the text with a card
 // «Читачі вже питали тут», were taken out the same day (Max: «Не зайшло мені»): don't bring them back.
-// Only what comes before the reader's place: the server cuts the index and the books there.
+// What comes before the reader's place as is; the rest of the book (`later`) under a blur with «Показати» (bot №19).
 window.Readers = (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
@@ -101,6 +101,32 @@ window.Readers = (() => {
     if (want.length && window.PhoneRead?.pageAt?.(0)) setTimeout(() => spotAll(path, want), 0);
     return html;
   }
+  // What lies past the reader's place (Max, bot №19: «показувати все але заховати за блуром з попередженням»;
+  // variant Б of canvas CL9jKivfCzE3RsHnQqLtyK, 2026-12-20): what is read as before, then «ви тут» and the rest of
+  // the book under a blur with «Показати». Shown once is shown for that book on this device (the last 100 books).
+  const OPEN = "chytai-rd-open";
+  const opened = () => {
+    try {
+      return JSON.parse(localStorage.getItem(OPEN) || "{}");
+    } catch {
+      return {};
+    }
+  };
+  function setOpen(path) {
+    const o = { ...opened(), [path]: Date.now() };
+    const keep = Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, 100);
+    try {
+      localStorage.setItem(OPEN, JSON.stringify(Object.fromEntries(keep)));
+    } catch {}
+  }
+  function laterHtml(b, d, inBook) {
+    const later = d.later || [];
+    const read = rowsHtml(b.path, d.index, inBook, d.order);
+    if (!later.length) return read;
+    const here = `<p class="rd-here"><span>ви тут</span></p>`;
+    if (opened()[b.path]) return read + here + `<div data-rd-src="later">${rowsHtml(b.path, later, inBook, d.order)}</div>`;
+    return `${read}${here}<div class="rd-hide"><div class="rd-veil" role="group"><b>Далі в книжці</b><span>Тут можуть бути спойлери.</span><button type="button" class="r-pill" data-act="rd-show" data-rd-show="1">Показати</button></div><div class="rd-blur" aria-hidden="true" inert>${rowsHtml(b.path, later, false, d.order)}</div></div>`;
+  }
   // The sections for a book (b: { path, paper }); "" when it has none or isn't loaded yet. kind: "index" / "more" = one.
   function about(b, { inBook = false, kind = "" } = {}) {
     const d = b && kept.get(b.path);
@@ -109,11 +135,11 @@ window.Readers = (() => {
     let html = "";
     // A paper book's index being made, or one Opus doesn't know and no questions yet (Max 2026-12-04, variant В).
     // An e-book's index with nothing before the reader's place yet (Max 2026-12-05: «Слово» at 5%, in its introduction).
-    if (kind === "index" && !d.index?.length) {
+    if (kind === "index" && !d.index?.length && !d.later?.length) {
       const say = d.kind !== "paper" ? (d.total ? "Тут з’являться імена, коли дочитаєте до них." : "") : d.known === "building" ? "Готуємо… це хвилина-дві." : d.known === "none" ? "Цієї книжки ми не знаємо. Тут з’являться імена з ваших питань." : d.known === "failed" ? "Не вдалося. Спробуйте за годину." : d.total ? "Тут з’являться імена, коли дочитаєте до них." : "";
       return say ? `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Імена й поняття</h3><p class="rd-none">${esc(say)}</p></section>` : "";
     }
-    if (d.index?.length && kind !== "more") {
+    if ((d.index?.length || d.later?.length) && kind !== "more") {
       // A paper book: pages from one's questions, parts from what is known of the book.
       // No count line (Max, bot №26: «182 імена… праворуч…» went); the search behind a magnifier, so the sheet
       // opening puts no keyboard up (the field was its first focusable control: Android raised the keyboard).
@@ -122,7 +148,7 @@ window.Readers = (() => {
       html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3 class="rd-h">Імена й поняття${find ? `<button type="button" class="rd-find" data-act="rd-find" aria-label="Пошук"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>` : ""}</h3>
         ${find ? `<label class="rd-search"${u.q || u.find ? "" : " hidden"}><span aria-hidden="true">⌕</span><input type="search" class="rd-q" placeholder="Знайти ім’я, місце, слово" value="${esc(u.q || "")}"></label>` : ""}
         ${d.known === "building" ? `<p class="rd-line">Готуємо імена й поняття всієї книжки…</p>` : ""}
-        <div class="rd-list">${rowsHtml(b.path, d.index, inBook, d.order)}</div></section>`;
+        <div class="rd-list">${laterHtml(b, d, inBook)}</div></section>`;
     }
     if (d.books?.length && kind !== "index") {
       // One book a row with why it is here (Max 2026-12-03: «одну книжку на рядок і пояснення чому вона тут»), as a
@@ -179,10 +205,17 @@ window.Readers = (() => {
       box.querySelector("input")?.focus();
       return;
     }
+    const show = e.target.closest("[data-rd-show]");
+    if (show) {
+      setOpen(path);
+      window.ReadingTime?.count("readers-later");
+      sec.querySelector(".rd-list").innerHTML = laterHtml({ path }, d, path === book && !!sec.closest("#msheet, .pp, #rd-dialog"));
+      return;
+    }
     const go = e.target.closest("[data-rd-go]");
     if (go && path === book) {
       const [i, j] = go.dataset.rdGo.split(":").map(Number);
-      const p = d.index[i]?.at[j];
+      const p = (d[go.closest("[data-rd-src]")?.dataset.rdSrc] || d.index)[i]?.at[j];
       if (!p) return;
       // «Назад» to where the reader was (Max 2026-12-05: «після навігації немає Назад»), as the contents do.
       if (typeof rememberReturn === "function" && document.querySelector("#btn-back")?.classList.contains("hidden")) rememberReturn();
