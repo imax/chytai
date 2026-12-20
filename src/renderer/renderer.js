@@ -653,7 +653,9 @@ async function openEpub(payload, { posKey, source }) {
   window.Gloss?.load(payload.path);
   window.Mentions?.load(payload.path, () => rendition?.getContents());
   window.Readers?.load(payload.path, () => renderAbout());
-  rendition.hooks.content.register((contents) => contents.on("linkClicked", rememberReturn));
+  // Not rememberReturn itself: epub.js passes the link's href, and taken as the place to go back to it made «← Назад»
+  // open the footnote again (from 2026-12-07 till Max's «Троянка», 2026-12-20).
+  rendition.hooks.content.register((contents) => contents.on("linkClicked", () => rememberReturn()));
   if (current.protected) rendition.hooks.content.register(limitCopy);
   rendition.themes.fontSize(`${bookFontSize() * BASE_SCALE}%`);
 
