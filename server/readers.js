@@ -726,7 +726,11 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
     index = index.sort((x, y) => placeCmp(first.get(x.name), first.get(y.name)));
   }
   const books = r.books.filter((b) => !b.at.length || b.at.some(reached)).map(({ title, author, orig, why, cat }) => ({ title, author, orig, why: why || "", cat }));
-  return { kind: r.kind, ...(text ? { order: "text" } : {}), total: r.index.length, index, books };
+  // What lies past the reader's place (Max, bot №19: the whole book under a blur with a warning), each at its first place.
+  const have = new Set(index.map((e) => e.name));
+  let later = r.index.filter((e) => !have.has(e.name) && e.at.length).map((e) => ({ name: e.name, line: e.line, at: placed(e.at).slice(0, 1).map(({ cfi, h, c, pt, p, pct, x, q }) => ({ cfi, h, c, pt, p, pct, x, q })) }));
+  if (text) later = later.sort((x, y) => placeCmp(x.at[0], y.at[0]));
+  return { kind: r.kind, ...(text ? { order: "text" } : {}), total: r.index.length, index, later, books };
 }
 
 module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, firstIn, exactFirst, MIN, MIN_PAPER };

@@ -101,6 +101,56 @@ window.Readers = (() => {
     if (want.length && window.PhoneRead?.pageAt?.(0)) setTimeout(() => spotAll(path, want), 0);
     return html;
   }
+  // What lies past the reader's place (Max, bot №19: «показувати все але заховати за блуром з попередженням»).
+  // A trial of three ways (localStorage rd-variant): A = the whole list under one blur, B = what is read as now and
+  // the rest under a blur, C = the rest chapter by chapter, each opened on its own.
+  const OPEN = "chytai-rd-open";
+  const opened = () => {
+    try {
+      return JSON.parse(localStorage.getItem(OPEN) || "{}");
+    } catch {
+      return {};
+    }
+  };
+  const isOpen = (path, part = "*") => !!opened()[path]?.[part];
+  function setOpen(path, part = "*") {
+    const o = opened();
+    (o[path] ??= {})[part] = 1;
+    localStorage.setItem(OPEN, JSON.stringify(o));
+  }
+  const variant = () => localStorage.getItem("rd-variant") || "";
+  const veil = (title, line, label = "Показати") => `<div class="rd-veil" role="group"><b>${esc(title)}</b><span>${esc(line)}</span><button type="button" class="r-pill" data-act="rd-show" data-rd-show="*">${esc(label)}</button></div>`;
+  function laterHtml(b, d, inBook) {
+    const v = variant();
+    const later = d.later || [];
+    const read = rowsHtml(b.path, d.index, inBook, d.order);
+    if (!v || !later.length) return read;
+    d.full = [...d.index, ...later];
+    if (v === "A") {
+      if (isOpen(b.path)) return read + `<p class="rd-here"><span>ви тут</span></p><div data-rd-src="later">${rowsHtml(b.path, later, inBook, d.order)}</div>`;
+      return `<div class="rd-hide rd-hide-all">${veil("Тут уся книжка", "Можуть бути спойлери, не лише до місця, де ви зараз.", "Показати все")}<div class="rd-blur" aria-hidden="true" inert>${rowsHtml(b.path, d.full, false, d.order)}</div></div>`;
+    }
+    const here = `<p class="rd-here"><span>ви тут</span></p>`;
+    if (v === "B") {
+      if (isOpen(b.path)) return read + here + `<div data-rd-src="later">${rowsHtml(b.path, later, inBook, d.order)}</div>`;
+      return read + here + `<div class="rd-hide">${veil("Далі в книжці", "Тут можуть бути спойлери.")}<div class="rd-blur" aria-hidden="true" inert>${rowsHtml(b.path, later, false, d.order)}</div></div>`;
+    }
+    // C: chapter by chapter, its heading in sight (the contents name them anyway), the names under a blur till tapped.
+    const groups = [];
+    for (const e of later) {
+      const h = heading(e.at[0]) || "Далі";
+      (groups.at(-1)?.h === h ? groups.at(-1).list : groups[groups.push({ h, list: [] }) - 1].list).push(e);
+    }
+    let html = read + here + `<p class="rd-warn">Далі можуть бути спойлери.</p>`;
+    for (const g of groups) {
+      const on = isOpen(b.path, g.h);
+      const rows = rowsHtml(b.path, g.list, on && inBook, d.order).replace(/^<p class="rd-l">[\s\S]*?<\/p>/, "");
+      html += `<p class="rd-l rd-lh">${esc(g.h)}${on ? "" : `<button type="button" class="rd-open" data-act="rd-show" data-rd-show="${esc(g.h)}">показати · ${g.list.length}</button>`}</p>`;
+      html += on ? `<div data-rd-src="g${groups.indexOf(g)}">${rows}</div>` : `<div class="rd-blur rd-blur-c" aria-hidden="true" inert>${rows}</div>`;
+      d[`g${groups.indexOf(g)}`] = g.list;
+    }
+    return html;
+  }
   // The sections for a book (b: { path, paper }); "" when it has none or isn't loaded yet. kind: "index" / "more" = one.
   function about(b, { inBook = false, kind = "" } = {}) {
     const d = b && kept.get(b.path);
@@ -109,11 +159,11 @@ window.Readers = (() => {
     let html = "";
     // A paper book's index being made, or one Opus doesn't know and no questions yet (Max 2026-12-04, variant В).
     // An e-book's index with nothing before the reader's place yet (Max 2026-12-05: «Слово» at 5%, in its introduction).
-    if (kind === "index" && !d.index?.length) {
+    if (kind === "index" && !d.index?.length && !(variant() && d.later?.length)) {
       const say = d.kind !== "paper" ? (d.total ? "Тут з’являться імена, коли дочитаєте до них." : "") : d.known === "building" ? "Готуємо… це хвилина-дві." : d.known === "none" ? "Цієї книжки ми не знаємо. Тут з’являться імена з ваших питань." : d.known === "failed" ? "Не вдалося. Спробуйте за годину." : d.total ? "Тут з’являться імена, коли дочитаєте до них." : "";
       return say ? `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3>Імена й поняття</h3><p class="rd-none">${esc(say)}</p></section>` : "";
     }
-    if (d.index?.length && kind !== "more") {
+    if ((d.index?.length || (variant() && d.later?.length)) && kind !== "more") {
       // A paper book: pages from one's questions, parts from what is known of the book.
       // No count line (Max, bot №26: «182 імена… праворуч…» went); the search behind a magnifier, so the sheet
       // opening puts no keyboard up (the field was its first focusable control: Android raised the keyboard).
@@ -122,7 +172,7 @@ window.Readers = (() => {
       html += `<section class="ab-sec rd-sec" data-rd-book="${esc(b.path)}"><h3 class="rd-h">Імена й поняття${find ? `<button type="button" class="rd-find" data-act="rd-find" aria-label="Пошук"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>` : ""}</h3>
         ${find ? `<label class="rd-search"${u.q || u.find ? "" : " hidden"}><span aria-hidden="true">⌕</span><input type="search" class="rd-q" placeholder="Знайти ім’я, місце, слово" value="${esc(u.q || "")}"></label>` : ""}
         ${d.known === "building" ? `<p class="rd-line">Готуємо імена й поняття всієї книжки…</p>` : ""}
-        <div class="rd-list">${rowsHtml(b.path, d.index, inBook, d.order)}</div></section>`;
+        <div class="rd-list">${laterHtml(b, d, inBook)}</div></section>`;
     }
     if (d.books?.length && kind !== "index") {
       // One book a row with why it is here (Max 2026-12-03: «одну книжку на рядок і пояснення чому вона тут»), as a
@@ -179,10 +229,17 @@ window.Readers = (() => {
       box.querySelector("input")?.focus();
       return;
     }
+    const show = e.target.closest("[data-rd-show]");
+    if (show) {
+      setOpen(path, show.dataset.rdShow);
+      window.Analytics?.event?.("readers-later", show.dataset.rdShow === "*" ? "all" : "part");
+      sec.querySelector(".rd-list").innerHTML = laterHtml({ path }, d, path === book && !!sec.closest("#msheet, .pp, #rd-dialog"));
+      return;
+    }
     const go = e.target.closest("[data-rd-go]");
     if (go && path === book) {
       const [i, j] = go.dataset.rdGo.split(":").map(Number);
-      const p = d.index[i]?.at[j];
+      const p = (d[go.closest("[data-rd-src]")?.dataset.rdSrc] || d.index)[i]?.at[j];
       if (!p) return;
       // «Назад» to where the reader was (Max 2026-12-05: «після навігації немає Назад»), as the contents do.
       if (typeof rememberReturn === "function" && document.querySelector("#btn-back")?.classList.contains("hidden")) rememberReturn();
