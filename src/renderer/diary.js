@@ -492,7 +492,7 @@
         const done = new Set(m.finished || []);
         const fin = [...new Set([...(m.finished || []), ...(m.read || [])])].map((p) => byPath.get(p)).filter(Boolean).sort((x, z) => touched(z) - touched(x));
         const finished = fin.filter((b) => done.has(b.path)).length;
-        const bits = [count(fin.length, "книга", "книги", "книг"), finished ? `${finished} прочитано` : "", count(m.explains, "пояснення", "пояснення", "пояснень"), count(m.notes, "нотатка", "нотатки", "нотаток")].filter(Boolean);
+        const bits = [count(fin.length, "книжка", "книжки", "книжок"), finished ? `${finished} прочитано` : "", count(m.explains, "пояснення", "пояснення", "пояснень"), count(m.notes, "нотатка", "нотатки", "нотаток")].filter(Boolean);
         return `<div class="r-jm"><h3>${MONTHS[mm - 1]}${y !== new Date().getFullYear() ? ` ${y}` : ""}</h3><p>${bits.join(" · ")}</p>
           ${fin.length ? `<div class="r-jm-covers">${fin.map((b) => `<button class="r-jm-c" data-open="${esc(b.path)}" title="${esc(b.title)}">${Sh.rcover(b)}</button>`).join("")}</div>` : ""}</div>`;
       }).join("")}</section>`;
