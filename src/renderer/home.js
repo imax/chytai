@@ -1462,7 +1462,9 @@
     const paperRow = settings.guest || comm ? "" : `<p class="mn-dropp"><button type="button" class="r-link" data-pf-add data-act="${act}-paper">Читаю паперову</button></p>`;
     const d = $("#paper-found");
     if (comm) window.Mentions.topicsFor(book, why);
-    const draw = (top) => window.Paper.card(book, { top: lead + top, noAdd: true, foot: (comm ? window.Mentions.topicsHtml() : "") + page });
+    // The text rows first, the main button under them (Max 2026-12-20: «кнопка, якщо вона є головна, то вона десь внизу
+    // панелі, а не посередині»), as on a mentioned book's card.
+    const draw = (acts) => window.Paper.card(book, { top: lead, noAdd: true, foot: (comm ? window.Mentions.topicsHtml() : "") + acts + page });
     d.searchHref = b.href;
     draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
     if (settings.guest) return;

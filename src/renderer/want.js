@@ -412,7 +412,7 @@
   }
   // The wanted book's card: «Читати», «Де взяти», or that the shops have none.
   // A book already in «Мої книжки»: only «Читати», no «Де взяти» (Max 2026-12-16: «нашо показувати де її взяти»).
-  const whereAll = (b) => (b.mine ? where(b) : ((go, w) => go + (w || (go ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`)))(where(b), buy(b)));
+  const whereTop = (b) => (b.mine ? "" : buy(b) || (where(b) ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`));
   // The card: «Читати», «Де взяти», then the card's «Про книжку».
   function card(b) {
     // «Додати в тему» as on a mentioned book's card (Max 2026-12-15, bot №5).
@@ -423,7 +423,8 @@
     // No «Додати в мої книжки» here (Max 2026-11-24, bot №52): the book is on one's list already.
     window.Paper.card(
       { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, translator: b.translator || "" },
-      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${whereAll(b)}`, noAdd: true, foot: `${topics}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
+      // «Де взяти» is text and stays on top; «Читати» goes under the rows (Max 2026-12-20: the main button at the bottom).
+      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${whereTop(b)}`, noAdd: true, foot: `${topics}${where(b)}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
     );
   }
   // «Прибрати з «Хочу прочитати»» (Max 2026-11-26, bot №63): off the site's shelf, then the list again.
