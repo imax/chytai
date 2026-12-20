@@ -7,6 +7,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   «Розділ N», «***» → «Частина N», capitals → sentence case; short files with only a number and a link (translator's
   notes) → one «Примітки». It replaces `book.navigation.toc`, so the running head and «стор.» follow. `stripScripts`
   keeps `<base>`: epub.js sets it, and every link between files (footnotes) resolves by it (№28).
+  Following a link in the book shows «← Назад» to the page the link was on (`rememberReturn`, called with no argument:
+  epub.js's `linkClicked` passes the link's href, and taken as the way back it reopened the footnote, 2026-12-07 till
+  Max's «Троянка» on 2026-12-20).
 
 - Reader: words with a stress mark (U+0301, the free shelf's classics) get soft hyphens (`shyStressed` in renderer.js,
   Max 2026-11-20: a hole in a justified line), since browsers don't hyphenate them; where = the device's own
