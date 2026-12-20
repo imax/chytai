@@ -25,6 +25,12 @@ window.Mentions = (() => {
   const asking = new Set();
   const marked = new WeakMap(); // a chapter's document -> [{ range, m }]
   let lit = null; // { doc }: the title whose card is open
+  // Titles the reader took out of a book (Max 2026-12-20), by the server's key (mentions.js keyOf, without its hash):
+  // no link in its explanations, no line in its text. book path -> Set.
+  const gone = new Map();
+  const norm = (x) => String(x || "").normalize("NFC").toLowerCase().replace(/ё/g, "е").replace(/ґ/g, "г").replace(/['’ʼ`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const keyOf = (title, author) => `${norm(title)}|${norm(author).split(" ").filter((w) => w.length > 1).pop() || ""}`;
+  const isGone = (src, title, author) => !!gone.get(src)?.has(keyOf(title, author));
 
   const enabled = () => settings.mentions !== "off";
   const guest = () => document.body.classList.contains("guest");
@@ -36,6 +42,8 @@ window.Mentions = (() => {
   async function titlesOf(name) {
     const r = await window.reader.mentions(name);
     let n = 0;
+    const out = r.gone?.[name] || [];
+    if (out.length) gone.set(name, new Set(out.map((e) => keyOf(e.title, e.author)))), n++;
     for (const e of r.books?.[name] || []) {
       for (const c of e.chats || []) {
         if (!c.q) continue;
@@ -56,7 +64,7 @@ window.Mentions = (() => {
     } catch {
       return;
     }
-    if (book === name && byChat.size) window.relinkAnswers?.();
+    if (book === name && (byChat.size || gone.has(name))) window.relinkAnswers?.();
   }
   // A paper book's page (paper.js): only its explanations' titles; `done` draws the page again.
   async function loadPaper(name, done) {
@@ -82,7 +90,11 @@ window.Mentions = (() => {
       }
     }
     LINK.lastIndex = 0;
-    return s.replace(LINK, (m, label, target) => `[${label}](#bk=${encodeURIComponent(target)})`);
+    const src = here();
+    return s.replace(LINK, (m, label, target) => {
+      const [author, title] = target.split("|");
+      return isGone(src, unquote(title || label), (author || "").trim()) ? label : `[${label}](#bk=${encodeURIComponent(target)})`;
+    });
   }
   const post = (html) => html.replace(/<a href="#bk=/g, '<a class="bk" href="#bk=');
   // The words the page shows (a plain excerpt): the link's words only.
@@ -102,11 +114,16 @@ window.Mentions = (() => {
       } catch {}
       const [author, title] = target.split("|");
       window.ReadingTime?.count("mention-link");
-      open({ title: unquote(title || a.textContent), author: (author || "").trim() }, `Згадано в ${source()} · пояснення`);
+      open({ title: unquote(title || a.textContent), author: (author || "").trim(), src: here(), here: true }, `Згадано в ${source()} · пояснення`);
     },
     true,
   );
-  // The book the reader is in: a paper book's page, else the e-book open.
+  // The book the reader is in (its path): a paper book's page, else the e-book open.
+  function here() {
+    const pb = document.querySelector(".pp") && window.Paper?.current?.();
+    return pb?.path || book || "";
+  }
+  // The book the reader is in, by its title: a paper book's page, else the e-book open.
   function source() {
     const pb = document.querySelector(".pp") && window.Paper?.current?.();
     const t = pb?.title || (typeof current !== "undefined" && current?.title) || "";
@@ -359,7 +376,8 @@ window.Mentions = (() => {
       if (slot) slot.innerHTML = fromHtml(card().mentionFrom, m.src);
     } catch {}
   }
-  // m: { title, author, orig, cat? (the catalog's book, when known), id + src (the list's entry and its book) }.
+  // m: { title, author, orig, cat? (the catalog's book, when known), id + src (the list's entry and its book), or src +
+  // here (a title tapped in the book open: «Прибрати» by its title) }.
   async function open(m, from) {
     const d = document.querySelector("#paper-found");
     where = null;
@@ -367,6 +385,7 @@ window.Mentions = (() => {
     d.mentionWhy = "";
     d.mentionCat = m.cat || null;
     const placed = !guest() && m.id && m.src;
+    const droppable = !guest() && m.src && (m.id || m.here);
     const draw = (data) => {
       const cat = data ? data.cat : m.cat;
       const b = data?.book || null;
@@ -386,7 +405,7 @@ window.Mentions = (() => {
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
       const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
       const page = cat?.href ? `<p class="pf-page"><a href="${esc(cat.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
-      const drop = m.id && m.src ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";
+      const drop = droppable ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";
       d.mention = m;
       d.mentionCat = cat || null;
       const topic = guest() ? "" : mentionTopics.html();
@@ -447,15 +466,27 @@ window.Mentions = (() => {
       }
       return;
     }
-    if (e.target.closest("[data-mn-drop]") && d.mention?.id) {
+    if (e.target.closest("[data-mn-drop]") && d.mention?.src) {
       const m = d.mention;
       try {
-        await window.reader.mentionDrop(m.src, m.id);
+        await window.reader.mentionDrop(m.src, m.id || "", m.title, m.author || "");
       } catch {}
       d.close();
+      dropped(m);
       document.dispatchEvent(new CustomEvent("mentions-changed"));
     }
   });
+  // Taken out (Max 2026-12-20): its line in the text and its links in the book's explanations go at once.
+  function dropped(m) {
+    if (!gone.has(m.src)) gone.set(m.src, new Set());
+    gone.get(m.src).add(keyOf(m.title, m.author));
+    if (m.src !== book && m.src !== here()) return;
+    for (const [h, list] of chapters) chapters.set(h, list.filter((x) => !isGone(m.src, x.title, x.author)));
+    for (const [id, list] of byChat) byChat.set(id, list.filter((x) => !isGone(m.src, x.e.title, x.e.author)));
+    remark();
+    window.relinkAnswers?.();
+    if (document.querySelector(".pp") && window.Paper?.current?.()?.path === m.src) window.Shell?.rerender?.();
+  }
   document.querySelector("#paper-found").addEventListener("close", (e) => {
     e.currentTarget.mention = null; // a late answer for a closed card draws nothing over the next one
     unlit();
@@ -582,7 +613,7 @@ window.Mentions = (() => {
     win.CSS.highlights.set("bk-on", new win.Highlight(hit.range));
     lit = { doc };
     window.ReadingTime?.count("mention-text");
-    open({ title: hit.m.title, author: hit.m.author, orig: hit.m.orig }, `Згадано в ${source()} · у тексті`);
+    open({ title: hit.m.title, author: hit.m.author, orig: hit.m.orig, src: book, here: true }, `Згадано в ${source()} · у тексті`);
     return true;
   }
   function unlit() {

@@ -3883,7 +3883,9 @@ api.get("/mentions", (req, res) => {
     books[b] = shown.map(mentionOut);
     if (shown.some(whyTodo)) whys = true, mentionWhysLater(req.acct, b, 0);
   }
-  res.json({ books, wait: asked > 0 || (whys && !!process.env.ANTHROPIC_API_KEY), whys });
+  // One book's: the titles taken out of it too, so the page shows them in no explanation (mentions.js `gone`).
+  const gone = one ? { [one]: all[one].filter((e) => e.gone).map((e) => ({ title: e.title, author: e.author })) } : undefined;
+  res.json({ books, gone, wait: asked > 0 || (whys && !!process.env.ANTHROPIC_API_KEY), whys });
 });
 // The paragraph of a kept explanation `c` that names the title `id` (its place `w` in the list): with the title's link,
 // else with the words Haiku found (`q`), else the first answer's first; a long one cut to ~500 characters round it.
@@ -3950,7 +3952,12 @@ api.get("/mentions/text", async (req, res) => {
         return res.json({ building: true });
       }
       r.books = r.books.filter((b) => mentions.textShown(b));
-      if (!req.guest) keepMentions(req.acct, name, r.books, { h: href, c: clean(req.query.c, 200) });
+      if (!req.guest) {
+        keepMentions(req.acct, name, r.books, { h: href, c: clean(req.query.c, 200) });
+        // Taken out of this book by the reader: not underlined.
+        const gone = new Set(store.items.list(req.acct, "mentions", name).filter((e) => e.gone).map((e) => e.id));
+        if (gone.size) r.books = r.books.filter((b) => !gone.has(mentionsLib.keyOf(b.title, b.author)));
+      }
     }
     res.json(r);
   } catch (err) {
@@ -4092,13 +4099,18 @@ api.delete("/mentions/wantnew", noScratch, (req, res) => {
   if (i >= 0) list.splice(i, 1), saveState(), wantKept.delete(req.acct);
   res.json({ ok: true });
 });
-// «Прибрати зі згаданих»: hidden for good in that book (the text's Haiku would bring it back otherwise).
+// «Прибрати зі згаданих»: hidden for good in that book (the text's Haiku would bring it back otherwise). From the list
+// by `id`; from a title tapped in the text or an explanation by `title` + `author` (Max 2026-12-20: a wrong one, or one
+// he doesn't like, met while reading): a title not kept yet is kept as gone, so it never comes.
 api.delete("/mentions", noScratch, (req, res) => {
   const book = String(req.query.book || "");
-  const id = String(req.query.id || "");
+  const title = clean(req.query.title, 200);
+  const id = String(req.query.id || "") || (title ? mentionsLib.keyOf(title, clean(req.query.author, 120)) : "");
+  if (!book || !id) return res.status(400).json({ error: "Немає такої." });
   const list = store.items.list(req.acct, "mentions", book);
-  const e = list.find((x) => x.id === id);
-  if (!e) return res.status(404).json({ error: "Немає такої." });
+  let e = list.find((x) => x.id === id);
+  if (!e && !title) return res.status(404).json({ error: "Немає такої." });
+  if (!e) list.push((e = { id, title, author: clean(req.query.author, 120), orig: "", at: Date.now(), chats: [], text: [] }));
   e.gone = true;
   store.items.save(req.acct, "mentions", book, list);
   res.json({ ok: true });

@@ -1430,12 +1430,14 @@
       }),
     mentionWantNew: (title, author, orig) => ok(api("POST", "/api/mentions/wantnew", { title, author, orig })),
     mentionWantNewOff: (title, author) => ok(api("DELETE", `/api/mentions/wantnew?${new URLSearchParams({ title, author })}`)),
-    mentionDrop: (book, id) =>
-      write("DELETE", `/api/mentions?${new URLSearchParams({ book, id })}`, undefined, async (r) => {
+    // By the list's id, or by title and author (a title tapped in the book: kept as gone when not kept yet).
+    mentionDrop: (book, id, title = "", author = "") =>
+      write("DELETE", `/api/mentions?${new URLSearchParams(id ? { book, id } : { book, title, author })}`, undefined, async (r) => {
         const off = (d) => {
           const list = d.books?.[book];
           if (!list) return false;
-          d.books[book] = list.filter((e) => e.id !== id);
+          d.books[book] = list.filter((e) => (id ? e.id !== id : !(e.title === title && (e.author || "") === author)));
+          if (!id && title) ((d.gone ||= {})[book] ||= []).push({ title, author });
         };
         await editView("/api/mentions", off);
         await editView(`/api/mentions?book=${encodeURIComponent(book)}`, off);
