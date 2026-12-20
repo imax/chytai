@@ -32,14 +32,14 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   in from the right (`slidePage`; a right-edge swipe on home, a left-edge swipe on add goes back). Other pages have ‹ and
   a title (`.r-head-*`). A computer: the panel always on, the page right of it, no headers (`.r-jh` titles). A book's edge
   swipe and Android's back open the panel over «Мої книжки» (`panelFromBook`). A new page = a panel row, only by Max.
-  A trial (Max 2026-12-13, «просто хоум-скрін»; flag `reader-solo`, owner): a phone with the flag has no ☰, panel, «+» or
+  «Лише головна» (Max 2026-12-13 as a trial, «просто хоум-скрін»; for every signed-in reader since 2026-12-20, «Включай на
+  всіх», no flag; a guest keeps the panel): a phone has no ☰, panel, «+» or
   edge swipes (`#shell.solo`, home.js `solo()`): the avatar «М» (`.r-hava`, `data-act="me"`) where «+» was opens
   `#me-sheet` (`meSheet`: Пошук, Додати книжку, Що нового, Налаштування, Видалені книжки (only when any), Адмінка: fixed rows,
   a switched-off home block never comes back here, Max 2026-12-13; taps `me-*`); «Пошук» = the panel over the whole screen with only its field and ‹
   (`.r-psolo-back`); with the field empty it is the notes wall (home.js `wallHtml`, `loadNotes`): `GET /api/search/notes`
   (every note, newest first, 3,000; a kept part, `searchNotes` in web-bridge.js), a cover row filtering by book
-  (`wall-book`), cards opening the note's place (`wall-note`), «Ще N» (`wall-more`). Android's back from a book goes home without the panel. Try locally: a stub site answering
-  `/api/reader-flags` with `{"flags":["reader-solo"]}`.
+  (`wall-book`), cards opening the note's place (`wall-note`), «Ще N» (`wall-more`). Android's back from a book goes home without the panel.
   The computer (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
   `#r-panel` is a 64 px bar on top by CSS (logo, search, «+ Додати книжку»
   `#r-top-add`, the avatar `.r-pme`); the avatar opens the other rows as a menu (home.js `menu()`, `#shell.menu-open`,

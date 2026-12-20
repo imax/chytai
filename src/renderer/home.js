@@ -299,11 +299,11 @@
     show("home");
     if (!solo()) panel(true);
   }
-  // A trial (Max 2026-12-13, «просто хоум-скрін», flag reader-solo, Max only for now): on a phone only the home, no panel,
+  // «Лише головна» (Max 2026-12-13 as a trial, for every signed-in reader since 2026-12-20): on a phone only the home, no panel,
   // no «+» and no swipes. The avatar «М» in the header, where «+» was, opens a sheet (the «Я» sheet of 2026-11-29 – 12-02)
   // with Пошук, Додати книжку, Що нового, Налаштування, Видалені книжки (only when any) and Адмінка.
   // «Пошук» is the panel over the whole screen with only its field (style.css `#shell.solo`).
-  const solo = () => phone() && !settings.guest && !!settings.flags?.includes("reader-solo");
+  const solo = () => phone() && !settings.guest;
   const MS_ICON = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
     add: '<path d="M12 5v14M5 12h14"/>',
@@ -605,7 +605,7 @@
     if (!lib) return; // the skeleton stays until the library arrives
     widgetSync().catch(() => {});
     $("#shell").dataset.page = page;
-    $("#shell").classList.toggle("solo", !settings.guest && !!settings.flags?.includes("reader-solo")); // the trial, phone only (style.css)
+    $("#shell").classList.toggle("solo", !settings.guest); // «лише головна», phone only (style.css)
     $("#r-pq").placeholder = solo() ? "Цитата, книжка чи автор" : "Пошук"; // the search page (variant Б) says what it finds
     renderPanel();
     // Typing the page or a note on a paper book's page: the library arriving again must not redraw it under the finger.

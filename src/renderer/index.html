@@ -211,7 +211,7 @@
             <!-- A new version of the reader waits on the device (web-bridge.js chytaiUpdate): it takes the place of «+», seen at once (Max 2026-11-20, like Chrome). -->
             <button type="button" id="update-go" class="r-upd" title="Оновити Читалку"><i></i>Є нова версія</button>
             <button class="r-add-btn" type="button" data-page="add" title="Додати книжку" aria-label="Додати книжку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-            <!-- A trial (Max 2026-12-13, flag reader-solo): only the home on a phone, no panel and no swipes; the avatar
+            <!-- «Лише головна» (Max 2026-12-13, for all since 2026-12-20): only the home on a phone, no panel and no swipes; the avatar
                  «М» in place of «+» opens #me-sheet with the rest (home.js `meSheet`). -->
             <button class="r-hava" type="button" data-act="me" aria-label="Меню" title="Меню"></button>
           </header>
@@ -283,7 +283,7 @@
     <aside id="r-panel" aria-label="Панель">
       <div class="r-logo r-panel-logo" data-page="home">Chytai<span>читай більше</span></div>
       <button type="button" id="update-go-panel" class="r-upd" title="Оновити Читалку"><i></i>Є нова версія</button>
-      <!-- The trial's «Пошук» (flag reader-solo): the panel is the whole screen with only the field; ‹ puts it away. -->
+      <!-- «Пошук» of «лише головна»: the panel is the whole screen with only the field; ‹ puts it away. -->
       <button class="r-back r-psolo-back" type="button" data-act="panel" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
       <label class="r-psearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
         <input id="r-pq" type="search" placeholder="Пошук" autocomplete="off" /><button id="r-pq-clear" type="button" aria-label="Стерти">×</button><kbd>/</kbd></label>
@@ -454,7 +454,7 @@
     </form>
   </dialog>
 
-  <!-- The trial «лише головна» (Max 2026-12-13, flag reader-solo): the avatar's sheet, as «Я» of 2026-11-29 – 12-02.
+  <!-- «Лише головна» (Max 2026-12-13, for all since 2026-12-20): the avatar's sheet, as «Я» of 2026-11-29 – 12-02.
        Rows: Пошук, Додати книжку, Що нового, Налаштування, Видалені книжки (only when any), Адмінка. -->
   <dialog id="me-sheet">
     <form method="dialog">

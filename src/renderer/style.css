@@ -3157,7 +3157,7 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
 }
 /* «По місяцях» and «Книжки» under the diary (Max 2026-12-13). */
 .dy-page .r-jmonths, .dy-page .r-jbooks { margin-top: 32px; }
-/* The trial «лише головна» on a phone (Max 2026-12-13, flag reader-solo; home.js `solo`): no panel, no «+», no swipes;
+/* The trial «лише головна» on a phone (Max 2026-12-13, for all signed-in since 2026-12-20; home.js `solo`): no panel, no «+», no swipes;
    the avatar «М» in the header opens the sheet #me-sheet (the «Я» sheet of 2026-11-29 – 12-02) with the rest. «Пошук» is
    the panel over the whole screen with only its field and ‹. */
 .r-hava { width: 32px; height: 32px; flex: none; margin: -8px 0 -8px 6px; border: none; border-radius: 50%; padding: 0; background: var(--r-ink); color: var(--r-paper); font: 600 14px/32px var(--r-sans); text-align: center !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
