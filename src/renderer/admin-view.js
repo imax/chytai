@@ -29,10 +29,86 @@
   const DEV = { "iphone-app": "iPhone, застосунок", "android-app": "Android, застосунок", "mac-app": "Mac, застосунок", app: "Застосунок", "iphone-browser": "iPhone, браузер", "android-browser": "Android, браузер", "desktop-browser": "Компʼютер, браузер" };
   const VIEW = { "home:home": "Головна", "home:discover": "Відкрити", "home:notes": "Нотатки", "home:wish": "Хочу прочитати", "home:club": "Клуб", pdf: "PDF", book: "книжка", other: "інше" };
 
-  function html(s) {
+  // «Адмінка» about people (Max 2026-12-20: «хочу бачити людей, хто користується читалкою: скільки часу, що роблять,
+  // скільки книжок, що читають»; variant Б of the canvas): a line about the week, a row per person who read in 30 days
+  // (30 squares, one a day, the book now and its place, hours), the row opens a card with the rest. Max is left out.
+  const plural = (v, one, few, many) => {
+    const n = Math.abs(v) % 100, d = n % 10;
+    return `${fmtN(v)} ${n > 10 && n < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many}`;
+  };
+  const hours = (m) => (m < 60 ? `${fmtN(m)} хв` : `${(m / 60).toFixed(1).replace(".", ",").replace(",0", "")} год`);
+  const MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+  const longDay = (day) => `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`;
+  const dayOf = (ts) => new Date(ts).toLocaleDateString("sv-SE");
+  const daysAgo = (day) => Math.round((Date.parse(new Date().toLocaleDateString("sv-SE")) - Date.parse(day)) / 86400000);
+  const level = (m) => (m <= 0 ? 0 : m < 10 ? 1 : m < 30 ? 2 : m < 60 ? 3 : 4);
+  const PDEV = { "iphone-app": "iPhone, застосунок", "android-app": "Android, застосунок", "mac-app": "Mac, застосунок", app: "застосунок", "iphone-browser": "iPhone, браузер", "android-browser": "Android, браузер", "desktop-browser": "компʼютер" };
+  const bookName = (b) => esc(b.title || fileTitle(b.book));
+  const bookState = (b) => (b.finished ? `дочитано ${short(dayOf(b.finished))}` : b.abandoned ? `покинуто${b.pct != null ? ` на ${fmtN(b.pct)}%` : ""}` : b.pct != null ? `${fmtN(b.pct)}%` : "");
+
+  function personRow(p, days) {
+    const monthAgo = days[0];
+    const b = p.books[0];
+    const quiet = daysAgo(p.lastDay);
+    const bits = [b ? bookState(b) : "", quiet >= 7 ? `${plural(quiet, "день", "дні", "днів")} без читання` : "", p.since && dayOf(p.since) >= monthAgo ? `уперше ${short(dayOf(p.since))}` : ""].filter(Boolean);
+    const pct = b ? (b.finished ? 100 : b.pct || 0) : 0;
+    return `<summary class="r-pp-row">
+      <span class="r-pp-who"><b>${esc(p.name || p.username)}</b><small>${esc(PDEV[p.dev] || "")}${p.off ? " · вимкнено" : ""}</small></span>
+      <span class="r-pp-cal" aria-hidden="true">${p.day30.map((m, i) => `<i class="l${level(m)}" title="${short(days[i])}: ${fmtN(m)} хв"></i>`).join("")}</span>
+      <span class="r-pp-book">${b ? `<span class="t">${bookName(b)}</span>` : ""}<span class="r-pp-line"><span class="r-pp-bar"><i style="width:${pct}%"></i></span><small>${bits.join(" · ")}</small></span></span>
+      <span class="r-pp-h">${hours(p.min30)}</span>
+    </summary>`;
+  }
+
+  function personCard(p) {
+    const avg = p.daysAll ? Math.round(p.minAll / p.daysAll) : 0;
+    const facts = [
+      p.username ? `@${esc(p.username)}` : "",
+      p.since ? `з ${longDay(dayOf(p.since))}` : "",
+      esc(PDEV[p.dev] || ""),
+      `у бібліотеці ${plural(p.library, "книжка", "книжки", "книжок")}`,
+    ].filter(Boolean).join(" · ");
+    const reading = `Читання ${plural(p.daysAll, "день", "дні", "днів")}, ${hours(p.minAll)}${p.daysAll > 1 ? `, у середньому ${fmtN(avg)} хв на день` : ""}${p.best.min > avg && p.daysAll > 2 ? `, найбільше ${fmtN(p.best.min)} хв (${short(p.best.day)})` : ""}.`;
+    const books = p.books.map((b) => `<li><span class="t">${bookName(b)}${b.authors?.length ? ` <small>${esc(b.authors.join(", "))}</small>` : ""}${b.paper ? ` <small>паперова</small>` : ""}</span><span class="s">${bookState(b) || "—"}</span><span class="s">${hours(b.min)}, ${plural(b.days, "день", "дні", "днів")}</span><span class="s">${b.first === b.last ? short(b.first) : `${short(b.first)}–${short(b.last)}`}</span></li>`).join("");
+    const uses = `Пояснень ${fmtN(p.explains)}${p.explains30 && p.explains30 !== p.explains ? ` (за 30 днів ${fmtN(p.explains30)})` : ""} · нотаток ${fmtN(p.notes)}${p.cost30 ? ` · Claude за 30 днів ${usd(p.cost30)}` : ""}`;
+    return `<div class="r-pp-card"><p>${facts}</p><p>${reading}</p>${books ? `<ul class="r-pp-books">${books}</ul>` : ""}<p class="r-pp-uses"><span>${uses}</span><button class="r-adm-btn${p.off ? "" : " danger"}" data-act="admin-off" data-id="${esc(p.id)}" data-off="${p.off ? "" : "1"}">${p.off ? "Увімкнути" : "Вимкнути"}</button></p></div>`;
+  }
+
+  function peopleHtml(s) {
+    const pp = s.people;
+    if (!pp) return `<section class="r-adm-page"><h1 class="r-jh">Адмінка</h1></section>`;
+    const monthAgo = pp.days[0];
+    // A row for whoever read 5 minutes or more in 30 days; the rest is one line of names.
+    const rows = pp.recent.filter((p) => p.min30 >= 5 || p.week >= 2);
+    const glimpse = pp.recent.filter((p) => !rows.includes(p));
+    const fresh = pp.fresh || [];
+    const freshRead = fresh.filter((f) => f.min > 0);
+    const lead = [
+      pp.week.readers ? `За 7 днів читали ${plural(pp.week.readers, "людина", "людини", "людей")}, разом ${hours(pp.week.min)}.` : "За 7 днів ніхто не читав.",
+      pp.week.regular.length ? `Майже щодня: ${pp.week.regular.map(esc).join(", ")}.` : "",
+      `За 30 днів ${plural(fresh.length, "новий акаунт", "нові акаунти", "нових акаунтів")}, читали ${fmtN(freshRead.length)}${pp.finished30 ? `; дочитано ${plural(pp.finished30, "книжку", "книжки", "книжок")}` : ""}.`,
+    ].filter(Boolean).join(" ");
+    let out = `<section class="r-adm-page"><h1 class="r-jh">Адмінка</h1><p class="r-pp-lead">${lead}</p></section>`;
+    out += `<section class="r-adm-sec">${head(`Хто читав за 30 днів · ${fmtN(rows.length)}`)}${rows.length
+      ? `<div class="r-pp-head"><span></span><span class="r-pp-cal"><span>${short(pp.days[0])}</span><span>сьогодні</span></span><span>Зараз читає</span><span class="r-pp-h">За 30 днів</span></div>
+        ${rows.map((p) => `<details class="r-pp">${personRow(p, pp.days)}${personCard(p)}</details>`).join("")}
+        <p class="r-pp-legend">Хвилин на день: <i class="l0"></i>0 <i class="l1"></i>до 10 <i class="l2"></i>до 30 <i class="l3"></i>до години <i class="l4"></i>більше. Рядок відкривається.</p>${glimpse.length ? note(`На кілька хвилин заглядали: ${glimpse.map((p) => `${esc(p.name || p.username)} <span class="m">${fmtN(p.min30)} хв</span>`).join(", ")}.`) : ""}`
+      : note("За 30 днів ніхто не читав.")}</section>`;
+    if (fresh.length) {
+      const idle = fresh.length - freshRead.length;
+      out += `<section class="r-adm-sec">${head(`Нові за 30 днів · ${fmtN(fresh.length)}`)}<p class="r-pp-chips">${freshRead.map((f) => `<span>${esc(f.name || f.username)} <small>${hours(f.min)}</small></span>`).join("")}</p>${idle ? note(`Ще ${fmtN(idle)} увійшли й не читали.`) : ""}</section>`;
+    }
+    if (pp.earlier.length) {
+      out += `<section class="r-adm-sec"><details class="r-adm-more"><summary>Ще ${fmtN(pp.earlier.length)} читали раніше</summary>${tbl(["Хто", "~Остання книжка", "Усього", "Днів", "Востаннє"], pp.earlier.map((p) => `<tr><th>${who(p)}</th><td class="tx">${p.lastBook ? `${bookName(p.lastBook)}${bookState(p.lastBook) ? ` <span class="m">${bookState(p.lastBook)}</span>` : ""}` : "—"}</td><td>${hours(p.minAll)}</td><td>${fmtN(p.daysAll)}</td><td>${short(p.lastDay)}</td></tr>`))}</details></section>`;
+    }
+    return out;
+  }
+
+  // Everything that is not about people (Max 2026-12-20): the old page, folded under «Технічне».
+  function technical(s) {
     const sum = (xs, f) => xs.reduce((a, x) => (a == null || f(x) == null ? null : a + f(x)), 0);
     const week = s.users.filter((u) => u.activeWeek);
-    let out = `<section class="r-adm-page"><h1 class="r-jh">Адмінка</h1>
+    let out = `<section class="r-adm-sec">
       <div class="r-jtiles">${tile(fmtN(week.length), "читачів за 7 днів")}${tile(fmtN(s.totals.week), "пояснень за 7 днів", `${fmtN(s.totals.today)} сьогодні`)}${s.notes ? tile(fmtN(s.notes.week), "нотаток за 7 днів", `${fmtN(s.notes.today)} сьогодні`) : ""}${tile(usd(sum(s.days.slice(0, 30), (d) => d.cost)), "Claude за 30 днів")}</div></section>`;
 
     // Readers: those who opened something; the last 7 days first, the rest folded.
@@ -47,28 +123,11 @@
       list.map((u) => `<tr${u.owner ? ' class="me"' : ""}><th>${who(u)}${u.off ? ` <span class="m">вимкнено</span>` : ""}</th><td class="tx">${dev(u)}</td><td class="tx">${last(u)}</td><td>${n(u.readToday)}</td><td>${n(u.readWeek)}</td><td>${n(u.read30)}</td><td>${n(u.week)}</td><td>${n(u.notesWeek)}</td><td>${u.cost30 ? usd(u.cost30) : n(0)}</td><td>${off(u)}</td></tr>`));
     const recent = users.filter((u) => u.activeWeek);
     const older = users.filter((u) => !u.activeWeek);
-    out += `<section class="r-adm-sec">${head("Читачі")}
+    out += `<section class="r-adm-sec">${head("Усі акаунти")}
       ${note(`За 7 днів читали ${fmtN(week.length)} з ${fmtN(s.users.length)}, разом ${mins(s.users.reduce((a, u) => a + (u.readWeek || 0), 0))}, ${fmtN(s.users.filter((u) => u.readWeek >= 15).length)} по 15+ хв.`)}
       ${recent.length ? readersTbl(recent) : note("За 7 днів ніхто не заходив.")}
       ${older.length ? `<details class="r-adm-more"><summary>Ще ${fmtN(older.length)}, давніше 7 днів</summary>${readersTbl(older)}</details>` : ""}
       ${note(`${idle ? `Ще ${fmtN(idle)} входили, але нічого не відкрили. ` : ""}Хвилини: книжка на екрані й читач щось робив за 3 хв. Запобіжник ${fmtN(s.accountCap)} пояснень на день. «Вимкнути» закриває лише Читалку.`)}</section>`;
-
-    // Books by minutes in 30 days; the same title in several libraries is one row.
-    const byBook = new Map();
-    for (const r of s.reading || []) {
-      const title = r.title || fileTitle(r.book);
-      const key = `${r.paper ? "paper" : "file"}:${title.toLowerCase()}`;
-      const g = byBook.get(key) || { title, paper: r.paper, today: 0, week: 0, month: 0, readers: [] };
-      g.today += r.today;
-      g.week += r.week;
-      g.month += r.month;
-      g.readers.push(r);
-      byBook.set(key, g);
-    }
-    const top = [...byBook.values()].sort((a, b) => b.month - a.month).slice(0, 40);
-    out += `<section class="r-adm-sec">${head("Книжки")}${top.length
-      ? tbl(["Книжка", "~Хто читав, хв", "Сьогодні", "7 днів", "30"], top.map((g) => `<tr><th class="tx">${esc(g.title)}${g.paper ? ` <span class="m">паперова</span>` : ""}</th><td class="tx">${g.readers.sort((a, b) => b.month - a.month).map((r) => `${esc(r.name || r.username || r.id)} <span class="m">${fmtN(r.month)}</span>`).join(", ")}</td><td>${n(g.today)}</td><td>${n(g.week)}</td><td>${n(g.month)}</td></tr>`)) + note("За 30 днів. Паперова: час на її сторінці в Читалці.")
-      : note("Ще ніхто не читав.")}</section>`;
 
     const fd = s.firstDays;
     if (fd?.signed) {
@@ -131,5 +190,5 @@
     return out;
   }
 
-  window.AdminView = { html };
+  window.AdminView = { html: (s) => peopleHtml(s) + `<details class="r-adm-more r-adm-tech"><summary>Технічне: Claude, функції, вивантаження, усі акаунти</summary>${technical(s)}</details>` };
 })();

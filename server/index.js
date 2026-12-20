@@ -1571,6 +1571,8 @@ api.get("/admin", async (req, res, next) => {
     for (const u of s.users) u.lastTitle = title(u.id, u.lastBook);
     for (const r of [...s.reading, ...s.stops.books]) r.title ||= title(r.id, r.book);
     for (const r of s.gone.rows) r.title ||= title(r.acct, r.book);
+    for (const p of s.people.recent) for (const b of p.books) b.title ||= title(p.id, b.book);
+    for (const p of s.people.earlier) if (p.lastBook) p.lastBook.title ||= title(p.id, p.lastBook.book);
     const days = state.stats?.days || {};
     s.wordCost = {};
     for (const w of s.words) {

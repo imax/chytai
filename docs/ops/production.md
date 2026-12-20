@@ -48,7 +48,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   reading time, pages, taps, the daily Claude budget, `collectStats()`) is `server/stats.js`; index.js calls its
   `init()` once and keeps only the routes. `GET /api/admin` (owner session) =
   `collectStats()` with titles from the reader's own libraries and the day's cost of one word; `POST /api/admin/off`
-  switches an account off. «Читачі» shows the device last used (`accounts[id].dev`, deviceOf, from `/api/reading`). Drawn by `src/renderer/admin-view.js` (home.js page `admin`), plain text, no links to the
+  switches an account off. Since 2026-12-20 (Max: «хочу бачити людей, хто користується читалкою») the page is about
+  people, Max left out: a line about the week, «Хто читав за 30 днів» (a row per reader with 5+ minutes: 30 day
+  squares, the book now and its place, hours; the row opens a card with every book read, days, explanations, notes,
+  «Вимкнути»), «Нові за 30 днів», «Ще N читали раніше». The data is `people()` in stats.js (`s.people`), from the days'
+  `readSec` / `readBooks`, the users' progress and finished. Everything else (tiles, «Усі акаунти» with the device last
+  used, «Перші дні», «Де кидають», «Функції», unloads, cost) is folded under «Технічне» at the bottom. Drawn by `src/renderer/admin-view.js` (home.js page `admin`), plain text, no links to the
   site. The site's /admin/reader is gone (Max 2026-11-20; it redirects here); its Огляд keeps the reader's four tiles
   (`/api/site-admin`), linked to the reader's «Адмінка»; the admin menu has no «Читалка» tab (Max 2026-12-16).
 

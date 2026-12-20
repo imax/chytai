@@ -362,6 +362,99 @@ function readingByBook(days, dayKeys, today, weekAgo, monthAgo) {
   return [...rows.values()].map((r) => ({ ...r, today: min(r.today), week: min(r.week), month: min(r.month) })).filter((r) => r.month > 0).sort((a, b) => b.month - a.month);
 }
 
+// «Адмінка» about people (Max 2026-12-20: «хочу бачити людей, хто користується читалкою: скільки часу, що роблять,
+// скільки книжок, що читають»): everyone but the owner who read in the last 30 days, each with minutes per day over
+// those 30 days (oldest first), totals since reading time was counted (2026-11-04), every book read with its minutes,
+// days, place and whether it was finished, explanations and notes. Those who read only before goes to `earlier`;
+// accounts made in 30 days to `fresh`. Times are minutes, days YYYY-MM-DD in STATS_TZ.
+function people(days, dayKeys, noteTimes, now = Date.now()) {
+  const last30 = Array.from({ length: 30 }, (_, i) => statsDay(now - (29 - i) * 86400000));
+  const monthAgo = last30[0];
+  const weekAgo = last30[23];
+  const min = (sec) => Math.round(sec / 60);
+  const all = new Map(); // acct -> { sec, days: Map(day -> sec), books: Map(name -> { sec, first, last, days }) }
+  const acc = (id) => all.get(id) || all.set(id, { sec: 0, days: new Map(), books: new Map() }).get(id);
+  const asked = new Map(); // acct -> explanations { all, month }
+  for (const day of dayKeys) {
+    const d = days[day];
+    for (const [id, sec] of Object.entries(d.readSec || {})) {
+      if (id === OWNER_ID || !ACCOUNT_ID.test(id) || !(sec > 0)) continue;
+      const a = acc(id);
+      a.sec += sec;
+      a.days.set(day, (a.days.get(day) || 0) + sec);
+    }
+    for (const [id, books] of Object.entries(d.readBooks || {})) {
+      if (id === OWNER_ID || !ACCOUNT_ID.test(id)) continue;
+      const a = acc(id);
+      for (const [name, sec] of Object.entries(books)) {
+        const b = a.books.get(name) || a.books.set(name, { sec: 0, first: day, last: day, days: 0 }).get(name);
+        b.sec += sec;
+        b.days++;
+        if (day < b.first) b.first = day;
+        if (day > b.last) b.last = day;
+      }
+    }
+    for (const [id, n] of Object.entries(d.users || {})) {
+      const e = asked.get(id) || asked.set(id, { all: 0, month: 0 }).get(id);
+      e.all += n;
+      if (day >= monthAgo) e.month += n;
+    }
+  }
+  const person = (id, a) => {
+    const u = state.users[id] || {};
+    const read = [...a.days].filter(([, s]) => s >= 60);
+    const best = read.reduce((m, [day, s]) => (s > m.sec ? { day, sec: s } : m), { day: "", sec: 0 });
+    const books = [...a.books]
+      .map(([name, b]) => ({ book: name, ...bookInfo(id, name), min: min(b.sec), days: b.days, first: b.first, last: b.last, pct: u.progress?.[name]?.pct ?? null, finished: u.finished?.[name] || 0, abandoned: !!u.abandoned?.[name] }))
+      .filter((b) => b.min > 0)
+      .sort((x, y) => (y.last > x.last ? 1 : y.last < x.last ? -1 : y.min - x.min));
+    const notes = noteTimes.get(id) || [];
+    return {
+      id,
+      name: accountName(id),
+      username: state.accounts[id]?.username || "",
+      since: state.accounts[id]?.since || 0,
+      dev: state.accounts[id]?.dev || "",
+      off: !!state.accounts[id]?.off,
+      day30: last30.map((d) => min(a.days.get(d) || 0)),
+      min30: min(last30.reduce((t, d) => t + (a.days.get(d) || 0), 0)),
+      week: last30.slice(23).filter((d) => (a.days.get(d) || 0) >= 60).length,
+      minAll: min(a.sec),
+      daysAll: read.length,
+      firstDay: read.length ? read.map(([d]) => d).sort()[0] : "",
+      lastDay: [...a.days.keys()].sort().pop() || "",
+      best: { day: best.day, min: min(best.sec) },
+      books: books.slice(0, 8),
+      opened: Object.keys(u.opened || {}).length,
+      library: countBooks(id),
+      explains: asked.get(id)?.all || 0,
+      explains30: asked.get(id)?.month || 0,
+      notes: notes.length,
+      cost30: dayKeys.filter((k) => k >= monthAgo).reduce((t, k) => t + (days[k].userCost?.[id] || 0), 0),
+    };
+  };
+  const rows = [...all].filter(([, a]) => a.sec >= 60).map(([id, a]) => person(id, a));
+  // Those who read on two of the last 7 days first, each part by its minutes in 30 days.
+  const recent = rows.filter((p) => p.lastDay >= monthAgo).sort((x, y) => (y.week >= 2) - (x.week >= 2) || y.min30 - x.min30);
+  const earlier = rows.filter((p) => p.lastDay < monthAgo).sort((x, y) => y.minAll - x.minAll);
+  const fresh = Object.entries(state.accounts)
+    .filter(([id, a]) => id !== OWNER_ID && ACCOUNT_ID.test(id) && a.since > now - 30 * 86400000)
+    .map(([id, a]) => ({ id, name: accountName(id), username: a.username || "", since: a.since, min: min(all.get(id)?.sec || 0), opened: Object.keys(state.users[id]?.opened || {}).length }))
+    .sort((x, y) => y.min - x.min || y.since - x.since);
+  const finished30 = Object.entries(state.users)
+    .filter(([id]) => id !== OWNER_ID && ACCOUNT_ID.test(id))
+    .reduce((n, [, u]) => n + Object.values(u.finished || {}).filter((t) => t > now - 30 * 86400000).length, 0);
+  const weekReaders = rows.filter((p) => p.lastDay >= weekAgo);
+  return {
+    days: last30,
+    recent,
+    earlier: earlier.map(({ day30, books, ...p }) => ({ ...p, lastBook: books[0] || null })),
+    fresh,
+    week: { readers: weekReaders.length, min: weekReaders.reduce((t, p) => t + p.day30.slice(23).reduce((a, m) => a + m, 0), 0), regular: rows.filter((p) => p.week >= 5).map((p) => p.name) },
+    finished30,
+  };
+}
+
 async function collectStats() {
   const stats = state.stats || { since: null, days: {} };
   const today = statsDay();
@@ -445,6 +538,7 @@ async function collectStats() {
     words: wordStats(stats.days, dayKeys, monthAgo),
     stops: bookStops(),
     firstDays: firstDays(stats.days, dayKeys),
+    people: people(stats.days, dayKeys, noteTimes),
   };
 }
 
