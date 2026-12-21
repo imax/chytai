@@ -775,10 +775,8 @@ app.get("/login/google/back", async (req, res) => {
   const known = auth.byEmail(g.email);
   admin.event(req, null, "login", known ? "google:known" : "google:new");
   if (known) return admin.log(known.id, "login", `${st.next || ""} google`.trim()), signIn(req, res, known, st.next);
-  // A new reader: the name Google gave, no screen of our own (Max 2026-12-21); without one, the name screen.
-  const ticket = auth.ticketFor(g.email, "google");
-  if (!auth.checkName(g.name).error) return finishSignup(req, res, { next: st.next || "", ticket, name: g.name });
-  res.send(pages.signupPage({ next: st.next, ticket, email: g.email, name: g.name || "", username: "" }));
+  // A new reader: the name screen with Google's name filled in, to write it in Cyrillic or change it (Max 2026-12-21).
+  res.send(pages.signupPage({ next: st.next, ticket: auth.ticketFor(g.email, "google"), email: g.email, name: g.name || "", username: "" }));
 });
 
 // A wave of sign-ups (5 or more in an hour) goes to the owner's Telegram with where they came from, at most once

@@ -15,7 +15,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `/reader-login`) beside «Знайти книжки». The step logged stays `welcome`. The /login page's words are Max's own
   (2026-12-21), the button «Продовжити». A new address then gets the name screen (`signupPage`: «Як вас звати?»,
   the name only, the page address made from it, «Продовжити»); the name on the code page was tried and taken back
-  the same day (Max: «каша»). Google takes Google's name and skips that screen. On one's own shelf an unrated read book shows the stars (`rateLine`) beside «змінити».
+  the same day (Max: «каша»). Google sign-ups see that screen too, with Google's name filled in, to change it. On
+  one's own shelf an unrated read book shows the stars (`rateLine`) beside «змінити».
   Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks, Для вас,
   Добірки, Дочитують, Обговорюють, then Читалка (with «Безкоштовна класика →» to /publishers/chytai-free); «Українські
   автори», «Хочуть прочитати», «Безкоштовно» only under a chip. Taps per block: `taps` table, `page = '/'`.

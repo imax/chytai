@@ -2962,14 +2962,14 @@ function codePage({ next = "", email, error = "" }) {
 }
 
 // Step three, for a new address: only the name; the page address is made from it (Max 2026-12-21: «Готово», хоча
-// нічого не готово). Google's name skips this screen.
+// нічого не готово). Google's name comes filled in, to change.
 function signupPage({ next = "", ticket, email, name = "", username = "", error = "" }) {
   return authLayout({
     title: "Як вас звати?",
     lead: "Ім'я побачать інші читачі.",
     form: `<form method="post" action="/login/signup" class="form" data-username>
   ${hidden("next", next)}${hidden("ticket", ticket)}${errorLine(error)}
-  <label>Ім'я<input type="text" name="name" value="${attr(name)}" required autofocus maxlength="60" autocomplete="name" placeholder="Марія Коваль"></label>
+  <label>Ваше ім'я<input type="text" name="name" value="${attr(name)}" required autofocus maxlength="60" autocomplete="name" placeholder="Марія Коваль"></label>
   ${username ? `<label>Адреса сторінки<span class="prefix">chytai.org.ua/@<input type="text" name="username" value="${attr(username)}" maxlength="30" autocomplete="username" spellcheck="false" placeholder="maria.koval"></span><span class="hint">Латинські літери, цифри, крапка чи підкреслення. Порожнє поле: складемо з імені.</span></label>` : ""}
   <div class="actions"><button class="btn primary">Продовжити</button></div>
 </form>`,
