@@ -84,7 +84,9 @@ class Giveaway {
     const ids = [...this.rated().keys()];
     if (!ids.includes(user.id)) ids.push(user.id);
     const why = this.outs(ids).get(user.id) || "";
-    return { state: "in", rated, diary, why, done: rated >= this.g.needRated && diary >= this.g.needDiary };
+    // Read books on the shelf with no rating yet: the page sends to the shelf («Оцінити»), where they have stars in their row.
+    const unrated = this.db.prepare("SELECT book FROM entries WHERE reader = ? AND status = 'read' AND rating IS NULL").all(user.id).filter((r) => this.store.book(r.book)).length;
+    return { state: "in", rated, diary, unrated, why, done: rated >= this.g.needRated && diary >= this.g.needDiary };
   }
 
   // Every reader with a rating in the days, with both counts, for /admin/readers: [{ reader, rated, diary, why, done }].

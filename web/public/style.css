@@ -1133,7 +1133,11 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .gw-short h1 { font: 400 48px/1.05 var(--serif); letter-spacing: -0.02em; margin: 0 0 18px; }
 .gw-short .lead { font: 17px/1.55 var(--sans); color: var(--muted); margin: 0 0 28px; }
 .gw-rules { margin-top: 32px; border-top: 1px solid var(--rule); padding-top: 14px; }
-.gw-rules summary { cursor: pointer; font: 600 15px var(--sans); }
+.gw-short .gw-text { font: 17px/1.55 var(--sans); margin: 0 0 28px; }
+.gw-short .gw-text p { margin: 0 0 14px; }
+.gw-rules h2 { font: 600 15px var(--sans); margin: 0 0 4px; }
+.gw-rules .prose ol { padding: 0; margin: 0; list-style-position: inside; }
+.gw-rules .prose li { margin: 8px 0; }
 .gw-rules .prose { font-size: 15px; }
 @media (max-width: 760px) { .gw-short h1 { font-size: 36px; } }
 /* The giveaway's bar over every page (pages.js promoBar, Max 2026-12-21). */

@@ -123,9 +123,9 @@ const NAV = [
 // `wide`: the image is a wide picture (a list's), shown big in a shared link.
 // A bar over every page while the giveaway runs, to its page (Max 2026-12-21: «плашку зверху, яка цей тиждень буде там
 // висіти і вести на сторінку»); gone by itself at the draw.
-const PROMO = { href: "/readcember", text: "Розігруємо 3 сертифікати Yakaboo по 1000&nbsp;₴", until: Date.parse("2026-12-27T17:00:00Z") };
+const PROMO = { href: "/readcember", text: "Розігруємо три сертифікати Yakaboo серед читачів", until: Date.parse("2026-12-27T17:00:00Z") };
 const promoBar = (path) => (Date.now() < PROMO.until && path !== PROMO.href ? `<a class="promo-bar" href="${PROMO.href}" data-ev="promo">${PROMO.text}<span>Умови →</span></a>\n` : "");
-function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, og = "", noindex = false, jsonld = null, type = "website", join = true }) {
+function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, og = "", noindex = false, jsonld = null, type = "website", join = true, brand = true }) {
   // og: our own 1200×630 picture for the link (listimage.js cardFile, Max 2026-12-02).
   if (og) (image = abs(og)), (imageSize = [1200, 630]), (wide = true);
   const on =(p) => (p ? ' class="on"' : "");
@@ -143,7 +143,7 @@ function layout({ title, body, user, path = "", description = "", q = "", home =
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${esc(title ? `${title} · Chytai` : "Chytai · читай більше")}</title>
+<title>${esc(title ? (brand ? `${title} · Chytai` : title) : "Chytai · читай більше")}</title>
 ${description ? `<meta name="description" content="${attr(description.slice(0, 200))}">` : ""}
 ${noindex || NOINDEX.has(path) ? `<meta name="robots" content="noindex">` : ""}
 ${canonical ? `<link rel="canonical" href="${attr(ORIGIN + canonical)}">
@@ -3751,7 +3751,8 @@ function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }
   const mtime = fs.statSync(file).mtimeMs;
   if (mtime !== giveawayRulesCache.mtime) giveawayRulesCache = { mtime, html: marked.parse(fs.readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "")) };
   const back = `/do${g.path}-join`;
-  const row = (ok, what, have, need, href, link) => `<li class="${ok ? "ok" : ""}"><span class="gw-what">${what}</span><b>${have == null ? "…" : `${Math.min(have, need)} з ${need}`}</b>${ok ? "" : `<a class="text-link" href="${href}">${link}</a>`}</li>`;
+  // Each row keeps its link even when done (Max 2026-12-21: «лінки на дії — додати, щоденник»).
+  const row = (ok, what, have, need, href, link) => `<li class="${ok ? "ok" : ""}"><span class="gw-what">${what}</span><b>${have == null ? "…" : `${Math.min(have, need)} з ${need}`}</b><a class="text-link" href="${href}">${link}</a></li>`;
   const why = { "no mail": "Потрібна пошта, на неї прийде сертифікат.", "throwaway mail": "З тимчасовою поштою участі не беремо.", "same mailbox": "З цією поштою вже бере участь інший акаунт.", owner: "Організатор участі не бере." }[st.why];
   // The status line (Max 2026-12-21: «беру участь в розіграші» або ні, якщо не вистачає чогось).
   const left = st.state === "in" ? g.needRated - Math.min(st.rated, g.needRated) : 0;
@@ -3764,19 +3765,21 @@ function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }
   const card = !open
     ? `<p class="draw-state">Участь закрита.</p>`
     : st.state === "guest"
-      ? `<form method="post" action="/login" class="form gw-mail">${hidden("next", back)}${hidden("t", stamp)}<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-  <label>Ваша пошта<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
-  <button class="btn primary" data-ev="gw-mail">Взяти участь</button>
-</form><p class="muted small">Надішлемо код на пошту. Хто тут уперше, так і зареєструється.</p>${google ? `<a class="btn google" href="/login/google?next=${encodeURIComponent(back)}" data-ev="gw-google">${GOOGLE_G}Увійти через Google</a>` : ""}`
-      : `${status}<ul class="gw-list">${row(st.rated >= g.needRated, "Оцінки з 1 грудня", st.rated, g.needRated, "/add", "Додати книжки")}${row(st.diary >= g.needDiary, "Записи в щоденнику", st.diary, g.needDiary, "/diary", "Записати читання")}</ul>`;
+      ? `<a class="btn primary" href="/login?next=${encodeURIComponent(back)}" data-ev="gw-join">Взяти участь</a>` // the site's own sign-in page (Max 2026-12-21: no mail form here)
+      : `${status}<ul class="gw-list">${row(st.rated >= g.needRated, "Оцінки з 1 грудня", st.rated, g.needRated, ...(st.unrated ? [attr(user.href || "/me"), "Оцінити"] : ["/add", "Додати книжки"]))}${row(st.diary >= g.needDiary, "Записи в щоденнику", st.diary, g.needDiary, "/diary", "Записати читання")}</ul>`;
   const body = `<section class="gw-short">
-  <p class="kicker">Розіграш</p>
-  <h1>${g.prizes} сертифікати Yakaboo по 1000 ₴</h1>
-  <p class="lead">Оцініть ${g.needRated} прочитаних книжок і зробіть хоча б один запис у щоденнику читання. Розіграш ${g.drawText}.</p>
+  <p class="kicker">Читай більше</p>
+  <h1>Вигравай сертифікат 1000 грн від Yakaboo</h1>
+  ${user // a signed-in reader gets the short line (Max 2026-12-21), a guest Max's full text
+    ? `<p class="lead">Оцініть 5 прочитаних книжок і зробіть хоча б один запис у щоденнику читання. Розіграш у неділю, 27 грудня, о 19:00.</p>`
+    : `<p class="lead">Розігруємо три сертифікати Yakaboo на 1000 грн для читачів Chytai.</p>
+  <div class="gw-text"><p><b>Умови:</b><br>Створіть профіль Chytai, додайте пʼять або більше книжок з оцінками і хоча б один запис в щоденник читання. Все!</p>
+  <p>Розіграш в неділю, 27-го грудня о 19:00.</p></div>`}
   <div class="draw-card gw-card" id="me">${card}</div>
-  <details class="gw-rules" id="rules"><summary>Правила</summary><div class="prose">${giveawayRulesCache.html}</div></details>
+  <section class="gw-rules" id="rules"><h2>Правила розіграшу</h2><div class="prose">${giveawayRulesCache.html}</div></section>
 </section>`;
-  return layout({ title: "Розіграш сертифікатів", user, path: g.path, canonical: g.path, og, description: `${g.prizes} сертифікати Yakaboo по 1000 ₴ для тих, хто оцінить ${g.needRated} прочитаних книжок і запише читання в щоденник. Розіграш ${g.drawText}.`, body });
+  // Title is Max's own (2026-12-21), without « · Chytai» after it.
+  return layout({ title: "Розіграш — Читай більше з Chytai", brand: false, user, path: g.path, canonical: g.path, og, description: `Розігруємо три сертифікати Yakaboo на 1000 грн для читачів Chytai. Розіграш ${g.drawText}.`, body });
 }
 
 // ---- /add «Додати книжки» (design 4b of 2026-10-22, Max: «окрему сторінку для додавання, а не як зараз

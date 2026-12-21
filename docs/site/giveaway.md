@@ -8,9 +8,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   still rated; imports count) and has 1+ diary entry in those days (auto entries too). No opt-in (Max: «без галочки»):
   table `giveaway` and the join / leave routes are no longer used; `/do/readcember-join` only comes back to the page
   (a guest's /login form and Google carry it as `next`, so they skip /welcome).
-- The page is short (Max: «скороти максимально»): title, one lead line, the card, the rules folded (`web/giveaway.md`,
-  Max's text). A reader's card opens with the status line («✓ Ви берете участь у розіграші» or «Ви ще не берете участь:
-  бракує …»), then both counts with where to do each.
+- The page is short (Max: «скороти максимально») and its words are Max's own (2026-12-21, no lists or links of
+  our own): kicker «Читай більше», «Вигравай сертифікат на книжки від Yakaboo», one lead line, the card, the rules open below (`web/giveaway.md`, Max's dictated 5 points). A guest's card is one button «Взяти участь» to
+  the site's /login (next `/do/readcember-join`); no mail form on the page. Tab and link title «Розіграш — Читай більше з Chytai» (layout `brand: false`: no « · Chytai» after it).
+  A reader's card opens with the status line («✓ Ви берете участь у розіграші» or «Ви ще не берете участь: бракує …»),
+  then both counts, each always with its link; with read books still unrated on the shelf the ratings link is
+  «Оцінити» to the shelf (stars in the row there), else «Додати книжки».
 - A green bar over every page (`promoBar` / `PROMO` in pages.js, Max: «плашку зверху, яка цей тиждень буде там висіти»)
   leads to the page; it goes by itself at the draw. Taps `promo`.
 - Diary counts: the reader's `POST /api/site-admin/diary-count {ids, from, to}` (before its sign-in wall). Out: the owner,
