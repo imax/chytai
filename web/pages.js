@@ -123,8 +123,8 @@ const NAV = [
 // `wide`: the image is a wide picture (a list's), shown big in a shared link.
 // A bar over every page while the giveaway runs, to its page (Max 2026-12-21: «плашку зверху, яка цей тиждень буде там
 // висіти і вести на сторінку»); gone by itself at the draw.
-const PROMO = { href: "/readcember", text: "Розігруємо три сертифікати Yakaboo серед читачів", until: Date.parse("2026-12-27T17:00:00Z") };
-const promoBar = (path) => (Date.now() < PROMO.until && path !== PROMO.href ? `<a class="promo-bar" href="${PROMO.href}" data-ev="promo">${PROMO.text}<span>Умови →</span></a>\n` : "");
+const PROMO = { href: "/readcember", text: "Розігруємо сертифікати Yakaboo серед читачів", until: Date.parse("2026-12-27T17:00:00Z") };
+const promoBar = (path) => (Date.now() < PROMO.until && path !== PROMO.href && !path.startsWith("/login") ? `<a class="promo-bar" href="${PROMO.href}" data-ev="promo">${PROMO.text}<span>Умови →</span></a>\n` : "");
 function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, og = "", noindex = false, jsonld = null, type = "website", join = true, brand = true }) {
   // og: our own 1200×630 picture for the link (listimage.js cardFile, Max 2026-12-02).
   if (og) (image = abs(og)), (imageSize = [1200, 630]), (wide = true);
@@ -3772,8 +3772,7 @@ function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }
   <h1>Вигравай сертифікат 1000 грн від Yakaboo</h1>
   ${user // a signed-in reader gets the short line (Max 2026-12-21), a guest Max's full text
     ? `<p class="lead">Оцініть 5 прочитаних книжок і зробіть хоча б один запис у щоденнику читання. Розіграш у неділю, 27 грудня, о 19:00.</p>`
-    : `<p class="lead">Розігруємо три сертифікати Yakaboo на 1000 грн для читачів Chytai.</p>
-  <div class="gw-text"><p><b>Умови:</b><br>Створіть профіль Chytai, додайте пʼять або більше книжок з оцінками і хоча б один запис в щоденник читання. Все!</p>
+    : `<div class="gw-text"><p><b>Умови:</b><br>Створіть профіль Chytai, додайте пʼять або більше книжок з оцінками і хоча б один запис в щоденник читання. Все!</p>
   <p>Розіграш в неділю, 27-го грудня о 19:00.</p></div>`}
   <div class="draw-card gw-card" id="me">${card}</div>
   <section class="gw-rules" id="rules"><h2>Правила розіграшу</h2><div class="prose">${giveawayRulesCache.html}</div></section>
