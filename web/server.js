@@ -688,18 +688,17 @@ app.post("/login", async (req, res) => {
   const r = await auth.sendCode(email, req.ip);
   if (r.error) return res.status(429).send(loginPage(req, { next, email, error: r.error }));
   admin.event(req, null, "login", "email");
-  res.send(pages.codePage({ next, email, fresh: !auth.byEmail(email) }));
+  res.send(pages.codePage({ next, email }));
 });
 app.post("/login/code", (req, res) => {
   const next = safeNext(req.body.next);
   const { email, error } = auth.checkEmail(req.body.email);
   if (error) return res.status(400).send(loginPage(req, { next, error }));
   const r = auth.verify(email, req.body.code);
-  if (r.error) return res.status(400).send(pages.codePage({ next, email, error: r.error, fresh: !auth.byEmail(email), name: req.body.name || "" }));
+  if (r.error) return res.status(400).send(pages.codePage({ next, email, error: r.error }));
   admin.event(req, null, "login", r.reader ? "code:known" : "code:new");
   if (r.reader) return admin.log(r.reader.id, "login", next || ""), signIn(req, res, r.reader, next);
-  // The name came with the code (Max 2026-12-21); a code page without it gets the name screen.
-  if (req.body.name != null) return finishSignup(req, res, { next, ticket: r.ticket, name: req.body.name });
+  // A new address: its own screen for the name (Max 2026-12-21 tried the name on the code page: «каша»).
   res.send(pages.signupPage({ next, ticket: r.ticket, email, name: "", username: "" }));
 });
 // The last step for a new reader, from its own screen (signupPage).
