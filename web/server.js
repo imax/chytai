@@ -702,16 +702,23 @@ app.post("/login/code", (req, res) => {
   res.send(pages.signupPage({ next, ticket: r.ticket, email, name: "", username: "" }));
 });
 // The last step for a new reader, from its own screen (signupPage).
-app.post("/login/signup", (req, res) => finishSignup(req, res, { next: safeNext(req.body.next), ticket: req.body.ticket, name: req.body.name, username: req.body.username }));
+// The box «Погоджуюсь з правилами сайту» (/rules) has to be ticked (Max 2026-12-21).
+app.post("/login/signup", (req, res) => {
+  if (!req.body.agree) {
+    const t = auth.ticketData(req.body.ticket);
+    if (t?.email) return res.status(400).send(pages.signupPage({ next: safeNext(req.body.next), ticket: req.body.ticket, email: t.email, name: req.body.name || "", error: "Позначте, що погоджуєтесь з правилами сайту." }));
+  }
+  finishSignup(req, res, { next: safeNext(req.body.next), ticket: req.body.ticket, name: req.body.name, username: req.body.username, agree: true });
+});
 // A new reader with a confirmed address (`ticket`) and a name: the account, then /welcome (or where they were going).
-function finishSignup(req, res, { next, ticket, name: rawName, username: rawUsername = "" }) {
+function finishSignup(req, res, { next, ticket, name: rawName, username: rawUsername = "", agree = false }) {
   const t = auth.ticketData(ticket);
   const email = t?.email;
   if (!email) return res.status(400).send(loginPage(req, { next, error: "Час вийшов. Запросіть код ще раз." }));
   const name = auth.checkName(rawName);
   const username = auth.checkUsername(rawUsername || (name.name && auth.suggestUsername(name.name, slugify)));
   const error = name.error || username.error;
-  if (error) return res.status(400).send(pages.signupPage({ next, ticket, email, name: rawName || "", username: rawUsername, error }));
+  if (error) return res.status(400).send(pages.signupPage({ next, ticket, email, name: rawName || "", username: rawUsername, error, agree }));
   if (auth.byEmail(email)) return signIn(req, res, auth.byEmail(email), next);
   const reader = newReader(req, { email, name: name.name, username: username.username, ticket, next, via: t.via });
   res.append("Set-Cookie", `chytai_came=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
@@ -1865,7 +1872,9 @@ app.post("/api/readers-gone", (req, res) => {
   res.json({ gone: ids.filter((id) => !auth.reader(id)) });
 });
 
-app.get("/privacy", (req, res) => res.send(pages.privacyPage({ user: req.user })));
+app.get("/rules", (req, res) => res.send(pages.privacyPage({ user: req.user })));
+// The rules page was «Приватність» at /privacy until 2026-12-21: old links land on the same text.
+app.get("/privacy", (req, res) => res.redirect(301, "/rules"));
 app.get("/updates", (req, res) => res.send(pages.updatesPage({ user: req.user })));
 // «Книжковий ринок України» (Max 2026-11-16): open numbers in web/market.js, the top books as our pages.
 app.get("/market", (req, res) => {
@@ -4697,7 +4706,7 @@ app.get("/sitemap.xml", (req, res) => {
   if (Date.now() - sitemap.at > 3600 * 1000) {
     const t0 = Date.now();
     const origin = `https://${DOMAIN || req.get("host")}`;
-    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/map", "/libraries", "/privacy", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
+    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/map", "/libraries", "/rules", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
     for (const shelf of store.shelves) if (!shelf.draft && !shelf.joinOnly) urls.push(`/publishers/${encodeURIComponent(shelf.id)}`);
     const ru = new Set();
     // Only books a reader said something about (store.withReaders, Max 2026-12-01): the rest stay on the site, noindex.

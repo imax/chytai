@@ -1481,7 +1481,7 @@ function activityPage({ user, rows, readers, books, names, who = null, guests = 
     const parts = p.split("/").filter(Boolean);
     const mail = /utm_source=email/.test(query) ? ` <span class="muted small">з листа</span>` : "";
     const one = (key, html) => ({ key, html: html + mail });
-    const NAMED = { "/": "головну", "/community": "спільноту", "/add": "«Додати книжки»", "/lists": "списки", "/updates": "«Що нового»", "/club": "Клуб", "/club/new": "нову тему в Клубі", "/welcome": "«Ласкаво просимо»", "/about": "«Про нас»", "/privacy": "приватність", "/publishers": "видавництва", "/me/now": "«Читаю зараз»", "/genres": "жанри", "/login": "вхід", "/calendar": "події", "/ask": "«Що почитати далі?»", "/search": "пошук" };
+    const NAMED = { "/": "головну", "/community": "спільноту", "/add": "«Додати книжки»", "/lists": "списки", "/updates": "«Що нового»", "/club": "Клуб", "/club/new": "нову тему в Клубі", "/welcome": "«Ласкаво просимо»", "/about": "«Про нас»", "/rules": "правила", "/publishers": "видавництва", "/me/now": "«Читаю зараз»", "/genres": "жанри", "/login": "вхід", "/calendar": "події", "/ask": "«Що почитати далі?»", "/search": "пошук" };
     if (NAMED[p]) return one(p, `<a href="${esc(p)}">${NAMED[p]}</a>`);
     if ((parts[0] === "book" || (parts[0] === "me" && parts[1] === "book")) && parts.at(-1) && parts.length <= 3) return one(`book:${parts.at(-1)}`, book(parts.at(-1)));
     if (p === "/me" || parts[0] === "me" || p === `/@${self}`) return one("me", `<a href="/@${esc(self)}">свою полицю</a>`);
