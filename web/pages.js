@@ -2935,7 +2935,7 @@ function loginPage({ next = "", email = "", error = "", book = null, what = "", 
     title: book ? "Зберегти книжку" : "Вітаємо в Chytai",
     before: book ? `<div class="login-book">${cover(book, "sm")}<p><b>${esc(book.title)}</b><br>одразу після входу ${DO_WHAT[what] || DO_WHAT.want}</p></div>${free || what !== "want" ? "" : `<p class="want-why">Самої книжки тут немає: Chytai — сайт про книжки. Напишемо, коли вона зʼявиться в продажу чи безкоштовно.</p>`}` : "",
     // Max's text, 2026-12-21.
-    lead: "Один крок, щоб доєднатися до спільноти читачів Chytai.",
+    lead: "Два кроки, щоб доєднатися до спільноти читачів Chytai.",
     // `t`: when the form was drawn (auth.formStamp); `website`: a field only robots see and fill.
     form: `<form method="post" action="/login" class="form">
   ${hidden("next", next)}${hidden("t", stamp)}${errorLine(error)}
@@ -2965,7 +2965,7 @@ function codePage({ next = "", email, error = "" }) {
 // нічого не готово). Google's name comes filled in, to change.
 function signupPage({ next = "", ticket, email, name = "", username = "", error = "", agree = false }) {
   return authLayout({
-    title: "Як вас звати?",
+    title: "Останній крок",
     lead: "Ім'я побачать інші читачі.",
     form: `<form method="post" action="/login/signup" class="form" data-username>
   ${hidden("next", next)}${hidden("ticket", ticket)}${errorLine(error)}
