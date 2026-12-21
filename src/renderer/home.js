@@ -29,6 +29,7 @@
     freshAt = Date.now();
     if (window.Want?.loaded?.()) window.Want.refresh();
     if (window.Scratch?.recentMentions?.(1)) window.Scratch.warm();
+    if (notesAll && homeOn().includes("notes")) loadNotes(); // a note made in a book since: the block's counts
   }
 
   function hide() {
@@ -848,35 +849,25 @@
     const rows = (m || []).map(({ p, e }) => dkRow(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, `з «${lib.books.find((b) => b.path === p)?.title || ""}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)).join("");
     return dkCard("Згадані нещодавно", dkAll("mentions"), rows || `<p class="dk-none"><span class="spinner"></span></p>`);
   }
-  // The newest notes (Max 2026-12-21): the quote, the book under it; a tap opens the note's place, «Усі» the page.
-  const notesNew = (k) => {
+  // One's notes in one's books, the newest first (Max 2026-12-21).
+  const notesNew = () => {
     if (!notesAll) return loadNotes(), null;
     const mine = new Map(myBooks().map((b) => [b.path, b]));
     const list = notesAll.filter((x) => mine.has(x.book));
-    const one = (x) => ({ x, b: mine.get(x.book), i: notesAll.indexOf(x) });
-    return { n: list.length, rows: list.slice(0, k).map(one), all: list.map(one) };
+    return { n: list.length, all: list.map((x) => ({ x, b: mine.get(x.book) })) };
   };
-  const NV = () => localStorage.getItem("chytai-nv") || "1";
-  // One note a day, from the older ones (the same all day): index by the day's number.
-  const noteOfDay = (d) => d.all[Math.floor(Date.now() / DAY) % d.all.length];
+  // The books with notes, the latest noted first, and how many each has (Max 2026-12-21, variant В of canvas
+  // 18UFgwz1hAjDrVbqJC5Aen: «по стилю вписується до інших блоків»); a tap opens «Нотатки» on that book's notes.
   const notesBooks = (d) => {
     const m = new Map();
-    for (const { x, b } of d.all) m.set(b.path, { b, n: (m.get(b.path)?.n || 0) + 1 });
+    for (const { b } of d.all) m.set(b.path, { b, n: (m.get(b.path)?.n || 0) + 1 });
     return [...m.values()];
   };
+  const notesN = (n) => `${n} ${plural(n, "нотатка", "нотатки", "нотаток")}`;
   function notesCardHtml() {
-    const d = notesNew(3);
+    const d = notesNew(0);
     if (!d?.n) return "";
-    const v = NV();
-    const title = `Нотатки · ${d.n}`;
-    if (v === "2" || v === "5") {
-      const { x, b, i } = noteOfDay(d);
-      return dkCard(title, dkAll("notes"), `<button type="button" class="nv-one${v === "5" ? " nv-dark" : ""}" data-act="wall-note" data-i="${i}">${v === "5" ? `<i class="nv-q">“</i>` : ""}<span class="nv-one-t">${esc(x.text)}</span>${x.comment ? `<span class="nv-one-c">${esc(x.comment)}</span>` : ""}<span class="nv-one-b">${rcover(b)}<span>${esc(b.title)}${x.where && x.where !== b.title ? ` · ${esc(x.where)}` : ""}</span></span></button>`);
-    }
-    if (v === "3") return dkCard(title, dkAll("notes"), `<div class="nv-covs">${notesBooks(d).slice(0, 8).map(({ b, n }) => `<button type="button" class="nv-cov" data-act="notes-book" data-p="${esc(b.path)}">${rcover(b)}<em>${n}</em></button>`).join("")}</div>`);
-    if (v === "4") return dkCard(title, dkAll("notes"), d.rows.map(({ x, b, i }) => `<button type="button" class="nv-li" data-act="wall-note" data-i="${i}">${rcover(b)}<span><b>${esc(x.text)}</b><small>${esc(b.title)}</small></span></button>`).join(""));
-    const rows = d.rows.map(({ x, b, i }) => `<button type="button" class="dk-row dk-note" data-act="wall-note" data-i="${i}"><span><b>${esc(x.text)}</b><small>${esc(b.title)}</small></span></button>`).join("");
-    return dkCard(title, dkAll("notes"), rows);
+    return dkCard(`Нотатки · ${d.n}`, dkAll("notes"), `<div class="nv-covs">${notesBooks(d).slice(0, 8).map(({ b, n }) => `<button type="button" class="nv-cov" data-act="notes-book" data-p="${esc(b.path)}" aria-label="${esc(b.title)}, ${notesN(n)}">${rcover(b)}<em>${n}</em></button>`).join("")}</div>`);
   }
   function commCardHtml() {
     const bs = commBooks();
@@ -969,18 +960,9 @@
         return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, "", `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
       },
       notes() {
-        const d = notesNew(12);
+        const d = notesNew();
         if (!d?.n) return "";
-        const v = NV();
-        const title = `Нотатки · ${d.n}`;
-        if (v === "2" || v === "5") {
-          const { x, b, i } = noteOfDay(d);
-          return sec(" hb-notes", title, all("notes"), `<button type="button" class="nv-one${v === "5" ? " nv-dark" : ""}" data-act="wall-note" data-i="${i}">${v === "5" ? `<i class="nv-q">“</i>` : ""}<span class="nv-one-t">${esc(x.text)}</span>${x.comment ? `<span class="nv-one-c">${esc(x.comment)}</span>` : ""}<span class="nv-one-b">${rcover(b)}<span>${esc(b.title)}${x.where && x.where !== b.title ? ` · ${esc(x.where)}` : ""}</span></span></button>`);
-        }
-        if (v === "3") return sec(" hb-notes", title, all("notes"), row(notesBooks(d).map(({ b, n }) => tile(rcover(b), b.title, `${n} ${plural(n, "нотатка", "нотатки", "нотаток")}`, `data-act="notes-book" data-p="${esc(b.path)}"`))));
-        if (v === "4") return sec(" hb-notes", title, all("notes"), d.rows.slice(0, 3).map(({ x, b, i }) => `<button type="button" class="nv-li" data-act="wall-note" data-i="${i}">${rcover(b)}<span><b>${esc(x.text)}</b><small>${esc(b.title)}</small></span></button>`).join(""));
-        const cards = d.rows.map(({ x, b, i }) => `<button type="button" class="hb-note" data-act="wall-note" data-i="${i}"><span class="hb-note-t">${esc(x.text)}</span><span class="hb-note-b">${rcover(b)}${esc(b.title)}</span></button>`);
-        return sec(" hb-notes", title, all("notes"), row(cards));
+        return sec(" hb-notes", `Нотатки · ${d.n}`, all("notes"), row(notesBooks(d).slice(0, 12).map(({ b, n }) => tile(rcover(b), b.title, notesN(n), `data-act="notes-book" data-p="${esc(b.path)}"`))));
       },
       comm() {
         const bs = commBooks();

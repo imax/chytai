@@ -40,6 +40,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (`.r-psolo-back`); with the field empty it is the notes wall (home.js `wallHtml`, `loadNotes`): `GET /api/search/notes`
   (every note, newest first, 3,000; a kept part, `searchNotes` in web-bridge.js), a cover row filtering by book
   (`wall-book`), cards opening the note's place (`wall-note`), «Ще N» (`wall-more`). Android's back from a book goes home without the panel.
+  «Нотатки» (page `notes`, Max 2026-12-21, «не вистачає сторінки зі своїми нотатками»): the same wall as a page of its
+  own (`notesPageHtml`, header `.r-head-o`, «Шукати в нотатках» from 13 notes, `qField`), from the «М» sheet's row
+  «Нотатки» (`me-notes`, under «Пошук»), the computer's menu (`r-pnav-notes`) and the home block `notes`. Notes only,
+  no explanations (those stay in the book's own «Нотатки»). No notes = a line on how to make one.
   The computer (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
   `#r-panel` is a 64 px bar on top by CSS (logo, search, «+ Додати книжку»
   `#r-top-add`, the avatar `.r-pme`); the avatar opens the other rows as a menu (home.js `menu()`, `#shell.menu-open`,
@@ -83,7 +87,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the topics page's fan (`topicsBrief().fan`), «Усі» in each head; an empty or not yet loaded block isn't drawn (the
   data's arrival draws the home again). Taps `act-hb-*`, `hb-ment`, `hb-topic` («Функції»).
   The home's blocks are the reader's (Max 2026-12-12, 1А + Н1 + Д1 of canvas 8fje34izivLreAThYFzwSw, for all):
-  `BLOCKS` in home.js (mine, want, ment, comm, topics, diary, lib (owner), free; `BLOCKS_OFF` = the last two start off; a
+  `BLOCKS` in home.js (mine, want, ment, notes, comm, topics, diary, lib (owner), free; `BLOCKS_OFF` = the last two start off; a
   saved `talks` key is dropped;
   a saved `stat` (the old «Статистика») is read and kept as `diary`),
   `homeBlocks()` = settings `home` {order, off} (account; server PATCH keeps known keys; a key the saved order lacks takes
@@ -92,6 +96,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   under the title, the state a label on the cover like «Паперова», «⋯» a circle in its corner; a mention's tile has no «з «…»»), its «Усі» opens page `mine` (`minePageHtml`: the grid / list /
   folders and the sliders' sheet as the home had them; header `.r-head-k`; a folder opened there goes back to it,
   `backTo`); «Щоденник» = `Diary.block()` (diary.js), «Домашня бібліотека» `Shelves.lib()`, «Вільна полиця» the newest not taken. Grey
+  «Нотатки · N» (Max 2026-12-21, variant В of canvas 18UFgwz1hAjDrVbqJC5Aen, «по стилю вписується до інших блоків»): the
+  books with notes, the latest noted first, a cover row with «N нотаток» under each; the computer's card four covers
+  across with the count in a dark circle (`.nv-cov`); a tap = page `notes` on that book's notes (`notes-book`). Its data
+  is `GET /api/search/notes` once (`loadNotes`), again from `homeFresh` (60 s apart); no notes = no block.
   «Налаштувати головну» (`home-set`) at the foot (the computer: under the cards) opens sheet «Головна» (`homeSheet`: ≡
   drag and `home-blk` switches, «Читаю зараз · Завжди зверху» fixed). The computer keeps «Мої книжки» as the grid on the
   left (hidden when switched off); its right cards follow the same order (`deskHtml`: want, ment, comm, topics,
