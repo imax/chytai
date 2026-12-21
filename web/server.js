@@ -683,7 +683,7 @@ app.post("/login", async (req, res) => {
   if (robot) {
     admin.event(req, null, "login", `robot:${robot}`);
     console.log(`login: no code, ${robot}, ua=${String(req.get("user-agent") || "-").slice(0, 120)}`);
-    return res.status(400).send(loginPage(req, { next, email, error: "Сторінка застаріла. Натисніть «Отримати код» ще раз." }));
+    return res.status(400).send(loginPage(req, { next, email, error: "Сторінка застаріла. Натисніть «Продовжити» ще раз." }));
   }
   const r = await auth.sendCode(email, req.ip);
   if (r.error) return res.status(429).send(loginPage(req, { next, email, error: r.error }));

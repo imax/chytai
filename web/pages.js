@@ -2941,7 +2941,7 @@ function loginPage({ next = "", email = "", error = "", book = null, what = "", 
   ${hidden("next", next)}${hidden("t", stamp)}${errorLine(error)}
   <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
   <label>Ваша пошта<input type="email" name="email" value="${attr(email)}" required autofocus autocomplete="email" inputmode="email"></label>
-  <div class="actions"><button class="btn primary">Отримати код</button></div>
+  <div class="actions"><button class="btn primary">Продовжити</button></div>
 </form>${google ? `<p class="auth-or">або</p><a class="btn google" href="/login/google${next ? `?next=${encodeURIComponent(next)}` : ""}">${GOOGLE_G}Увійти через Google</a>` : ""}`,
   });
 }
