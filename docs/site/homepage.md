@@ -13,7 +13,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   After sign-up (Max 2026-12-21): /welcome shows only for one who came from a book or author page (`welcomeFrom`);
   everyone else is sent to `/add?next=<where they were>`, whose `next` draws «Пізніше» («До Читалки» for
   `/reader-login`) beside «Знайти книжки». The step logged stays `welcome`. The /login page's words are Max's own
-  (2026-12-21), the button «Продовжити». A new address then gets the name screen (`signupPage`: «Як вас звати?»,
+  (2026-12-21), the button «Продовжити». A new address then gets the name screen (`signupPage`: «Останній крок»,
   the name only, the page address made from it, «Продовжити»); the name on the code page was tried and taken back
   the same day (Max: «каша»). Google sign-ups see that screen too, with Google's name filled in, to change it.
   That screen has the box «Я приймаю правила сайту» (`agree`, checked by /login/signup too). The rules page is
