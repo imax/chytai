@@ -1157,8 +1157,8 @@ function giveawayBlock(list, g) {
   return `<section class="gw-admin"><h2>Розіграш</h2>
 <p class="sub">Оцінили з 1 грудня ${list.length} · виконали умови ${done} · <a href="${g.path}">${g.path}</a></p>
 ${list.length ? `<details${list.length <= 30 ? " open" : ""}><summary>Читачі</summary><div class="tbl"><table class="readers">
-<thead><tr><th>Читач</th><th>Оцінки</th><th>Щоденник</th><th>Умови</th></tr></thead>
-<tbody>${list.map((x) => `<tr><th><a href="/@${esc(x.reader.username)}">${esc(x.reader.name)}</a> <span class="muted">@${esc(x.reader.username)}</span></th><td>${cell(x.rated, g.needRated)}</td><td>${cell(x.diary, g.needDiary)}</td><td>${x.why ? `<span class="muted">${GW_WHY[x.why] || esc(x.why)}</span>` : x.done ? "так" : "ще ні"}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
+<thead><tr><th>Читач</th><th>Оцінки</th>${g.needDiary ? "<th>Щоденник</th>" : ""}<th>Умови</th></tr></thead>
+<tbody>${list.map((x) => `<tr><th><a href="/@${esc(x.reader.username)}">${esc(x.reader.name)}</a> <span class="muted">@${esc(x.reader.username)}</span></th><td>${cell(x.rated, g.needRated)}</td>${g.needDiary ? `<td>${cell(x.diary, g.needDiary)}</td>` : ""}<td>${x.why ? `<span class="muted">${GW_WHY[x.why] || esc(x.why)}</span>` : x.done ? "так" : "ще ні"}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
 </section>`;
 }
 function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created", page = 1, giveaway = null, g = null }) {

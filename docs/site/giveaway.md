@@ -5,7 +5,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - Max 2026-12-14/16, reworked 2026-12-21 under his Threads post («тестовий розіграш»): 3 Yakaboo e-certificates of
   1000 ₴, the draw on Sunday 27.12 at 19:00 Kyiv (`GIVEAWAY.until`: the last day ends then). In: every reader who, from
   1 December, gave a first rating to 5+ books (table `rated`, a book whose FIRST `rated` row falls in the days and is
-  still rated; imports count) and has 1+ diary entry in those days (auto entries too). No opt-in (Max: «без галочки»):
+  still rated; imports count). The diary entry condition was dropped the same evening (Max 2026-12-21: «не будемо
+  ускладнювати людям життя»): `needDiary: 0` hides the diary row on the card and the admin column and asks the reader
+  nothing; a number brings it back. No opt-in (Max: «без галочки»):
   table `giveaway` and the join / leave routes are no longer used; `/do/readcember-join` only comes back to the page
   (a guest's /login form and Google carry it as `next`, so they skip /welcome).
 - The page is short (Max: «скороти максимально») and its words are Max's own (2026-12-21, no lists or links of

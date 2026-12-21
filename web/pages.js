@@ -3767,7 +3767,7 @@ function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }
   const why = { "no mail": "Потрібна пошта, на неї прийде сертифікат.", "throwaway mail": "З тимчасовою поштою участі не беремо.", "same mailbox": "З цією поштою вже бере участь інший акаунт.", owner: "Організатор участі не бере." }[st.why];
   // The status line (Max 2026-12-21: «беру участь в розіграші» або ні, якщо не вистачає чогось).
   const left = st.state === "in" ? g.needRated - Math.min(st.rated, g.needRated) : 0;
-  const lack = [left && `${left} ${left === 1 ? "оцінки" : "оцінок"}`, st.diary != null && st.diary < g.needDiary && "запису в щоденнику"].filter(Boolean);
+  const lack = [left && `${left} ${left === 1 ? "оцінки" : "оцінок"}`, g.needDiary && st.diary != null && st.diary < g.needDiary && "запису в щоденнику"].filter(Boolean);
   const status = why
     ? `<p class="draw-state">${why}</p>`
     : st.done
@@ -3777,7 +3777,7 @@ function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }
     ? `<p class="draw-state">Участь закрита.</p>`
     : st.state === "guest"
       ? `<a class="btn primary" href="/login?next=${encodeURIComponent(back)}" data-ev="gw-join">Взяти участь</a>` // the site's own sign-in page (Max 2026-12-21: no mail form here)
-      : `${status}<ul class="gw-list">${row(st.rated >= g.needRated, "Оцінки з 1 грудня", st.rated, g.needRated, ...(st.unrated ? [attr(user.href || "/me"), "Оцінити"] : ["/add", "Додати книжки"]))}${row(st.diary >= g.needDiary, "Записи в щоденнику", st.diary, g.needDiary, "/diary", "Записати читання")}</ul>`;
+      : `${status}<ul class="gw-list">${row(st.rated >= g.needRated, "Оцінки з 1 грудня", st.rated, g.needRated, ...(st.unrated ? [attr(user.href || "/me"), "Оцінити"] : ["/add", "Додати книжки"]))}${g.needDiary ? row(st.diary >= g.needDiary, "Записи в щоденнику", st.diary, g.needDiary, "/diary", "Записати читання") : ""}</ul>`;
   const body = `<section class="gw-short">
   <p class="kicker">Читай більше</p>
   <h1>Вигравай сертифікат 1000 грн від Yakaboo</h1>

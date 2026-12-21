@@ -1,7 +1,8 @@
 // A one-off giveaway (Max 2026-12-14; 2026-12-21, under his Threads post: a test one, 3 certificates, the draw on Sunday
 // 27.12 at 19:00, no opt-in). Every reader who, from 1 December until the draw, gave a first rating to at least 5
-// books (the `rated` log; imports count, they are the reader's own history) and wrote at least one diary entry (the
-// reader's items kind `diary`, hand or auto: asked from the reader's /api/site-admin/diary-count) is in. One account a
+// books (the `rated` log; imports count, they are the reader's own history) is in. A diary entry was a condition too
+// until Max dropped it on 2026-12-21 («не будемо ускладнювати людям життя»): needDiary 0 asks the reader nothing, a
+// number brings it back (the reader's items kind `diary`, hand or auto, via /api/site-admin/diary-count). One account a
 // mailbox (draw.js mailbox), no throwaway mail, not the owner. Winners are drawn by hand for now.
 const { mailbox, throwaway, kyivTime } = require("./draw");
 
@@ -16,7 +17,7 @@ const GIVEAWAY = {
   drawText: "у неділю, 27 грудня, о 19:00",
   prizes: 3,
   needRated: 5,
-  needDiary: 1,
+  needDiary: 0, // Max 2026-12-21: only the ratings
 };
 const nextDay = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 
@@ -76,17 +77,18 @@ class Giveaway {
     if (!user) return { state: "guest" };
     const rated = this.rated(user.id);
     let diary = null;
-    try {
-      diary = await this.diary(user.id);
-    } catch (err) {
-      console.log(`giveaway: diary ${err.message}`);
-    }
+    if (this.g.needDiary)
+      try {
+        diary = await this.diary(user.id);
+      } catch (err) {
+        console.log(`giveaway: diary ${err.message}`);
+      }
     const ids = [...this.rated().keys()];
     if (!ids.includes(user.id)) ids.push(user.id);
     const why = this.outs(ids).get(user.id) || "";
     // Read books on the shelf with no rating yet: the page sends to the shelf («Оцінити»), where they have stars in their row.
     const unrated = this.db.prepare("SELECT book FROM entries WHERE reader = ? AND status = 'read' AND rating IS NULL").all(user.id).filter((r) => this.store.book(r.book)).length;
-    return { state: "in", rated, diary, unrated, why, done: rated >= this.g.needRated && diary >= this.g.needDiary };
+    return { state: "in", rated, diary, unrated, why, done: rated >= this.g.needRated && (!this.g.needDiary || diary >= this.g.needDiary) };
   }
 
   // Every reader with a rating in the days, with both counts, for /admin/readers: [{ reader, rated, diary, why, done }].
@@ -94,16 +96,17 @@ class Giveaway {
     const rated = this.rated();
     const ids = [...rated.keys()];
     let diary = {};
-    try {
-      diary = ids.length ? await this.diaryCounts(ids, this.g.from, this.g.to) : {};
-    } catch (err) {
-      console.log(`giveaway: diary counts ${err.message}`);
-      diary = null;
-    }
+    if (this.g.needDiary)
+      try {
+        diary = ids.length ? await this.diaryCounts(ids, this.g.from, this.g.to) : {};
+      } catch (err) {
+        console.log(`giveaway: diary counts ${err.message}`);
+        diary = null;
+      }
     const outs = this.outs(ids);
     const list = ids.map((id) => {
       const r = { reader: this.auth.reader(id), rated: rated.get(id) || 0, diary: diary ? diary[id] || 0 : null, why: outs.get(id) || "" };
-      r.done = !r.why && r.rated >= this.g.needRated && r.diary >= this.g.needDiary;
+      r.done = !r.why && r.rated >= this.g.needRated && (!this.g.needDiary || r.diary >= this.g.needDiary);
       return r;
     });
     return list.filter((x) => x.reader).sort((a, b) => b.done - a.done || b.rated - a.rated);
