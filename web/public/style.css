@@ -1955,3 +1955,6 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
 @media (max-width: 960px) { .pdy-side { display: none; } }
 /* Stars for an unrated read book on ones own shelf (pages.js shelf rows). */
 .own-rate { margin-right: 14px; }
+/* «Погоджуюсь з правилами сайту» on the sign-up name screen (pages.signupPage). */
+.form label.agree { display: flex; flex-direction: row; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); cursor: pointer; }
+.agree input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }

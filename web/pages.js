@@ -182,7 +182,7 @@ ${path === "/admin" && user?.owner ? adminNav() : ""}
 ${body}
 ${!user && join && JOIN_PATHS.has(path) ? joinBand(canonical) : ""}
 </main>
-<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/updates">Що нового</a><a href="/map">Книжкові проєкти</a><a href="/privacy">Приватність</a><a href="mailto:ischenko@gmail.com">Написати нам</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
+<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/updates">Що нового</a><a href="/map">Книжкові проєкти</a><a href="/rules">Правила</a><a href="mailto:ischenko@gmail.com">Написати нам</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
 <script src="${ASSETS.js}"></script>
 </body>
 </html>`;
@@ -2963,13 +2963,14 @@ function codePage({ next = "", email, error = "" }) {
 
 // Step three, for a new address: only the name; the page address is made from it (Max 2026-12-21: «Готово», хоча
 // нічого не готово). Google's name comes filled in, to change.
-function signupPage({ next = "", ticket, email, name = "", username = "", error = "" }) {
+function signupPage({ next = "", ticket, email, name = "", username = "", error = "", agree = false }) {
   return authLayout({
     title: "Як вас звати?",
     lead: "Ім'я побачать інші читачі.",
     form: `<form method="post" action="/login/signup" class="form" data-username>
   ${hidden("next", next)}${hidden("ticket", ticket)}${errorLine(error)}
   <label>Ваше ім'я<input type="text" name="name" value="${attr(name)}" required autofocus maxlength="60" autocomplete="name" placeholder="Марія Коваль"></label>
+  <label class="agree"><input type="checkbox" name="agree" value="1" required${agree ? " checked" : ""}><span>Погоджуюсь з <a class="text-link" href="/rules" target="_blank">правилами сайту</a></span></label>
   ${username ? `<label>Адреса сторінки<span class="prefix">chytai.org.ua/@<input type="text" name="username" value="${attr(username)}" maxlength="30" autocomplete="username" spellcheck="false" placeholder="maria.koval"></span><span class="hint">Латинські літери, цифри, крапка чи підкреслення. Порожнє поле: складемо з імені.</span></label>` : ""}
   <div class="actions"><button class="btn primary">Продовжити</button></div>
 </form>`,
@@ -3230,8 +3231,17 @@ function macBackPage({ user, link }) {
 }
 
 function privacyPage({ user }) {
-  return layout({ title: "Приватність", user, path: "/privacy", canonical: "/privacy", description: "Що Chytai.org.ua зберігає про читачів, хто це бачить і як усе видалити.", body: `<section class="auth prose"><h1>Приватність</h1>
+  // «Правила сайту» (Max 2026-12-21): the rules on top, then what we keep. Sign-up asks to agree to this page.
+  return layout({ title: "Правила сайту", user, path: "/rules", canonical: "/rules", description: "Правила Chytai.org.ua: як тут поводитись, що ми зберігаємо про читачів і як усе видалити.", body: `<section class="auth prose"><h1>Правила сайту</h1>
 <p>Chytai.org.ua це проєкт для тих, хто любить читати.</p>
+<h2>Правила</h2>
+<ul>
+<li>Одна людина — один акаунт.</li>
+<li>Оцінки й відгуки пишіть лише про книжки, які справді читали.</li>
+<li>Поважайте інших читачів: без образ, спаму й реклами.</li>
+<li>Не викладайте тексти й файли, на які не маєте прав.</li>
+<li>Записи й акаунти, що порушують правила, ми прибираємо.</li>
+</ul>
 <h2>Що ми зберігаємо</h2>
 <p>Рахуємо загальну статистику за день: перегляди, звідки приходять, що шукають та інші дані, які допомагають нам покращити сайт. IP-адрес не зберігаємо, сторонні сервіси аналітики не використовуємо.</p>
 <p>Для зареєстрованих читачів бачимо, які сторінки вони відкривають і що шукають на сайті, щоб його покращувати. Зберігаємо 60 днів.</p>
