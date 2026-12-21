@@ -7,7 +7,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   1 December, gave a first rating to 5+ books (table `rated`, a book whose FIRST `rated` row falls in the days and is
   still rated; imports count). The diary entry condition was dropped the same evening (Max 2026-12-21: «не будемо
   ускладнювати людям життя»): `needDiary: 0` hides the diary row on the card and the admin column and asks the reader
-  nothing; a number brings it back. No opt-in (Max: «без галочки»):
+  nothing; a number brings it back. The page lines and the og picture lost their diary words too (Max: «тексти теж»).
+  No opt-in (Max: «без галочки»):
   table `giveaway` and the join / leave routes are no longer used; `/do/readcember-join` only comes back to the page
   (a guest's /login form and Google carry it as `next`, so they skip /welcome).
 - The page is short (Max: «скороти максимально») and its words are Max's own (2026-12-21, no lists or links of

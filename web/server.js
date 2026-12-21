@@ -2030,7 +2030,7 @@ function giveawayOg() {
     }
     giveawayOgAt = { at: Date.now(), covers };
   }
-  return giveawayOgAt.covers.length >= 3 ? ogUrl("giveaway", { covers: giveawayOgAt.covers, v: 2 }) : "";
+  return giveawayOgAt.covers.length >= 3 ? ogUrl("giveaway", { covers: giveawayOgAt.covers, v: 3 }) : "";
 }
 app.get(GIVEAWAY.path, async (req, res) => {
   const st = await giveaway.status(req.user);

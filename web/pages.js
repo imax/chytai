@@ -3782,8 +3782,8 @@ function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }
   <p class="kicker">Читай більше</p>
   <h1>Вигравай сертифікат 1000 грн від Yakaboo</h1>
   ${user // a signed-in reader gets the short line (Max 2026-12-21), a guest Max's full text
-    ? `<p class="lead">Оцініть 5 прочитаних книжок і зробіть хоча б один запис у щоденнику читання. Розіграш у неділю, 27 грудня, о 19:00.</p>`
-    : `<div class="gw-text"><p><b>Умови:</b><br>Створіть профіль Chytai, додайте пʼять або більше книжок з оцінками і хоча б один запис в щоденник читання. Все!</p>
+    ? `<p class="lead">Оцініть 5 прочитаних книжок. Розіграш у неділю, 27 грудня, о 19:00.</p>`
+    : `<div class="gw-text"><p><b>Умови:</b><br>Створіть профіль Chytai, додайте пʼять або більше книжок з оцінками. Все!</p>
   <p>Розіграш в неділю, 27-го грудня о 19:00.</p></div>`}
   <div class="draw-card gw-card" id="me">${card}</div>
   <section class="gw-rules" id="rules"><h2>Правила розіграшу</h2><div class="prose">${giveawayRulesCache.html}</div></section>
