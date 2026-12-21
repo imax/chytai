@@ -3847,7 +3847,7 @@ function addReviewPage({ user, token, rows, text }) {
   <div class="add-intro">
     ${addCrumbs}
     <h1>Знайшли ${found} з ${rows.length}</h1>
-    <p class="lead">Перевірте :) «Інша книжка», якщо знайшли неправильно. «Шукати» знайде книжку в нашому каталозі або в Open Library, з обкладинкою. Якщо немає і там, вставте в пошук посилання на книжку в магазині чи у видавництва, або заповніть вручну.</p>
+    <p class="lead">Перевірте, чи ті книжки. Якщо ні — «Інша книжка».</p>
     <label class="add-status">Статус <select name="status">${ADD_STATUS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
     <button class="btn primary" data-cta>Додати <span data-n></span> на полицю</button>
   </div>
