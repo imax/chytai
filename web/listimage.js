@@ -374,8 +374,8 @@ const CARDS = {
   // The New Year giveaway (/readcember, Max 2026-12-14): { covers } (books readers know), on the calendar's green.
   giveaway: ({ covers }) =>
     kicker("Новорічний розіграш", 80, "#9fd3b0") +
-    texts(["5 сертифікатів", "Yakaboo", "по 1000 ₴"], 78, 222, 74, `font-family="${SERIF}" font-size="68" fill="#fff"`) +
-    texts(["Оцініть 5 книжок і ведіть", "щоденник читання в грудні"], 80, 430, 40, `font-family="${SANS}" font-size="28" fill="#cfe3d6"`) +
+    texts(["3 сертифікати", "Yakaboo", "по 1000 ₴"], 78, 222, 74, `font-family="${SERIF}" font-size="68" fill="#fff"`) +
+    texts(["Оцініть 5 книжок і ведіть", "щоденник. Розіграш 27 грудня"], 80, 430, 40, `font-family="${SANS}" font-size="28" fill="#cfe3d6"`) +
     fan(covers, { cx: 920, cw: 180, ch: 270, step: 84, top: 160 }) +
     foot("chytai.org.ua/readcember", 80, "#cfe3d6"),
   // /quiz and a quiz (Max 2026-12-08: «для маркетинг сторінок це маст хев»): { kicker, title, line, covers } (the quiz's

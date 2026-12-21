@@ -121,6 +121,10 @@ const NAV = [
 ];
 
 // `wide`: the image is a wide picture (a list's), shown big in a shared link.
+// A bar over every page while the giveaway runs, to its page (Max 2026-12-21: «плашку зверху, яка цей тиждень буде там
+// висіти і вести на сторінку»); gone by itself at the draw.
+const PROMO = { href: "/readcember", text: "Розігруємо 3 сертифікати Yakaboo по 1000&nbsp;₴", until: Date.parse("2026-12-27T17:00:00Z") };
+const promoBar = (path) => (Date.now() < PROMO.until && path !== PROMO.href ? `<a class="promo-bar" href="${PROMO.href}" data-ev="promo">${PROMO.text}<span>Умови →</span></a>\n` : "");
 function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, og = "", noindex = false, jsonld = null, type = "website", join = true }) {
   // og: our own 1200×630 picture for the link (listimage.js cardFile, Max 2026-12-02).
   if (og) (image = abs(og)), (imageSize = [1200, 630]), (wide = true);
@@ -165,7 +169,7 @@ ${path === "/" ? `<meta name="google-site-verification" content="5cswdBTj0bCY9oY
 <link rel="stylesheet" href="${ASSETS.css}">
 </head>
 <body>
-<header class="top${home ? " home" : ""}">
+${promoBar(path)}<header class="top${home ? " home" : ""}">
   <div class="bar">
     <a class="brand" href="/">Chytai</a>${home ? `<span class="motto">читай більше</span>` : ""}
     ${find}
@@ -3737,53 +3741,41 @@ ${past}`;
   return layout({ title: "Розіграш", user, path: DRAW_PATH, canonical: DRAW_PATH, noindex: true, description: "", body });
 }
 
-// ---- The New Year giveaway (giveaway.js, Max 2026-12-14): a landing to share. The rules are giveaway.md (one file, like
-// draw.md). A guest's card is the sign-in form itself (its next joins), so the ticked box is the agreement and one letter's
-// code later they are back here, in. A joined reader sees both conditions as counts with where to do each.
+// ---- The giveaway (giveaway.js, Max 2026-12-14/21): a short landing to share, no opt-in («без галочки … скороти
+// максимально»). A guest's card is the sign-in form (its next comes back here); a reader sees the status line and both
+// counts with where to do each. The rules are giveaway.md, folded.
 let giveawayRulesCache = { mtime: 0, html: "" };
-const gwDay = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString("uk-UA", { timeZone: "UTC", day: "numeric", month: "long" });
-function giveawayPage({ user, g, st, open, count, stamp = "", google = false, og = "" }) {
+function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }) {
   const file = path.join(__dirname, "giveaway.md");
   const mtime = fs.statSync(file).mtimeMs;
   if (mtime !== giveawayRulesCache.mtime) giveawayRulesCache = { mtime, html: marked.parse(fs.readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "")) };
-  const join = `/do${g.path}-join`;
-  const closed = `<p class="draw-state">Участь закрита: умови треба було виконати до ${esc(gwDay(g.to))}.</p>`;
+  const back = `/do${g.path}-join`;
   const row = (ok, what, have, need, href, link) => `<li class="${ok ? "ok" : ""}"><span class="gw-what">${what}</span><b>${have == null ? "…" : `${Math.min(have, need)} з ${need}`}</b>${ok ? "" : `<a class="text-link" href="${href}">${link}</a>`}</li>`;
-  // «Погоджуюсь з правилами» is a box to tick (Max 2026-12-16); the join route checks `agree` too.
-  const agree = `<label class="gw-agree"><input type="checkbox" name="agree" value="1" id="gw-agree" required><span>Погоджуюсь з <a class="text-link" href="#rules">правилами</a></span></label>`;
-  const leave = `<form method="post" action="${g.path}/leave" class="draw-leave"><button class="text-link">Не брати участь</button></form>`;
   const why = { "no mail": "Потрібна пошта, на неї прийде сертифікат.", "throwaway mail": "З тимчасовою поштою участі не беремо.", "same mailbox": "З цією поштою вже бере участь інший акаунт.", owner: "Організатор участі не бере." }[st.why];
-  const card = {
-    guest: open
-      ? `<form method="post" action="/login" class="form gw-mail">${hidden("next", join)}${hidden("t", stamp)}<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+  // The status line (Max 2026-12-21: «беру участь в розіграші» або ні, якщо не вистачає чогось).
+  const left = st.state === "in" ? g.needRated - Math.min(st.rated, g.needRated) : 0;
+  const lack = [left && `${left} ${left === 1 ? "оцінки" : "оцінок"}`, st.diary != null && st.diary < g.needDiary && "запису в щоденнику"].filter(Boolean);
+  const status = why
+    ? `<p class="draw-state">${why}</p>`
+    : st.done
+      ? `<p class="gw-done">✓ Ви берете участь у розіграші</p>`
+      : `<p class="draw-state">Ви ще не берете участь${lack.length ? `: бракує ${lack.join(" і ")}` : ""}.</p>`;
+  const card = !open
+    ? `<p class="draw-state">Участь закрита.</p>`
+    : st.state === "guest"
+      ? `<form method="post" action="/login" class="form gw-mail">${hidden("next", back)}${hidden("t", stamp)}<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
   <label>Ваша пошта<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
-  ${agree}
-  <button class="btn primary" data-ev="gw-mail">Беру участь</button>
-</form><p class="muted small">Надішлемо код на пошту. Хто тут уперше, так і зареєструється.</p>${google ? `<p class="auth-or">або</p><a class="btn google" href="/login/google?next=${encodeURIComponent(join)}" data-ev="gw-google" data-gw-google>${GOOGLE_G}Беру участь через Google</a>
-<script>document.querySelector("[data-gw-google]").addEventListener("click",function(e){var b=document.getElementById("gw-agree");if(!b.checked){e.preventDefault();b.reportValidity();}});</script>` : ""}`
-      : closed,
-    out: open ? `<form method="post" action="${g.path}/join">${agree}<button class="btn primary" data-ev="gw-join">Беру участь</button></form>` : closed,
-    in: `<p class="draw-state ok">Ви берете участь</p>
-<ul class="gw-list">${row(st.rated >= g.needRated, "Оцінки за грудень", st.rated, g.needRated, "/add", "Додати книжки")}${row(st.diary >= g.needDiary, "Записи в щоденнику", st.diary, g.needDiary, "/diary", "Записати читання")}</ul>
-${why ? `<p class="draw-state">${why} <a class="text-link" href="/settings">Налаштування</a></p>` : st.done ? `<p class="gw-done">Умови виконано. Розіграш ${esc(gwDay(g.drawDay))} о ${g.drawTime}.</p>` : open ? `<p class="muted small">Є час до ${esc(gwDay(g.to))} включно.</p>` : ""}${open ? leave : ""}`,
-  }[st.state];
-  const step = (n, title, text, link = "") => `<li><span class="n">0${n}</span><div><h3>${title}</h3><p>${text}</p></div>${link}</li>`;
-  const body = `<section class="welcome draw gw">
-  <div class="welcome-intro">
-    <p class="kicker">Новорічний розіграш</p>
-    <h1>${g.prizes} сертифікатів Yakaboo по 1000 ₴</h1>
-    <p class="lead">Оцініть у грудні ${g.needRated} прочитаних книжок і запишіть читання в щоденник. ${esc(gwDay(g.drawDay))} розіграємо ${g.prizes} сертифікатів.</p>
-    <div class="draw-card gw-card" id="me">${card}${count >= 10 ? `<p class="draw-when">Беруть участь: ${count}</p>` : ""}</div>
-  </div>
-  <ol class="welcome-steps">
-    ${step(1, "Натисніть «Беру участь»", "Пошта або Google, якщо ви ще не з нами.")}
-    ${step(2, `Оцініть ${g.needRated} прочитаних книжок`, `До ${esc(gwDay(g.to))}. Нові на полиці чи ті, що вже там без оцінки. Імпорт з Goodreads теж рахується.`, `<a class="text-link" href="/add">Додати книжки →</a>`)}
-    ${step(3, "Запишіть читання в щоденник", "Хоча б один запис за грудень, на сайті чи в Читалці.", `<a class="text-link" href="/diary">Щоденник →</a>`)}
-    ${step(4, `Розіграш ${esc(gwDay(g.drawDay))}`, `${g.prizes} переможців обирає публічне випадкове число. Сертифікат приходить на пошту.`)}
-  </ol>
-</section>
-<section class="auth prose draw-rules" id="rules"><h2>Правила</h2>${giveawayRulesCache.html}</section>`;
-  return layout({ title: "Новорічний розіграш", user, path: g.path, canonical: g.path, og, description: `${g.prizes} сертифікатів Yakaboo по 1000 ₴ для тих, хто в грудні оцінить ${g.needRated} прочитаних книжок і запише читання в щоденник.`, body });
+  <button class="btn primary" data-ev="gw-mail">Взяти участь</button>
+</form><p class="muted small">Надішлемо код на пошту. Хто тут уперше, так і зареєструється.</p>${google ? `<a class="btn google" href="/login/google?next=${encodeURIComponent(back)}" data-ev="gw-google">${GOOGLE_G}Увійти через Google</a>` : ""}`
+      : `${status}<ul class="gw-list">${row(st.rated >= g.needRated, "Оцінки з 1 грудня", st.rated, g.needRated, "/add", "Додати книжки")}${row(st.diary >= g.needDiary, "Записи в щоденнику", st.diary, g.needDiary, "/diary", "Записати читання")}</ul>`;
+  const body = `<section class="gw-short">
+  <p class="kicker">Розіграш</p>
+  <h1>${g.prizes} сертифікати Yakaboo по 1000 ₴</h1>
+  <p class="lead">Оцініть ${g.needRated} прочитаних книжок і зробіть хоча б один запис у щоденнику читання. Розіграш ${g.drawText}.</p>
+  <div class="draw-card gw-card" id="me">${card}</div>
+  <details class="gw-rules" id="rules"><summary>Правила</summary><div class="prose">${giveawayRulesCache.html}</div></details>
+</section>`;
+  return layout({ title: "Розіграш сертифікатів", user, path: g.path, canonical: g.path, og, description: `${g.prizes} сертифікати Yakaboo по 1000 ₴ для тих, хто оцінить ${g.needRated} прочитаних книжок і запише читання в щоденник. Розіграш ${g.drawText}.`, body });
 }
 
 // ---- /add «Додати книжки» (design 4b of 2026-10-22, Max: «окрему сторінку для додавання, а не як зараз
