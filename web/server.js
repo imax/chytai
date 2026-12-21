@@ -798,10 +798,14 @@ function signupWave() {
 }
 // Someone who signed up from a book's or an author's page sees that book (or the author's best-read three) first,
 // to save in one tap (usability review 2026-10-28, Max: «окремий флоу якщо людина прийшла на сторінку книжки або автора»).
+// Everyone else goes straight to /add, with «Пізніше» back to where they were (Max 2026-12-21: the welcome page
+// «трохи унило виглядає»). The step stays «welcome», so the admin's funnel reads the same.
 app.get("/welcome", signed, (req, res) => {
   admin.step(req.user.id, "welcome");
   const next = safeNext(req.query.next);
-  res.send(pages.welcomePage({ user: req.user, next, from: welcomeFrom(req, next) }));
+  const from = welcomeFrom(req, next);
+  if (!from) return res.redirect(`/add?next=${encodeURIComponent(next || "/")}`);
+  res.send(pages.welcomePage({ user: req.user, next, from }));
 });
 function welcomeFrom(req, next) {
   const m = next.match(/^\/(book|author)\/([^/?#]+)/);
@@ -2132,7 +2136,8 @@ mcp.routes(app, { signed });
 // what each row becomes, unticks what should not go, confirms. A looked-at list waits in memory for half an
 // hour under a token; nothing of it is written before the reader confirms.
 // ?text= fills the list: «Додати книжку, якої ще немає» from a search that found nothing (the old one-book form is gone).
-app.get("/add", signed, (req, res) => (admin.step(req.user.id, "add"), res.send(pages.addPage({ user: req.user, text: String(req.query.text || "").slice(0, 2000) }))));
+// `next`: right after sign-up (/welcome), where «Пізніше» goes.
+app.get("/add", signed, (req, res) => (admin.step(req.user.id, "add"), res.send(pages.addPage({ user: req.user, text: String(req.query.text || "").slice(0, 2000), skip: req.query.next ? safeNext(req.query.next) || "/" : "" }))));
 // «Шукати» / «Інша книжка» on /add: our catalog first, then Open Library, so a book nobody here has yet can
 // come in with its cover and ISBNs (Max, 2026-10-22: «напів-мануальне наповнення бази»).
 app.get("/api/add/find", signed, async (req, res) => {

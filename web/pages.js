@@ -1433,7 +1433,10 @@ function libraryPage({ og = "", yours = null, part = "", clubTopics = [], lists 
       const data = ` data-status="${r.status || ""}" data-copy="${r.copy || ""}" data-common="${vols.some((v) => common.includes(v)) ? 1 : ""}" data-kids="${r.kids ? 1 : ""}" data-tags="${attr((b.tags || []).join("|"))}" data-fam="${famsOf(b).join("|")}" data-uk="${isUk(b) ? 1 : ""}" data-rating="${r.rating ?? ""}" data-title="${attr((r.volumes ? r.series.name : b.title).toLowerCase())}" data-search="${attr(search)}" data-order="${i}"${r.volumes ? ` data-books="${vols.length}"` : ""}`;
       const edit = b.href ? `/me${b.href}` : `/me/book/${encodeURIComponent(r.id)}`;
       const y = !r.volumes && yours?.get(r.id); // only for the chip «Є у ваших»: no line of shops under the book (Max 2026-12-07, «тут зайве»)
-      const action = own ? `<a class="text-link small" href="${attr(edit)}">змінити</a>` : user && mineIds ? (mineIds.has(r.id) ? (rateable(mineIds.get(r.id), r.id) ? rateLine(r.id) : myStatus(mineIds.get(r.id))) : markButtons(b, user)) : "";
+      // A read book without a rating gets the stars right on one's own shelf: a list added on /add is rated here in
+      // a tap per book (Max 2026-12-21, the giveaway asks for 5 rated books).
+      const stars = own && !r.volumes && r.status === "read" && r.rating == null ? rateLine(r.id, "", { year: false, status: "read" }) : "";
+      const action = own ? `${stars ? `<span class="own-rate">${stars}</span>` : ""}<a class="text-link small" href="${attr(edit)}">змінити</a>` : user && mineIds ? (mineIds.has(r.id) ? (rateable(mineIds.get(r.id), r.id) ? rateLine(r.id) : myStatus(mineIds.get(r.id))) : markButtons(b, user)) : "";
       return [head + (r.volumes ? seriesRow(r, { action, data }) : bookRow(b, { entry: r, action, id: r.id, data: y ? `${data} data-yours="1"` : data })), !r.kids];
     });
   const parts = twoParts(list, FIRST.rows, part);
@@ -2925,15 +2928,15 @@ const DO_WHAT = { want: "буде у вашому «Хочу прочитати�
 // don't have the book itself, unless it is on the free shelf.
 function loginPage({ next = "", email = "", error = "", book = null, what = "", free = false, google = false, stamp = "" }) {
   return authLayout({
-    title: book ? "Зберегти книжку" : "Вхід у Chytai",
+    title: book ? "Зберегти книжку" : "Вітаємо в Chytai",
     before: book ? `<div class="login-book">${cover(book, "sm")}<p><b>${esc(book.title)}</b><br>одразу після входу ${DO_WHAT[what] || DO_WHAT.want}</p></div>${free || what !== "want" ? "" : `<p class="want-why">Самої книжки тут немає: Chytai — сайт про книжки. Напишемо, коли вона зʼявиться в продажу чи безкоштовно.</p>`}` : "",
-    // Max's text, 2026-10-27.
-    lead: "Якщо ви тут вперше, вкажіть пошту, на яку ми вишлемо код для реєстрації. Те саме для входу з іншого пристрою.",
+    // Max's text, 2026-12-21.
+    lead: "Один крок, щоб доєднатися до спільноти читачів Chytai.",
     // `t`: when the form was drawn (auth.formStamp); `website`: a field only robots see and fill.
     form: `<form method="post" action="/login" class="form">
   ${hidden("next", next)}${hidden("t", stamp)}${errorLine(error)}
   <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-  <label>Пошта для входу або реєстрації<input type="email" name="email" value="${attr(email)}" required autofocus autocomplete="email" inputmode="email"></label>
+  <label>Ваша пошта<input type="email" name="email" value="${attr(email)}" required autofocus autocomplete="email" inputmode="email"></label>
   <div class="actions"><button class="btn primary">Отримати код</button></div>
 </form>${google ? `<p class="auth-or">або</p><a class="btn google" href="/login/google${next ? `?next=${encodeURIComponent(next)}` : ""}">${GOOGLE_G}Увійти через Google</a>` : ""}`,
   });
@@ -3794,7 +3797,9 @@ function addAside() {
 const addCrumbs = `<p class="add-k"><a href="/me">Моя полиця</a> · <b>Додати книжки</b></p>`;
 // The example shows a few shapes a line can take, so nobody thinks there is one right way (Max, 2026-10-22).
 const ADD_EXAMPLE = "Тигролови\nІнтернат Жадан\nПісня Ахілла\nГемінгвей нічого не знає, Артур Дронь";
-function addPage({ user, text = "", error = "" }) {
+// `skip`: right after sign-up, «Пізніше» (or «До Читалки» for one who came from the reader) goes there.
+function addPage({ user, text = "", error = "", skip = "" }) {
+  const later = skip ? `<a class="text-link" href="${attr(skip)}">${skip.startsWith("/reader-login") ? "До Читалки" : "Пізніше"}</a>` : "";
   const body = `<section class="add">
   <div class="add-intro">
     ${addCrumbs}
@@ -3806,7 +3811,7 @@ function addPage({ user, text = "", error = "" }) {
     ${errorLine(error)}
     <div class="add-field"><textarea name="text" required spellcheck="false" placeholder="${attr(ADD_EXAMPLE)}">${esc(text)}</textarea><span class="add-hint">Один рядок — одна книжка</span></div>
     <p class="small muted">Формат вільний: назва й автор, просто назва або посилання на сторінку книжки в магазині чи у видавництва.</p>
-    <button class="btn primary">Знайти книжки</button>
+    ${later ? `<div class="acts add-acts"><button class="btn primary">Знайти книжки</button>${later}</div>` : `<button class="btn primary">Знайти книжки</button>`}
   </form>
   <div class="narrow-only">${addAside()}</div>
 </section>`;

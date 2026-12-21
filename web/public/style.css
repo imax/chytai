@@ -675,6 +675,7 @@ dialog .form { margin-top: 18px; }
   .add .narrow-only { display: block; }
   .add-field textarea { min-height: 220px; }
   .add-paste .btn { width: 100%; text-align: center; }
+  .add-acts { align-self: stretch; }
   .add-review { padding-bottom: 104px; }
   .add-review .add-intro { position: static; }
   .add-review .add-intro .btn { position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; margin: 0; z-index: 3; box-shadow: 0 6px 20px rgba(var(--shadow), 0.18); }
@@ -1944,3 +1945,5 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
 .pdy-who button { font-size: inherit; }
 @media (min-width: 961px) { .pdy-top { display: none; } }
 @media (max-width: 960px) { .pdy-side { display: none; } }
+/* Stars for an unrated read book on ones own shelf (pages.js shelf rows). */
+.own-rate { margin-right: 14px; }
