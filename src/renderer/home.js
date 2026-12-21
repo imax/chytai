@@ -252,12 +252,13 @@
   const phone = () => matchMedia("(max-width: 760px)").matches;
 
   function setPage(next, { push = true } = {}) {
-    if ((next === "mine" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves" || next === "folder") && settings.guest) return;
+    if ((next === "mine" || next === "notes" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves" || next === "folder") && settings.guest) return;
     // «Домашня бібліотека» only for Max for now (Max 2026-12-02).
     if ((next === "admin" || next === "lib") && !settings.owner) return;
     if (next === "journey") window.Diary.enter();
     if (next === "folder") foldSort = "";
     if (next === "news") loadNews(), newsDone();
+    if (next === "notes") (notesBook = ""), (notesLimit = 60), loadNotes();
     if (page === "home" && next !== "home") newsLeft();
     if (next === "scratch" || next === "mentions") window.Scratch.enter(next);
     if (next === "want" && page !== "want") window.Want?.enter?.();
@@ -306,6 +307,7 @@
   const solo = () => phone() && !settings.guest;
   const MS_ICON = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
+    notes: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
     add: '<path d="M12 5v14M5 12h14"/>',
     news: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
@@ -318,6 +320,7 @@
     $("#ms-name").textContent = settings.user || "";
     $("#ms-rows").innerHTML = [
       row("search", "Пошук"),
+      row("notes", "Нотатки"),
       row("add", "Додати книжку"),
       row("news", "Що нового"),
       row("settings", "Налаштування"),
@@ -544,6 +547,7 @@
       if (!Array.isArray(d?.notes)) return;
       notesAll = d.notes;
       renderPanel();
+      if (isOpen() && (page === "notes" || page === "home")) renderHome();
     };
     if (!notesAll) window.reader.kept?.("/api/search/notes").then(fill);
     window.reader.searchNotes()
@@ -551,10 +555,10 @@
       .catch(() => {})
       .finally(() => (notesAsking = false));
   }
-  function wallHtml(books) {
+  function wallHtml(books, q = false) {
     if (!notesAll) return loadNotes(), "";
     const byPath = new Map(books.map((b) => [b.path, b]));
-    const list = notesAll.filter((n) => byPath.has(n.book));
+    const list = notesAll.filter((n) => byPath.has(n.book) && (!q || qFits("notes", `${n.text} ${n.comment} ${byPath.get(n.book).title} ${author(byPath.get(n.book))}`)));
     if (!list.length) return "";
     const order = [...new Set(list.map((n) => n.book))];
     if (notesBook && !order.includes(notesBook)) notesBook = "";
@@ -570,6 +574,16 @@
     return `<div class="r-pnbs"><button type="button" class="r-pnb r-pnb-all${notesBook ? "" : " on"}" data-act="wall-book" data-p=""><b>${list.length}</b><span>Усі</span></button>${order.map(tile).join("")}</div>`
       + `<h3 class="r-phead">Нотатки · ${shown.length}</h3>${rows}`
       + (shown.length > notesLimit ? `<button type="button" class="r-link r-pmore" data-act="wall-more">Ще ${shown.length - notesLimit}</button>` : "");
+  }
+  // «Нотатки» (Max 2026-12-21, «не вистачає сторінки зі своїми нотатками»): the search page's wall as a page of its
+  // own, from the «М» sheet, the computer's menu and the home's block; the field from 13 notes (qField).
+  function notesPageHtml() {
+    const books = myBooks();
+    if (!notesAll) return loadNotes(), `<section class="r-notesp"><h1 class="r-jh">Нотатки</h1><p class="r-empty"><span class="spinner"></span></p></section>`;
+    const mine = new Set(books.map((b) => b.path));
+    const n = notesAll.filter((x) => mine.has(x.book)).length;
+    const body = n ? wallHtml(books, true) || `<p class="r-empty">Нічого.</p>` : `<p class="r-empty">Виділіть речення в книжці й натисніть «В нотатки». Усі нотатки будуть тут.</p>`;
+    return `<section class="r-notesp"><h1 class="r-jh">Нотатки</h1>${qField("notes", n, "Шукати в нотатках")}<div class="r-pgq-body">${body}</div></section>`;
   }
   // «/» and ⌘F off a book: the panel's «Пошук».
   function find() {
@@ -600,7 +614,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "mine" ? minePageHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "notes" ? notesPageHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "mine" ? minePageHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     widgetSync().catch(() => {});
@@ -735,7 +749,7 @@
   // order and switches, settings `home` {order, off}; a key the saved order lacks takes its default place and state.
   // «Читаю зараз» is always on top. «Домашня бібліотека» only for Max, as its page.
   // «Спільнота» (Max 2026-12-13): other readers' «Читаю» on the site.
-  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["comm", "Спільнота"], ["topics", "Книжкові теми"], ["diary", "Щоденник"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
+  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["notes", "Нотатки"], ["comm", "Спільнота"], ["topics", "Книжкові теми"], ["diary", "Щоденник"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
   const BLOCKS_OFF = ["lib", "free"];
   function homeBlocks() {
     const keys = BLOCKS.map(([k]) => k).filter((k) => k !== "lib" || settings.owner);
@@ -777,7 +791,7 @@
   function deskHtml(books, cur, mine) {
     const on = homeOn();
     if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
-    const cards = { want: wantCardHtml, ment: mentCardHtml, comm: commCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || "", lib: libCardHtml, free: freeCardHtml };
+    const cards = { want: wantCardHtml, ment: mentCardHtml, notes: notesCardHtml, comm: commCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || "", lib: libCardHtml, free: freeCardHtml };
     return `<div class="dk"><div class="dk-main">${newsCardHtml()}${nowRowHtml(books, cur)}${on.includes("mine") ? mine : ""}</div>
       <aside class="dk-side">${on.map((k) => cards[k]?.() || "").join("")}${homeSetHtml}</aside></div>`;
   }
@@ -833,6 +847,19 @@
     if (m && !m.length) return "";
     const rows = (m || []).map(({ p, e }) => dkRow(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, `з «${lib.books.find((b) => b.path === p)?.title || ""}»`, `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)).join("");
     return dkCard("Згадані нещодавно", dkAll("mentions"), rows || `<p class="dk-none"><span class="spinner"></span></p>`);
+  }
+  // The newest notes (Max 2026-12-21): the quote, the book under it; a tap opens the note's place, «Усі» the page.
+  const notesNew = (k) => {
+    if (!notesAll) return loadNotes(), null;
+    const mine = new Map(myBooks().map((b) => [b.path, b]));
+    const list = notesAll.filter((x) => mine.has(x.book));
+    return { n: list.length, rows: list.slice(0, k).map((x) => ({ x, b: mine.get(x.book), i: notesAll.indexOf(x) })) };
+  };
+  function notesCardHtml() {
+    const d = notesNew(3);
+    if (!d?.n) return "";
+    const rows = d.rows.map(({ x, b, i }) => `<button type="button" class="dk-row dk-note" data-act="wall-note" data-i="${i}"><span><b>${esc(x.text)}</b><small>${esc(b.title)}</small></span></button>`).join("");
+    return dkCard(`Нотатки · ${d.n}`, dkAll("notes"), rows);
   }
   function commCardHtml() {
     const bs = commBooks();
@@ -923,6 +950,12 @@
         const ment = window.Scratch?.recentMentions?.(12) || [];
         const n = window.Scratch?.mentionsCount?.() || 0;
         return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, "", `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
+      },
+      notes() {
+        const d = notesNew(12);
+        if (!d?.n) return "";
+        const cards = d.rows.map(({ x, b, i }) => `<button type="button" class="hb-note" data-act="wall-note" data-i="${i}"><span class="hb-note-t">${esc(x.text)}</span><span class="hb-note-b">${rcover(b)}${esc(b.title)}</span></button>`);
+        return sec(" hb-notes", `Нотатки · ${d.n}`, all("notes"), row(cards));
       },
       comm() {
         const bs = commBooks();
@@ -1762,8 +1795,8 @@
     if (el.dataset.act === "pcat-all") return (catAll = norm($("#r-pq").value)), (panelHtml = ""), renderPanel();
     if (el.dataset.act === "pcat-open") return (catOn = true), askCat(true), renderPanel();
     if (el.dataset.act === "mean-go") return askMeaning(), renderPanel();
-    if (el.dataset.act === "wall-book") return (notesBook = el.dataset.p === notesBook ? "" : el.dataset.p), (notesLimit = 60), renderPanel(), $("#r-pfound").scrollTo?.(0, 0);
-    if (el.dataset.act === "wall-more") return (notesLimit += 120), renderPanel();
+    if (el.dataset.act === "wall-book") return (notesBook = el.dataset.p === notesBook ? "" : el.dataset.p), (notesLimit = 60), renderPanel(), page === "notes" && renderHome(), $("#r-pfound").scrollTo?.(0, 0);
+    if (el.dataset.act === "wall-more") return (notesLimit += 120), renderPanel(), page === "notes" && renderHome();
     if (el.dataset.act === "wall-note") return go(notesAll?.[Number(el.dataset.i)]);
     if (el.dataset.act === "mean-hit") return go(meant.get(norm($("#r-pq").value))?.hits?.[Number(el.dataset.i)]);
     if (el.dataset.page) {
