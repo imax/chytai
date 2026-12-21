@@ -2948,29 +2948,32 @@ function loginPage({ next = "", email = "", error = "", book = null, what = "", 
 // Google's «G», as their sign-in button guidelines ask.
 const GOOGLE_G = `<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 
-// Step two: the code from the letter.
-function codePage({ next = "", email, error = "" }) {
+// Step two: the code from the letter. A new address gives its name here too, so there is no third screen
+// (Max 2026-12-21: «Готово», хоча нічого не готово, «стрьомний екран»).
+function codePage({ next = "", email, error = "", fresh = false, name = "" }) {
   return authLayout({
     title: "Код з листа",
     lead: `Надіслали шість цифр на <b>${esc(email)}</b>. Код діє десять хвилин.`,
     form: `<form method="post" action="/login/code" class="form">
   ${hidden("next", next)}${hidden("email", email)}${errorLine(error)}
   <label>Код<input type="text" name="code" required autofocus inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" placeholder="000000" class="code"></label>
-  <div class="actions"><button class="btn primary">Увійти</button><a class="text-link small" href="/login${next ? `?next=${encodeURIComponent(next)}` : ""}">Інша пошта або новий код</a></div>
+  ${fresh ? `<label>Ім'я, як показувати іншим<input type="text" name="name" value="${attr(name)}" required maxlength="60" autocomplete="name" placeholder="Марія Коваль"></label>` : ""}
+  <div class="actions"><button class="btn primary">${fresh ? "Продовжити" : "Увійти"}</button><a class="text-link small" href="/login${next ? `?next=${encodeURIComponent(next)}` : ""}">Інша пошта або новий код</a></div>
 </form>`,
   });
 }
 
-// Step three, for a new address: who they are on the site.
+// For a new address whose name did not come with the code (Google without a name, a code page from before
+// 2026-12-21, a name that failed the check): only the name; the page address is made from it.
 function signupPage({ next = "", ticket, email, name = "", username = "", error = "" }) {
   return authLayout({
-    title: "Як вас записати",
-    lead: `Пошта <b>${esc(email)}</b> підтверджена. Лишилось ім'я і адреса вашої сторінки.`,
+    title: "Як вас звати?",
+    lead: `Пошта <b>${esc(email)}</b> підтверджена. Лишилось ім'я.`,
     form: `<form method="post" action="/login/signup" class="form" data-username>
   ${hidden("next", next)}${hidden("ticket", ticket)}${errorLine(error)}
   <label>Ім'я, як показувати іншим<input type="text" name="name" value="${attr(name)}" required autofocus maxlength="60" autocomplete="name" placeholder="Марія Коваль"></label>
-  <label>Адреса сторінки<span class="prefix">chytai.org.ua/@<input type="text" name="username" value="${attr(username)}" maxlength="30" autocomplete="username" spellcheck="false" placeholder="maria.koval"></span><span class="hint">Латинські літери, цифри, крапка чи підкреслення. Порожнє поле: складемо з імені.</span></label>
-  <div class="actions"><button class="btn primary">Готово</button></div>
+  ${username ? `<label>Адреса сторінки<span class="prefix">chytai.org.ua/@<input type="text" name="username" value="${attr(username)}" maxlength="30" autocomplete="username" spellcheck="false" placeholder="maria.koval"></span><span class="hint">Латинські літери, цифри, крапка чи підкреслення. Порожнє поле: складемо з імені.</span></label>` : ""}
+  <div class="actions"><button class="btn primary">Продовжити</button></div>
 </form>`,
   });
 }

@@ -688,37 +688,40 @@ app.post("/login", async (req, res) => {
   const r = await auth.sendCode(email, req.ip);
   if (r.error) return res.status(429).send(loginPage(req, { next, email, error: r.error }));
   admin.event(req, null, "login", "email");
-  res.send(pages.codePage({ next, email }));
+  res.send(pages.codePage({ next, email, fresh: !auth.byEmail(email) }));
 });
 app.post("/login/code", (req, res) => {
   const next = safeNext(req.body.next);
   const { email, error } = auth.checkEmail(req.body.email);
   if (error) return res.status(400).send(loginPage(req, { next, error }));
   const r = auth.verify(email, req.body.code);
-  if (r.error) return res.status(400).send(pages.codePage({ next, email, error: r.error }));
+  if (r.error) return res.status(400).send(pages.codePage({ next, email, error: r.error, fresh: !auth.byEmail(email), name: req.body.name || "" }));
   admin.event(req, null, "login", r.reader ? "code:known" : "code:new");
   if (r.reader) return admin.log(r.reader.id, "login", next || ""), signIn(req, res, r.reader, next);
+  // The name came with the code (Max 2026-12-21); a code page without it gets the name screen.
+  if (req.body.name != null) return finishSignup(req, res, { next, ticket: r.ticket, name: req.body.name });
   res.send(pages.signupPage({ next, ticket: r.ticket, email, name: "", username: "" }));
 });
-// The last step for a new reader: who they are on the site.
-app.post("/login/signup", (req, res) => {
-  const next = safeNext(req.body.next);
-  const t = auth.ticketData(req.body.ticket);
+// The last step for a new reader, from its own screen (signupPage).
+app.post("/login/signup", (req, res) => finishSignup(req, res, { next: safeNext(req.body.next), ticket: req.body.ticket, name: req.body.name, username: req.body.username }));
+// A new reader with a confirmed address (`ticket`) and a name: the account, then /welcome (or where they were going).
+function finishSignup(req, res, { next, ticket, name: rawName, username: rawUsername = "" }) {
+  const t = auth.ticketData(ticket);
   const email = t?.email;
   if (!email) return res.status(400).send(loginPage(req, { next, error: "Час вийшов. Запросіть код ще раз." }));
-  const name = auth.checkName(req.body.name);
-  const username = auth.checkUsername(req.body.username || (name.name && auth.suggestUsername(name.name, slugify)));
+  const name = auth.checkName(rawName);
+  const username = auth.checkUsername(rawUsername || (name.name && auth.suggestUsername(name.name, slugify)));
   const error = name.error || username.error;
-  if (error) return res.status(400).send(pages.signupPage({ next, ticket: req.body.ticket, email, name: req.body.name, username: req.body.username, error }));
+  if (error) return res.status(400).send(pages.signupPage({ next, ticket, email, name: rawName || "", username: rawUsername, error }));
   if (auth.byEmail(email)) return signIn(req, res, auth.byEmail(email), next);
-  const reader = newReader(req, { email, name: name.name, username: username.username, ticket: req.body.ticket, next, via: t.via });
+  const reader = newReader(req, { email, name: name.name, username: username.username, ticket, next, via: t.via });
   res.append("Set-Cookie", `chytai_came=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
   // Someone who came from the reader sees the welcome page too, «Пізніше» takes them on to the reader (Max,
   // 2026-11-09: «хто нам забороняє пустити їх на той же флоу?»).
   // So does one who signed up to save a book (/do/…): the book is saved and they are back on its page.
   // And one who signed up to answer in the Club: back to the topic (Max, 2026-11-01).
   signIn(req, res, reader, next.startsWith("/oauth/authorize") || next.startsWith("/do/") || next.startsWith("/club/") ? next : `/welcome${next ? `?next=${encodeURIComponent(next)}` : ""}`);
-});
+}
 function newReader(req, { email, name, username, ticket, next, came, via = "" }) {
   const reader = auth.createReader({ email, name, username });
   admin.event(req, null, "login", "signup");
@@ -773,7 +776,10 @@ app.get("/login/google/back", async (req, res) => {
   const known = auth.byEmail(g.email);
   admin.event(req, null, "login", known ? "google:known" : "google:new");
   if (known) return admin.log(known.id, "login", `${st.next || ""} google`.trim()), signIn(req, res, known, st.next);
-  res.send(pages.signupPage({ next: st.next, ticket: auth.ticketFor(g.email, "google"), email: g.email, name: g.name, username: "" }));
+  // A new reader: the name Google gave, no screen of our own (Max 2026-12-21); without one, the name screen.
+  const ticket = auth.ticketFor(g.email, "google");
+  if (!auth.checkName(g.name).error) return finishSignup(req, res, { next: st.next || "", ticket, name: g.name });
+  res.send(pages.signupPage({ next: st.next, ticket, email: g.email, name: g.name || "", username: "" }));
 });
 
 // A wave of sign-ups (5 or more in an hour) goes to the owner's Telegram with where they came from, at most once
