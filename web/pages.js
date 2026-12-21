@@ -124,7 +124,7 @@ const NAV = [
 // A bar over every page while the giveaway runs, to its page (Max 2026-12-21: «плашку зверху, яка цей тиждень буде там
 // висіти і вести на сторінку»); gone by itself at the draw.
 const PROMO = { href: "/readcember", text: "Розігруємо сертифікати Yakaboo серед читачів", until: Date.parse("2026-12-27T17:00:00Z") };
-const promoBar = (path) => (Date.now() < PROMO.until && path !== PROMO.href && !path.startsWith("/login") ? `<a class="promo-bar" href="${PROMO.href}" data-ev="promo">${PROMO.text}<span>Умови →</span></a>\n` : "");
+const promoBar = (path) => (Date.now() < PROMO.until && path !== PROMO.href && !/^\/(login|add|welcome|start|import)/.test(path) ? `<a class="promo-bar" href="${PROMO.href}" data-ev="promo">${PROMO.text}<span>Умови →</span></a>\n` : "");
 function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, og = "", noindex = false, jsonld = null, type = "website", join = true, brand = true }) {
   // og: our own 1200×630 picture for the link (listimage.js cardFile, Max 2026-12-02).
   if (og) (image = abs(og)), (imageSize = [1200, 630]), (wide = true);

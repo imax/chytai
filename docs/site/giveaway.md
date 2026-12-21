@@ -15,7 +15,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   then both counts, each always with its link; with read books still unrated on the shelf the ratings link is
   «Оцінити» to the shelf (stars in the row there), else «Додати книжки».
 - A green bar over every page (`promoBar` / `PROMO` in pages.js, Max: «плашку зверху, яка цей тиждень буде там висіти»)
-  leads to the page; it goes by itself at the draw. Taps `promo`.
+  leads to the page; not on the page itself nor on sign-in, /welcome, /start, /add or import (Max: not on the screens
+  after sign-up); text «Розігруємо сертифікати Yakaboo серед читачів». It goes by itself at the draw. Taps `promo`.
 - Diary counts: the reader's `POST /api/site-admin/diary-count {ids, from, to}` (before its sign-in wall). Out: the owner,
   no mail, a throwaway mail, or a mailbox an older account has (`outs`, draw.js helpers). Every reader with a rating in
   the days and both counts: a block on /admin/readers. og card `giveaway` (letter r). The draw itself is by hand for now.
