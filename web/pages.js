@@ -3081,7 +3081,7 @@ function settingsPage({ user, values, error = "", suggested = "", saved = false 
   <p class="muted small">Сайт і Читалка попросять увійти знову на всіх пристроях.</p>
   <div class="actions"><button class="btn">Вийти на всіх пристроях</button></div>
 </form>
-${user.owner ? "" : `<form method="post" action="/settings/delete" class="form danger-zone" onsubmit="return confirm('Видалити акаунт разом з усіма книжками, оцінками й нотатками?')">
+${user.owner ? "" : `<form method="post" action="/settings/delete" class="form danger-zone" onsubmit="return window.confirm('Видалити акаунт разом з усіма книжками, оцінками й нотатками?')">
   <h2>Видалити акаунт</h2>
   <p class="muted small">Зітре всі ваші книжки, оцінки, нотатки й підписки. Назад не повернути.</p>
   <label>Впишіть ${esc(user.username)}, щоб підтвердити<input type="text" name="confirm" autocomplete="off"></label>
