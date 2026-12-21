@@ -1049,6 +1049,18 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-head-n h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-n, #shell[data-page="news"] .r-head:not(.r-head-n) { display: none; }
 #shell[data-page="news"] .r-head-n { display: flex; }
+.r-head-o h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
+#shell .r-head-o, #shell[data-page="notes"] .r-head:not(.r-head-o) { display: none; }
+#shell[data-page="notes"] .r-head-o { display: flex; }
+/* «Нотатки» (Max 2026-12-21): the search page's wall as a page; the computer's card the books with notes, a count on each. */
+.r-notesp { max-width: 680px; }
+.r-notesp .r-pnbs { margin: 4px -20px 6px; padding: 6px 20px 4px; }
+.r-notesp .r-pnote { width: 100%; }
+.nv-cov em { position: absolute; right: 6px; bottom: 6px; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--r-ink); color: var(--r-paper); font: 600 12px var(--r-sans); font-style: normal; }
+.nv-cov .r-cover-a { display: none; }
+.nv-covs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.nv-cov { position: relative; padding: 0; border: 0; background: none; cursor: pointer; }
+.nv-cov .r-cover { width: 100%; box-shadow: var(--r-cshadow); }
 .r-head-how h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-how, #shell[data-page="how"] .r-head:not(.r-head-how) { display: none; }
 #shell[data-page="how"] .r-head-how { display: flex; }
@@ -1496,7 +1508,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 #paper-found .mn-where .nx-note:last-child .nx-acts2 { border-bottom: 0; padding-bottom: 4px; }
 .r-jh { display: none; margin: 0 0 6px; font: 600 32px/1.1 var(--r-serif); letter-spacing: -0.01em; }
 @media (min-width: 761px) {
-  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="mentions"] .r-head-m, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p, #shell[data-page="lib"] .r-head-l, #shell[data-page="folder"] .r-head-f { display: none; }
+  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="notes"] .r-head-o, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="mentions"] .r-head-m, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p, #shell[data-page="lib"] .r-head-l, #shell[data-page="folder"] .r-head-f { display: none; }
   #shell[data-page="how"] .r-head-how { display: none; }
   .r-how-add { align-self: flex-start; }
   .r-jh { display: block; }
