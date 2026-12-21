@@ -853,13 +853,30 @@
     if (!notesAll) return loadNotes(), null;
     const mine = new Map(myBooks().map((b) => [b.path, b]));
     const list = notesAll.filter((x) => mine.has(x.book));
-    return { n: list.length, rows: list.slice(0, k).map((x) => ({ x, b: mine.get(x.book), i: notesAll.indexOf(x) })) };
+    const one = (x) => ({ x, b: mine.get(x.book), i: notesAll.indexOf(x) });
+    return { n: list.length, rows: list.slice(0, k).map(one), all: list.map(one) };
+  };
+  const NV = () => localStorage.getItem("chytai-nv") || "1";
+  // One note a day, from the older ones (the same all day): index by the day's number.
+  const noteOfDay = (d) => d.all[Math.floor(Date.now() / DAY) % d.all.length];
+  const notesBooks = (d) => {
+    const m = new Map();
+    for (const { x, b } of d.all) m.set(b.path, { b, n: (m.get(b.path)?.n || 0) + 1 });
+    return [...m.values()];
   };
   function notesCardHtml() {
     const d = notesNew(3);
     if (!d?.n) return "";
+    const v = NV();
+    const title = `Нотатки · ${d.n}`;
+    if (v === "2" || v === "5") {
+      const { x, b, i } = noteOfDay(d);
+      return dkCard(title, dkAll("notes"), `<button type="button" class="nv-one${v === "5" ? " nv-dark" : ""}" data-act="wall-note" data-i="${i}">${v === "5" ? `<i class="nv-q">“</i>` : ""}<span class="nv-one-t">${esc(x.text)}</span>${x.comment ? `<span class="nv-one-c">${esc(x.comment)}</span>` : ""}<span class="nv-one-b">${rcover(b)}<span>${esc(b.title)}${x.where && x.where !== b.title ? ` · ${esc(x.where)}` : ""}</span></span></button>`);
+    }
+    if (v === "3") return dkCard(title, dkAll("notes"), `<div class="nv-covs">${notesBooks(d).slice(0, 8).map(({ b, n }) => `<button type="button" class="nv-cov" data-act="notes-book" data-p="${esc(b.path)}">${rcover(b)}<em>${n}</em></button>`).join("")}</div>`);
+    if (v === "4") return dkCard(title, dkAll("notes"), d.rows.map(({ x, b, i }) => `<button type="button" class="nv-li" data-act="wall-note" data-i="${i}">${rcover(b)}<span><b>${esc(x.text)}</b><small>${esc(b.title)}</small></span></button>`).join(""));
     const rows = d.rows.map(({ x, b, i }) => `<button type="button" class="dk-row dk-note" data-act="wall-note" data-i="${i}"><span><b>${esc(x.text)}</b><small>${esc(b.title)}</small></span></button>`).join("");
-    return dkCard(`Нотатки · ${d.n}`, dkAll("notes"), rows);
+    return dkCard(title, dkAll("notes"), rows);
   }
   function commCardHtml() {
     const bs = commBooks();
@@ -954,8 +971,16 @@
       notes() {
         const d = notesNew(12);
         if (!d?.n) return "";
+        const v = NV();
+        const title = `Нотатки · ${d.n}`;
+        if (v === "2" || v === "5") {
+          const { x, b, i } = noteOfDay(d);
+          return sec(" hb-notes", title, all("notes"), `<button type="button" class="nv-one${v === "5" ? " nv-dark" : ""}" data-act="wall-note" data-i="${i}">${v === "5" ? `<i class="nv-q">“</i>` : ""}<span class="nv-one-t">${esc(x.text)}</span>${x.comment ? `<span class="nv-one-c">${esc(x.comment)}</span>` : ""}<span class="nv-one-b">${rcover(b)}<span>${esc(b.title)}${x.where && x.where !== b.title ? ` · ${esc(x.where)}` : ""}</span></span></button>`);
+        }
+        if (v === "3") return sec(" hb-notes", title, all("notes"), row(notesBooks(d).map(({ b, n }) => tile(rcover(b), b.title, `${n} ${plural(n, "нотатка", "нотатки", "нотаток")}`, `data-act="notes-book" data-p="${esc(b.path)}"`))));
+        if (v === "4") return sec(" hb-notes", title, all("notes"), d.rows.slice(0, 3).map(({ x, b, i }) => `<button type="button" class="nv-li" data-act="wall-note" data-i="${i}">${rcover(b)}<span><b>${esc(x.text)}</b><small>${esc(b.title)}</small></span></button>`).join(""));
         const cards = d.rows.map(({ x, b, i }) => `<button type="button" class="hb-note" data-act="wall-note" data-i="${i}"><span class="hb-note-t">${esc(x.text)}</span><span class="hb-note-b">${rcover(b)}${esc(b.title)}</span></button>`);
-        return sec(" hb-notes", `Нотатки · ${d.n}`, all("notes"), row(cards));
+        return sec(" hb-notes", title, all("notes"), row(cards));
       },
       comm() {
         const bs = commBooks();
@@ -1796,6 +1821,7 @@
     if (el.dataset.act === "pcat-open") return (catOn = true), askCat(true), renderPanel();
     if (el.dataset.act === "mean-go") return askMeaning(), renderPanel();
     if (el.dataset.act === "wall-book") return (notesBook = el.dataset.p === notesBook ? "" : el.dataset.p), (notesLimit = 60), renderPanel(), page === "notes" && renderHome(), $("#r-pfound").scrollTo?.(0, 0);
+    if (el.dataset.act === "notes-book") return (pageQ.notes = ""), setPage("notes"), (notesBook = el.dataset.p), renderHome();
     if (el.dataset.act === "wall-more") return (notesLimit += 120), renderPanel(), page === "notes" && renderHome();
     if (el.dataset.act === "wall-note") return go(notesAll?.[Number(el.dataset.i)]);
     if (el.dataset.act === "mean-hit") return go(meant.get(norm($("#r-pq").value))?.hits?.[Number(el.dataset.i)]);
