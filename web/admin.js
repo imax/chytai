@@ -793,6 +793,7 @@ class Admin {
           username: r.username,
           owner: r.id === this.ownerId,
           email: !!r.email,
+          mail: r.email || "", // shown to the owner on /admin/readers (Max 2026-12-21)
           created: dayOf(r.created),
           at: r.created,
           last: days[days.length - 1] || null,
@@ -1139,7 +1140,7 @@ const cameCell = (c) => (c ? `${esc(c.source)}${c.ref && c.ref.includes("/") ? `
 
 const READER_HEAD = `<th>Читач</th><th>Зареєструвався</th><th>Востаннє</th><th>Днів</th><th>Книжок</th><th>Звідки</th><th>Лист</th>`;
 const readerRow = (r) => `<tr${r.owner ? ' class="owner"' : ""}>
-  <th><a href="/@${esc(r.username)}">${esc(r.name)}</a> <span class="muted">@${esc(r.username)}</span></th>
+  <th><a href="/@${esc(r.username)}">${esc(r.name)}</a> <span class="muted">@${esc(r.username)}</span>${r.mail ? `<br><span class="muted small">${esc(r.mail)}</span>` : ""}</th>
   <td>${short(r.created)}</td><td>${short(r.last)}</td><td>${n(r.days)}</td><td>${n(r.books)}</td><td>${cameCell(r.came)}</td>
   <td>${r.digest ? "так" : r.email ? "ні" : `<span class="muted">без пошти</span>`}</td>
 </tr>`;
@@ -1166,7 +1167,7 @@ function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created"
   if (!SORTS[sort]) sort = "created";
   min = [0, 1, 10].includes(min) ? min : 0;
   q = String(q || "").trim().toLowerCase().slice(0, 60);
-  const all = s.readers.filter((r) => r.books >= min && (!q || r.name.toLowerCase().includes(q) || r.username.includes(q))).sort(SORTS[sort]);
+  const all = s.readers.filter((r) => r.books >= min && (!q || r.name.toLowerCase().includes(q) || r.username.includes(q) || (r.mail || "").toLowerCase().includes(q))).sort(SORTS[sort]);
   const pages = Math.max(1, Math.ceil(all.length / PAGE));
   page = Math.min(Math.max(1, Number(page) || 1), pages);
   const shown = all.slice((page - 1) * PAGE, page * PAGE);
@@ -1177,7 +1178,7 @@ function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created"
   const body = `<section class="admin">
 <section class="page-head"><div><h1>Читачі</h1><p class="sub">«Днів» — скільки різних днів читач був на сайті після реєстрації. Заголовки сортують таблицю.</p></div></section>
 ${giveawayBlock(giveaway, g)}
-<form class="find admin-find" action="/admin/readers" role="search"><input type="search" name="q" value="${esc(q)}" placeholder="ім'я або нікнейм" autocomplete="off" aria-label="Пошук читача">${min ? `<input type="hidden" name="books" value="${min}">` : ""}${sort !== "created" ? `<input type="hidden" name="sort" value="${sort}">` : ""}</form>
+<form class="find admin-find" action="/admin/readers" role="search"><input type="search" name="q" value="${esc(q)}" placeholder="ім'я, нікнейм або пошта" autocomplete="off" aria-label="Пошук читача">${min ? `<input type="hidden" name="books" value="${min}">` : ""}${sort !== "created" ? `<input type="hidden" name="sort" value="${sort}">` : ""}</form>
 <p class="filter">${filters}${q ? ` · знайдено ${all.length} <a href="${url({ query: "" })}">скинути пошук</a>` : ""}</p>
 ${pager}
 ${shown.length ? `<div class="tbl"><table class="readers">

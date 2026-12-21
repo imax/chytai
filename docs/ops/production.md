@@ -78,3 +78,4 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - A job registered with `{ run: true }` (`bg.register`) starts a fresh web process after every run (log «main: the jobs
   changed X; the site reloads», ~10 s of CPU). Data a page reads itself on a timer (`linkFor`'s 10-minute map: sluhay,
   bookflow) takes `run: false`; on 2026-11-18 those two reloaded the site 2–3 times an hour for nothing.
+- /admin/readers shows each reader's mail address under the name, only to the owner, and its search finds by mail too (Max 2026-12-21); /agent/sql still masks addresses.
