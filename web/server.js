@@ -702,11 +702,11 @@ app.post("/login/code", (req, res) => {
   res.send(pages.signupPage({ next, ticket: r.ticket, email, name: "", username: "" }));
 });
 // The last step for a new reader, from its own screen (signupPage).
-// The box «Погоджуюсь з правилами сайту» (/rules) has to be ticked (Max 2026-12-21).
+// The box «Я приймаю правила сайту» (/rules) has to be ticked (Max 2026-12-21).
 app.post("/login/signup", (req, res) => {
   if (!req.body.agree) {
     const t = auth.ticketData(req.body.ticket);
-    if (t?.email) return res.status(400).send(pages.signupPage({ next: safeNext(req.body.next), ticket: req.body.ticket, email: t.email, name: req.body.name || "", error: "Позначте, що погоджуєтесь з правилами сайту." }));
+    if (t?.email) return res.status(400).send(pages.signupPage({ next: safeNext(req.body.next), ticket: req.body.ticket, email: t.email, name: req.body.name || "", error: "Позначте, що приймаєте правила сайту." }));
   }
   finishSignup(req, res, { next: safeNext(req.body.next), ticket: req.body.ticket, name: req.body.name, username: req.body.username, agree: true });
 });

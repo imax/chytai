@@ -2970,7 +2970,7 @@ function signupPage({ next = "", ticket, email, name = "", username = "", error 
     form: `<form method="post" action="/login/signup" class="form" data-username>
   ${hidden("next", next)}${hidden("ticket", ticket)}${errorLine(error)}
   <label>Ваше ім'я<input type="text" name="name" value="${attr(name)}" required autofocus maxlength="60" autocomplete="name" placeholder="Марія Коваль"></label>
-  <label class="agree"><input type="checkbox" name="agree" value="1" required${agree ? " checked" : ""}><span>Погоджуюсь з <a class="text-link" href="/rules" target="_blank">правилами сайту</a></span></label>
+  <label class="agree"><input type="checkbox" name="agree" value="1" required${agree ? " checked" : ""}><span>Я приймаю <a class="text-link" href="/rules" target="_blank">правила сайту</a></span></label>
   ${username ? `<label>Адреса сторінки<span class="prefix">chytai.org.ua/@<input type="text" name="username" value="${attr(username)}" maxlength="30" autocomplete="username" spellcheck="false" placeholder="maria.koval"></span><span class="hint">Латинські літери, цифри, крапка чи підкреслення. Порожнє поле: складемо з імені.</span></label>` : ""}
   <div class="actions"><button class="btn primary">Продовжити</button></div>
 </form>`,
@@ -3233,15 +3233,29 @@ function macBackPage({ user, link }) {
 function privacyPage({ user }) {
   // «Правила сайту» (Max 2026-12-21): the rules on top, then what we keep. Sign-up asks to agree to this page.
   return layout({ title: "Правила сайту", user, path: "/rules", canonical: "/rules", description: "Правила Chytai.org.ua: як тут поводитись, що ми зберігаємо про читачів і як усе видалити.", body: `<section class="auth prose"><h1>Правила сайту</h1>
-<p>Chytai.org.ua це проєкт для тих, хто любить читати.</p>
-<h2>Правила</h2>
+<p>Chytai.org.ua це проєкт для тих, хто любить читати: полиці, оцінки, списки, події, Клуб і читалка.</p>
+<h2>Акаунт</h2>
 <ul>
-<li>Одна людина — один акаунт.</li>
-<li>Оцінки й відгуки пишіть лише про книжки, які справді читали.</li>
-<li>Поважайте інших читачів: без образ, спаму й реклами.</li>
-<li>Не викладайте тексти й файли, на які не маєте прав.</li>
-<li>Записи й акаунти, що порушують правила, ми прибираємо.</li>
+<li>Акаунт безкоштовний. Входите поштою або через Google.</li>
+<li>За те, що пишуть з вашого акаунта, відповідаєте ви.</li>
+<li>Видалити акаунт можна будь-коли в <a class="text-link" href="/settings">налаштуваннях</a>.</li>
 </ul>
+<h2>Що ви пишете</h2>
+<ul>
+<li>Полиця, оцінки, нотатки, списки й відповіді в Клубі видно всім. «Для себе» бачите лише ви.</li>
+<li>Пишіть від себе. Чужий текст цитуйте коротко і з назвою джерела.</li>
+<li>Без образ, цькування, спаму й реклами.</li>
+<li>Записи, що порушують правила, ми прибираємо, а акаунт можемо закрити.</li>
+</ul>
+<h2>Книжки й читалка</h2>
+<ul>
+<li>Книжки, які ви завантажили в читалку, бачите лише ви.</li>
+<li>Завантажуйте лише ті файли, які маєте право читати.</li>
+<li>Пояснення в читалці пише штучний інтелект, і він може помилятися.</li>
+<li>Ціни й наявність беремо з сайтів магазинів, вони можуть змінитися.</li>
+</ul>
+<h2>Зміни</h2>
+<p>Правила можемо оновлювати, про важливе напишемо тут. Питання й скарги: «Написати нам» унизу сторінки.</p>
 <h2>Що ми зберігаємо</h2>
 <p>Рахуємо загальну статистику за день: перегляди, звідки приходять, що шукають та інші дані, які допомагають нам покращити сайт. IP-адрес не зберігаємо, сторонні сервіси аналітики не використовуємо.</p>
 <p>Для зареєстрованих читачів бачимо, які сторінки вони відкривають і що шукають на сайті, щоб його покращувати. Зберігаємо 60 днів.</p>
