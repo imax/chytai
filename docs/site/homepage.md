@@ -16,7 +16,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (2026-12-21), the button «Продовжити». A new address then gets the name screen (`signupPage`: «Як вас звати?»,
   the name only, the page address made from it, «Продовжити»); the name on the code page was tried and taken back
   the same day (Max: «каша»). Google sign-ups see that screen too, with Google's name filled in, to change it.
-  That screen has the box «Погоджуюсь з правилами сайту» (`agree`, checked by /login/signup too). The rules page is
+  That screen has the box «Я приймаю правила сайту» (`agree`, checked by /login/signup too). The rules page is
   /rules («Правила сайту», `privacyPage`: five rules on top, then what we keep); /privacy 301s there, the footer says
   «Правила» (Max 2026-12-21). On
   one's own shelf an unrated read book shows the stars (`rateLine`) beside «змінити».
