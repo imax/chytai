@@ -153,12 +153,13 @@ class Social {
     // two, the rest from three; a row with a note stays its own line. A wished book of a series is in
     // the day's line too (Max 2026-11-30: 13 wishes in one line and «Dust», «Фундація» each on its own).
     // Rated rows fold as well since 2026-12-22 (Max: @ternovyi rated 19 books in a night and filled five
-    // screens; in November he had kept them apart): the line shows the best rated covers, each with its stars.
+    // screens; in November he had kept them apart): «оцінено 19 книжок», a line of its own apart from the day's
+    // unrated rows, the best rated covers first, no stars under them (Max: «забагато зайвого шуму»).
     // A lone volume of a series (no second one to make a series line, «Атлант розправив плечі» of @ternovyi) is in the day's line too.
     const serKey = (it) => { const ser = this.store.seriesOf(it.id); return ser && `${it.reader.id}|${ser.key}|${it.entry.status || ""}|${it.entry.year ?? ""}`; };
     const serSize = new Map();
     if (shelves) for (const it of items) { const k = !it.shelf && serKey(it); if (k) serSize.set(k, (serSize.get(k) || 0) + 1); }
-    const dayKey = (it) => shelves && !it.shelf && !it.entry.note && (it.entry.status === "want" || !(serSize.get(serKey(it)) > 1)) && `${it.reader.id}|${it.entry.status || ""}|${kyivDay(at(it.entry))}`;
+    const dayKey = (it) => shelves && !it.shelf && !it.entry.note && (it.entry.status === "want" || !(serSize.get(serKey(it)) > 1)) && `${it.reader.id}|${it.entry.status || ""}|${kyivDay(at(it.entry))}|${it.entry.rating != null ? "rated" : ""}`;
     const daySize = new Map();
     if (shelves) for (const it of items) {
       const k = dayKey(it);
@@ -203,7 +204,7 @@ class Social {
         if (line.wants.length > 1) {
           const ws = line.wants.some((w) => w.rating != null) ? [...line.wants].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)) : line.wants;
           const top = ws.slice(0, 5);
-          line.shelf = { n: ws.length, books: top.map((w) => w.book), status: line.entry.status || "", ...(top.some((w) => w.rating != null) ? { rates: top.map((w) => w.rating), best: ws[0].rating } : {}) };
+          line.shelf = { n: ws.length, books: top.map((w) => w.book), status: line.entry.status || "", ...(ws[0].rating != null ? { rated: true, best: ws[0].rating } : {}) };
         }
         delete line.wants;
       }

@@ -373,10 +373,13 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
   // (Max, 2026-11-02: no heading), and after them a
   // tile «+185 →» to the shelf, as tapping the name is not obvious. A reader's rows of one day with one status
   // look the same: «Oleh хоче прочитати 6 книжок · сьогодні», «Oleh прочитано 40 книжок · сьогодні».
-  // A day of ratings (2026-12-22) shows each cover's stars under it, the best rated first.
+  // A day of ratings (Max 2026-12-22): «оцінено 19 книжок», the best rated first, no stars under the covers. A day's
+  // line leads to that tab of the shelf (?shelf=read), an import's to the whole shelf.
+  const tab = shelf && ["read", "reading", "want"].includes(shelf.status) ? `${reader.href}?shelf=${shelf.status}` : reader.href;
+  const verb = shelf && (shelf.rated ? "оцінено" : shelf.status === "reading" ? "читає зараз" : VERB[shelf.status] || "");
   if (shelf) return `<article class="feed-row shelf-row${wide ? " wide" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${shelf.best ?? ""}">
-  <div><span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${shelf.status && (shelf.status === "reading" || VERB[shelf.status]) ? `${shelf.status === "reading" ? "читає зараз" : esc(VERB[shelf.status])} <a href="${attr(reader.href)}">${books(shelf.n)}</a>` : `<a href="${attr(reader.href)}">+${books(shelf.n)}</a> на полиці`}${t ? ` · ${esc(t)}` : ""}</span>
-  <p class="shelf-covers">${shelf.books.map((b, i) => `<a href="${attr(b.href)}" title="${attr(b.title)}">${cover(b, "feed")}${shelf.rates?.[i] != null ? `<span class="shelf-rate">★ ${uk(shelf.rates[i])}</span>` : ""}</a>`).join("")}${shelf.n > shelf.books.length ? `<a class="cover feed shelf-more" href="${attr(reader.href)}" aria-label="Уся полиця"><span>+${shelf.n - shelf.books.length}</span><span>→</span></a>` : ""}</p></div>
+  <div><span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${verb ? `${esc(verb)} <a href="${attr(tab)}">${books(shelf.n)}</a>` : `<a href="${attr(reader.href)}">+${books(shelf.n)}</a> на полиці`}${t ? ` · ${esc(t)}` : ""}</span>
+  <p class="shelf-covers">${shelf.books.map((b) => `<a href="${attr(b.href)}" title="${attr(b.title)}">${cover(b, "feed")}</a>`).join("")}${shelf.n > shelf.books.length ? `<a class="cover feed shelf-more" href="${attr(tab)}" aria-label="Уся полиця"><span>+${shelf.n - shelf.books.length}</span><span>→</span></a>` : ""}</p></div>
 </article>`;
   const who = `<span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${did(e)}${t ? ` · ${esc(t)}` : ""}</span>`;
   const title = `<a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}${series ? ` <span class="badge">серія · ${books(series.books.length)}</span>` : ""}</a>`;
@@ -1808,7 +1811,7 @@ const emptyShelfBand = () => `<section class="join-band join-top" data-block="em
   </div>
   <div class="gr-acts"><a class="btn primary" href="/import/goodreads">Перенести з Goodreads</a><a class="text-link" href="/add">Додати інакше</a></div>
 </section>`;
-function readPage({ empty = false, og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
+function readPage({ totals = null, empty = false, og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
   const advice = (p) => `<article class="advice">
@@ -1823,6 +1826,7 @@ function readPage({ empty = false, og = "", reading = [], user, f, filters, pick
   // data-block names the row for the tap counts (app.js, /admin/traffic).
   const KEYS = { "Читають зараз": "reading", "Для вас": "for-you", "Дочитують до кінця": "finish", "Українські автори": "ua", Коротке: "short", "Найбільше хочуть прочитати": "wanted", Безкоштовно: "free", "Нове у видавництвах": "fresh" };
   const row = (title, aside, items, extra) => (items.length ? `<section class="block read-row" data-block="${KEYS[title] || "row"}">${label(title, aside)}<div class="grid six">${items.map((x) => card(x.book || x, { avg: x.s?.avg ?? x.avg, extra: extra ? `<p class="meta pop-n">${extra(x)}</p>` : "" })).join("")}</div></section>` : "");
+  const rated = totals ? `${count(totals.readers, "читач", "читачі", "читачів")} · ${count(totals.books, "книжка з оцінкою", "книжки з оцінками", "книжок з оцінками")}` : "";
   const body = `
 ${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand() : ""}
 <section class="hero">
@@ -1833,7 +1837,7 @@ ${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand(
 </section>
 <div id="live" data-block="search"></div>
 <div id="browse">
-${picks.length ? `<section class="block" data-block="picks">${label("Читачі радять", "оцінка 4,5+ і пару слів чому")}<div class="advices">${picks.map(advice).join("")}</div></section>` : ""}
+${picks.length ? `<section class="block" data-block="picks">${label("Читачі радять", rated ? `<a href="/community">${rated}</a>` : "оцінка 4,5+ і пару слів чому")}<div class="advices">${picks.map(advice).join("")}</div></section>` : ""}
 ${row("Для вас", forWhy, forYou)}
 ${events ? calHome(events) : ""}
 ${quiz ? `<section class="block quiz-home" data-block="quiz">${label("Квіз", `<a href="/quiz">усі квізи</a>`)}<a class="quiz-row" href="/quiz/${attr(quiz.id)}"><span class="t">${esc(quiz.title)}</span><span class="s">${quizSub(quiz)}</span></a></section>` : ""}

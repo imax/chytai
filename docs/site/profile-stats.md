@@ -25,9 +25,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - /community feed (social.js `feed({ shelves: true })`): an import of 10+ books is one line «+N книжок на полиці»; a
   reader's rows of one Kyiv day with one status and no note fold into one line with covers (wishes from 2, the rest
   from 3, `dayKey`). Since 2026-12-22 rated rows fold too (Max: @ternovyi's 19 ratings in a night filled five
-  screens; in November he had kept rated rows apart): the best rated covers first, each with «★ 5» under it, the line's
-  `data-rating` is the best one (the «оцінки 4,5+» filter). A lone volume of a series joins the day's line; two or more
+  screens; in November he had kept rated rows apart): a line of their own, «оцінено 19 книжок», the best rated covers
+  first, no stars under them (Max: «забагато зайвого шуму»), the line's `data-rating` is the best one (the «оцінки
+  4,5+» filter). A day's line and its «+N →» lead to that tab of the shelf (`?shelf=read`), an import's to the shelf. A lone volume of a series joins the day's line; two or more
   volumes still make a series line. The head says how many readers (those with a rating, `readerList`) and how many
-  books have a rating (canonical works, kids' rows out, Max 2026-12-22: «напишемо, скільки у нас книжок з оцінками»).
+  books have a rating (canonical works, kids' rows out, Max 2026-12-22: «напишемо, скільки у нас книжок з оцінками»);
+  the homepage says the same beside «Читачі радять» (variant А), a link to /community. One count, `ratedTotals()` in
+  server.js, kept 10 minutes.
 - /community «Схожий смак» (readers with most read books in common) was taken out on 2026-12-07 (Max: «давай цей блок
   приберем»): don't bring it back unasked.

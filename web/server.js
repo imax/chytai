@@ -2772,6 +2772,16 @@ function shelfSummary(req, shelf, n) {
   return { shelf, items: [...fresh, ...items.filter((it) => !it.isNew && it.cover)].slice(0, n), total: items.length, fresh: fresh.length, subscribed: store.subscribed(req.user?.id, shelf.id) };
 }
 // Each reader with their shelf in numbers, fullest first.
+// How many readers have rated something and how many books have a rating (canonical works, kids' rows out):
+// the head of /community and the homepage say it (Max 2026-12-22). Counted at most every 10 minutes.
+let ratedKept = null;
+function ratedTotals() {
+  if (ratedKept && Date.now() - ratedKept.at < 10 * 60 * 1000) return ratedKept;
+  const rated = social.all().filter((x) => x.entry.rating != null && !x.entry.kids);
+  ratedKept = { at: Date.now(), readers: new Set(rated.map((x) => x.reader.id)).size, books: new Set(rated.map((x) => store.canonical(x.id))).size };
+  return ratedKept;
+}
+
 function readerList() {
   const year = new Date().getFullYear();
   return auth
@@ -3311,7 +3321,7 @@ app.post("/agent/tg-events", agentOk, (req, res) => {
 app.get("/community", (req, res) => {
   const readers = readerList();
   const all = social.all();
-  res.send(pages.readersPage({ user: req.user, club: club.mark(req.user?.id, club.index(20).rest.slice(0, 3)), feed: social.feed({ limit: 40, shelves: true }), readers, followed: followed(req), totals: { readers: readers.length, rated: new Set(all.filter((x) => x.entry.rating != null && !x.entry.kids).map((x) => store.canonical(x.id))).size, notes: all.filter((x) => x.entry.note).length } }));
+  res.send(pages.readersPage({ user: req.user, club: club.mark(req.user?.id, club.index(20).rest.slice(0, 3)), feed: social.feed({ limit: 40, shelves: true }), readers, followed: followed(req), totals: { readers: ratedTotals().readers, rated: ratedTotals().books, notes: all.filter((x) => x.entry.note).length } }));
 });
 
 // «Стежити» / «Стежу» on a reader's page: follow or unfollow them, then back to where it was pressed.
@@ -4174,7 +4184,7 @@ app.get("/", (req, res) => {
   // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
   const played = f ? [] : homeQuizzes();
   const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
-  const html = pages.readPage({ empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
+  const html = pages.readPage({ totals: ratedTotals(), empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
   if (guestKey && !f) homeGuest = { key: guestKey, at: Date.now(), html };
   res.send(html);
 });
