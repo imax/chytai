@@ -295,6 +295,24 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .welcome-steps h3 a { color: inherit; text-decoration: none; }
 .welcome-steps h3 a:hover { color: var(--accent); }
 @media (max-width: 760px) { .join-band.join-top { margin-bottom: 28px; padding-bottom: 28px; } }
+/* Goodreads on the way in (Max 2026-12-22): a line under the band, a card beside it, or the file right in it. */
+.gr-line { margin: 14px 0 0; }
+.join-band.gr-two { align-items: stretch; }
+.join-band.gr-two > div:first-child { flex: 1 1 380px; }
+.join-band.gr-two > div:first-child .btn { margin-top: 20px; }
+.gr-card { flex: 1 1 320px; max-width: 440px; padding: 24px 26px; border: 1px solid var(--rule); border-radius: 14px; background: rgba(var(--shadow), 0.03); }
+.gr-card .join-title { font-size: 22px; margin-bottom: 8px; }
+.gr-card .btn { margin-top: 18px; }
+.join-band.gr-first > div { flex: 1 1 380px; }
+.gr-drop { flex: 1 1 320px; max-width: 440px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.gr-drop .small { margin: 0; }
+.gr-file { position: relative; display: block; width: 100%; padding: 18px; border: 1.5px dashed var(--under); border-radius: 12px; box-sizing: border-box; text-align: center; cursor: pointer; color: var(--muted); }
+.gr-file:hover { border-color: var(--accent); color: var(--ink); }
+.gr-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.gr-acts { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.add-gr { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin: 24px 0 8px; padding: 20px 22px; border: 1px solid var(--rule); border-radius: 14px; text-decoration: none; color: inherit; }
+.add-gr .add-gr-t { font: 600 20px/1.3 var(--serif); }
+.add-gr .btn { margin-top: 10px; }
 .ask-link .text-link { font-size: inherit; }
 .search-box .enter { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .pick { display: flex; gap: 32px; align-items: flex-start; }
@@ -688,6 +706,7 @@ dialog .form { margin-top: 18px; }
 .imp-bar { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--ink); position: sticky; top: 0; background: var(--paper); z-index: 2; }
 .imp-bar.bottom { border-bottom: 0; border-top: 1px solid var(--rule); position: static; margin-top: 20px; }
 .imp-bar .grow { flex: 1; }
+@media (max-width: 760px) { .imp-bar { flex-wrap: wrap; row-gap: 8px; } .imp-bar .grow { display: none; } }
 .imp-group { margin-top: 36px; }
 .imp-group h2 { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); }
 .imp-group h2 span { color: var(--muted); font-weight: 400; margin-left: 6px; }

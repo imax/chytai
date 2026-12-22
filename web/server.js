@@ -726,7 +726,8 @@ function finishSignup(req, res, { next, ticket, name: rawName, username: rawUser
   // 2026-11-09: «хто нам забороняє пустити їх на той же флоу?»).
   // So does one who signed up to save a book (/do/…): the book is saved and they are back on its page.
   // And one who signed up to answer in the Club: back to the topic (Max, 2026-11-01).
-  signIn(req, res, reader, next.startsWith("/oauth/authorize") || next.startsWith("/do/") || next.startsWith("/club/") ? next : `/welcome${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  // And one who looked at their Goodreads file as a guest: straight back to it, to save.
+  signIn(req, res, reader, next.startsWith("/oauth/authorize") || next.startsWith("/do/") || next.startsWith("/club/") || next.startsWith("/import/") ? next : `/welcome${next ? `?next=${encodeURIComponent(next)}` : ""}`);
 }
 function newReader(req, { email, name, username, ticket, next, came, via = "" }) {
   const reader = auth.createReader({ email, name, username });
@@ -2137,7 +2138,7 @@ mcp.routes(app, { signed });
 // hour under a token; nothing of it is written before the reader confirms.
 // ?text= fills the list: «Додати книжку, якої ще немає» from a search that found nothing (the old one-book form is gone).
 // `next`: right after sign-up (/welcome), where «Пізніше» goes.
-app.get("/add", signed, (req, res) => (admin.step(req.user.id, "add"), res.send(pages.addPage({ user: req.user, text: String(req.query.text || "").slice(0, 2000), skip: req.query.next ? safeNext(req.query.next) || "/" : "" }))));
+app.get("/add", signed, (req, res) => (admin.step(req.user.id, "add"), res.send(pages.addPage({ user: req.user, text: String(req.query.text || "").slice(0, 2000), skip: req.query.next ? safeNext(req.query.next) || "/" : "", empty: !Object.keys(store.entriesOf(req.user.id)).length }))));
 // «Шукати» / «Інша книжка» on /add: our catalog first, then Open Library, so a book nobody here has yet can
 // come in with its cover and ISBNs (Max, 2026-10-22: «напів-мануальне наповнення бази»).
 app.get("/api/add/find", signed, async (req, res) => {
@@ -2173,11 +2174,11 @@ const pendingImports = {
 };
 const importSource = (req, res, next) => (IMPORTS[req.params.source] ? ((req.source = req.params.source), next()) : res.status(404).send(pages.messagePage({ title: "Немає такого імпорту", text: "", user: req.user })));
 const importPreview = (req, res, books, { filename = "", skipped = 0, text = "" } = {}) => {
-  const { rows, counts } = goodreads.plan(store, req.user.id, books);
+  const { rows, counts } = goodreads.plan(store, req.user?.id || "", books);
   pendingImports.purge();
   const token = require("crypto").randomBytes(12).toString("hex");
-  pendingImports.set(token, { reader: req.user.id, source: req.source, rows, filename, at: Date.now() });
-  admin.step(req.user.id, "review");
+  pendingImports.set(token, { reader: req.user?.id || "", source: req.source, rows, filename, at: Date.now() });
+  if (req.user) admin.step(req.user.id, "review");
   if (req.source === "list") return res.send(pages.addReviewPage({ user: req.user, token, rows, text }));
   res.send(pages.importPreviewPage({ user: req.user, source: req.source, token, rows, counts: { ...counts, skipped }, filename }));
 };
@@ -2198,8 +2199,19 @@ app.post("/import/list", signed, async (req, res) => {
   await listimport.lookOutside(store, rows, (q) => enrich.searchOpenLibrary(q), { norm, sameAuthor });
   importPreview(req, res, rows, { text });
 });
-app.get("/import/:source", signed, importSource, (req, res) => res.send(pages.importPage({ user: req.user, source: req.source })));
-app.post("/import/:source", signed, importSource, express.raw({ type: "multipart/form-data", limit: "60mb" }), (req, res) => {
+// Goodreads works for a guest too, up to the preview: they see what we found before they sign up, and save after.
+const signedOrGoodreads = (req, res, next) => (req.params.source === "goodreads" ? next() : signed(req, res, next));
+app.get("/import/:source", signedOrGoodreads, importSource, (req, res) => res.send(pages.importPage({ user: req.user, source: req.source })));
+// The guest's file after signing in: theirs now, with the ticks they left.
+app.get("/import/:source/t/:token", signed, importSource, (req, res) => {
+  const t = String(req.params.token);
+  const p = pendingImports.get(t);
+  if (!p || p.source !== req.source || (p.reader && p.reader !== req.user.id) || Date.now() - p.at > IMPORT_TTL) return res.redirect(`/import/${req.source}`);
+  if (!p.reader) pendingImports.set(t, { ...p, reader: req.user.id });
+  const { rows, counts } = goodreads.plan(store, req.user.id, p.rows);
+  res.send(pages.importPreviewPage({ user: req.user, source: req.source, token: t, rows, counts, filename: p.filename, keep: p.keep || null }));
+});
+app.post("/import/:source", signedOrGoodreads, importSource, express.raw({ type: "multipart/form-data", limit: "60mb" }), (req, res) => {
   const fail = (error) => res.status(400).send(pages.importPage({ user: req.user, source: req.source, error }));
   const parts = Buffer.isBuffer(req.body) ? goodreads.parseMultipart(req.body, req.headers["content-type"]) : null;
   const files = [].concat(parts?.file || []).filter((f) => f && f.body?.length);
@@ -2211,8 +2223,15 @@ app.post("/import/:source", signed, importSource, express.raw({ type: "multipart
 // A book read from a page, as an import row: the store's link on the book page, the annotation as its blurb.
 // Readeat links are fine on the site again (Max, 2026-10-23: «думаю і на сайті можемо лінки додавати насправді»).
 const fromPage = (b) => ({ title: b.title, author: b.author, isbns: b.isbns || [], cover: b.cover || "", blurb: b.blurb || "", blurbSource: b.site || "", pages: b.pages || null, published: b.published || null, link: b.url ? { label: b.site || new URL(b.url).hostname, url: b.url } : null });
-app.post("/import/:source/apply", signed, importSource, async (req, res) => {
+app.post("/import/:source/apply", signedOrGoodreads, importSource, async (req, res) => {
   const p = pendingImports.get(String(req.body.token || ""));
+  // A guest: keep the ticks with the file, sign in, come back to it (GET /import/:source/t/:token).
+  if (!req.user) {
+    if (!p || p.reader || p.source !== req.source) return res.redirect(`/import/${req.source}`);
+    const t = String(req.body.token);
+    pendingImports.set(t, { ...p, keep: [].concat(req.body.keep ?? []).map(Number) });
+    return res.redirect(`/login?next=${encodeURIComponent(`/import/${req.source}/t/${t}`)}`);
+  }
   if (!p || p.reader !== req.user.id || p.source !== req.source || Date.now() - p.at > IMPORT_TTL) return res.status(400).send(req.source === "list" ? pages.addPage({ user: req.user, text: String(req.body.text || "").slice(0, 100000), error: "Час вийшов або список уже додано. Перевірте його і натисніть ще раз." }) : pages.importPage({ user: req.user, source: req.source, error: "Час вийшов або файл уже імпортовано. Виберіть файл ще раз." }));
   pendingImports.delete(String(req.body.token));
   admin.step(req.user.id, "saved");
@@ -4092,7 +4111,8 @@ app.get("/", (req, res) => {
   // Search results lived at /?q= before they got their own address.
   if (req.query.q) return res.redirect(301, `/search?${new URLSearchParams({ q: String(req.query.q) })}`);
   const f = READ_FILTERS[req.query.f] ? req.query.f : "";
-  const guestKey = req.user ? "" : `f=${f}`;
+  const v = String(req.query.v || ""); // PREVIEW ONLY: band variants for Max, take out before shipping
+  const guestKey = req.user ? "" : `f=${f}&v=${v}`;
   if (guestKey && homeGuest?.key === guestKey && Date.now() - homeGuest.at < 60 * 1000) return res.send(homeGuest.html);
   const ok = (b) => !f || READ_FILTERS[f][1](b);
   const { works } = readPool();
@@ -4155,7 +4175,7 @@ app.get("/", (req, res) => {
   // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
   const played = f ? [] : homeQuizzes();
   const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
-  const html = pages.readPage({ og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
+  const html = pages.readPage({ v, empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
   if (guestKey && !f) homeGuest = { key: guestKey, at: Date.now(), html };
   res.send(html);
 });
