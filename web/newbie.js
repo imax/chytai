@@ -3,6 +3,7 @@
 // the book is on the shelf as read with that rating, and /start shows the rest. Sent through the shared letter
 // shell with kind "newbie", so it is in the send log and counts toward the two-a-day cap (maillog.js).
 const M = require("./mailhtml");
+const { isSendDay } = require("./digest");
 
 const SUBJECT = "Що з цього ви читали?";
 // The subject names three of the letter's books, short titles only (Max 2026-11-09: «Оцініть три книжки» такий
@@ -97,7 +98,7 @@ class NewbieMail {
       const db = this.store.db;
       const today = dayKyiv(new Date());
       const now = kyiv(new Date());
-      if (now.getHours() < SEND_HOUR || now.getDay() === 5 || db.get("newbie:lastRun") === today || db.get("digest:running")) return;
+      if (now.getHours() < SEND_HOUR || isSendDay(today) || db.get("newbie:lastRun") === today || db.get("digest:running")) return;
       db.set("newbie:lastRun", today);
       this.run().catch((e) => this.log(`newbie mail run failed: ${e.message}`));
     };

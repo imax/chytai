@@ -27,7 +27,7 @@ Reader design (Max 2026-11-28): read `docs/reader-design.md` before you change h
   `server/aimeter.js` are shared (both deploy). A new file the reader's image needs goes into the Dockerfile and those `paths`. Both run a smoke test first (`scripts/smoke-test.sh`, `scripts/smoke-reader.sh`); the site also runs
   `scripts/perf-check.sh` after the deploy and goes back to the previous image when a main page got slow.
 - A new page or admin tab goes into the smoke test's lists.
-- Don't deploy during the Friday digest (09:30 Kyiv). Batch small fixes.
+- Don't deploy during the Friday digest (09:30 Kyiv; a week moved to another day is in `MOVED`, web/digest.js: 25.12.2026 goes on Thursday 24.12). Batch small fixes.
 
 ## Prove it works before you push
 

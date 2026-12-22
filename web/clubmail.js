@@ -4,6 +4,7 @@
 // process sends the oldest queued topic, at most one such letter a day, between 9:00 and 21:00 Kyiv time.
 // Who gets it: readers with an e-mail who keep both the Friday letter and «Нові теми в Клубі» on, apart from
 // the topic's author and those already in it. «Не надсилати» in the letter switches only these letters off.
+const { isSendDay } = require("./digest");
 const DAY = 86400000;
 const GAP = 20 * 3600 * 1000; // between two such letters
 const FRESH = 7 * DAY; // a topic answered later than this after it began is not news any more
@@ -123,7 +124,7 @@ class ClubMail {
     const h = Number(now.toLocaleString("en-US", { timeZone: "Europe/Kyiv", hour: "numeric", hour12: false })) % 24;
     if (!force && (h < HOURS[0] || h >= HOURS[1])) return "не та година";
     // Fridays belong to the weekly letter alone (Max, 2026-11-09): the topic waits for Saturday.
-    if (!force && new Date(now.toLocaleString("en-US", { timeZone: "Europe/Kyiv" })).getDay() === 5) return "п'ятниця: лише дайджест";
+    if (!force && isSendDay(now.toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" }))) return "день дайджесту: лише він";
     const last = db.prepare("SELECT MAX(sent) AS s FROM club_announce WHERE sent IS NOT NULL AND sent <> 'before'").get().s;
     if (!force && last && now - Date.parse(last) < GAP) return "сьогодні вже був лист";
     for (const q of db.prepare("SELECT topic FROM club_announce WHERE sent IS NULL ORDER BY queued").all()) {

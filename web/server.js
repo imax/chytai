@@ -21,7 +21,7 @@ const wikidata = require("./wikidata");
 const authors = require("./authors");
 const { Social, tagsOf } = require("./social");
 const goodreads = require("./goodreads");
-const { Digest, AUDIENCES, sendTime } = require("./digest");
+const { Digest, AUDIENCES, sendTime, nextSendDay } = require("./digest");
 const { WelcomeMail } = require("./welcome-mail");
 const listimport = require("./listimport");
 const applebooks = require("./applebooks");
@@ -5305,7 +5305,7 @@ app.post("/api/digest", owner, async (req, res) => {
 const letterPage = (req, res, error = "", values = null) => {
   const w = digest.weekend();
   const weekend = values || (w ? { id: w.book, book: `${SITE}${store.href(w.book)}`, note: w.note, title: store.book(w.book)?.title } : { book: "", note: "" });
-  res.status(error ? 400 : 200).send(pages.letterEditorPage({ user: req.user, editorial: digest.editorial(), weekend, weekends: digest.sentWeekends(), error, sent: digest.sentEditorials(), audiences: AUDIENCES, counts: digest.audienceCounts(), next: nextFriday(), at: sendTime(nextFriday().toLocaleDateString("sv-SE")), saved: !!req.query.saved }));
+  res.status(error ? 400 : 200).send(pages.letterEditorPage({ user: req.user, editorial: digest.editorial(), weekend, weekends: digest.sentWeekends(), error, sent: digest.sentEditorials(), audiences: AUDIENCES, counts: digest.audienceCounts(), next: nextLetter(), at: sendTime(nextLetter()), saved: !!req.query.saved }));
 };
 app.get("/admin/digest", owner, (req, res) => letterPage(req, res));
 app.get("/admin/letter", owner, (req, res) => res.redirect(301, "/admin/digest"));
@@ -5315,15 +5315,8 @@ app.post("/admin/digest", owner, (req, res) => {
   if (error) return letterPage(req, res, error, { book: req.body.book, note: req.body.book_note });
   res.redirect(303, req.body.preview ? "/digest/preview" : "/admin/digest?saved=1");
 });
-// The next Friday 9:30 Kyiv the letter goes out, for the form's «піде …» line (today, until the run has been).
-function nextFriday() {
-  const t = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Kyiv" }));
-  const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-  let add = (5 - t.getDay() + 7) % 7;
-  if (add === 0 && store.db.get("digest:lastRun") === today) add = 7;
-  t.setDate(t.getDate() + add);
-  return t;
-}
+// The Kyiv day the next letter goes out (a Friday, unless moved: digest.js MOVED), for the form's «піде …» line (today, until the run has been).
+const nextLetter = () => nextSendDay(new Date(), store.db.get("digest:lastRun"));
 // The owner looks at the welcome letter (as their own, or ?reader=<username>'s), mails it to themselves and
 // switches it on or off for new readers.
 // The day-2 letter as a reader would get it (newbie.js): ?reader=<username>, else the owner.

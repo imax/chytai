@@ -26,6 +26,9 @@ const SEND_AT = 9 * 60 + 30; // 9:30 Kyiv, minutes after midnight (TZ=Europe/Kyi
 // One-off later starts, minutes after SEND_AT (Max, 2026-10-29: «завтра затримаємо розсилку на півгодини»,
 // to have time for his text).
 const LATER = { "2026-10-30": 30 };
+// One-off other days: the Friday → the day its letter goes instead (Max, 2026-12-22: Friday 25.12 is Christmas
+// morning, «як виключення зробити це в четвер зранку, а далі наступного тижня повертаємось до п'ятниці»).
+const MOVED = { "2026-12-25": "2026-12-24" };
 const READING_WEEKS = 3; // «Ви зараз читаєте» after this long
 const MAX_FEED = 6;
 const MAX_NEW = 5;
@@ -58,6 +61,24 @@ const starsText = (r) => (r == null ? "" : "★".repeat(Math.floor(r)) + (r - Ma
 function period(from, to) {
   const a = kyiv(from), b = kyiv(to);
   return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MONTHS[b.getMonth()]}` : `${a.getDate()} ${MONTHS[a.getMonth()]} – ${b.getDate()} ${MONTHS[b.getMonth()]}`;
+}
+const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+const weekday = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
+// Is this Kyiv day (2026-12-24) the weekly letter's? A Friday, or the day a Friday's letter was moved to. The
+// other optional letters keep off it too (wantmail.js, clubmail.js, newbie.js).
+const isSendDay = (day) => (weekday(day) === SEND_DAY && !MOVED[day]) || Object.values(MOVED).includes(day);
+// The Kyiv day of the next letter: today until its run has been (`lastRun`, meta digest:lastRun).
+function nextSendDay(now = new Date(), lastRun = "") {
+  let day = dayKyiv(now);
+  if (day === lastRun) day = addDays(day, 1);
+  while (!isSendDay(day)) day = addDays(day, 1);
+  return day;
+}
+// Where the letter's week starts: seven days back, or further to the last letter when it went out before its Friday.
+function weekFrom(now) {
+  const friday = dayKyiv(new Date(now - 7 * DAY));
+  const early = MOVED[friday] ? Math.max(0, Date.parse(friday) - Date.parse(MOVED[friday])) : 0;
+  return new Date(now - 7 * DAY - early);
 }
 // What a reader did, as the site's feed says it (no guessing the reader's gender from the name).
 // «читає зараз», as the feed says it since 2026-10-22.
@@ -238,7 +259,7 @@ class Digest {
     const site = this.siteWeek(now);
     const updates = this.siteNews(now);
     // «У Клубі цього тижня» (Max, 2026-11-01): the same for everyone; it does not make a letter on its own.
-    const clubWeek = this.club ? this.club.week(new Date(now - 7 * DAY).toISOString()) : [];
+    const clubWeek = this.club ? this.club.week(weekFrom(now).toISOString()) : [];
     // 6. «Книжкові події» they subscribed to on /calendar (Max 2026-11-15: «кнопка підписатись і потім приходить
     // імейл», like a publisher's): what starts within 9 days, and later ones added since the last letter.
     const cal = this.events ? this.events(readerId, sinceIso, now) : null;
@@ -251,7 +272,7 @@ class Digest {
   // seven days, the same for every reader. Imports count as books added; that is what happened on the shelves.
   siteWeek(now = new Date()) {
     const db = this.store.db;
-    const from = new Date(now - 7 * DAY).toISOString();
+    const from = weekFrom(now).toISOString();
     const one = (sql, ...a) => db.prepare(sql).get(...a).n;
     const reviews = (() => {
       try {
@@ -279,7 +300,7 @@ class Digest {
     } catch {
       return { lines: [], more: 0 };
     }
-    const from = new Date(now - 7 * DAY);
+    const from = weekFrom(now);
     const out = [];
     let year = kyiv(now).getFullYear();
     for (const line of src.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
@@ -564,14 +585,14 @@ class Digest {
     return this.running;
   }
 
-  // Friday 9:30 Kyiv time: checked every ten minutes (the machine is always on since 2026-10-20), once a day.
+  // Friday 9:30 Kyiv time (or the day in MOVED): checked every ten minutes (the machine is always on since 2026-10-20), once a day.
   schedule() {
     const tick = () => {
       const t = kyiv(new Date());
       const today = dayKyiv(new Date());
       // A run cut off by a restart goes on where it stopped.
       if (this.store.db.get("digest:running") === today && !this.running) return void this.run().catch((e) => this.log(`digest run failed: ${e.message}`));
-      if (t.getDay() !== SEND_DAY || t.getHours() * 60 + t.getMinutes() < SEND_AT + (LATER[today] || 0) || this.store.db.get("digest:lastRun") === today) return;
+      if (!isSendDay(today) || t.getHours() * 60 + t.getMinutes() < SEND_AT + (LATER[today] || 0) || this.store.db.get("digest:lastRun") === today) return;
       this.store.db.set("digest:lastRun", today);
       this.run().catch((e) => this.log(`digest run failed: ${e.message}`));
     };
@@ -583,4 +604,4 @@ class Digest {
 // «9:30», or the later start set for that Kyiv day (LATER), for the /admin/letter form.
 const sendTime = (day) => { const m = SEND_AT + (LATER[day] || 0); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
 
-module.exports = { Digest, AUDIENCES, sendTime, TELEGRAM };
+module.exports = { Digest, AUDIENCES, sendTime, isSendDay, nextSendDay, TELEGRAM };

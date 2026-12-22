@@ -8,6 +8,7 @@
 // no shop links: the letter points at the book page. One letter a day at most, with every book in it.
 // Switch: readers.want_mail (/settings/mail), one-click unsubscribe with the digest's signed token.
 const { isRussian, shopLanguage } = require("./store");
+const { isSendDay } = require("./digest");
 const CYR = /[а-яіїєґ]/i;
 
 const SEND_HOUR = 10; // Kyiv time, after the night's catalog refresh
@@ -195,14 +196,14 @@ class WantMail {
     return this.running;
   }
 
-  // Once a day from 10:00 Kyiv, checked every ten minutes. Not on Fridays: that day only the weekly letter goes
+  // Once a day from 10:00 Kyiv, checked every ten minutes. Not on the weekly letter's day (Friday, digest.js isSendDay): that day only the weekly letter goes
   // (Max, 2026-11-09), and Saturday's letter has everything since Thursday.
   schedule() {
     const tick = () => {
       const db = this.store.db;
       const today = dayKyiv(new Date());
       const now = kyiv(new Date());
-      if (now.getHours() < SEND_HOUR || now.getDay() === 5 || db.get("wantmail:lastRun") === today || db.get("digest:running")) return;
+      if (now.getHours() < SEND_HOUR || isSendDay(today) || db.get("wantmail:lastRun") === today || db.get("digest:running")) return;
       db.set("wantmail:lastRun", today);
       this.run().catch((e) => this.log(`want mail run failed: ${e.message}`));
     };

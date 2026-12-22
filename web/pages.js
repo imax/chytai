@@ -4104,8 +4104,10 @@ function letterEditorPage({ user, editorial: e, weekend = {}, weekends = [], err
   const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   const iso = (s) => day(new Date(s));
   const aud = e?.audience || "all";
+  const noon = new Date(`${next}T12:00:00Z`); // `next`: the Kyiv day the letter goes out, 2026-12-24
+  const on = ["у неділю", "у понеділок", "у вівторок", "у середу", "у четвер", "у п’ятницю", "у суботу"][noon.getUTCDay()];
   const body = `
-${pageHead({ kicker: "Дайджест", title: "Твій текст у листі", sub: `Стоїть на початку листа, над тим, що сталося на полицях читача. Піде з листом у п’ятницю, ${day(next)}, о ${at}, і більше не повториться.` })}
+${pageHead({ kicker: "Дайджест", title: "Твій текст у листі", sub: `Стоїть на початку листа, над тим, що сталося на полицях читача. Піде з листом ${on}, ${day(noon)}, о ${at}, і більше не повториться.` })}
 <form method="post" action="/admin/digest" class="form">
   ${errorLine(error)}${saved ? `<p class="saved">Збережено.</p>` : ""}
   <label>Тема листа<input type="text" name="subject" value="${attr(e?.subject || "")}" maxlength="120" placeholder="Як порожньо, тема складається сама з новин полиць"></label>
