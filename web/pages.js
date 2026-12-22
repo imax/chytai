@@ -1774,16 +1774,40 @@ function aboutSteps(user) {
 // The band a guest sees: on top of the homepage (Max 2026-11-26, variant D: «футер … зробити шапкою», no ×),
 // at the foot of the pages people land on from a search engine (joinBand).
 function aboutBand(back = "", top = false) {
-  return `<section class="join-band${top ? " join-top" : ""}" data-block="${top ? "intro" : "join"}">
+  const join = attr(back ? `/login?next=${encodeURIComponent(back)}` : "/login");
+  // On top of the homepage Goodreads comes first, «Доєднатися» second (Max 2026-12-22, variant Б).
+  if (top)
+    return `<section class="join-band join-top gr-two" data-block="intro">
+  <div>
+    <p class="kicker">Chytai</p>
+    <p class="join-title">${ABOUT.title}</p>
+    <p class="join-text">${ABOUT.band}</p>
+    <a class="btn" rel="nofollow" href="${join}">Доєднатися</a>
+  </div>
+  <div class="gr-card">
+    <p class="join-title">Є полиця на Goodreads?</p>
+    <p class="join-text">Перенесіть її за хвилину: оцінки, відгуки й «хочу прочитати» переїдуть разом із книжками.</p>
+    <a class="btn primary" href="/import/goodreads">Перенести з Goodreads</a>
+  </div>
+</section>`;
+  return `<section class="join-band" data-block="join">
   <div>
     <p class="kicker">Chytai</p>
     <p class="join-title">${ABOUT.title}</p>
     <p class="join-text">${ABOUT.band}</p>
   </div>
-  <a class="btn primary" rel="nofollow" href="${attr(back ? `/login?next=${encodeURIComponent(back)}` : "/login")}">Доєднатися</a>
+  <a class="btn primary" rel="nofollow" href="${join}">Доєднатися</a>
 </section>`;
 }
-function readPage({ og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
+// A signed-in reader with nothing on the shelf: Goodreads first, then the other ways in.
+const emptyShelfBand = () => `<section class="join-band join-top" data-block="empty-shelf">
+  <div>
+    <p class="join-title">Ваша полиця поки порожня</p>
+    <p class="join-text">Є полиця на Goodreads? Перенесіть її за хвилину, з оцінками й відгуками.</p>
+  </div>
+  <div class="gr-acts"><a class="btn primary" href="/import/goodreads">Перенести з Goodreads</a><a class="text-link" href="/add">Додати інакше</a></div>
+</section>`;
+function readPage({ empty = false, og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
   const advice = (p) => `<article class="advice">
@@ -1799,7 +1823,7 @@ function readPage({ og = "", reading = [], user, f, filters, picks, finish, ua, 
   const KEYS = { "Читають зараз": "reading", "Для вас": "for-you", "Дочитують до кінця": "finish", "Українські автори": "ua", Коротке: "short", "Найбільше хочуть прочитати": "wanted", Безкоштовно: "free", "Нове у видавництвах": "fresh" };
   const row = (title, aside, items, extra) => (items.length ? `<section class="block read-row" data-block="${KEYS[title] || "row"}">${label(title, aside)}<div class="grid six">${items.map((x) => card(x.book || x, { avg: x.s?.avg ?? x.avg, extra: extra ? `<p class="meta pop-n">${extra(x)}</p>` : "" })).join("")}</div></section>` : "");
   const body = `
-${!user && !f ? aboutBand("", true) : ""}
+${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand() : ""}
 <section class="hero">
   <h1>Я шукаю</h1>
   <form class="search-box big" action="/search" role="search">${plainBox()}<span class="enter">Enter ↵</span></form>
@@ -3796,22 +3820,25 @@ function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }
 // захована в профіль»). Reachable any time: the menu, the shelf, /welcome, the welcome letter. Left: what
 // this is and the imports; right: a list to paste, one book per line, any shape. «Знайти книжки» shows
 // what each line matched (addReviewPage), with one status for the whole list («Прочитано» by default).
-function addAside() {
+function addAside(noGoodreads = false) {
   const row = (href, name, what) => `<a class="add-imp" href="${href}"><span>${name}</span><span class="muted">${what} →</span></a>`;
-  return `<div class="add-imports"><p class="add-k">Або імпортуйте</p>${row("/import/goodreads", "Goodreads", "Імпорт з CSV")}${row("/import/apple-books", "Apple Books", "Імпорт з Мака")}${row("/mcp", "Claude чи ChatGPT", "Попросіть у чаті")}</div>`;
+  return `<div class="add-imports"><p class="add-k">Або імпортуйте</p>${noGoodreads ? "" : row("/import/goodreads", "Goodreads", "Імпорт з CSV")}${row("/import/apple-books", "Apple Books", "Імпорт з Мака")}${row("/mcp", "Claude чи ChatGPT", "Попросіть у чаті")}</div>`;
 }
 const addCrumbs = `<p class="add-k"><a href="/me">Моя полиця</a> · <b>Додати книжки</b></p>`;
 // The example shows a few shapes a line can take, so nobody thinks there is one right way (Max, 2026-10-22).
 const ADD_EXAMPLE = "Тигролови\nІнтернат Жадан\nПісня Ахілла\nГемінгвей нічого не знає, Артур Дронь";
 // `skip`: right after sign-up, «Пізніше» (or «До Читалки» for one who came from the reader) goes there.
-function addPage({ user, text = "", error = "", skip = "" }) {
+// An empty shelf sees Goodreads before the list to paste: most shelves here came from it.
+const addGoodreads = () => `<a class="add-gr" href="/import/goodreads"><span class="add-gr-t">Є полиця на Goodreads?</span><span class="muted">Перенесіть її за хвилину, з оцінками й відгуками.</span><span class="btn primary">Перенести з Goodreads</span></a>`;
+function addPage({ user, text = "", error = "", skip = "", empty = false }) {
   const later = skip ? `<a class="text-link" href="${attr(skip)}">${skip.startsWith("/reader-login") ? "До Читалки" : "Пізніше"}</a>` : "";
   const body = `<section class="add">
   <div class="add-intro">
     ${addCrumbs}
     <h1>Мої книжки</h1>
     <p class="lead">Додайте книжки на свою поличку, щоб ставити оцінки й писати відгуки.</p>
-    <div class="wide-only">${addAside()}</div>
+    ${empty ? addGoodreads() : ""}
+    <div class="wide-only">${addAside(empty)}</div>
   </div>
   <form method="post" action="/import/list" class="add-paste">
     ${errorLine(error)}
@@ -3819,7 +3846,7 @@ function addPage({ user, text = "", error = "", skip = "" }) {
     <p class="small muted">Формат вільний: назва й автор, просто назва або посилання на сторінку книжки в магазині чи у видавництва.</p>
     ${later ? `<div class="acts add-acts"><button class="btn primary">Знайти книжки</button>${later}</div>` : `<button class="btn primary">Знайти книжки</button>`}
   </form>
-  <div class="narrow-only">${addAside()}</div>
+  <div class="narrow-only">${addAside(empty)}</div>
 </section>`;
   return layout({ title: "Додати книжки", body, user, path: "/add", noindex: true });
 }
@@ -3970,17 +3997,17 @@ function importPage({ user, source = "goodreads", error = "" }) {
 <form method="post" action="/import/${source}" enctype="multipart/form-data" class="form">
   ${errorLine(error)}
   <label>${apple ? "Файли з теки BKLibrary" : "Файл експорту"}<input type="file" name="file" ${apple ? "multiple" : 'accept=".csv,text/csv"'} required></label>
-  <div class="actions"><button class="btn primary">Переглянути</button><a class="text-link small" href="/add">Назад</a></div>
+  <div class="actions"><button class="btn primary">Переглянути</button><a class="text-link small" href="${user ? "/add" : "/"}">Назад</a></div>
 </form>
 <p class="muted small">${apple ? "Файли читаються один раз і не зберігаються: з них ми беремо лише назви, авторів і прогрес читання." : "Файл читається один раз і не зберігається; приватних нотаток Goodreads ми не читаємо."} <a class="text-link" href="/privacy">Приватність</a>.</p>`,
   });
 }
 
 // Step two: every row of the file as it would land on the shelf, in three groups, each row with a tick.
-function importPreviewPage({ user, source = "goodreads", token, rows, counts, filename = "" }) {
+function importPreviewPage({ user, source = "goodreads", token, rows, counts, filename = "", keep = null }) {
   const what = (r) => [r.status ? STATUS[r.status] : "", r.rating != null ? stars(r.rating) : "", r.year || "", r.progress > 0 && r.progress < 98 && r.status === "reading" ? `${r.progress}%` : "", r.copy ? (COPY[r.copy] || "").toLowerCase() : ""].filter(Boolean).join(" · ");
   const line = (r, i) => `<label class="imp-row">
-  <input type="checkbox" name="keep" value="${i}" checked>
+  <input type="checkbox" name="keep" value="${i}"${!keep || keep.includes(i) ? " checked" : ""}>
   <span class="imp-body">
     <span class="imp-title">${r.match ? `<a href="${attr(r.match.href)}">${esc(r.match.title)}</a>${norm(r.match.title) !== norm(r.title) ? ` <span class="muted">· ${esc(r.title)}</span>` : ""}` : esc(r.title)}</span>
     <span class="imp-by">${esc(r.match?.author || r.author)}${r.also ? ` · <span class="badge">${r.also + 1} видання в одне</span>` : ""}</span>
@@ -4000,12 +4027,13 @@ ${pageHead({ crumbs: `<a href="/add">Додати книжки</a> / <a href="${
     <span class="small muted">${filename ? `${esc(filename)} · ` : ""}${source === "list" ? "переплутали автора з назвою? поправити можна буде на полиці · " : ""}зніміть галочку з того, що переносити не треба, або зніміть усі й виберіть лише обране</span>
     ${toggles}
     <span class="grow"></span>
-    <button class="btn primary">Імпортувати <span id="imp-n">${counts.all}</span></button>
+    <button class="btn primary">${user ? "Імпортувати" : "Увійти й зберегти"} <span id="imp-n">${keep ? keep.length : counts.all}</span></button>
   </div>
   ${group("Є в каталозі", "Ці книжки ми знайшли за ISBN або назвою й автором; вони стануть на полицю як є, з обкладинкою і сторінкою.", indexed.filter(([r]) => r.match && !r.own))}
   ${group("Вже на вашій полиці", "Ці книжки у вас уже є. Те, що на полиці вже записано, лишиться; візьмемо лише те, чого бракує (оцінку, рік, рецензію).", indexed.filter(([r]) => r.own))}
   ${group("Нові книжки", "Таких у каталозі поки немає: додамо як ваші книжки, за назвою й автором, без обкладинки. Коли вони з’являться в якомусь каталозі, самі з’єднаються.", indexed.filter(([r]) => !r.match))}
-  <div class="imp-bar bottom"><a class="text-link small" href="${IMPORT_BACK(source)}">${source === "list" ? "Інший список" : "Інший файл"}</a><span class="grow"></span><button class="btn primary">Імпортувати <span>${counts.all}</span></button></div>
+  <div class="imp-bar bottom"><a class="text-link small" href="${IMPORT_BACK(source)}">${source === "list" ? "Інший список" : "Інший файл"}</a><span class="grow"></span><button class="btn primary">${user ? "Імпортувати" : "Увійти й зберегти"} <span>${keep ? keep.length : counts.all}</span></button></div>
+  ${user ? "" : `<p class="small muted">Щоб книжки стали на полицю, увійдіть: потрібна лише пошта. Файл чекатиме три дні.</p>`}
 </form>
 <script>
 (() => {
