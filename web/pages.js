@@ -376,9 +376,11 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
   // A day of ratings (Max 2026-12-22): «оцінено 19 книжок», the best rated first, no stars under the covers. A day's
   // line leads to that tab of the shelf (?shelf=read), an import's to the whole shelf.
   const tab = shelf && ["read", "reading", "want"].includes(shelf.status) ? `${reader.href}?shelf=${shelf.status}` : reader.href;
+  // All of them 4 or more: «19 книжок з оцінкою 4+» (Max 2026-12-22), else «оцінено 19 книжок».
+  const high = shelf?.rated && shelf.low >= 4;
   const verb = shelf && (shelf.rated ? "оцінено" : shelf.status === "reading" ? "читає зараз" : VERB[shelf.status] || "");
   if (shelf) return `<article class="feed-row shelf-row${wide ? " wide" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${shelf.best ?? ""}">
-  <div><span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${verb ? `${esc(verb)} <a href="${attr(tab)}">${books(shelf.n)}</a>` : `<a href="${attr(reader.href)}">+${books(shelf.n)}</a> на полиці`}${t ? ` · ${esc(t)}` : ""}</span>
+  <div><span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${high ? `<a href="${attr(tab)}">${books(shelf.n)}</a> з оцінкою 4+` : verb ? `${esc(verb)} <a href="${attr(tab)}">${books(shelf.n)}</a>` :`<a href="${attr(reader.href)}">+${books(shelf.n)}</a> на полиці`}${t ? ` · ${esc(t)}` : ""}</span>
   <p class="shelf-covers">${shelf.books.map((b) => `<a href="${attr(b.href)}" title="${attr(b.title)}">${cover(b, "feed")}</a>`).join("")}${shelf.n > shelf.books.length ? `<a class="cover feed shelf-more" href="${attr(tab)}" aria-label="Уся полиця"><span>+${shelf.n - shelf.books.length}</span><span>→</span></a>` : ""}</p></div>
 </article>`;
   const who = `<span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${did(e)}${t ? ` · ${esc(t)}` : ""}</span>`;

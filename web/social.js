@@ -204,7 +204,7 @@ class Social {
         if (line.wants.length > 1) {
           const ws = line.wants.some((w) => w.rating != null) ? [...line.wants].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)) : line.wants;
           const top = ws.slice(0, 5);
-          line.shelf = { n: ws.length, books: top.map((w) => w.book), status: line.entry.status || "", ...(ws[0].rating != null ? { rated: true, best: ws[0].rating } : {}) };
+          line.shelf = { n: ws.length, books: top.map((w) => w.book), status: line.entry.status || "", ...(ws[0].rating != null ? { rated: true, best: ws[0].rating, low: ws[ws.length - 1].rating } : {}) };
         }
         delete line.wants;
       }

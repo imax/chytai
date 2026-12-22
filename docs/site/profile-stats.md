@@ -25,7 +25,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - /community feed (social.js `feed({ shelves: true })`): an import of 10+ books is one line «+N книжок на полиці»; a
   reader's rows of one Kyiv day with one status and no note fold into one line with covers (wishes from 2, the rest
   from 3, `dayKey`). Since 2026-12-22 rated rows fold too (Max: @ternovyi's 19 ratings in a night filled five
-  screens; in November he had kept rated rows apart): a line of their own, «оцінено 19 книжок», the best rated covers
+  screens; in November he had kept rated rows apart): a line of their own, «оцінено 19 книжок» («19 книжок з оцінкою 4+» when none is under 4, Max), the best rated covers
   first, no stars under them (Max: «забагато зайвого шуму»), the line's `data-rating` is the best one (the «оцінки
   4,5+» filter). A day's line and its «+N →» lead to that tab of the shelf (`?shelf=read`), an import's to the shelf. A lone volume of a series joins the day's line; two or more
   volumes still make a series line. The head says how many readers (those with a rating, `readerList`) and how many
