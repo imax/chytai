@@ -267,5 +267,14 @@ jobs:
             failed: [$s | to_entries[] | select(.value.outcome == "failure" and .key != "download_first") | .key]
           }')
           echo "$body" | jq -c 'del(.run)'
-          curl -sS --retry 4 --retry-all-errors -m 30 https://chytai.org.ua/agent/backup -H "Authorization: $SITE_TOKEN" \
-            -H 'content-type: application/json' -d "$body" | jq -c 'del(.kept.run)' || echo "::warning::the site did not take the report"
+          # The domain first, then the Fly host (/agent answers there too): 2026-12-20 the domain's DNS did not resolve
+          # while its name servers moved, the Sunday covers' report was lost and the copy showed as stale all week.
+          # Neither taking it fails the step, so the run is red instead of green with no report.
+          for site in https://chytai.org.ua https://chytai-web.fly.dev; do
+            if out=$(curl -sSf --retry 4 --retry-all-errors -m 30 "$site/agent/backup" -H "Authorization: $SITE_TOKEN" \
+                -H 'content-type: application/json' -d "$body"); then
+              echo "$out" | jq -c 'del(.kept.run)'; exit 0
+            fi
+            echo "::warning::$site did not take the report"
+          done
+          echo "::error::the site did not take the report"; exit 1

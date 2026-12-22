@@ -9,7 +9,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (`chytai-web-covers`, 35 days; `test-db` asset `chytai-web-covers.tar.gz.age`, fetched once by `fetch-test-db.sh`).
   A new big folder on a volume: leave it out of the nightly copy, or give it its own weekly copy. The covers' copy must hold
   pictures only: a generated non-picture folder under web/covers (og-fonts, 2026-11-29) goes into its `exclude`. Each job restores its copy on trial (`scripts/backup-restore-check.sh`: decrypt with the repo
-  secret `CHYTAI_BACKUP_KEY`, compare, start the app on it) and reports to `POST /agent/backup`.
+  secret `CHYTAI_BACKUP_KEY`, compare, start the app on it) and reports to `POST /agent/backup`
+  (the domain, else chytai-web.fly.dev; neither = the run fails: 2026-12-20 a DNS gap lost the covers' report).
 - A failure goes to Max's Telegram at once. See it in `/agent/health` → `backups`, on /admin «Performance», in the
   technical report.
 - Runners get age from its GitHub release (`scripts/install-age.sh`; Ubuntu's mirror failed the deploy twice on
