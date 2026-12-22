@@ -373,9 +373,10 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
   // (Max, 2026-11-02: no heading), and after them a
   // tile «+185 →» to the shelf, as tapping the name is not obvious. A reader's rows of one day with one status
   // look the same: «Oleh хоче прочитати 6 книжок · сьогодні», «Oleh прочитано 40 книжок · сьогодні».
-  if (shelf) return `<article class="feed-row shelf-row${wide ? " wide" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="">
+  // A day of ratings (2026-12-22) shows each cover's stars under it, the best rated first.
+  if (shelf) return `<article class="feed-row shelf-row${wide ? " wide" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${shelf.best ?? ""}">
   <div><span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${shelf.status && (shelf.status === "reading" || VERB[shelf.status]) ? `${shelf.status === "reading" ? "читає зараз" : esc(VERB[shelf.status])} <a href="${attr(reader.href)}">${books(shelf.n)}</a>` : `<a href="${attr(reader.href)}">+${books(shelf.n)}</a> на полиці`}${t ? ` · ${esc(t)}` : ""}</span>
-  <p class="shelf-covers">${shelf.books.map((b) => `<a href="${attr(b.href)}" title="${attr(b.title)}">${cover(b, "feed")}</a>`).join("")}${shelf.n > shelf.books.length ? `<a class="cover feed shelf-more" href="${attr(reader.href)}" aria-label="Уся полиця"><span>+${shelf.n - shelf.books.length}</span><span>→</span></a>` : ""}</p></div>
+  <p class="shelf-covers">${shelf.books.map((b, i) => `<a href="${attr(b.href)}" title="${attr(b.title)}">${cover(b, "feed")}${shelf.rates?.[i] != null ? `<span class="shelf-rate">★ ${uk(shelf.rates[i])}</span>` : ""}</a>`).join("")}${shelf.n > shelf.books.length ? `<a class="cover feed shelf-more" href="${attr(reader.href)}" aria-label="Уся полиця"><span>+${shelf.n - shelf.books.length}</span><span>→</span></a>` : ""}</p></div>
 </article>`;
   const who = `<span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${did(e)}${t ? ` · ${esc(t)}` : ""}</span>`;
   const title = `<a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}${series ? ` <span class="badge">серія · ${books(series.books.length)}</span>` : ""}</a>`;
@@ -2032,7 +2033,7 @@ function readersPage({ user, feed, readers, totals, followed = new Set(), club =
   // A reader who follows someone gets a fourth filter: only those readers.
   const tabs =[["", "усе"], ...(followed.size ? [["followed", "за ким стежу"]] : []), ["notes", "з нотатками"], ["top", "оцінки 4,5+"]];
   const body = `
-${pageHead({ kicker: "Спільнота", title: "Що читають інші", sub: `${count(totals.readers, "читач", "читачі", "читачів")} · ${books(totals.books)} на полицях · ${count(totals.notes, "нотатка", "нотатки", "нотаток")}`, action: user ? "" : `<a class="btn primary" href="/login">Завести полицю</a>` })}
+${pageHead({ kicker: "Спільнота", title: "Що читають інші", sub: `${count(totals.readers, "читач", "читачі", "читачів")} · ${count(totals.rated, "книжка з оцінкою", "книжки з оцінками", "книжок з оцінками")} · ${count(totals.notes, "нотатка", "нотатки", "нотаток")}`, action: user ? "" : `<a class="btn primary" href="/login">Завести полицю</a>` })}
 <div class="split wide-aside">
   <section>
     ${label("Стрічка", `<span class="tabs" data-feed-filter>${tabs.map(([v, t]) => `<button type="button" class="tab${v ? "" : " on"}" data-v="${v}">${t}</button>`).join("")}</span>`)}

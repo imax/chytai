@@ -22,5 +22,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   The profile /@nick shows the same picture.
 - Shelf quick picks (`.shelf-picks`, app.js `filters.pick`): «4,5+», «Українською», the reader's 3 biggest families;
   rows carry `data-fam` and `data-uk`.
+- /community feed (social.js `feed({ shelves: true })`): an import of 10+ books is one line «+N книжок на полиці»; a
+  reader's rows of one Kyiv day with one status and no note fold into one line with covers (wishes from 2, the rest
+  from 3, `dayKey`). Since 2026-12-22 rated rows fold too (Max: @ternovyi's 19 ratings in a night filled five
+  screens; in November he had kept rated rows apart): the best rated covers first, each with «★ 5» under it, the line's
+  `data-rating` is the best one (the «оцінки 4,5+» filter). A lone volume of a series joins the day's line; two or more
+  volumes still make a series line. The head says how many readers (those with a rating, `readerList`) and how many
+  books have a rating (canonical works, kids' rows out, Max 2026-12-22: «напишемо, скільки у нас книжок з оцінками»).
 - /community «Схожий смак» (readers with most read books in common) was taken out on 2026-12-07 (Max: «давай цей блок
   приберем»): don't bring it back unasked.

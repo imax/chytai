@@ -150,9 +150,15 @@ class Social {
     // A reader's rows of one day with the same status are one line, «хоче прочитати 6 книжок», «прочитано 40
     // книжок», with their covers (only /community): wishes are not news one by one (2026-11-06), nor forty books
     // marked read one after another (@omordach went through his shelf by hand, 2026-11-11). Wishes fold from
-    // two, the rest from three; a row with a note or a rating stays its own line. A wished book of a series is in
+    // two, the rest from three; a row with a note stays its own line. A wished book of a series is in
     // the day's line too (Max 2026-11-30: 13 wishes in one line and «Dust», «Фундація» each on its own).
-    const dayKey = (it) => shelves && !it.shelf && !it.entry.note && it.entry.rating == null && (it.entry.status === "want" || !this.store.seriesOf(it.id)) && `${it.reader.id}|${it.entry.status || ""}|${kyivDay(at(it.entry))}`;
+    // Rated rows fold as well since 2026-12-22 (Max: @ternovyi rated 19 books in a night and filled five
+    // screens; in November he had kept them apart): the line shows the best rated covers, each with its stars.
+    // A lone volume of a series (no second one to make a series line, «Атлант розправив плечі» of @ternovyi) is in the day's line too.
+    const serKey = (it) => { const ser = this.store.seriesOf(it.id); return ser && `${it.reader.id}|${ser.key}|${it.entry.status || ""}|${it.entry.year ?? ""}`; };
+    const serSize = new Map();
+    if (shelves) for (const it of items) { const k = !it.shelf && serKey(it); if (k) serSize.set(k, (serSize.get(k) || 0) + 1); }
+    const dayKey = (it) => shelves && !it.shelf && !it.entry.note && (it.entry.status === "want" || !(serSize.get(serKey(it)) > 1)) && `${it.reader.id}|${it.entry.status || ""}|${kyivDay(at(it.entry))}`;
     const daySize = new Map();
     if (shelves) for (const it of items) {
       const k = dayKey(it);
@@ -171,7 +177,7 @@ class Social {
       const w = wk && wants.get(wk);
       if (w) {
         const book = this.store.book(it.id);
-        if (book) w.wants.push(book);
+        if (book) w.wants.push({ book, rating: it.entry.rating ?? null });
         continue;
       }
       const ser = this.store.seriesOf(it.id);
@@ -187,14 +193,18 @@ class Social {
       if (!book) continue;
       const line = { ...it, book, ...(ser ? { series: { name: ser.name, books: [{ book, entry: it.entry, n: ser.n }] } } : {}) };
       if (gk) groups.set(gk, line);
-      if (wk) wants.set(wk, Object.assign(line, { wants: [book] }));
+      if (wk) wants.set(wk, Object.assign(line, { wants: [{ book, rating: it.entry.rating ?? null }] }));
       out.push(line);
       per.set(it.reader.id, (per.get(it.reader.id) || 0) + 1);
       if (out.length >= limit * 3) break;
     }
     for (const line of out) {
       if (line.wants) {
-        if (line.wants.length > 1) line.shelf = { n: line.wants.length, books: line.wants.slice(0, 5), status: line.entry.status || "" };
+        if (line.wants.length > 1) {
+          const ws = line.wants.some((w) => w.rating != null) ? [...line.wants].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)) : line.wants;
+          const top = ws.slice(0, 5);
+          line.shelf = { n: ws.length, books: top.map((w) => w.book), status: line.entry.status || "", ...(top.some((w) => w.rating != null) ? { rates: top.map((w) => w.rating), best: ws[0].rating } : {}) };
+        }
         delete line.wants;
       }
       if (!line.series) continue;
