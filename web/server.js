@@ -6092,6 +6092,51 @@ app.post("/api/subscribe/:id", signed, (req, res) => {
 // Anything a page threw: the reader sees a short apology, the owner the error (errors.js).
 app.use(errors.handler("site", (status, req) => pages.messagePage({ title: status >= 500 ? "Щось зламалося" : "Помилка в запиті", text: status >= 500 ? "Ми вже знаємо і полагодимо. Спробуйте ще раз трохи згодом." : "", user: req.user })));
 
+// One-off (Max 2026-12-22, thread «Почистити порожні старі акаунти»): 49 accounts made before 15.11 with nothing in
+// them (no books, ratings, notes, lists, follows, club, calendar, giveaway, reader files), whose owners never came
+// back after their first day and never used the reader, go the way «Видалити акаунт» takes. No letter. Each is
+// checked again here first, and one that did anything since is kept. The reader drops its side itself (readers-gone).
+// meta `fix:dormant-1222` keeps the usernames that went and the ones kept. Take this out once production has run it.
+const DORMANT_1222 = "cee8b1513e678ff7 1a86912b6b138171 fa459a75d2490d2f c7fc5898d753c976 4d7fa5c795232a75 f181adeb0c1d9b50 79cef42d1c4a370e ebc56e57a9ff7154 772f24fe1daece54 fb3ff51be76c4a17 6482cb35f2d8129d f6ce22f142920284 cce9f71326ebda1b 2360322ad9438a6f 0e7917d28e3ae643 e88bffa127b5a4a0 bfb967bbcb47530b 04cd30af8b4b70e9 2f973e67abb99f69 2e6273caa2691380 bb8cc13f1dd624fb ed58e5dc224f41de d63982cee9f02f11 7b4c509178915fa2 a0b17068b78293ed 7e9610e9c457ab30 60d3c55678bf661c 5f050609f77152cf 9dc09182d76a5db2 ab5886dfb07df61f f4070cfcc076825f 2b97da3e15e61b30 754591d9da70cd9c 100b28298e2d856d b92eb11f1bca0a5e 809defcef7c6f710 d2752fb20caa02dd cca944ce7fadddc8 52199ea045617974 64593e9d22597c78 f07219a00077f8f8 8b11ce0762fa9738 fd85420b713ad616 c9aaa5e7dae055a2 97a97fabb634987e 1b58ed69c416f6e8 4cfe674e2b6e19df 9430d7eaf539d967 307335453380f190".split(" ");
+async function dropDormant1222() {
+  const key = "fix:dormant-1222";
+  const db = store.db;
+  if (db.get(key)) return;
+  const has = (sql, id) => {
+    try {
+      return !!db.prepare(sql).get(id, id);
+    } catch {
+      return false; // a table this release has not made yet holds nothing of theirs
+    }
+  };
+  const mine = ["entries", "rated", "lists", "list_saves", "list_comments", "club_topics", "club_posts", "club_reacts", "subscriptions", "reader_quotes", "reader_files", "reader_places", "ask_msgs", "cal_subs", "cal_going", "cal_watch", "oauth_grants", "giveaway", "quizzes", "overview_vote", "uk_hint", "shelf_imports", "reads"];
+  const gone = [];
+  const kept = [];
+  for (const id of DORMANT_1222) {
+    await new Promise((ok) => setImmediate(ok)); // one account a turn: pages keep answering
+    const r = auth.reader(id);
+    if (!r) continue;
+    const busy =
+      r.created >= "2026-11-15" ||
+      mine.some((t) => has(`SELECT 1 FROM ${t} WHERE reader = ? OR reader = ? LIMIT 1`, id)) ||
+      has("SELECT 1 FROM follows WHERE reader = ? OR target = ? LIMIT 1", id) ||
+      !!db.prepare("SELECT 1 FROM visits WHERE reader = ? AND day > date(?, '+1 day') LIMIT 1").get(id, r.created);
+    if (busy) {
+      kept.push(r.username);
+      continue;
+    }
+    lists.forgetReader(id);
+    club.forgetReader(id);
+    mcp.forgetReader(id);
+    places.remove(db, id);
+    auth.deleteReader(id);
+    store.forgetReader(id);
+    gone.push(r.username);
+  }
+  db.set(key, JSON.stringify({ at: new Date().toISOString(), gone, kept }));
+  console.log(`dormant accounts: ${gone.length} deleted, ${kept.length} kept (${kept.join(", ")})`);
+}
+
 if (bg.serving) {
   let server = null;
   const serve = () =>
@@ -6099,6 +6144,9 @@ if (bg.serving) {
       console.log(`Chytai web on http://localhost:${PORT}  (library: ${store.file})${bg.ROLE === "web" ? ", the jobs in their own process" : ""}`);
       telegram.setWebhook(SITE);
       watchdog();
+      setTimeout(() => {
+        dropDormant1222().catch((e) => console.error("dormant accounts:", e));
+      }, 30000).unref();
     }));
   // A new release (main.js, release.js): first only on a private port, where main.js opens a few pages; then «go».
   const probePort = Number(process.env.CHYTAI_PROBE_PORT) || 0;
