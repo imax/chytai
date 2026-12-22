@@ -1150,5 +1150,15 @@
     "group": "Англійською",
     "wanted": true,
     "source": "https://standardebooks.org/ebooks/edgar-rice-burroughs/tarzan-of-the-apes"
+  },
+  {
+    "name": "thackeray-vanity-fair.epub",
+    "title": "Vanity Fair",
+    "authors": [
+      "William Makepeace Thackeray"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://standardebooks.org/ebooks/william-makepeace-thackeray/vanity-fair"
   }
 ]
