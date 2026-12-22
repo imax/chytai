@@ -4111,8 +4111,7 @@ app.get("/", (req, res) => {
   // Search results lived at /?q= before they got their own address.
   if (req.query.q) return res.redirect(301, `/search?${new URLSearchParams({ q: String(req.query.q) })}`);
   const f = READ_FILTERS[req.query.f] ? req.query.f : "";
-  const v = String(req.query.v || ""); // PREVIEW ONLY: band variants for Max, take out before shipping
-  const guestKey = req.user ? "" : `f=${f}&v=${v}`;
+  const guestKey = req.user ? "" : `f=${f}`;
   if (guestKey && homeGuest?.key === guestKey && Date.now() - homeGuest.at < 60 * 1000) return res.send(homeGuest.html);
   const ok = (b) => !f || READ_FILTERS[f][1](b);
   const { works } = readPool();
@@ -4175,7 +4174,7 @@ app.get("/", (req, res) => {
   // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
   const played = f ? [] : homeQuizzes();
   const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
-  const html = pages.readPage({ v, empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
+  const html = pages.readPage({ empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
   if (guestKey && !f) homeGuest = { key: guestKey, at: Date.now(), html };
   res.send(html);
 });

@@ -8,7 +8,16 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   canvas BhbekynuRLFeUwnDyXsEjD, no ✕; taps `intro`). One text, `ABOUT` in pages.js, for that band, the footer band on
   other pages (`joinBand`, taps `join`) and /welcome's steps (`aboutSteps`): change it there. The band is the title,
   Max's one sentence (`ABOUT.band`) and «Доєднатися», no links (Max 2026-11-30: «Хай реєструються, потім все
-  побачать»). The band's pages are `JOIN_PATHS`; a form opts out with `layout({ join: false })`. The welcome letter
+  побачать»). The band's pages are `JOIN_PATHS`; a form opts out with `layout({ join: false })`.
+  Goodreads first (Max 2026-12-22, variant Б of three; 13 importers gave 54% of all ratings): on the homepage the band
+  (`aboutBand(…, top)`, class `gr-two`) keeps Max's title and sentence with a secondary «Доєднатися», beside them a card
+  «Є полиця на Goodreads?» with the primary «Перенести з Goodreads». The footer band elsewhere is unchanged. A guest
+  may upload the file at /import/goodreads and see the preview (`signedOrGoodreads`; other sources still need sign-in):
+  the pending import is kept with no reader, «Увійти й зберегти» stores the ticks and goes to
+  `/login?next=/import/goodreads/t/<token>`, sign-up skips /welcome for `/import/` and that address claims the file for
+  the new reader (another reader's or an expired token → /import/goodreads). A signed-in reader with an empty shelf
+  sees `emptyShelfBand` on top of the homepage (taps `empty-shelf`) and the card `addGoodreads` on /add (then the
+  Goodreads row leaves «Або імпортуйте»). The shelf page itself stays without hints (Max 2026-10-28). The welcome letter
   (web/welcome-mail.md) is Max's own text: change only what he asks.
   After sign-up (Max 2026-12-21): /welcome shows only for one who came from a book or author page (`welcomeFrom`);
   everyone else is sent to `/add?next=<where they were>`, whose `next` draws «Пізніше» («До Читалки» for

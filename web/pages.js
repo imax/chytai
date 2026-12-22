@@ -1773,22 +1773,10 @@ function aboutSteps(user) {
 }
 // The band a guest sees: on top of the homepage (Max 2026-11-26, variant D: «футер … зробити шапкою», no ×),
 // at the foot of the pages people land on from a search engine (joinBand).
-function aboutBand(back = "", top = false, v = "") {
+function aboutBand(back = "", top = false) {
   const join = attr(back ? `/login?next=${encodeURIComponent(back)}` : "/login");
-  if (top && v === "c")
-    return `<section class="join-band join-top gr-first" data-block="intro">
-  <div>
-    <p class="kicker">Chytai</p>
-    <p class="join-title">Переїжджайте з Goodreads</p>
-    <p class="join-text">Виберіть файл експорту, і ми одразу покажемо, що вже є в каталозі. Оцінки й відгуки переїдуть разом із книжками.</p>
-  </div>
-  <form class="gr-drop" method="post" action="/import/goodreads" enctype="multipart/form-data">
-    <label class="gr-file"><input type="file" name="file" accept=".csv,text/csv" required onchange="this.nextElementSibling.textContent = this.files[0] ? this.files[0].name : 'Вибрати файл .csv'"><span>Вибрати файл .csv</span></label>
-    <button class="btn primary">Показати, що знайдемо</button>
-    <p class="small muted"><a class="text-link" href="/import/goodreads">Де взяти файл</a> · або <a class="text-link" rel="nofollow" href="${join}">доєднатися без Goodreads</a></p>
-  </form>
-</section>`;
-  if (top && v === "b")
+  // On top of the homepage Goodreads comes first, «Доєднатися» second (Max 2026-12-22, variant Б).
+  if (top)
     return `<section class="join-band join-top gr-two" data-block="intro">
   <div>
     <p class="kicker">Chytai</p>
@@ -1802,12 +1790,11 @@ function aboutBand(back = "", top = false, v = "") {
     <a class="btn primary" href="/import/goodreads">Перенести з Goodreads</a>
   </div>
 </section>`;
-  return `<section class="join-band${top ? " join-top" : ""}" data-block="${top ? "intro" : "join"}">
+  return `<section class="join-band" data-block="join">
   <div>
     <p class="kicker">Chytai</p>
     <p class="join-title">${ABOUT.title}</p>
     <p class="join-text">${ABOUT.band}</p>
-    ${top && v === "a" ? `<p class="gr-line"><a class="text-link" href="/import/goodreads">Є полиця на Goodreads? Перенесіть її за хвилину →</a></p>` : ""}
   </div>
   <a class="btn primary" rel="nofollow" href="${join}">Доєднатися</a>
 </section>`;
@@ -1820,7 +1807,7 @@ const emptyShelfBand = () => `<section class="join-band join-top" data-block="em
   </div>
   <div class="gr-acts"><a class="btn primary" href="/import/goodreads">Перенести з Goodreads</a><a class="text-link" href="/add">Додати інакше</a></div>
 </section>`;
-function readPage({ v = "", empty = false, og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
+function readPage({ empty = false, og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
   const advice = (p) => `<article class="advice">
@@ -1836,7 +1823,7 @@ function readPage({ v = "", empty = false, og = "", reading = [], user, f, filte
   const KEYS = { "Читають зараз": "reading", "Для вас": "for-you", "Дочитують до кінця": "finish", "Українські автори": "ua", Коротке: "short", "Найбільше хочуть прочитати": "wanted", Безкоштовно: "free", "Нове у видавництвах": "fresh" };
   const row = (title, aside, items, extra) => (items.length ? `<section class="block read-row" data-block="${KEYS[title] || "row"}">${label(title, aside)}<div class="grid six">${items.map((x) => card(x.book || x, { avg: x.s?.avg ?? x.avg, extra: extra ? `<p class="meta pop-n">${extra(x)}</p>` : "" })).join("")}</div></section>` : "");
   const body = `
-${!user && !f ? aboutBand("", true, v) : ""}${user && empty && !f ? emptyShelfBand() : ""}
+${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand() : ""}
 <section class="hero">
   <h1>Я шукаю</h1>
   <form class="search-box big" action="/search" role="search">${plainBox()}<span class="enter">Enter ↵</span></form>

@@ -68,6 +68,9 @@ check /libraries/kyiv 301
 check /libraries 200 # «Не обов'язково купувати» (server.js libraryFree)
 check /diary 200 # «Щоденник читання» (pages.diaryPage, public/diary.js)
 check /api/diary 401 # a guest's diary stays in the browser
+check /import/goodreads 200 # a guest may look at their Goodreads file before signing up
+check /import/apple-books 302 # other imports still need sign-in
+check /import/goodreads/t/00000000 302
 check /readcember 200 # New Year giveaway landing (web/giveaway.js, pages.giveawayPage)
 check /tekst 200 # «Читання з поясненнями» (web/tekst.js)
 check /tekst/kavkaz 200
