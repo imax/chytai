@@ -1160,5 +1160,25 @@
     "group": "Англійською",
     "wanted": true,
     "source": "https://standardebooks.org/ebooks/william-makepeace-thackeray/vanity-fair"
+  },
+  {
+    "name": "dickens-great-expectations.epub",
+    "title": "Great Expectations",
+    "authors": [
+      "Charles Dickens"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://standardebooks.org/ebooks/charles-dickens/great-expectations"
+  },
+  {
+    "name": "alcott-little-women.epub",
+    "title": "Little Women",
+    "authors": [
+      "Louisa May Alcott"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://standardebooks.org/ebooks/louisa-may-alcott/little-women"
   }
 ]
