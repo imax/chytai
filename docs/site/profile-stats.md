@@ -29,8 +29,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   first, no stars under them (Max: «забагато зайвого шуму»), the line's `data-rating` is the best one (the «оцінки
   4,5+» filter). A day's line and its «+N →» lead to that tab of the shelf (`?shelf=read`), an import's to the shelf. A lone volume of a series joins the day's line; two or more
   volumes still make a series line. The head says how many readers (those with a rating, `readerList`) and how many
-  books have a rating (canonical works, kids' rows out, Max 2026-12-22: «напишемо, скільки у нас книжок з оцінками»);
-  the homepage says the same beside «Читачі радять» (variant А), a link to /community. One count, `ratedTotals()` in
-  server.js, kept 10 minutes.
+  books have a rating (canonical works, kids' rows out, Max 2026-12-22: «напишемо, скільки у нас книжок з оцінками»),
+  `ratedTotals()` in server.js, kept 10 minutes. The same line beside «Читачі радять» on the homepage lived one day
+  (2026-12-22–23, Max: «цієї статистики достатньо на сторінці ком'юніті»).
 - /community «Схожий смак» (readers with most read books in common) was taken out on 2026-12-07 (Max: «давай цей блок
   приберем»): don't bring it back unasked.

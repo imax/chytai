@@ -4185,7 +4185,7 @@ app.get("/", (req, res) => {
   // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
   const played = f ? [] : homeQuizzes();
   const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
-  const html = pages.readPage({ totals: ratedTotals(), empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
+  const html = pages.readPage({ empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
   if (guestKey && !f) homeGuest = { key: guestKey, at: Date.now(), html };
   res.send(html);
 });
