@@ -182,7 +182,7 @@ ${path === "/admin" && user?.owner ? adminNav() : ""}
 ${body}
 ${!user && join && JOIN_PATHS.has(path) ? joinBand(canonical) : ""}
 </main>
-<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/help">Довідка</a><a href="/map">Книжкові проєкти</a><a href="/rules">Правила</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
+<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/help">Довідка</a><a href="/map">Книжкові проєкти</a><a href="/rules">Правила й приватність</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
 <script src="${ASSETS.js}"></script>
 </body>
 </html>`;
