@@ -107,10 +107,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   when directlinks.js has no page for the book
   (title before «:»/«(» + author's surname, Ukrainian books only, no price): `pages.shopSearch`, the site's `where`,
   `/api/reader-want` → `search`, want.js `lines`. Feed requests sent by Max (project files `chytai-yakaboo-ye/`).
-  A book in Latin letters has its foreign sites in one row, «Онлайн» (Max 2026-12-23: «одним рядком, а не 3»; the
+  A book in Latin letters has its foreign sites in one row, «Інше» (Max 2026-12-23: «одним рядком, а не 3»; the
   site's `where` only): a free text (Project Gutenberg, openlinks.js), the direct Amazon and Google Play pages
   (`FAR_SHOPS`), else Amazon's search (`pages.abroadSearch`, `ABROAD_SEARCH`; a new foreign search goes there). Links
-  to .ua shops stay in «Інше». No Google Books search, and no Open Library on any book.
+  to .ua shops come first in it. No Google Books search, and no Open Library on any book.
 
 ## Мої книгарні й бібліотеки, формати
 
