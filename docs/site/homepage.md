@@ -29,7 +29,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   /rules («Правила сайту», `privacyPage`: five rules on top, then what we keep); /privacy 301s there, the footer says
   «Правила» (Max 2026-12-21). «Довідка» next to it in the footer: /help (web/help.js, the words in web/help.md, whose
   top comment holds Max's rules for them, 2026-12-23). «Що нового» and «Написати нам» left the footer for the end of
-  /help; «Правила» stays: Google sign-in wants the privacy policy linked from the home page. On
+  /help; the /rules link stays, named «Правила й приватність» (one page holds both): Google sign-in wants the privacy policy linked from the home page. On
   one's own shelf an unrated read book shows the stars (`rateLine`) beside «змінити».
   Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks, Для вас,
   Добірки, Дочитують, Обговорюють, then Читалка (with «Безкоштовна класика →» to /publishers/chytai-free); «Українські
