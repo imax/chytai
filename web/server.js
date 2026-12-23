@@ -1876,6 +1876,7 @@ app.post("/api/readers-gone", (req, res) => {
 app.get("/rules", (req, res) => res.send(pages.privacyPage({ user: req.user })));
 // The rules page was «Приватність» at /privacy until 2026-12-21: old links land on the same text.
 app.get("/privacy", (req, res) => res.redirect(301, "/rules"));
+app.get("/help", (req, res) => res.send(require("./help").helpPage({ user: req.user, layout: pages.layout })));
 app.get("/updates", (req, res) => res.send(pages.updatesPage({ user: req.user })));
 // «Книжковий ринок України» (Max 2026-11-16): open numbers in web/market.js, the top books as our pages.
 app.get("/market", (req, res) => {
@@ -4742,7 +4743,7 @@ app.get("/sitemap.xml", (req, res) => {
   if (Date.now() - sitemap.at > 3600 * 1000) {
     const t0 = Date.now();
     const origin = `https://${DOMAIN || req.get("host")}`;
-    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/map", "/libraries", "/rules", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
+    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/map", "/libraries", "/help", "/rules", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
     for (const shelf of store.shelves) if (!shelf.draft && !shelf.joinOnly) urls.push(`/publishers/${encodeURIComponent(shelf.id)}`);
     const ru = new Set();
     // Only books a reader said something about (store.withReaders, Max 2026-12-01): the rest stay on the site, noindex.

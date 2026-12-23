@@ -76,6 +76,7 @@ check /tekst 200 # «Читання з поясненнями» (web/tekst.js)
 check /tekst/kavkaz 200
 check /tekst/no-such-text 404
 check /updates 200
+check /help 200 # «Довідка» (web/help.js, help.md)
 check /market 200 # «Книжковий ринок України» (web/market.js)
 check /map 200 # «Українські книжкові проєкти» (web/projects.js)
 check /lists 200
