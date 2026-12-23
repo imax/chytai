@@ -20,6 +20,7 @@ const { measure } = require("./aimeter");
 
 const MODEL = "claude-opus-5-5";
 const FILTER_MODEL = "claude-haiku-5-5";
+const SPELL_V = 1; // the names as a book not in Ukrainian prints them (`orig`), Max's bot №3, 2026-12-22
 const V = 2; // a book built with an older prompt is built again (2: a why for each book, Max 2026-12-03)
 const MIN = 15; // explanations a book needs
 const MIN_PAPER = 5; // a paper book's (Max 2026-12-04, variant В): its own questions give pages early on
@@ -67,6 +68,14 @@ Answer JSON only:
 - index: only what matters to this book, 30–80 entries: its main people, places, events, works and ideas, the ones that come back or that a reader needs to follow it, in the order the book brings them in, one entry per thing (no duplicates under two names). Leave out whoever or whatever is only named in passing or in a list, an ordinary word only explained for its meaning, the book's author.
 - line: who or what it is when it first comes up, never what happens later or how anything ends (no deaths, betrayals, marriages, outcomes); a historical person by their role at that time.
 - Leave out only a publisher's or translator's short notes. An introduction or essay that opens the book, the author's own or another's (a scholar's foreword about the book's people and times), is read as part of it: index it from the first piece (Max 2026-12-05: «Слово про будинок «Слово»» started only at its quarter, after a foreword full of real people).`;
+
+// The index is Ukrainian whatever the book's language, so in an English book a selected «Sawyer» never met «Том Соєр»
+// and the card guessed from the sentence (Max 2026-12-22, bot №3–4). Haiku matches the entries to the names the text
+// itself prints (`capNames`, the most frequent first), kept as `orig`.
+const SPELL = `You get a book's index in Ukrainian (numbered entries: name — who or what it is) and the capitalised names that the book's own text, in another language, prints, each with how often.
+For every entry that is a person, place, organisation, ship, work or another proper name, give the name as the book's text prints it, the fullest form it uses («Том Соєр» → "Tom Sawyer"; «Ліндберг, Чарлз» → "Charles Lindbergh"). Use the spelling of the listed names; when only a part of the name is listed, give that part. Leave out an entry that is not a proper name, or whose name you can't find or aren't sure of.
+Answer JSON only: {"r": [[entry number, "name in the text"]]}`;
+const SPELL_NAMES = 500; // names of the text Haiku gets
 
 const json = (text) => {
   const s = String(text || "");
@@ -448,13 +457,59 @@ class Readers {
     const index = (a.index || []).map((e) => ({ name: line(e.name, 80), line: line(e.line, 90), at: placesOf(e.n) })).filter((e) => e.name && e.at.length);
     const exact = exactFirst(index, pieces, total).n;
     index.sort((x, y) => x.at[0].pct - y.at[0].pct);
+    const sp = await this.spellings(index, g, g.units, spend).catch((err) => (console.error(`readers names «${g.title}»: ${err.message}`), null));
     // No «Ще почитати» from the text (Max 2026-12-05: it depends on what a reader asks and notes; after the book, later).
-    const r = { key: g.key, v: TEXT_V, kind: "epub", from: "text", title: g.title, author: g.author, at: Date.now(), chars: at, cut, pieces: pieces.length, cost: Math.round(cost * 10000) / 10000, exact, index, books: [] };
+    const r = { key: g.key, v: TEXT_V, kind: "epub", from: "text", title: g.title, author: g.author, at: Date.now(), chars: at, cut, pieces: pieces.length, cost: Math.round(cost * 10000) / 10000, exact, ...(sp == null ? {} : { sp }), index, books: [] };
     const f = path.join(this.dir, "text", `${g.key}.json`);
     fs.writeFileSync(`${f}.tmp`, JSON.stringify(r));
     fs.renameSync(`${f}.tmp`, f);
     console.log(`readers text «${g.title}»: ${index.length} entries (${exact} with a page), $${r.cost}, ${((Date.now() - t) / 1000).toFixed(0)} s`);
     return r;
+  }
+  // `orig` on the index's entries: the name as the book prints it. Returns the mark to keep (SPELL_V): a Ukrainian book
+  // needs none. A name that isn't in the text word for word is dropped.
+  async spellings(index, { title, author = "" }, units, spend = () => {}) {
+    const text = units.map((u) => u.text).join("\n");
+    if (!latinText(text)) return SPELL_V;
+    const names = capNames(text);
+    const m = await this.client().messages.create({
+      model: FILTER_MODEL,
+      max_tokens: 6000,
+      thinking: { type: "disabled" },
+      system: [{ type: "text", text: SPELL, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: `Книжка: «${title}»${author ? `, ${author}` : ""}\n\nПокажчик:\n${index.map((e, i) => `${i + 1}. ${e.name} — ${e.line}`).join("\n")}\n\nІмена в тексті:\n${names.map(([w, n]) => `${w} (${n})`).join("; ")}` }],
+    });
+    spend(measure(m.model, m.usage).cost);
+    const inText = new Set(flatWords(text));
+    for (const [i, name] of json(textOf(m)).r || []) {
+      const e = index[Number(i) - 1];
+      const orig = line(name, 80);
+      if (e && /^\p{Lu}/u.test(orig) && flatWords(orig).every((w) => inText.has(w))) e.orig = orig;
+    }
+    return SPELL_V;
+  }
+  // The same for an index built before (`sp` missing), once, in the background when a reader opens the book.
+  needsSpellings(key) {
+    const r = this.readText(key, false);
+    const t = this.failed.get(`names:${key}`);
+    return !!r && r.v === TEXT_V && r.sp !== SPELL_V && !this.texting.has(key) && !(t && Date.now() - t < 3600000);
+  }
+  async addSpellings(key, units, spend) {
+    const r = this.readText(key, false);
+    if (!r || this.texting.has(key)) return;
+    this.texting.set(key, Date.now());
+    try {
+      r.sp = await this.spellings(r.index, r, units, spend);
+      const f = path.join(this.dir, "text", `${key}.json`);
+      fs.writeFileSync(`${f}.tmp`, JSON.stringify(r));
+      fs.renameSync(`${f}.tmp`, f);
+      console.log(`readers names «${r.title}»: ${r.index.filter((e) => e.orig).length} of ${r.index.length} as the book prints them`);
+    } catch (err) {
+      this.failed.set(`names:${key}`, Date.now());
+      console.error(`readers names «${r.title}»: ${err.message}`);
+    } finally {
+      this.texting.delete(key);
+    }
   }
   // A kept build's places labelled again from the file's contents (part + chapter), no model; places with no `pct`
   // (the «Словничок» names the trial of 2026-12-05 merged in) go. dry: only says what it would do.
@@ -689,7 +744,10 @@ function withText(r, t) {
   const index = r.index.map((e) => ({ ...e, at: [...e.at] }));
   for (const e of t.index) {
     const same = index.find((o) => sk(o.name) === sk(e.name) || (o.name.includes(",") && e.name.includes(",") && sk(o.name.split(",")[0]) === sk(e.name.split(",")[0])));
-    if (same) for (const p of e.at) same.at.some((o) => o.s === p.s && o.pct === p.pct) || same.at.push(p);
+    if (same) {
+      if (e.orig) same.orig ||= e.orig;
+      for (const p of e.at) same.at.some((o) => o.s === p.s && o.pct === p.pct) || same.at.push(p);
+    }
     else index.push(e);
   }
   return { ...r, order: "text", index };
@@ -720,7 +778,7 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
   // place is left out, so the list grows as one reads, no spoilers (Max 2026-12-05).
   const text = r.order === "text";
   const placed = (ps) => (text ? [...ps].sort(placeCmp) : ps);
-  let index = r.index.map((e) => ({ name: e.name, line: e.line, at: once(placed(e.at.filter(reached)).map(({ cfi, h, c, pt, p, pct, x, q }) => ({ cfi, h, c, pt, p, pct, x, q }))) })).filter((e) => e.at.length);
+  let index = r.index.map((e) => ({ name: e.name, ...(e.orig ? { orig: e.orig } : {}), line: e.line, at: once(placed(e.at.filter(reached)).map(({ cfi, h, c, pt, p, pct, x, q }) => ({ cfi, h, c, pt, p, pct, x, q }))) })).filter((e) => e.at.length);
   if (text) {
     const first = new Map(r.index.map((e) => [e.name, placed(e.at)[0]]));
     index = index.sort((x, y) => placeCmp(first.get(x.name), first.get(y.name)));
@@ -728,26 +786,43 @@ function forReader(r, { pos = null, page = null, pct = null, all = false } = {})
   const books = r.books.filter((b) => !b.at.length || b.at.some(reached)).map(({ title, author, orig, why, cat }) => ({ title, author, orig, why: why || "", cat }));
   // What lies past the reader's place (Max, bot №19: the whole book under a blur with a warning), each at its first place.
   const have = new Set(index.map((e) => e.name));
-  let later = r.index.filter((e) => !have.has(e.name) && e.at.length).map((e) => ({ name: e.name, line: e.line, at: placed(e.at).slice(0, 1).map(({ cfi, h, c, pt, p, pct, x, q }) => ({ cfi, h, c, pt, p, pct, x, q })) }));
+  let later = r.index.filter((e) => !have.has(e.name) && e.at.length).map((e) => ({ name: e.name, ...(e.orig ? { orig: e.orig } : {}), line: e.line, at: placed(e.at).slice(0, 1).map(({ cfi, h, c, pt, p, pct, x, q }) => ({ cfi, h, c, pt, p, pct, x, q })) }));
   if (text) later = later.sort((x, y) => placeCmp(x.at[0], y.at[0]));
   return { kind: r.kind, ...(text ? { order: "text" } : {}), total: r.index.length, index, later, books };
 }
 
 // The index as a source for explanations (Max 2026-12-20, «Дивись спочатку імена і поняття коли даєш пояснення»: one
 // word «Форестьє» got a guess, «чоловік із дружиною, що прийшли в гості», while the index knew Шарль and Мадлена).
-// Words as the page's lookup (src/renderer/readers.js) compares them: no accents, any case ending.
-const flatWords = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u00ad]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase().split(" ").filter(Boolean);
+// Words as the page's lookup (src/renderer/readers.js) compares them: no accents, no English «'s», any case ending
+// (a Latin word only as it is: «Jack» is not «Jackson»).
+const flatWords = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u00ad]/g, "").replace(/(\p{L})['’]s(?!\p{L})/gu, "$1").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase().split(" ").filter(Boolean);
 const stemOf = (w) => w.slice(0, Math.max(4, w.length - 2));
-const sameWord = (w, x) => x === w || (w.length > 3 && x.length > 3 && (x.startsWith(stemOf(w)) || w.startsWith(stemOf(x))));
+const sameWord = (w, x) => x === w || (!/[a-z]/.test(w + x) && w.length > 3 && x.length > 3 && (x.startsWith(stemOf(w)) || w.startsWith(stemOf(x))));
+// Is the text mostly in Latin letters (an English book)?
+const latinText = (text) => {
+  const s = String(text).slice(0, 400000);
+  return (s.match(/[a-z]/gi) || []).length > (s.match(/[\u0400-\u04ff]/g) || []).length;
+};
+// The names a text prints: runs of up to four capitalised words after a small word or a comma (not a sentence's start),
+// the most frequent first → [[name, times]].
+function capNames(text, max = SPELL_NAMES) {
+  const n = new Map();
+  for (const m of String(text).matchAll(/(?<=[\p{Ll}\d,;] )\p{Lu}[\p{L}'’-]+(?:(?: |\. )\p{Lu}[\p{L}'’-]+){0,3}/gu)) {
+    const w = m[0].replace(/['’]s$/, "");
+    n.set(w, (n.get(w) || 0) + 1);
+  }
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, max);
+}
 // The entries a selected name may be: every word of the selection a word of the entry's name («Форестьє» → Шарль and
 // Мадлена; «Антоніни Куліш» → «Куліш, Антоніна»). A capitalised selection of up to five words only.
 function namesFor(index, text) {
   const sel = flatWords(text);
   if (!index?.length || !sel.length || sel.length > 5 || !/^\p{Lu}/u.test(String(text).trim())) return [];
-  return index.filter((e) => {
-    const words = flatWords(e.name);
-    return sel.every((w) => words.some((x) => sameWord(w, x)));
-  });
+  const spelt = (e) => [e.name, e.orig].filter(Boolean).map(flatWords);
+  const hits = index.filter((e) => spelt(e).some((words) => sel.every((w) => words.some((x) => sameWord(w, x)))));
+  // A full name that is one entry's whole name is that entry («Tom Sawyer», not also «Tom Sawyer's Gang»).
+  const whole = sel.length > 1 && hits.length > 1 ? hits.filter((e) => spelt(e).some((words) => words.length === sel.length)) : [];
+  return whole.length ? whole : hits;
 }
 // The entries a passage mentions, those in `first` (the selection) ahead, `max` at most. A person or a place by its
 // capitalised words met capitalised in the text: all the words before a comma, or of a name in brackets («Васюта
@@ -756,7 +831,7 @@ function namesFor(index, text) {
 function namesIn(index, first, rest = "", max = 10) {
   if (!index?.length) return [];
   const capsOf = (s) => (String(s || "").match(/\p{Lu}[\p{L}\p{M}'’ʼ-]*/gu) || []).flatMap(flatWords);
-  const keyWords = (e) => capsOf(e.name).filter((w) => w.length >= 3);
+  const keyWords = (e) => capsOf(`${e.name} ${e.orig || ""}`).filter((w) => w.length >= 3);
   const all = index.map(keyWords);
   const own = (w, i) => !all.some((ws, j) => j !== i && ws.some((x) => sameWord(w, x)));
   const parts = (name) => [name.replace(/\([^)]*\)/g, "").split(",")[0], ...(name.match(/\(([^)]*)\)/g) || [])];
@@ -765,7 +840,7 @@ function namesIn(index, first, rest = "", max = 10) {
     const seen = (w) => t.caps.some((x) => sameWord(w, x));
     if (/^\p{Lu}/u.test(e.name)) {
       if (all[i].some((w) => own(w, i) && seen(w))) return true;
-      return parts(e.name).some((part) => {
+      return [...parts(e.name), e.orig || ""].some((part) => {
         const words = capsOf(part).filter((w) => w.length >= 3);
         return words.length && words.every(seen);
       });
@@ -778,4 +853,4 @@ function namesIn(index, first, rest = "", max = 10) {
   return out;
 }
 
-module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, firstIn, exactFirst, namesFor, namesIn, MIN, MIN_PAPER };
+module.exports = { Readers, forReader, withText, paperIndex, cfiKey, cfiCmp, tocOf, withNames, firstIn, exactFirst, capNames, latinText, namesFor, namesIn, MIN, MIN_PAPER };

@@ -2699,6 +2699,14 @@ button.rs-row { cursor: pointer; }
   .r-head-w h1, .r-head-s h1, .r-head-p h1, .r-head-l h1, .r-head-f h1 { font-size: 19px !important; }
 }
 
+/* Android's biggest font (274 px): the row has no room for all three, so «Пояснити» goes under «Переклад» and «В нотатки»,
+   the full width (they were cut on both sides, Max's bot №3, 2026-12-22). */
+@media (max-width: 300px) {
+  html body #sel-toolbar:not(.mark) .st-row { flex-wrap: wrap; row-gap: 4px; margin-left: 0; }
+  html body #sel-toolbar:not(.mark) .st-row .pp-tool { margin-left: -8px; }
+  html body #sel-toolbar:not(.mark) .st-row button.st-go { flex: 1 0 100%; justify-content: center; margin-bottom: 4px; }
+  html body #sel-toolbar:not(.mark) .st-row .st-sp { display: none; }
+}
 @media (max-width: 340px) {
   .r-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .r-home-want .r-want-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -3062,10 +3070,13 @@ button.rs-row { cursor: pointer; }
 }
 
 /* «Читаю зараз» on a phone with several books (Max 2026-12-08, variant Р2): one whole book at a time, sideways, no edge
-   of the next one showing; the padding keeps the cover's shadow and the gap hides the neighbour (home.js `nowHtml`). */
-.r-now-car { display: flex; gap: 40px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: -6px -20px -14px; padding: 6px 20px 14px; scroll-padding-inline: 20px; overflow-y: hidden; align-items: flex-start; transition: height .2s var(--ease-out); }
+   of the next one showing; the padding keeps the cover's shadow and the gap hides the neighbour (home.js `nowHtml`).
+   Every slide is as tall as the tallest and its row takes the spare pixels round the cover, so the button and all below
+   stay put while swiping (Max 2026-12-22, bot №2) and no button has empty space under it (Max 2026-12-20). */
+.r-now-car { display: flex; gap: 40px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: -6px -20px -14px; padding: 6px 20px 14px; scroll-padding-inline: 20px; overflow-y: hidden; }
 .r-now-car::-webkit-scrollbar { display: none; }
-.r-now-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.r-now-slide > .r-now-row { flex: 1; }
+.r-now-slide { display: flex; flex-direction: column; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 .r-now-pips { display: flex; justify-content: center; gap: 7px; margin-top: 16px; }
 .r-now-pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--r-sline); transition: background-color .2s; }
 .r-now-pips i.on { background: var(--r-ochre); }

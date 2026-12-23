@@ -400,7 +400,8 @@ window.Mentions = (() => {
         : "";
       // «Де взяти» folded under where it was met (Max 2026-12-20, bot №21); not for a book one has.
       const fold = !guest() && b && cat?.href && !b.mine && window.Want?.buyFold ? window.Want.buyFold({ ...b, href: cat.href }) : "";
-      let top = `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>${fold}`;
+      // Met in the book being read: no line about where (Max 2026-12-22, bot №1), the reader is there.
+      let top = `${m.here ? "" : `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>`}${fold}`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
       const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);

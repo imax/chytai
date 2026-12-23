@@ -50,3 +50,5 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (mentions.js `fromHtml`) to the newest explanation and the first chapter (`Shell.go`: `chat` /
   `paperChat` opens the explanation's card, `text` = the chapter's spine href). Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
+- The card opened from the book being read (a title in its text or in its explanation, `here`) has no «Згадано в …» line
+  (Max 2026-12-22, bot №1: the reader is in that book); from the lists, topics and home it stays.

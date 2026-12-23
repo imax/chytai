@@ -5,7 +5,7 @@
 window.Readers = (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
-  const flat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u00ad]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+  const flat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u00ad]/g, "").replace(/(\p{L})['’]s(?!\p{L})/gu, "$1").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
 
   let book = null; // the e-book open in the reader, by path
   const kept = new Map(); // book path -> the server's answer for «Про книжку»
@@ -317,14 +317,15 @@ window.Readers = (() => {
     const sel = flat(text).split(" ").filter(Boolean);
     if (!d?.index?.length || !sel.length || sel.length > 5 || !/^\p{Lu}/u.test(String(text).trim())) return null;
     const stem = (w) => w.slice(0, Math.max(3, w.length - 2));
-    const fits = (e) => {
-      const words = flat(e.name).split(" ");
-      return sel.every((w) => words.some((x) => x === w || (w.length > 3 && x.length > 3 && (x.startsWith(stem(w)) || w.startsWith(stem(x))))));
-    };
+    // `orig`: the name as a book not in Ukrainian prints it («Tom Sawyer»); Latin words only as they are.
+    const fits = (e) => [e.name, e.orig].filter(Boolean).some((name) => {
+      const words = flat(name).split(" ");
+      return sel.every((w) => words.some((x) => x === w || (!/[a-z]/.test(w + x) && w.length > 3 && x.length > 3 && (x.startsWith(stem(w)) || w.startsWith(stem(x))))));
+    });
     const hits = d.index.filter(fits);
     // One word that names several («Куліш»: the father, the son, the wife) says nothing.
     if (hits.length !== 1) return null;
-    return { text: String(text).trim(), gloss: hits[0].line, full: hits[0].name, name: true };
+    return { text: String(text).trim(), gloss: hits[0].orig && /[a-z]/i.test(text) ? `${hits[0].name}, ${hits[0].line}` : hits[0].line, full: hits[0].name, name: true };
   }
   return { about, kinds, part, open, tab, find, loadAbout, load, lookup };
 })();

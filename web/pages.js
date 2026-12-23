@@ -237,8 +237,8 @@ function wantButton(book, user, { size = "small", label: text = "Хочу про
   if (!user) return `<a class="${cls}" rel="nofollow" href="${attr(guestDo(book, status))}">${text}</a>`;
   return `<form method="post" action="/api/entry/${attr(encodeURIComponent(book.id))}" class="inline"><input type="hidden" name="status" value="${status}"><input type="hidden" name="back" value="1">${quiz ? `<input type="hidden" name="quiz" value="${attr(quiz)}">` : ""}<button class="${cls}">${text}</button></form>`;
 }
-// «Хочу прочитати» and «Прочитано» side by side, for rows on other readers' shelves (a reader's feedback,
-// 2026-10-20). Not in search: there the books get the room, the buttons are on the book page (Max, 2026-10-23).
+// «Хочу прочитати» and «Прочитано» side by side (`markButtons`). Not in search nor on another reader's shelf: there
+// the books get the room, the buttons are on the book page (Max, 2026-10-23 and 2026-12-22).
 // A book the signed-in reader already has: their status, quietly, where the buttons would be (search, shelves).
 const myStatus = (e) => `<span class="muted small">${esc(e.status ? STATUS[e.status].toLowerCase() : "на полиці")}${e.via ? `, як «${esc(nest(e.via.title))}»` : ""}</span>`;
 // A book just marked «Прочитано» on someone else's shelf (or read there earlier without a rating): five
@@ -1446,7 +1446,7 @@ function libraryPage({ og = "", yours = null, part = "", clubTopics = [], lists 
       // A read book without a rating gets the stars right on one's own shelf: a list added on /add is rated here in
       // a tap per book (Max 2026-12-21, the giveaway asks for 5 rated books).
       const stars = own && !r.volumes && r.status === "read" && r.rating == null ? rateLine(r.id, "", { year: false, status: "read" }) : "";
-      const action = own ? `${stars ? `<span class="own-rate">${stars}</span>` : ""}<a class="text-link small" href="${attr(edit)}">змінити</a>` : user && mineIds ? (mineIds.has(r.id) ? (rateable(mineIds.get(r.id), r.id) ? rateLine(r.id) : myStatus(mineIds.get(r.id))) : markButtons(b, user)) : "";
+      const action = own ? `${stars ? `<span class="own-rate">${stars}</span>` : ""}<a class="text-link small" href="${attr(edit)}">змінити</a>` : user && mineIds ? (mineIds.has(r.id) ? (rateable(mineIds.get(r.id), r.id) ? rateLine(r.id) : myStatus(mineIds.get(r.id))) : "") : "";
       return [head + (r.volumes ? seriesRow(r, { action, data }) : bookRow(b, { entry: r, action, id: r.id, data: y ? `${data} data-yours="1"` : data })), !r.kids];
     });
   const parts = twoParts(list, FIRST.rows, part);

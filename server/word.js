@@ -71,15 +71,43 @@ function midName(word, sentence) {
   return at > 0 && /[\p{L}\d,;]\s+$/u.test(sentence.slice(0, at));
 }
 
+// The whole name a capitalised word is part of in its sentence: «Barnes» in «Little Tommy Barnes was asleep» → name
+// «Tommy Barnes» (its sentence's first word may be any word), full «Little Tommy Barnes». Both halves of a name then get
+// one answer (Max 2026-12-22, bot №4: «Tommy» and «Barnes» got two). A title («Captain») stays itself.
+const TITLE = /^(mr|mrs|ms|miss|sir|lord|lady|dr|doctor|captain|colonel|major|general|king|queen|duke|prince|princess|count|aunt|uncle|judge|father|mother|пан|пані|панна|граф|князь|король|королева|герцог|капітан|полковник|генерал|отець|доктор|тітка|дядько|суддя)$/i;
+function nameSpan(word, sentence) {
+  const none = { name: word, full: word };
+  const s = String(sentence || "");
+  if (!/^\p{Lu}[\p{L}\p{M}'’ʼ-]*$/u.test(word) || TITLE.test(word)) return none;
+  const at = s.search(new RegExp(`(?<![\\p{L}\\p{M}])${word}(?![\\p{L}\\p{M}])`, "u"));
+  if (at < 0) return none;
+  const before = s.slice(0, at).match(/(?:\p{Lu}[\p{L}\p{M}'’ʼ-]+\s+){1,3}$/u)?.[0] || "";
+  const after = s.slice(at + word.length).match(/^(?:\s+\p{Lu}[\p{L}\p{M}'’ʼ-]+){1,3}/u)?.[0] || "";
+  const tidyName = (x) => x.trim().replace(/\s+/g, " ").replace(/['’]s$/, "");
+  const full = tidyName(before + word + after);
+  const start = at - before.length;
+  const opens = before && !/[\p{L}\d,;]\s+$/u.test(s.slice(0, start));
+  return { name: tidyName((opens ? before.replace(/^\S+\s+/, "") : before) + word + after), full };
+}
+
 // An answer that thinks aloud in Ukrainian (bot №20 2026-12-19, «тронували»: «…у значенні «рушати»? Але в контексті
 // Фолі-Бержер: … тобто «царювали»»): a question or a «але в контексті» in one meaning. It is asked once more and never
 // kept, and one kept before is dropped, so the next tap asks again.
 const unsure = (t) => /\?|\bАле\s+(?:в|у)\s+контексті|\bчи то\b/i.test(t);
 
+// The card already shows the word: an answer that repeats it («Tommy Barnes — маленький хлопчик») loses the name.
+const bare = (text, word) => {
+  const t = text.toLowerCase().startsWith(word.toLowerCase()) ? text.slice(word.length).replace(/^\s*[—–-]\s+/, "\0") : "";
+  return (t.startsWith("\0") ? t.slice(1) : text).replace(/^Персонаж(?=\s)/, "персонаж");
+};
+
 async function meaning(apiKey, { word, sentence, title, author, names = [] }) {
   // The book's index first: one entry is the answer, several go to the model with the sentence.
-  if (names.length === 1) return { text: names[0].line, index: true };
+  // A name in the book's own letters gets the Ukrainian one too («Sawyer — Том Соєр, Геків друг»).
+  if (names.length === 1) return { text: names[0].orig && /[a-z]/i.test(word) ? `${names[0].name}, ${names[0].line}` : names[0].line, index: true };
   if (names.length > 1) return fromIndex(apiKey, { word, sentence, title, author, names });
+  const mid = midName(word, sentence);
+  if (mid) word = nameSpan(word, sentence).name;
   const k = `${title}|${author || ""}|${keyOf(word, sentence)}`;
   if (kept.has(k) && !unsure(kept.get(k))) return { text: kept.get(k), kept: true };
   kept.delete(k);
@@ -87,16 +115,16 @@ async function meaning(apiKey, { word, sentence, title, author, names = [] }) {
   const ask = () => client.messages.create({
     model: MODEL,
     max_tokens: 1024,
-    system: midName(word, sentence) ? NAME : PROMPT,
+    system: mid ? NAME : PROMPT,
     messages: [{ role: "user", content: `Книжка: «${title}»${author ? `, ${author}` : ""}\nРечення: ${sentence}\nСлово: ${word}` }],
     output_config: { effort: "low" },
   });
   let m = await ask();
-  let text = tidy(m.content.filter((b) => b.type === "text").map((b) => b.text).join(""), 200);
+  let text = bare(tidy(m.content.filter((b) => b.type === "text").map((b) => b.text).join(""), 200), word);
   if (unsure(text)) {
     const first = m;
     m = await ask();
-    text = tidy(m.content.filter((b) => b.type === "text").map((b) => b.text).join(""), 200);
+    text = bare(tidy(m.content.filter((b) => b.type === "text").map((b) => b.text).join(""), 200), word);
     m.usage = sumUsage(first.usage, m.usage);
   }
   if (text && !unsure(text)) {
@@ -109,7 +137,7 @@ async function meaning(apiKey, { word, sentence, title, author, names = [] }) {
 
 async function fromIndex(apiKey, { word, sentence, title, author, names }) {
   const client = new Anthropic({ apiKey });
-  const list = names.slice(0, 6).map((e) => `${e.name} — ${e.line}`).join("\n");
+  const list = names.slice(0, 6).map((e) => `${e.name}${e.orig ? ` (${e.orig})` : ""} — ${e.line}`).join("\n");
   const m = await client.messages.create({
     model: MODEL,
     max_tokens: 1024,
@@ -128,4 +156,4 @@ function sumUsage(a = {}, b = {}) {
   return out;
 }
 
-module.exports = { meaning, tidy, midName, setFile, keyOf, unsure, PROMPT, INDEX, MODEL };
+module.exports = { meaning, tidy, midName, nameSpan, bare, setFile, keyOf, unsure, PROMPT, INDEX, MODEL };

@@ -3780,9 +3780,13 @@ async function indexOnOpen(acct, lib, name) {
   if (!process.env.ANTHROPIC_API_KEY || !/\.epub$/i.test(name) || readers.texting.size >= INDEX_AT_ONCE) return;
   const z = readersDay();
   const mine = ((z.open ??= {})[acct] ??= []);
-  if (mine.includes(name) || (acct !== OWNER_ID && mine.length >= INDEX_ACCOUNT)) return;
   try {
     const b = await readersBook(acct, lib, "chats", name);
+    // An index made before 2026-12-22 gets the names as an English book prints them, whatever the reader's day.
+    if (b?.file && readers.needsSpellings(b.key) && (acct === OWNER_ID || z.cost < READERS_DAY_USD)) {
+      return await readers.addSpellings(b.key, await guide.units(b.file), (c) => ((z.cost = Math.round((z.cost + c) * 10000) / 10000), saveState()));
+    }
+    if (mine.includes(name) || (acct !== OWNER_ID && mine.length >= INDEX_ACCOUNT)) return;
     if (!b?.file || readers.textState(b.key)) return;
     mine.push(name);
     const r = await readersText(acct, lib, name);
@@ -4705,10 +4709,14 @@ api.post("/word", guestsCannot("Без входу пояснень немає.")
   if (!apiKey || !word) return res.status(400).json({ error: "word" });
   try {
     // A name the book's «Імена й поняття» has comes from there (Max 2026-12-20), not from a guess.
-    const names = readersLib.namesFor(await indexHere(req, safeBookName(req.body?.book), req.body?.cfi).catch(() => []), word);
+    // The whole name first («Tom» in «elected Tom Sawyer first» is Tom Sawyer), then the word alone.
+    const index = await indexHere(req, safeBookName(req.body?.book), req.body?.cfi).catch(() => []);
+    const sentence = String(req.body?.sentence || word).replace(/\s+/g, " ").slice(0, 600);
+    const span = require("./word").nameSpan(word, sentence);
+    const names = [span.full, span.name, word].map((w) => readersLib.namesFor(index, w)).find((l) => l.length) || [];
     const r = await require("./word").meaning(apiKey, {
       word,
-      sentence: String(req.body?.sentence || word).replace(/\s+/g, " ").slice(0, 600),
+      sentence,
       title: String(req.body?.title || "").slice(0, 300),
       author: String(req.body?.author || "").slice(0, 200),
       names,
@@ -4983,7 +4991,7 @@ api.post("/explain", async (req, res) => {
         const c = request.context;
         const book = typeof c.book === "string" ? safeBookName(c.book) : "";
         const index = await indexHere(req, book, c.cfi);
-        request.context.names = readersLib.namesIn(index, String(c.selection || ""), `${String(c.before || "").slice(-1500)} ${String(c.after || "").slice(0, 600)}`).map((e) => ({ name: e.name, line: e.line }));
+        request.context.names = readersLib.namesIn(index, String(c.selection || ""), `${String(c.before || "").slice(-1500)} ${String(c.after || "").slice(0, 600)}`).map((e) => ({ name: e.orig ? `${e.name} (${e.orig})` : e.name, line: e.line }));
       } catch (err) {
         console.error("explain names:", err.message);
       }
