@@ -2751,11 +2751,14 @@ class Store {
   // The original of a shop's translation, asked for in chat (Max 2026-11-11: «/book/dovira зʼєднай з оригіналом»):
   // addOriginals makes them only for readers' books. matches.json «originals» [{title, author, of, published}]:
   // each made once as a book of its own (meta `originals:seeded`), then its checks come through the queue, and it is
-  // paired with the translation as the owner's pair, so it can be undone on /admin/dupes.
+  // paired with the translation as the owner's pair, so it can be undone on /admin/dupes. The other way round,
+  // «editions» [{title, author, of, cover, yakaboo, isbns, pages, published}]: a Ukrainian edition on sale that no
+  // catalog of ours has, `of` its original (Max 2026-12-23, «Червоний голод»: «невже досі немає перекладу?»).
   seedOriginals() {
     let list = [];
     try {
-      list = readJson(path.join(SEED, "matches.json")).originals || [];
+      const { originals = [], editions = [] } = readJson(path.join(SEED, "matches.json"));
+      list = [...originals, ...editions.map((e) => ({ ...e, uk: true }))];
     } catch {
       /* none */
     }
@@ -2767,19 +2770,23 @@ class Store {
     }
     const made = [];
     const pairs = [];
-    for (const { title, author, of, published } of list) {
+    for (const { title, author, of, published, uk, cover = "", yakaboo, isbns, pages } of list) {
       const key = `${of}|${title}`;
-      const uk = this.workId(of);
-      if (done.has(key) || !title || !author || !this.isWork(uk)) continue; // not in the catalogs yet: next start
+      const other = this.workId(of);
+      if (done.has(key) || !title || !author || !this.isWork(other)) continue; // not in the catalogs yet: next start
       done.add(key);
-      const had = this.findWork({ title, author });
-      if (had && this.canonical(had) !== uk) {
-        pairs.push([had, uk]);
+      // The original is found by its Ukrainian title too (workIndex): that is no edition yet.
+      const had = this.findWork({ title, author, isbns });
+      if (had && this.canonical(had) !== other) {
+        pairs.push(uk ? [other, had] : [had, other]);
         continue;
       }
-      const id = this.addBook({ title, author, cover: "", links: [], source: "original", of: uk, ...(published ? { published } : {}) }, { index: false }).id;
+      const more = { ...(published ? { published } : {}), ...(isbns ? { isbns } : {}), ...(pages ? { pages } : {}) };
+      const id = this.addBook({ title, author, cover, links: [], ...(uk ? { source: "tip" } : { source: "original", of: other }), ...more }, { index: false }).id;
       made.push(id);
-      pairs.push([id, uk]);
+      pairs.push(uk ? [other, id] : [id, other]);
+      // Its Yakaboo page goes where directlinks.js keeps them: the next run reads the price and the stock.
+      if (yakaboo) this.db.set("direct:links", JSON.stringify({ ...JSON.parse(this.db.get("direct:links") || "{}"), [id]: { y: [yakaboo, "папір"] } }));
     }
     this.db.set("originals:seeded", JSON.stringify([...done]));
     if (made.length) this.indexSlugs(), this.indexBooks(made);

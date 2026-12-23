@@ -1,5 +1,5 @@
 {
- "_": "Hand-confirmed links that the automatic matching misses or gets wrong. same: catalog item id -> library book id. different: pairs the matcher must not join. authorNames: an author spelling -> the name shown. edits: slug -> {title, author, …}, put once into the owner's hand edits. merges: [keep, dup] works (ids or /book/ slugs) folded into one, put once into the owner's /admin/dupes decisions (undo there). volumes: item id -> volume number, for series whose titles carry no numbering. translations: pairs of works (ids or /book/ slugs) where one translates the other. covers: work (id or /book/ slug) -> the cover to show, when the edition picked for the work has a worse one. series: [{name, uk, books: [ids or /book/ slugs, in order]}], a series set by hand; it wins over Wikidata and Goodreads. originals: [{title, author, of}], the original of a translation (of: id or /book/ slug) that no catalog has, made once as a book of its own and paired with it.",
+ "_": "Hand-confirmed links that the automatic matching misses or gets wrong. same: catalog item id -> library book id. different: pairs the matcher must not join. authorNames: an author spelling -> the name shown. edits: slug -> {title, author, …}, put once into the owner's hand edits. merges: [keep, dup] works (ids or /book/ slugs) folded into one, put once into the owner's /admin/dupes decisions (undo there). volumes: item id -> volume number, for series whose titles carry no numbering. translations: pairs of works (ids or /book/ slugs) where one translates the other. covers: work (id or /book/ slug) -> the cover to show, when the edition picked for the work has a worse one. series: [{name, uk, books: [ids or /book/ slugs, in order]}], a series set by hand; it wins over Wikidata and Goodreads. originals: [{title, author, of}], the original of a translation (of: id or /book/ slug) that no catalog has, made once as a book of its own and paired with it. editions: [{title, author, of, cover, yakaboo, isbns, pages, published}], a Ukrainian edition on sale that no catalog has (of: its original), made and paired the same way.",
  "same": {
   "bookchef-089006": "liudyna-rozumna-istoriia-liudstva-vid-mynuloho-do-maibutnoho",
   "abuk-610": "liudyna-rozumna-istoriia-liudstva-vid-mynuloho-do-maibutnoho",
@@ -168,5 +168,8 @@
   {"title": "Trust", "author": "Hernán Díaz", "of": "dovira", "published": "2022"},
   {"title": "The Rise and Fall of the Third Reich: A History of Nazi Germany", "author": "William L. Shirer", "of": "zlet-i-padinnia-tretoho-raikhu-istoriia-natsystskoi-nimechch", "published": "1960"},
   {"title": "Parallel Lives", "author": "Plutarch", "of": "porivnialni-zhyttiepysy-pershyi-tom", "published": "100"}
+ ],
+ "editions": [
+  {"title": "Червоний голод. Війна Сталіна проти України", "author": "Енн Епплбом", "of": "red-famine-stalins-war-on-ukraine", "cover": "https://static.yakaboo.ua/media/catalog/product/i/m/img120_106.jpg", "yakaboo": "https://www.yakaboo.ua/ua/chervonij-golod-vijna-stalina-proti-ukraini-enn-epplbom.html", "isbns": ["9789669760647"], "pages": 440, "published": 2018}
  ]
 }

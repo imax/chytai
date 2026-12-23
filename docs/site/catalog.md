@@ -28,6 +28,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   over Wikidata and Goodreads (`store.linkCycles`). Two editions of one book: `merges` `[keep, dup]`.
 - A shop's Ukrainian book whose original no catalog has: `matches.json` `originals` `{title, author, of, published}`;
   the jobs process makes it once as a book (`store.seedOriginals`, meta `originals:seeded`) and pairs the two.
+- A Ukrainian edition on sale that no catalog has: `matches.json` `editions` `{title, author, of, cover, yakaboo, isbns,
+  pages, published}` (`of`: the original), made and paired the same way; `yakaboo` (its page) goes to `direct:links`.
+  For shops whose pages our server can't read
+  (Yakaboo and «Є» answer 403), where «Додати» with a link fails.
 - A cover picked by hand: `matches.json` `covers` `{slug: url}` (`store.pickCovers`, wins over the catalogs'). A picture
   of our own (one from Max's reader, «Троянки» 2026-12-22) goes in `web/public/book-covers/<slug>.jpg`, url
   `https://chytai.org.ua/book-covers/<slug>.jpg` (thumbs fetch it like any other address).
