@@ -842,10 +842,16 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   const eds = [...(book.shops || book.editions || []), ...free].filter((e) => ((k) => !seen.has(k) && seen.add(k))(`${e.links[0].url}|${e.format || ""}`)).sort((a, b) => rank(a) - rank(b));
   const shopUrls = new Set(eds.map((e) => e.links[0].url));
   // A free text (openlinks.js) before the shops abroad.
-  // A book in Latin letters gets Amazon and Google Books as searches in «Шукати» (abroadSearch), so their own links
-  // (often a dead /dp/ ISBN or Google's «about» page, Max 2026-12-09) are not repeated under «Інше».
+  // A book in Latin letters has all its foreign sites in one row, «Онлайн» (Max 2026-12-23: «одним рядком, а не
+  // 3»): the direct Amazon and Google Play pages (directlinks.js), else Amazon's search (abroadSearch), and a free
+  // text. Its own Amazon and Google Books links (often a dead /dp/ ISBN or Google's «about» page, Max 2026-12-09) stay out.
   const far = abroadSearch(book);
-  const links = [...(ukrlib ? [ukrlib] : []), ...(book.links || [])].filter((l) => !shopUrls.has(l.url) && !far.some((x) => x.label === l.label));
+  const isFar = (e) => far.length > 0 && e.direct && FAR_SHOPS.has(e.shelf.name);
+  const farEds = eds.filter(isFar);
+  // Open Library is a catalog, not a place to get the book (Max 2026-12-23).
+  const links = [...(ukrlib ? [ukrlib] : []), ...(book.links || [])].filter((l) => !shopUrls.has(l.url) && host(l.url) !== "openlibrary.org" && !(far.length && /^(amazon\.|(books|play)\.google\.)/.test(host(l.url))));
+  const abroad = links.filter((l) => far.length && !/\.ua$/.test(host(l.url)));
+  const other = links.filter((l) => !abroad.includes(l));
   // Only where it can be had (Max, 2026-10-20: «показувати там де є, а не там де немає»); the shops
   // that are out of it fold into one quiet line, each named once.
   const gone = (e) => e.status === "немає";
@@ -865,7 +871,7 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   };
   const one = new Map(); // shelf id -> the edition shown
   for (const e of eds) if (e.shelf.joinOnly && !gone(e) && (!one.has(e.shelf.id) || better(e, one.get(e.shelf.id)))) one.set(e.shelf.id, e);
-  const have = eds.filter((e) => !gone(e) && (!e.shelf.joinOnly || one.get(e.shelf.id) === e) && ((k) => !shown.has(k) && shown.add(k))([e.shelf.id, e.format, e.edition, e.price, e.narrator].join("|")));
+  const have = eds.filter((e) => !gone(e) && !isFar(e) && (!e.shelf.joinOnly || one.get(e.shelf.id) === e) && ((k) => !shown.has(k) && shown.add(k))([e.shelf.id, e.format, e.edition, e.price, e.narrator].join("|")));
   // Shops that have it in one edition are not «немає» for another (2026-10-28 usability review: «Meridian
   // Czernowitz, папір, 480 ₴» and below it «немає: Meridian Czernowitz»); and when it can be had anywhere,
   // the shops that are out of it are not named at all.
@@ -924,13 +930,16 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
     const rest = list.filter((e) => !firstShops.includes(e) && ((k) => !said.has(k) && said.add(k))([e.shelf.id, e.narrator, e.price].join("|")));
     rows.push(row(label, [...own.map((e) => short(e, true)), ...firstShops.map((e) => short(e))].join(` <span class="muted">·</span> `), rest.length ? ` <details class="where-more"><summary>ще ${rest.length}</summary>${rest.map((e) => `<span>${full(e)}</span>`).join("")}</details>` : ""));
   }
-  // A shop with a direct page (directlinks.js) needs no search link; Google Play's page stands for Google Books' search.
+  // A shop with a direct page (directlinks.js) needs no search link.
   const direct = new Set(eds.filter((e) => e.direct).map((e) => e.shelf.name));
-  const look = [...shopSearch(book), ...far].filter((l) => !direct.has(l.label) && !(l.label === "Google Books" && direct.has("Google Play")));
-  if (look.length) rows.push(row("Шукати", look.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
-  if (links.length) rows.push(row("Інше", links.map((l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(` <span class="muted">·</span> `)));
+  const out1 = (l) => `<a href="${attr(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`;
+  const dot = ` <span class="muted">·</span> `;
+  const look = shopSearch(book).filter((l) => !direct.has(l.label));
+  if (look.length) rows.push(row("Шукати", look.map(out1).join(dot)));
+  if (far.length) rows.push(row("Онлайн",[...abroad.map(out1), ...farEds.map((e) => short(e)), ...far.filter((l) => !direct.has(l.label)).map(out1)].join(dot)));
+  if (other.length) rows.push(row("Інше", other.map(out1).join(dot)));
   // No shop has it at all (a book a reader brought from outside, Max 2026-10-30): the want-mail (wantmail.js) says when one does.
-  if (book.source === "search" && !have.length && !out.length) rows.unshift(row("Магазини", `<span class="muted">поки немає</span>`));
+  if (book.source === "search" && !have.length && !farEds.length && !out.length) rows.unshift(row("Магазини", `<span class="muted">поки немає</span>`));
   // Its kind as the label, not «Немає» over «зараз немає» (bot report 104).
   const outKinds = [...new Set(out.map(kindOf))];
   if (out.length) rows.push(row(outKinds.length === 1 ? kinds.find(([k]) => k === outKinds[0])[1] : "Магазини", `<span class="muted">немає в наявності: </span>${out.map((e) => `${go(e, ' class="muted"')}${esc(e.shelf.name)}</a>`).join(", ")}`));
@@ -961,12 +970,13 @@ function shopSearch(book) {
   return title ? SHOP_SEARCH.map(([label, base]) => ({ label, url: base + encodeURIComponent(words) })) : [];
 }
 
-// The same for a book in Latin letters (Max 2026-12-09, «як ми для Якабу робили»): Amazon and Google Books by the
-// title and the author's surname, in place of the book's own links to them. Only the site's «Де взяти».
+// The same for a book in Latin letters (Max 2026-12-09, «як ми для Якабу робили»): Amazon by the title and the
+// author's surname, in place of the book's own link to it. Only the site's «Де взяти», the row «Онлайн». Google
+// Books is out (2026-12-23): its search is mostly «about» pages, and Google Play stands there when it sells the book.
 const ABROAD_SEARCH = [
   ["Amazon", (q) => `https://www.amazon.com/s?${new URLSearchParams({ k: q, i: "stripbooks" })}`],
-  ["Google Books", (q) => `https://www.google.com/search?${new URLSearchParams({ tbm: "bks", q })}`],
 ];
+const FAR_SHOPS = new Set(["Amazon", "Google Play"]); // directlinks.js pages that go into that row
 function abroadSearch(book) {
   if (!book?.title || isUk(book) || CYR.test(book.title)) return [];
   const title = String(book.title).replace(/\s*[:(].*$/, "").trim();
