@@ -328,7 +328,9 @@ function build(store) {
 // seed/worktitles.json adds Ukrainian titles of real translations Wikidata lacks (Max, 2026-10-27:
 // Rex Stout's «Чорна гора», «Різдвяна вечірка» were published, Wikidata knows only «Дзвінок у двері»).
 const WORK_UK = require("./seed/worktitles.json");
-const withUk = (works) => works.map((w) => (!w.uk && WORK_UK[w.qid] ? { ...w, uk: WORK_UK[w.qid] } : w));
+// Wikisource's chapters are works to Wikidata: Swift had 39 «Gulliver's Travels/Part I/Chapter I» (2026-12-23).
+const isChapter = (w) => [w.en, w.orig].some((t) => /\/(?:part|chapter|book|act)\b/i.test(t || ""));
+const withUk = (works) => works.filter((w) => !isChapter(w)).map((w) => (!w.uk && WORK_UK[w.qid] ? { ...w, uk: WORK_UK[w.qid] } : w));
 async function wikidataWorks(store, qid, opts) {
   return withUk(await worksOf(store, qid, opts));
 }
@@ -447,9 +449,28 @@ function matchWorks(store, author, works) {
     return new Set(all.flatMap((t) => [t, t.replace(/\s*\(.*?\)\s*/g, " "), ...t.split(/\.\s+|\s*\(|\)\s*/)]).map(norm).filter((t) => t.length >= 3));
   };
   const index = books.map((b) => ({ b, t: titles(b) }));
+  // «Gulag: A History» is our «Gulag», «Red Famine» our «Red Famine: Stalin's War on Ukraine»: the name before the colon
+  // on one side only, and only when no other work or book of the author starts so («Star Wars: …», «Dune: …»).
+  const main = (x) => (/:\s/.test(x || "") ? norm(x.split(/:\s/)[0]) : "");
+  const mains = (list) => [...new Set(list.map(main).filter((x) => x.length >= 4))];
+  const tally = (lists) => lists.flat().reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map());
+  const namesOf = (w) => [...new Set([w.uk, w.en, w.orig].map(norm).filter(Boolean))];
+  const whole = tally(works.map(namesOf));
+  const workMains = (w) => mains([w.uk, w.en, w.orig]);
+  const bookMains = (b) => mains([b.title, b.altTitle]);
+  const ofWorks = tally(works.map(workMains));
+  const ofBooks = tally(books.map(bookMains));
   return works.map((w) => {
-    const names = [w.uk, w.en, w.orig].map(norm).filter(Boolean);
-    const hits = index.filter(({ t }) => names.some((n) => t.has(n) || (n.length >= 6 && [...t].some((x) => near(x, n))))).map(({ b }) => b);
+    const names = namesOf(w);
+    const short = workMains(w).filter((n) => ofWorks.get(n) === 1 && !whole.has(n));
+    const hits = index
+      .filter(
+        ({ b, t }) =>
+          names.some((n) => t.has(n) || (n.length >= 6 && [...t].some((x) => near(x, n)))) ||
+          short.some((n) => norm(b.title) === n || norm(b.altTitle) === n) ||
+          bookMains(b).some((n) => ofBooks.get(n) === 1 && names.includes(n)),
+      )
+      .map(({ b }) => b);
     return { ...w, books: hits };
   });
 }

@@ -2336,6 +2336,9 @@ function outsideResults({ q, user, books, after = false }) {
 
 // ---- /author/<slug> ----
 
+// «Енн Епплбом, іноді транскрибується українською як Енн Аппелбаум та Ен Еплбаум — американська…»: Wikipedia's
+// aside on spelling says nothing about the person.
+const plainBio = (bio) => bio.replace(/^([^—]{3,80}?),\s[^—,]*(?:транскриб|транслітер)[^—]*—/, "$1 —");
 // The books we have, with what readers said; who reads them; then the works from Wikidata.
 function authorPage({ thin = false, author, about = null, works, hits, user, readers = [], also = [], pairing = null, editorial = null, events = [], pastEvents = [], watching = false, members = () => [] }) {
   // The owner pairs a translation with its original right here (Max, 2026-10-21); the same post as /admin/translations.
@@ -2350,26 +2353,39 @@ function authorPage({ thin = false, author, about = null, works, hits, user, rea
   const ratings = hits.map((h) => statsOf(h.book.id)).filter((s) => s.avg != null);
   const avg = ratings.length ? Math.round((ratings.reduce((s, x) => s + x.avg, 0) / ratings.length) * 10) / 10 : null;
   const inUk = hits.filter((h) => isUk(h.book)).length;
+  const many = hits.length > 4;
   const sub = [`${books(hits.length)} на Chytai`, readers.length ? count(readers.length, "читач", "читачі", "читачів") : "", avg != null ? `середня оцінка <b>${uk(avg.toFixed(1))}</b>` : "", inUk && inUk < hits.length ? `${inUk} українською` : ""].filter(Boolean).join(" · ");
   const work = (w) => {
     const title = w.uk || w.en || w.orig;
     // Wikidata's «title» comes in any language («Войната на Калибан»): the English name goes first.
     const orig = [w.en, w.orig].find((t) => t && t !== title) || "";
     const b = w.books[0];
-    return `<li${b ? "" : ' class="none"'}><span class="year">${w.year || ""}</span> ${b ? `<a href="${attr(b.href)}">${esc(title)}</a>` : esc(title)}${orig ? ` <span class="alt">${esc(orig)}</span>` : ""}${!b && !w.uk ? ` <span class="small muted">· у каталогах поки немає</span>` : ""}</li>`;
+    return `<li${b ? "" : ' class="none"'}><span class="year">${w.year || ""}</span> ${b ? `<a href="${attr(b.href)}">${esc(title)}</a>` : esc(title)}${orig ? ` <span class="alt">${esc(orig)}</span>` : ""}${many && !b && !w.uk ? ` <span class="small muted">· у каталогах поки немає</span>` : ""}</li>`;
   };
   const bigRow = (hit) => {
     const { book, entry } = hit;
     const s = statsOf(book.id);
     const top = readersWithNote(book.id);
+    // More than a title (2026-12-23): the stars, the language when it is not Ukrainian, the lowest price in stock;
+    // under them a reader's note, else the blurb.
+    const prices = (book.editions || []).filter((e) => e.status === "є" && !e.adapted && e.format !== "аудіо").map((e) => Number(String(e.price || "").replace(/[^\d]/g, ""))).filter(Boolean);
+    const line = [
+      s.avg != null ? `${stars(s.avg)} · ${count(s.rated, "оцінка", "оцінки", "оцінок")}` : "",
+      isUk(book) ? "" : esc(LANG_ADV[String(book.language || "").toLowerCase()] || ""),
+      prices.length ? `від ${Math.min(...prices)} ₴` : "",
+    ].filter(Boolean).map((x) => `<span>${x}</span>`).join("<span> · </span>");
+    // A translation with no blurb takes its original's; КСД's «Попередження про зміст: …» and «Перевидання в новій
+    // обкладинці!» don't use up the three lines.
+    const about = [book, ...(hit.others || [])].map((b) => b.blurb || "").find((t) => CYR.test(t)) || "";
+    const blurb = about.replace(/\s+/g, " ").replace(/^(?:(?:Попередження про зміст|Перевидання)[^.!?]*[.!?]+\s*)+/i, "").slice(0, 400);
     return `<article class="row big">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, "lg")}</a>
   <div class="row-body">
     <h3><a href="${attr(book.href)}">${esc(book.title)}</a></h3>
     ${hit.others?.length ? hit.others.map((o) => `<p class="orig">${twinLabel(book, o).toLowerCase()}: <a href="${attr(o.href)}">${esc(o.title)}</a></p>`).join("") : book.altTitle ? `<p class="orig">${esc(book.altTitle)}</p>` : ""}
-    ${s.avg != null ? `<p class="meta">${stars(s.avg)}<span> · ${count(s.rated, "оцінка", "оцінки", "оцінок")}</span></p>` : ""}
-    ${top ? `<p class="note">${noteOf(top.entry, book.id)}</p><p class="said">— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a>${top.entry.year ? `, ${top.entry.year}` : ""}</p>` : ""}
-    ${entry ? `<div class="acts">${myStatus(entry)}</div>` : ""}
+    ${line ? `<p class="meta">${line}</p>` : ""}
+    ${top ? `<p class="note">${noteOf(top.entry, book.id)}</p><p class="said">— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a>${top.entry.year ? `, ${top.entry.year}` : ""}</p>` : blurb ? `<p class="author-blurb">${esc(blurb)}</p>` : ""}
+    <div class="acts">${entry ? myStatus(entry) : hit.mine ? `<span class="muted small">${esc(STATUS[hit.mine].toLowerCase())}</span>` : wantButton(book, user)}</div>
     ${pair(book)}
   </div>
 </article>`;
@@ -2414,13 +2430,14 @@ document.addEventListener("submit", async (e) => {
     <h1>${esc(author.name)}</h1>
     ${author.other ? `<p class="lead">${esc(author.other)}</p>` : ""}
     ${facts ? `<p class="facts">${facts}</p>` : ""}
-    ${a.bio ? `<p class="bio">${esc(a.bio)} ${wiki}</p>` : ""}
+    ${a.bio ? `<p class="bio">${esc(plainBio(a.bio))} ${wiki}</p>` : ""}
     <p class="sub">${sub}</p>
   </div>
 </section>`;
   // A long list of books (Stephen King has 50) reads as: where to start, the series in order, then the
   // rest as a grid, Ukrainian editions first. Four or fewer stay big rows with what readers said.
-  const many = hits.length > 4;
+  // With four or fewer each is a row right above the works, so only the works we lack are listed there.
+  const listed = many ? works : works.filter((w) => !w.books.length);
   const groups = new Map();
   for (const h of hits) if (h.series?.key) (groups.get(h.series.key) || groups.set(h.series.key, []).get(h.series.key)).push(h);
   const series = many ? [...groups.values()].filter((g) => g.length >= 2).map((g) => g.sort((x, y) => x.series.n - y.series.n)) : [];
@@ -2452,8 +2469,9 @@ document.addEventListener("submit", async (e) => {
   const picked = (editorial?.picks || [])
     .map((p) => ({ p, h: hits.find((h) => [h.book.id, ...(h.others || []).map((o) => o.id), ...(h.twins || []).map((t) => t.id)].some((id) => (p.ids || [p.id]).includes(id))) }))
     .filter((x, i, all) => x.h && all.findIndex((y) => y.h === x.h) === i)
-    .map(({ h }) => h); // no «why» line under the title (Max, 2026-11-11: «трохи бісить»)
-  const start = picked.length ? (many ? picked : [...picked, ...hits.filter((h) => !picked.includes(h))]) : !many ? hits : byFame.length === 3 ? byFame : hits.filter((h) => h.readers && !(h.series?.n > 1)).sort((x, y) => isUk(y.book) - isUk(x.book)).slice(0, 3);
+    .map(({ h }) => h) // no «why» line under the title (Max, 2026-11-11: «трохи бісить»)
+    .sort((x, y) => isUk(y.book) - isUk(x.book)); // a Ukrainian edition before an English one, as in the other two orders
+  const start = picked.length ? (many ? picked : [...picked, ...hits.filter((h) => !picked.includes(h))].sort((x, y) => isUk(y.book) - isUk(x.book))) : !many ? hits : byFame.length === 3 ? byFame : hits.filter((h) => h.readers && !(h.series?.n > 1)).sort((x, y) => isUk(y.book) - isUk(x.book)).slice(0, 3);
   const rest = many ? hits.filter((h) => !start.includes(h) && !inSeries.has(h)).sort((x, y) => !!y.readers - !!x.readers || isUk(y.book) - isUk(x.book)) : [];
   const quotes = many
     ? hits
@@ -2489,24 +2507,27 @@ document.addEventListener("submit", async (e) => {
   const cut = rest.length <= 18 ? 18 : 15;
   const shelf = !hits.length
     ? `<section class="block">${label("Книжки")}<p class="muted">Поки ні в каталогах, ні в читачів.</p></section>`
-    : `${start.length ? `<section class="block">${label(many || picked.length ? "З чого почати" : "Книжки", picked.length ? "" : many ? (start === byFame ? "найвідоміші" : "найбільше читають") : "")}${picked.length && editorial.about && !a.bio ? `<p class="author-note">${esc(editorial.about)}</p>` : ""}<div class="rows">${start.map(bigRow).join("")}</div></section>` : ""}
+    : `${start.length ? `<section class="block">${label(many ? "З чого почати" : "Книжки", picked.length ? "" : many ? (start === byFame ? "найвідоміші" : "найбільше читають") : "")}${picked.length && editorial.about && !a.bio ? `<p class="author-note">${esc(editorial.about)}</p>` : ""}<div class="rows">${start.map(bigRow).join("")}</div></section>` : ""}
     ${quotes.length ? `<section class="block">${label("Що кажуть читачі")}<div class="quotes">${quotes.map(({ h, top }) => `<figure><blockquote>${noteOf(top.entry, h.book.id)}</blockquote><figcaption>— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a> про <a href="${attr(h.book.href)}">«${esc(nest(h.book.title))}»</a></figcaption></figure>`).join("")}</div></section>` : ""}
     ${series.map((g) => `<section class="block">${label(`Серія «${esc(nest(g[0].series.name))}»`, seriesNote(g))}<div class="grid five author-grid">${g.map((h) => tile({ ...h, book: { ...h.book, title: shortTitle(h.book.title, h.series.name) } }, `<p class="meta">Книга ${h.series.n}</p>`)).join("")}</div>${missing(g)}</section>`).join("")}
     ${rest.length ? `<section class="block">${label(start.length || series.length ? `Інші книжки · ${rest.length}` : `Книжки · ${rest.length}`, "спершу українською")}<div class="grid five author-grid">${rest.slice(0, cut).map((h) => tile(h)).join("")}</div>${rest.length > cut ? `<details class="more-books"><summary class="btn">Ще ${books(rest.length - cut)}</summary><div class="grid five author-grid">${rest.slice(cut).map((h) => tile(h)).join("")}</div></details>` : ""}</section>` : ""}`;
+  // Zhadan has 24 readers, two phone screens of them: eight, the rest under a button (a ninth shows at once).
+  const shownReaders = readers.length <= 9 ? 9 : 8;
+  const readerLine = (r) => `<a href="${attr(r.reader.href)}"><b>${esc(r.reader.name)}</b><span>${r.mine?.length ? r.mine.slice(0, 2).map((e) => `${esc(e.book.title)}${e.rating != null ? ` ★${uk(String(e.rating))}` : ""}`).join(", ") + (r.mine.length > 2 ? ` і ще ${r.mine.length - 2}` : "") : `${books(r.count)}, ${count(r.read, "прочитана", "прочитані", "прочитаних")}`}</span></a>`;
   const body = `
 ${head}
 <div class="split">
   <div>
     ${authorEvents(events, { past: pastEvents, user, slug: author.slug, on: watching })}
     ${shelf}
-    ${works.length ? `<section class="block">
-      ${label("Усі твори", author.qid ? `<a href="https://www.wikidata.org/wiki/${attr(author.qid)}" target="_blank" rel="noopener">Wikidata ↗</a>` : "")}
-      <details class="works-all"${many ? "" : " open"}><summary>${count(works.length, "твір", "твори", "творів")}, ${works.filter((w) => w.books.length).length} з них у нас</summary><ul class="works">${works.map(work).join("")}</ul></details>
+    ${listed.length ? `<section class="block">
+      ${label(many ? "Усі твори" : "Ще не на Chytai", author.qid ? `<a href="https://www.wikidata.org/wiki/${attr(author.qid)}" target="_blank" rel="noopener">Wikidata ↗</a>` : "")}
+      ${many || listed.length > 8 ? `<details class="works-all"><summary>${count(listed.length, "твір", "твори", "творів")}${many ? `, ${works.filter((w) => w.books.length).length} з них у нас` : ""}</summary><ul class="works">${listed.map(work).join("")}</ul></details>` : `<ul class="works">${listed.map(work).join("")}</ul>`}
     </section>` : ""}
     ${pairing && many && hits.some((h) => !start.includes(h) && pair(h.book)) ? `<section class="block">${label("Переклади", "лише власнику")}<div class="rows">${hits.filter((h) => !start.includes(h) && pair(h.book)).map((h) => `<div class="pair-line"><a href="${attr(h.book.href)}">${esc(h.book.title)}</a>${pair(h.book)}</div>`).join("")}</div></section>` : ""}
   </div>
   <aside>
-    ${readers.length ? `${label("Хто читає")}<div class="others-list">${readers.map((r) => `<a href="${attr(r.reader.href)}"><b>${esc(r.reader.name)}</b><span>${r.mine?.length ? r.mine.slice(0, 2).map((e) => `${esc(e.book.title)}${e.rating != null ? ` ★${uk(String(e.rating))}` : ""}`).join(", ") + (r.mine.length > 2 ? ` і ще ${r.mine.length - 2}` : "") : `${books(r.count)}, ${count(r.read, "прочитана", "прочитані", "прочитаних")}`}</span></a>`).join("")}</div>` : ""}
+    ${readers.length ? `${label("Хто читає")}<div class="others-list author-readers">${readers.slice(0, shownReaders).map(readerLine).join("")}</div>${readers.length > shownReaders ? `<details class="more-books"><summary class="btn small">Ще ${count(readers.length - shownReaders, "читач", "читачі", "читачів")}</summary><div class="others-list author-readers">${readers.slice(shownReaders).map(readerLine).join("")}</div></details>` : ""}` : ""}
     ${also.length ? `${label("Ті, хто читає автора, також люблять")}${minis(also)}` : ""}
   </aside>
 </div>${pairScript}`;

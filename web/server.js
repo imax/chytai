@@ -5005,7 +5005,11 @@ app.get("/author/:slug", async (req, res) => {
     // What each reader gave this author's books, best first («Воно ★5, Сяйво ★4»), not their shelf's size (usability review #8).
     .map(({ reader, rows }) => ({ reader, count: rows.length, read: rows.filter((r) => r.status === "read").length, mine: rows.filter((r) => mineIds.has(store.canonical(r.id))).sort((x, y) => (y.rating ?? -1) - (x.rating ?? -1)).map((r) => ({ ...r, book: workFor(req, r.book) || r.book })) }));
   // With one or two readers «також люблять» is one person's shelf, not a pattern: from three on.
-  const also = who.length < 3 ? [] : social.alsoLiked([...ids], { limit: 4, skip: ids }).filter((b) => !author.ids.includes(b.id));
+  // And only books of a genre the author writes in: three readers of Applebaum «also liked» Build and Skunk Works
+  // (2026-12-23). Fewer than two such books is no pattern either.
+  const genres = new Set(hits.flatMap((h) => tagsOf(h.book)));
+  const alike = who.length < 3 ? [] : social.alsoLiked([...ids], { limit: 12, skip: ids }).filter((b) => !author.ids.includes(b.id) && tagsOf(b).some((t) => genres.has(t))).slice(0, 4);
+  const also = alike.length < 2 ? [] : alike;
   // What the reader has: a later volume read means the earlier ones too (store.readLater).
   const mine = req.user ? store.inLibrary(req.user.id) : null;
   if (mine)
