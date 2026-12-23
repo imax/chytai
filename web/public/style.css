@@ -816,6 +816,7 @@ dialog .form { margin-top: 18px; }
 /* /help «Довідка» (web/help.js) */
 .help h2 { font: 600 22px/1.3 var(--serif); }
 .help p { font-size: 17px; margin-top: 10px; }
+.help p:last-child { margin-top: 40px; font-size: 15px; }
 .help a { text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 4px; }
 .dupe { border: 1px solid var(--rule); padding: 4px 14px 10px; margin: 0 0 12px; max-width: 760px; }
 .dupe-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--rule); }

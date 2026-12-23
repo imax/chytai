@@ -182,7 +182,7 @@ ${path === "/admin" && user?.owner ? adminNav() : ""}
 ${body}
 ${!user && join && JOIN_PATHS.has(path) ? joinBand(canonical) : ""}
 </main>
-<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/updates">Що нового</a><a href="/help">Довідка</a><a href="/map">Книжкові проєкти</a><a href="/rules">Правила</a><a href="mailto:ischenko@gmail.com">Написати нам</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
+<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/help">Довідка</a><a href="/map">Книжкові проєкти</a><a href="/rules">Правила</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
 <script src="${ASSETS.js}"></script>
 </body>
 </html>`;
@@ -3286,7 +3286,7 @@ function privacyPage({ user }) {
 <li>Ціни й наявність беремо з сайтів магазинів, вони можуть змінитися.</li>
 </ul>
 <h2>Зміни</h2>
-<p>Правила можемо оновлювати, про важливе напишемо тут. Питання й скарги: «Написати нам» унизу сторінки.</p>
+<p>Правила можемо оновлювати, про важливе напишемо тут. Питання й скарги: «Написати нам» на сторінці <a href="/help">«Довідка»</a>.</p>
 <h2>Що ми зберігаємо</h2>
 <p>Рахуємо загальну статистику за день: перегляди, звідки приходять, що шукають та інші дані, які допомагають нам покращити сайт. IP-адрес не зберігаємо, сторонні сервіси аналітики не використовуємо.</p>
 <p>Для зареєстрованих читачів бачимо, які сторінки вони відкривають і що шукають на сайті, щоб його покращувати. Зберігаємо 60 днів.</p>
