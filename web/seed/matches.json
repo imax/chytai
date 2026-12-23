@@ -162,7 +162,8 @@
   "fundatsiia-ta-imperiia": "https://covers.openlibrary.org/b/id/9300695-L.jpg",
   "druha-fundatsiia": "https://covers.openlibrary.org/b/id/9261324-L.jpg",
   "fundatsiia-ta-zemlia": "https://covers.openlibrary.org/b/id/9304027-L.jpg",
-  "dead-poets-society": "https://covers.openlibrary.org/b/id/6484068-L.jpg"
+  "dead-poets-society": "https://covers.openlibrary.org/b/id/6484068-L.jpg",
+  "chervonyi-holod-viina-stalina-proty-ukrainy": "https://chytai.org.ua/book-covers/chervonyi-holod-viina-stalina-proty-ukrainy.jpg"
  },
  "originals": [
   {"title": "Trust", "author": "Hernán Díaz", "of": "dovira", "published": "2022"},
@@ -170,6 +171,6 @@
   {"title": "Parallel Lives", "author": "Plutarch", "of": "porivnialni-zhyttiepysy-pershyi-tom", "published": "100"}
  ],
  "editions": [
-  {"title": "Червоний голод. Війна Сталіна проти України", "author": "Енн Епплбом", "of": "red-famine-stalins-war-on-ukraine", "cover": "https://static.yakaboo.ua/media/catalog/product/i/m/img120_106.jpg", "yakaboo": "https://www.yakaboo.ua/ua/chervonij-golod-vijna-stalina-proti-ukraini-enn-epplbom.html", "isbns": ["9789669760647"], "pages": 440, "published": 2018}
+  {"title": "Червоний голод. Війна Сталіна проти України", "author": "Енн Епплбом", "of": "red-famine-stalins-war-on-ukraine", "yakaboo": "https://www.yakaboo.ua/ua/chervonij-golod-vijna-stalina-proti-ukraini-enn-epplbom.html", "isbns": ["9789669760647"], "pages": 440, "published": 2018}
  ]
 }
