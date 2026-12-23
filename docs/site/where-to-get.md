@@ -109,6 +109,11 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `/api/reader-want` → `search`, want.js `lines`. Feed requests sent by Max (project files `chytai-yakaboo-ye/`).
   A book in Latin letters gets Amazon and Google Books the same way (Max 2026-12-09, `pages.abroadSearch`, the site's
   `where` only): searches in «Шукати», and the book's own Amazon / Google Books links leave «Інше».
+- Libby (Max 2026-12-23) is the third search there: the American Spaces library (`amspaces` in Libby, `oasint` at
+  OverDrive), English e-books and audiobooks, no Ukrainian ones. A link only, so it shows on every book in Latin letters, held or not:
+  OverDrive's terms forbid robots and collecting its listings, and the open `thunder.api.overdrive.com` is not a public
+  API. Which books it holds and the wait can be shown only with a key from developer.overdrive.com. Readers need
+  an account: America House Kyiv gives one after any of its events (americahousekyiv.org/overdrivelibrary).
 
 ## Мої книгарні й бібліотеки, формати
 

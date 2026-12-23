@@ -842,7 +842,7 @@ function where(book, ukrlib = null, sluhay = null, bookflow = null, places = nul
   const eds = [...(book.shops || book.editions || []), ...free].filter((e) => ((k) => !seen.has(k) && seen.add(k))(`${e.links[0].url}|${e.format || ""}`)).sort((a, b) => rank(a) - rank(b));
   const shopUrls = new Set(eds.map((e) => e.links[0].url));
   // A free text (openlinks.js) before the shops abroad.
-  // A book in Latin letters gets Amazon and Google Books as searches in «Шукати» (abroadSearch), so their own links
+  // A book in Latin letters gets Amazon, Google Books and Libby as searches in «Шукати» (abroadSearch), so their own links
   // (often a dead /dp/ ISBN or Google's «about» page, Max 2026-12-09) are not repeated under «Інше».
   const far = abroadSearch(book);
   const links = [...(ukrlib ? [ukrlib] : []), ...(book.links || [])].filter((l) => !shopUrls.has(l.url) && !far.some((x) => x.label === l.label));
@@ -966,6 +966,8 @@ function shopSearch(book) {
 const ABROAD_SEARCH = [
   ["Amazon", (q) => `https://www.amazon.com/s?${new URLSearchParams({ k: q, i: "stripbooks" })}`],
   ["Google Books", (q) => `https://www.google.com/search?${new URLSearchParams({ tbm: "bks", q })}`],
+  // The American Spaces library in Libby (Max 2026-12-23). Only a link: OverDrive's terms forbid robots.
+  ["Libby", (q) => `https://libbyapp.com/search/amspaces/search/query-${encodeURIComponent(q)}/page-1`],
 ];
 function abroadSearch(book) {
   if (!book?.title || isUk(book) || CYR.test(book.title)) return [];
