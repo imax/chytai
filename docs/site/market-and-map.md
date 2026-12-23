@@ -37,7 +37,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (`data-q`: name, what, category, numbers, address; a word of 4+ letters loses its last vowel) and the add form, `?q=`
   keeps it in the address (`img` in projects.json →
   `public/projects-img/<img>.jpg`, 640×400: the site's first screen or the app's icon with its App Store screenshots;
-  not `public/projects/`: a
+  a replaced picture gets a new name (`litsvit-2`), they are cached for a year; not `public/projects/`: a
   static folder named like the page's address redirects it; the address was /projects at first, Max 2026-12-16 chose /map). og card `projects` (letter j). Linked from the footer
   («Книжкові проєкти», Max 2026-12-17), from nowhere else; in the sitemap. The page never says how fresh launches were found (we read Telegram
   channels, Max 2026-11-15: don't tell). A new count: a new projects.json (the research and its script: project files
