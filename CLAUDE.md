@@ -52,7 +52,8 @@ Reader design (Max 2026-11-28): read `docs/reader-design.md` before you change h
    the site, then open `http://localhost:8090/reader-login?back=http://localhost:8080`. Claude calls without a key:
    `ANTHROPIC_BASE_URL` to a small local server that answers `/v1/messages` (JSON, or SSE when `stream`).
 4. `scripts/smoke-test.sh` (site), `scripts/smoke-reader.sh` (reader).
-5. Show Max what you checked: screenshots, the numbers, what you could not check.
+5. Tell Max in a line what you checked and what you could not. A screenshot only for a new or redesigned screen; for a
+   small change (a word, a label, one row, a small fix) none, neither taken nor sent (Max 2026-12-23).
 
 ## See production (read only)
 
@@ -172,9 +173,9 @@ A flag only when Max asks for one, or when the change could break what readers u
   stay as they were (a line a feature; the site's November still has the reader's lines). A day with no notable
   feature gets no line at all (Max 2026-12-15).
 - Test on production only under a test account, never Max's. No mail to test domains.
-- Show before shipping: a visible redesign or new reader-facing words need a screenshot (or variants on a design
-  canvas) and Max's OK first; never invent copy and push it unseen (Max 2026-11-29). Small fixes he asked for go
-  straight to main. Batch pushes: not several deploys in a few minutes.
+- Small changes (a word, a label, one row, a small fix) go straight to main: no screenshot, no asking (Max 2026-12-23).
+  Only a new or redesigned screen is shown first (a screenshot or variants on a design canvas) and waits for Max's OK.
+  Batch pushes: not several deploys in a few minutes.
 - An idea with several ways to build it gets variants for Max first, in its own thread; a bug or a clear fix is fixed
   at once (Max 2026-11-20).
 - AI cost: a change under $5 a day in all is done and told after; over that, ask first (Max 2026-11-18).
