@@ -55,6 +55,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   starts 200 (only with Max's OK in the thread), `GET /agent/ai-trial?key=<key>` gives the answers as text. Max looks
   at `/admin/ai/<key>`; the whole catalog is his button there, or `{"key":"<key>","all":true}` from a thread once he
   said so in it (answers in table `ai_answer`, then `def.apply`; a live pass reruns every 6 h for new candidates).
+- The author page (`pages.js authorPage`, `/author/:slug` in server.js): four books or fewer are all rows and the works list
+  is «Ще не на Chytai»; more get «З чого почати», series and a grid. `authors.matchWorks` ties a Wikidata work to our books,
+  also by the name before a colon («Gulag: A History») when it is the author's only one. «Також люблять»: same genre only.
 - «З чого почати» on author pages is the pass `author-start`; `server.js authorStart()` reads it.
   A pick names one edition; `authorStart` widens it to the original and its translations (`p.ids`), so hiding or
   re-pairing an edition doesn't drop the book from the block.
