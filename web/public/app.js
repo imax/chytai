@@ -899,6 +899,23 @@ document.addEventListener("click", (e) => {
   block.querySelector(".advice-text")?.classList.remove("folded");
   button.closest(".advice-more")?.remove();
 });
+// A reader's long note on the book page is folded: «Читати далі» only where some of it is cut, on this width and font.
+{
+  const notes = [...document.querySelectorAll("[data-note]")];
+  const measure = () => {
+    for (const n of notes) if (!n.classList.contains("open")) n.nextElementSibling.hidden = n.scrollHeight <= n.clientHeight + 2;
+  };
+  if (notes.length) {
+    measure();
+    document.fonts?.ready.then(measure);
+    addEventListener("resize", measure);
+    for (const n of notes)
+      n.nextElementSibling.addEventListener("click", (e) => {
+        n.classList.add("open");
+        e.currentTarget.hidden = true;
+      });
+  }
+}
 // The «⋯» and status «▾» menus on book pages close on a tap outside them or on Escape; one open at a time.
 document.addEventListener("click", (e) => {
   for (const d of document.querySelectorAll("details.more-acts[open]")) if (!d.contains(e.target)) d.open = false;

@@ -367,7 +367,11 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .big-quote.long { font-size: 21px; line-height: 1.45; }
 .big-quote p + p { margin-top: 0.6em; }
 .big-quote a { text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 4px; }
-.big-quote + .said { margin-top: 14px; }
+.big-quote { overflow-wrap: anywhere; }
+.big-quote[data-note]:not(.open) { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.note-more { display: block; margin-top: 8px; }
+.note-more[hidden] { display: none; }
+.big-quote ~ .said { margin-top: 14px; }
 .others { margin-top: 18px; border-top: 1px solid var(--rule); }
 .reader-line { display: flex; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .reader-line > a { min-width: 90px; }
@@ -385,6 +389,7 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .writing-tools form { display: inline; }
 .more-writings summary { padding: 12px 0; font-size: 14px; color: var(--muted); cursor: pointer; }
 .reader-line .note { font-size: 16px; margin-top: 4px; -webkit-line-clamp: 4; }
+.reader-line .note.open { display: block; }
 .about p { font-size: 16px; line-height: 1.65; color: var(--text); }
 .about p + p { margin-top: 0.75em; }
 .about + .small { margin-top: 10px; }
