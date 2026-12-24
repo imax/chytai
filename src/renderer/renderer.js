@@ -253,6 +253,20 @@ function plainWord(w, stressed) {
   }
   return { bare, base };
 }
+// An English book set with a no-break space after every article («the\u00A0preparations», «a\u00A0fox»; Max 2026-12-23,
+// bot №6, «The Little Prince»): the joined pair went to the next line whole and left a hole. Between two Latin words
+// it becomes a plain space (one character for one, so no place moves); «Mr.\u00A0Smith», «10\u00A0km» and Ukrainian
+// text keep theirs.
+const LATIN_GLUE = /(?<=[A-Za-z\u00C0-\u024F])\u00A0(?=[A-Za-z\u00C0-\u024F])/g;
+function looseLatin(doc) {
+  if (!doc?.body?.textContent.includes("\u00A0")) return;
+  const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode;
+    const data = node.data.replace(LATIN_GLUE, " ");
+    if (data !== node.data) node.data = data;
+  }
+}
 function shyStressed(doc) {
   const body = doc?.body;
   const all = body?.textContent || "";
@@ -595,6 +609,7 @@ async function openEpub(payload, { posKey, source }) {
   // once line height and font changed.
   book.spine.hooks.content.register((doc) => styleContents({ document: doc }));
   book.spine.hooks.content.register(ukLang);
+  book.spine.hooks.content.register(looseLatin);
   book.spine.hooks.content.register(shyStressed);
   current = { path: payload.path, posKey, source, title: payload.name.replace(/\.[^.]+$/, ""), author: "", protected: !!payload.url, preview: !!payload.preview };
   bookShown = true;
@@ -683,6 +698,7 @@ async function openEpub(payload, { posKey, source }) {
   });
   rendition.on("keyup", onKey);
   rendition.hooks.content.register((contents) => contents.document.addEventListener("wheel", onWheel, { passive: true }));
+  rendition.hooks.content.register((contents) => pullPast(contents.document));
   // Taps, keys and scrolls inside the book's frame are signs of reading too (reading-time.js).
   rendition.hooks.content.register((contents) => { for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) contents.document.addEventListener(ev, () => window.ReadingTime?.poke(), { passive: true }); });
   // Keys pressed while the page has focus reach only the book's frame; pass them on.
@@ -1011,25 +1027,28 @@ document.addEventListener("chytai:gloss", hideWelcomeHint);
 // The last page marks nothing (Max 2026-12-15: the book stays in «Читаю зараз» until the reader marks it); it asks
 // the site whether its catalog has the book (server: POST /api/library/finished `auto`). When it does, the whole screen opens (Max
 // 2026-12-06: the small card «Прочитано · Як вам книжка?» went unnoticed): the cover, the site's stars (a second tap
-// on the same star makes it half, as on the site), a few words and «Опублікувати». On pages it comes with a turn past
-// the last page (the last page is still to be read; doneNext); scrolled to the bottom of the book, or a PDF's last
-// page, at once, unless the end was reached by a jump (the contents, a search: `jumped`). Only «Опублікувати» puts the
+// on the same star makes it half, as on the site), a few words and «Опублікувати». It comes with a turn past the last
+// page (doneNext), or when scrolling, with a pull past the last line (pullPast; Max 2026-12-23, bot №7–8: at the bottom
+// the last screen is still to be read); each time, until the book has stars or words. A PDF's last page opens it at
+// once, unless the end was reached by a jump (the contents, a search: `jumped`). Only «Опублікувати» puts the
 // book on the site's shelf as «Прочитано» (POST /api/library/review; Max: «поки форму не заповнив, на сайті ми нічого
 // не помічаємо»). The book's «⋯» → «Оцінити книжку» opens the same screen anywhere. Guests get nothing.
 let doneFor = null; // the book whose end was reached in this opening
 let doneBook = null; // the book the screen is for, while it can open
 let doneSite = null; // the site's shelf entry as it is
+let doneUnread = false; // rated on the site, but not read here: «Опублікувати» stays on (Max 2026-12-23, bot №9)
 let doneWant = false; // a turn past the last page came before the site answered
 let doneAway = false; // the reader left the end after the screen came (it comes again on coming back, bot №14)
+const doneRated = () => doneSite?.status === "read" && (doneSite.rating != null || !!(doneSite.note || "").trim());
 function doneCheck(atEnd) {
   if (!atEnd) return void (doneAway = true);
   if (!current || current.preview) return;
-  // Back at the end in scroll mode or a PDF (pages: a turn past it, doneNext) with the book still not rated: the screen
-  // again (Max 2026-12-18, bot №14: closed once to look for something, it never came back).
+  // Back at a PDF's end (a book: a turn or a pull past it) with the book still not rated: the screen again (Max
+  // 2026-12-18, bot №14: closed once to look for something, it never came back).
   if (doneFor === current.path) {
-    const again = doneAway && doneBook === current.path && doneSite && doneSite.rating == null && !(doneSite.note || "").trim();
+    const again = doneAway && doneBook === current.path && !doneRated();
     doneAway = false;
-    if (again && (current.pdf || scrolled()) && $("#done").classList.contains("hidden")) openDone();
+    if (again && current.pdf && $("#done").classList.contains("hidden")) openDone();
     return;
   }
   doneAway = false;
@@ -1045,7 +1064,7 @@ function offerDone(forBook, site, jumped) {
   doneBook = forBook.path;
   doneSite = site;
   window.ReadingTime?.count("done-shown");
-  const now = doneWant || (!jumped && (forBook.pdf || scrolled()));
+  const now = doneWant || (!jumped && forBook.pdf);
   doneWant = false;
   if (now && $("#done").classList.contains("hidden")) openDone();
 }
@@ -1068,10 +1087,43 @@ function doneNext(from, turned) {
     .then(() => new Promise((r) => setTimeout(r, 120)))
     .then(() => {
       if (current !== forBook || rendition?.currentLocation?.()?.start?.cfi !== from || !$("#done").classList.contains("hidden")) return;
-      if (doneBook === forBook.path) openDone();
-      else if (doneFor === forBook.path) doneWant = true;
+      donePast();
     })
     .catch(() => {});
+}
+// Past the end of the open book: the screen, now or as soon as the site answers.
+function donePast() {
+  if (doneBook === current.path) doneRated() || openDone();
+  else if (doneFor === current.path) doneWant = true;
+}
+// Scroll mode: a finger or a wheel that goes on down when the book already stands at its bottom. A scroll that only
+// arrives there does nothing: its last screen is still to be read.
+let pullFrom = null; // where a finger went down with the book at its end
+let wheelLast = 0;
+function atBottom() {
+  if (!scrolled() || !current || current.pdf || current.preview || !$("#done").classList.contains("hidden")) return false;
+  const box = rendition?.manager?.container; // the cheap question first: this runs at every touch
+  return !!box && box.scrollTop + box.clientHeight >= box.scrollHeight - 4 && bookEnd(locNow());
+}
+function pullPast(doc) {
+  const passive = { passive: true };
+  doc.addEventListener("touchstart", (e) => (pullFrom = e.touches.length === 1 && atBottom() ? e.touches[0].screenY : null), passive);
+  doc.addEventListener("touchmove", (e) => {
+    if (pullFrom == null) return;
+    if (e.touches.length !== 1) return void (pullFrom = null);
+    if (pullFrom - e.touches[0].screenY < 50) return;
+    pullFrom = null;
+    if (doc.getSelection()?.isCollapsed === false || !atBottom()) return;
+    doneCheck(true);
+    donePast();
+  }, passive);
+}
+function wheelPast(e) {
+  const fresh = Date.now() - wheelLast > 300; // a new gesture, not the coasting of the one that came here
+  wheelLast = Date.now();
+  if (!fresh || e.deltaY < 4 || !atBottom()) return;
+  doneCheck(true);
+  donePast();
 }
 function doneStars(n) {
   $("#done").dataset.rating = n ?? "";
@@ -1086,7 +1138,7 @@ function doneState() {
   const note = $("#done-note").value.trim();
   // The book may have closed meanwhile (closeBook clears doneSite): nothing is published then.
   const site = doneSite || {};
-  const published = site.status === "read" && rating === (site.rating ?? null) && note === (site.note || "").trim();
+  const published = !doneUnread && site.status === "read" && rating === (site.rating ?? null) && note === (site.note || "").trim();
   $("#done-send").disabled = published || (rating == null && !note);
   $("#done-send").textContent = published ? "✓ Опубліковано" : "Опублікувати";
   $("#done").classList.toggle("sent", published);
@@ -1094,6 +1146,7 @@ function doneState() {
 }
 function openDone() {
   if (!doneSite) return;
+  doneUnread = false;
   $("#done-title").textContent = doneSite.title || current?.title || "";
   $("#done-author").textContent = doneSite.author || current?.author || "";
   $("#done-link").removeAttribute("href");
@@ -1120,6 +1173,8 @@ window.showDone = (path, site, opts = null) => {
   openDone();
   // «Оцінити книжку» in the «⋯» (bot №20): a small «Позначити покинутою» under the stars, for the one in ten.
   $("#done-left").hidden = !opts?.left;
+  doneUnread = !!opts?.unread;
+  doneState();
 };
 $("#done-left").addEventListener("click", () => {
   $("#done").classList.add("hidden");
@@ -1144,6 +1199,9 @@ $("#done-form").addEventListener("submit", async (e) => {
     const r = await window.reader.libraryReview(doneBook, { rating, note });
     if (!r?.site) throw new Error(r?.error || "site");
     doneSite = r.site;
+    doneUnread = false;
+    // Published = read: a stray tap here took the mark off again a second later (Max 2026-12-23, bot №9).
+    $("#done-left").hidden = true;
     window.bookFinished?.(doneBook);
     if (r.site.href) $("#done-link").href = r.site.href;
     $("#done-note").blur();
@@ -1712,7 +1770,8 @@ let wheelAt = 0; // the last wheel in the book or around it: holdPlace lets go o
 function onWheel(e) {
   fontPlace = null;
   wheelAt = Date.now();
-  if (!rendition || scrolled() || document.body.classList.contains("library-open")) return;
+  if (!rendition || document.body.classList.contains("library-open")) return;
+  if (scrolled()) return wheelPast(e);
   const now = Date.now();
   const busy = now < wheelQuietAt;
   const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;

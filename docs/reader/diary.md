@@ -17,6 +17,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   sheet's starting time ignores them (`lastMin`). Under the sheet's book: «Цього тижня: 3 год 43 хв» with that book's days as
   small bars in the same line, no labels, from its first entry of the last 4 weeks (7 days at least) to today (`doneHtml`,
   Max 2026-12-13: «ін лайн»); none this week = no line.
+  On the page, entries of one book in a row on a day fold into one row with their time in all and «3 записи» (`runs`,
+  `runRow`; Max 2026-12-23, bot №11); a tap shows them under it (`.dy-in`), each opens «Змінити запис» as before.
   The home's block (key `diary`; on by default where `stat` was): the week's time in its title («Щоденник · 3 год 25 хв», Monday–Sunday, Max 2026-12-13: «як у інших»; no line under it but
   for an empty week) and a cover
   row: the week's books with their time, then «Читаю зараз» (`Shell.nowBooks`) with «+ записати», last «Інша книжка».

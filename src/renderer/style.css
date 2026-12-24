@@ -3210,6 +3210,10 @@ button.rs-row { cursor: pointer; }
 .dy-gh span { font: 14px var(--r-sans); color: var(--r-ink2); }
 .dy-erow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; padding: 10px 0; }
 .dy-erow .r-cover { width: 44px; }
+/* the entries of a folded row, opened under it */
+.dy-in { padding-left: 58px; }
+.dy-in .r-cover { display: none; }
+.dy-erow.dy-in { grid-template-columns: minmax(0, 1fr) auto; }
 .dy-mt { font: 500 14px var(--r-sans); white-space: nowrap; }
 .dy-mt small { display: block; margin-top: 2px; font: 12px var(--r-sans); color: var(--r-ink2); text-align: right; }
 .dy-more { margin: 18px 0 0; }

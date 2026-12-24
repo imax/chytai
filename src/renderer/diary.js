@@ -367,6 +367,25 @@
     }
   }
 
+  // Entries of one book in a row on a day are one row with their time in all (Max 2026-12-23, bot №11); a tap shows
+  // each of them under it, and there each opens as before.
+  const openRuns = new Set();
+  const runKey = (r) => `${r[0].day}|${keyOf(r[0])}|${r[r.length - 1].id}`;
+  function runs(es) {
+    const out = [];
+    for (const e of es) {
+      const last = out[out.length - 1];
+      if (last && keyOf(last[0]) === keyOf(e)) last.push(e);
+      else out.push([e]);
+    }
+    return out;
+  }
+  function runRow(r) {
+    const b = bookOf(r[0]);
+    const k = runKey(r);
+    return `<button type="button" class="dy-erow" data-dy-run="${esc(k)}" data-act="dy-run" aria-expanded="${openRuns.has(k)}">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-mt">${hm(sum(r))}<small>${num(r.length)} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>`;
+  }
+
   // ---------- The page ----------
   function enter() {
     wk = 0;
@@ -412,10 +431,10 @@
       const byDay = new Map();
       for (const e of [...es].sort(newest)) (byDay.get(e.day) || byDay.set(e.day, []).get(e.day)).push(e);
       const dayList = [...byDay.keys()];
-      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g" data-dy-g="${d}"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${byDay.get(d).map((e) => {
+      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g" data-dy-g="${d}"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${runs(byDay.get(d)).map((r) => (r.length > 1 ? runRow(r) : "") + (r.length > 1 && !openRuns.has(runKey(r)) ? "" : r.map((e) => {
         const b = bookOf(e);
-        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}${added(e)}</span></button>`;
-      }).join("")}</div>`).join("");
+        return `<button type="button" class="dy-erow${r.length > 1 ? " dy-in" : ""}" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}${added(e)}</span></button>`;
+      }).join(""))).join("")}</div>`).join("");
       if (dayList.length > shownDays) h += `<p class="dy-more"><button type="button" class="r-link" data-act="dy-earlier">Раніше</button></p>`;
     }
     // What the reader counts itself, this month (Max 2026-12-13: «лишити числа внизу щоденника», no minutes).
@@ -523,6 +542,11 @@
     if (t.dataset.dyEntry != null) {
       const x = list().find((y) => y.id === t.dataset.dyEntry);
       return x && edit(x);
+    }
+    if (t.dataset.dyRun != null) {
+      const k = t.dataset.dyRun;
+      openRuns.has(k) ? openRuns.delete(k) : openRuns.add(k);
+      return S()?.render();
     }
     if (act === "dy-other") return open(null);
     if (act === "dy-add") {

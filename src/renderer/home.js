@@ -1926,9 +1926,10 @@
     // книжку» opens the end-of-book screen, and «Позначити покинутою» is a small link on it. «Повернути в «Читаю»»
     // stays a row for a book left already.
     $("#bm-finished").textContent = "Оцінити книжку";
-    // «Мої книжки»'s menu (and a folder's) marks a book left too (Max 2026-12-09); the book's own «⋯» keeps only the way back.
+    // «Мої книжки»'s menu (and a folder's) marks a book left too (Max 2026-12-09); the home page's and the
+    // book's own «⋯» keep only the way back (Max 2026-12-23, bot №10).
     const leave = !menuIn && !b.finished && !b.abandoned;
-    $("#bm-abandon").hidden = !window.reader.libraryAbandoned || (menuIn ? !marks || !b.abandoned : b.finished);
+    $("#bm-abandon").hidden = !window.reader.libraryAbandoned || (menuIn ? !marks || !b.abandoned : b.finished || (page === "home" && !b.abandoned));
     $("#bm-abandon").textContent = leave ? "Позначити покинутою" : "Повернути в «Читаю»";
     // «Зробити непрочитаною» (Max 2026-12-06): a read book, in the book's «⋯» and in «Мої книжки» and a folder's menu.
     $("#bm-unread").hidden = !b.finished || !window.reader.libraryFinished;
@@ -2087,7 +2088,7 @@
     } catch {
       return showNotice("Немає з'єднання.", false);
     }
-    if (r?.site) return window.showDone?.(b.path, r.site, { left: !b.finished && !!window.reader.libraryAbandoned });
+    if (r?.site) return window.showDone?.(b.path, r.site, { left: !b.finished && !!window.reader.libraryAbandoned, unread: !b.finished });
     if (b.finished) return showNotice("Цієї книжки ще немає в каталозі Chytai.", false);
     const redraw = () => ((homeHtml = ""), render());
     b.finished = true;

@@ -9,11 +9,13 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `peek` (`POST /api/library/finished` with `auto` → `/api/reader-read`: href, title, author, status, rating, note;
   nothing changes); `jumped` = the reader has been on under 60% of it (`coverage`: `u.progress[book].cov`, 50 slots of
   2%, filled by `/api/position`; a jump by the contents to the last part, Max 2026-11-28). The card comes every time
-  the end is reached (Max 2026-12-02), not once the site has it read with stars or words; in scroll mode or a PDF it comes again
+  the end is reached (Max 2026-12-02), not once the site has it read with stars or words (`doneRated`); a PDF's comes again
   when the reader leaves the end and comes back while the book has no stars or words (`doneAway`, bot №14). When the catalog has the book, the
   whole screen opens (`#done`: cover, the site's stars, a few words; Max 2026-12-06: no small card, «її непомітно»):
   on pages with a turn past the last page that leaves the page where it was (`doneNext`, wrapped into `rendition.next`;
-  the rounded 100% comes a page early), scrolled to the book's bottom or a PDF's last page at once, unless the server
+  the rounded 100% comes a page early), when scrolling with a pull or a new wheel gesture past the last line (`pullPast`,
+  `wheelPast` → `donePast`; Max 2026-12-23, bot №7–8: arriving at the bottom opens nothing, the last screen is still to be
+  read), on a PDF's last page at once, unless the server
   answers `jumped` (then only the «⋯» → «Оцінити книжку» or a turn past). Only «Опублікувати» changes the
   site (Max: «поки форму не заповнив, на сайті ми нічого не помічаємо»): `POST /api/library/review` → `/api/reader-read`
   with `rating` / `note` = «Прочитано» with them, the same entry as /me/book's form, public. New words from a reader (not
@@ -53,13 +55,15 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the end-of-book screen (`window.showDone`; the site's stars by `GET /api/library/site`, a peek) and marks nothing (Max
   2026-12-05: «Тільки коли заповнюєш форму»): «Опублікувати» marks the book read here and on the site (`/library/review`,
   then `window.bookFinished` redraws); a book the catalog lacks (no form) is marked at once. «Про книжку» has no marks.
+  A book rated on the site but unread here keeps «Опублікувати» on (`doneUnread`), and after publishing `#done-left` hides
+  (Max 2026-12-23, bot №9: the fresh «Прочитано» was gone a second later).
   «Зробити непрочитаною» (Max 2026-12-06; `#bm-unread`, home.js `unread`) is a row of a read book in every book menu (the
   book's «⋯», «Мої книжки», a folder): `POST /api/library/finished {done: false}` drops the reader's mark only (the site's
   shelf changes only by «Опублікувати»), the place stays (`u.unfinished`, list field `again`, is kept but no longer
   needed: a book at 99%+ is «Читаю» anyway); the notice «Знято «Прочитано»» has «Повернути». A new per-book key goes
   into both list builders and the rename / delete key lists.
 
-- Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою»: the end-of-book screen, and since 2026-12-09 again «Мої книжки»'s and a folder's book menu; «Сховати прочитані» hides left books too, Max 2026-12-09): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
+- Reader «Покинуті» (Max 2026-11-30, bot №97; «Позначити покинутою»: the end-of-book screen, and since 2026-12-09 again «Мої книжки»'s and a folder's book menu, not the home page's, Max 2026-12-23, bot №10; «Сховати прочитані» hides left books too, Max 2026-12-09): `POST /api/library/abandoned {path, on}` keeps `u.abandoned[name] = {at, was, now}`; the book leaves «Читаю зараз» and
   the tab «Читаю» for «Покинуті» (shown only when any; home.js `groups.left`). The site's `POST /api/reader-abandon`
   sets «Покинуто» (not over «Прочитано») and drops «Читаю зараз», answering `was` / `now`; `off` with them puts the
   entry back as it was. Read again for 5 minutes (`noteReadingNow`) = `abandoned` goes, the site's reader-now makes it

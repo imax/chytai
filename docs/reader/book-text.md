@@ -20,6 +20,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   which then carries `data-shy-odd` on <html> for `shyAt` (there every soft hyphen is ours). So do words joined by a
   no-break space («руки в\u00A0найбруднішому», Max 2026-12-16: a hole in the line before it), since Chromium's
   hyphenation (Android, Linux) gives up on the whole joined run (`GLUE`, `CHUNK`; runs over 60 characters left alone).
+  Between two Latin words a no-break space becomes a plain one (`looseLatin`, before `shyStressed`; Max 2026-12-23, bot №6:
+  an English book with one after every article left holes; same length, so CFIs stay).
   Chromium never hyphenates a paragraph's last word (a hole in the line before it, Max 2026-12-18, bot №11): an empty
   inline-block `p::after` in `typographyCss` makes it a word like any other (CSS only; not on an empty paragraph, a
   picture's or one with an explanation's block).
