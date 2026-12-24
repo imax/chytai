@@ -750,10 +750,10 @@ function quote({ name, href, entry: e, now }, id) {
   return `<blockquote class="big-quote${long ? " long" : ""}" data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
 <p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>`;
 }
-// Every other reader: name, what they did, their note if any.
+// Every other reader: name, what they did, their note if any (the whole of it: the page folds it).
 function readerLine({ name, href, entry: e, now }, id) {
   const what = [now ? "читає зараз" : "", e.status && !now ? VERB[e.status] + (e.status === "read" && e.year ? ` у ${e.year}` : "") : "", e.copy ? (COPY[e.copy] || "").toLowerCase() : "", e.kids ? "для дітей" : "", e.via ? `як «${e.via.title}»` : ""].filter(Boolean).join(" · ");
-  return `<div class="reader-line"><a href="${attr(href)}"><b>${esc(name)}</b></a><span>${e.rating != null ? `${stars(e.rating)} ` : ""}<span class="muted">${esc(what)}</span>${e.note ? `<span class="note" data-note>${noteOf(e, id)}</span>${NOTE_MORE}` : ""}</span></div>`;
+  return `<div class="reader-line"><a href="${attr(href)}"><b>${esc(name)}</b></a><span>${e.rating != null ? `${stars(e.rating)} ` : ""}<span class="muted">${esc(what)}</span>${e.note ? `<div class="note" data-note>${mdHtml(titleLinks(e.note, e.via ? e.via.id : id))}</div>${NOTE_MORE}` : ""}</span></div>`;
 }
 
 // The book's own actions (Max, 2026-10-30: the «⋯» menu was «unwieldy» on free books and «overwhelming» on the

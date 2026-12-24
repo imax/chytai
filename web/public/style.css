@@ -390,6 +390,8 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .more-writings summary { padding: 12px 0; font-size: 14px; color: var(--muted); cursor: pointer; }
 .reader-line .note { font-size: 16px; margin-top: 4px; -webkit-line-clamp: 4; }
 .reader-line .note.open { display: block; }
+.reader-line .note { overflow-wrap: anywhere; }
+.reader-line .note p + p { margin-top: 0.6em; }
 .about p { font-size: 16px; line-height: 1.65; color: var(--text); }
 .about p + p { margin-top: 0.75em; }
 .about + .small { margin-top: 10px; }
