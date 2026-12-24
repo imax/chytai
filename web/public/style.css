@@ -1094,8 +1094,13 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .more-books[open] > summary { display: none; }
 .more-books .author-grid { margin-top: 28px; }
 .author-blurb { font: 16px/1.5 var(--serif); color: var(--text); margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.author-readers a { flex-direction: column; align-items: flex-start; gap: 2px; }
-.author-readers span { text-align: left; }
+.author-read { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.author-reads:first-of-type .author-read:first-child { padding-top: 0; }
+.author-read .t { font: 600 17px/1.3 var(--serif); }
+.author-read p { font-size: 13px; line-height: 1.6; color: var(--muted); margin-top: 3px; }
+.author-read p a { color: var(--text); }
+.author-read p span { display: inline-block; max-width: 100%; }
+.author-read a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .works-all summary { cursor: pointer; font-size: 14px; color: var(--muted); }
 .works-all[open] summary { margin-bottom: 14px; }
 .pair-line { padding: 8px 0; border-bottom: 1px solid var(--rule); }

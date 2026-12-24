@@ -2762,7 +2762,7 @@ const reports = new (require("./reports").Reports)({ db: store.db, auth, ownerEm
 // if (bg.background) reports.schedule();
 // The welcome letter right after sign-up (welcome-mail.js), while the owner has it switched on.
 const welcomeMail = new WelcomeMail({ store, auth, site: SITE, ownerId: OWNER_ID });
-pages.setReadersWithNote((id) => readersOf(id).find((r) => r.entry.note) || null);
+pages.setReadersWithNote((id) => readersOf(id).filter((r) => r.entry.note));
 const day = (iso) => ((iso = iso || store.shelvesFetched) ? new Date(iso).toLocaleDateString("uk-UA", { timeZone: "Europe/Kyiv" }) : "");
 // A publisher in the lists: its newest books (the ones marked new first), how many there are and are new.
 // A shelf's new books, newest first: a catalog appends its new books at its end (the free shelf does).

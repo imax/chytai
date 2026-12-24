@@ -2372,10 +2372,19 @@ function authorPage({ thin = false, author, about = null, works, hits, user, rea
     const b = w.books[0];
     return `<li${b ? "" : ' class="none"'}><span class="year">${w.year || ""}</span> ${b ? `<a href="${attr(b.href)}">${esc(title)}</a>` : esc(title)}${orig ? ` <span class="alt">${esc(orig)}</span>` : ""}${many && !b && !w.uk ? ` <span class="small muted">· у каталогах поки немає</span>` : ""}</li>`;
   };
+  const blurbOf = (hit) => [hit.book, ...(hit.others || [])].map((b) => b.blurb || "").find((t) => CYR.test(t)) || "";
+  // The words beside a book are why to read it: «The Little Prince… still don't like it» stood first on Saint-Exupéry's
+  // page (Max 2026-12-24). A reader's note rated 4 or more, in Ukrainian; one in English only where there is no blurb.
+  const pitch = (hit) => {
+    const notes = readersWithNote(hit.book.id).filter((r) => (r.entry.rating ?? 5) >= 4);
+    return notes.find((r) => CYR.test(r.entry.note)) || (blurbOf(hit) ? null : notes[0] || null);
+  };
+  // A shop's original title that is a list in capitals («VOL DE NUIT, TERRE DES HOMMES, … Antoine de Saint-Exupéry») is left out.
+  const plainAlt = (t) => (t && !(t.length > 40 && /\p{Lu}{4}/u.test(t)) ? t : "");
   const bigRow = (hit) => {
     const { book, entry } = hit;
     const s = statsOf(book.id);
-    const top = readersWithNote(book.id);
+    const top = pitch(hit);
     // More than a title (2026-12-23): the stars, the language when it is not Ukrainian, the lowest price in stock;
     // under them a reader's note, else the blurb.
     const prices = (book.editions || []).filter((e) => e.status === "є" && !e.adapted && e.format !== "аудіо").map((e) => Number(String(e.price || "").replace(/[^\d]/g, ""))).filter(Boolean);
@@ -2386,13 +2395,12 @@ function authorPage({ thin = false, author, about = null, works, hits, user, rea
     ].filter(Boolean).map((x) => `<span>${x}</span>`).join("<span> · </span>");
     // A translation with no blurb takes its original's; КСД's «Попередження про зміст: …» and «Перевидання в новій
     // обкладинці!» don't use up the three lines.
-    const about = [book, ...(hit.others || [])].map((b) => b.blurb || "").find((t) => CYR.test(t)) || "";
-    const blurb = about.replace(/\s+/g, " ").replace(/^(?:(?:Попередження про зміст|Перевидання)[^.!?]*[.!?]+\s*)+/i, "").slice(0, 400);
+    const blurb = blurbOf(hit).replace(/\s+/g, " ").replace(/^(?:(?:Попередження про зміст|Перевидання)[^.!?]*[.!?]+\s*)+/i, "").slice(0, 400);
     return `<article class="row big">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, "lg")}</a>
   <div class="row-body">
     <h3><a href="${attr(book.href)}">${esc(book.title)}</a></h3>
-    ${hit.others?.length ? hit.others.map((o) => `<p class="orig">${twinLabel(book, o).toLowerCase()}: <a href="${attr(o.href)}">${esc(o.title)}</a></p>`).join("") : book.altTitle ? `<p class="orig">${esc(book.altTitle)}</p>` : ""}
+    ${hit.others?.length ? hit.others.map((o) => `<p class="orig">${twinLabel(book, o).toLowerCase()}: <a href="${attr(o.href)}">${esc(o.title)}</a></p>`).join("") : plainAlt(book.altTitle) ? `<p class="orig">${esc(book.altTitle)}</p>` : ""}
     ${line ? `<p class="meta">${line}</p>` : ""}
     ${top ? `<p class="note">${noteOf(top.entry, book.id)}</p><p class="said">— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a>${top.entry.year ? `, ${top.entry.year}` : ""}</p>` : blurb ? `<p class="author-blurb">${esc(blurb)}</p>` : ""}
     <div class="acts">${entry ? myStatus(entry) : hit.mine ? `<span class="muted small">${esc(STATUS[hit.mine].toLowerCase())}</span>` : wantButton(book, user)}</div>
@@ -2483,13 +2491,35 @@ document.addEventListener("submit", async (e) => {
     .sort((x, y) => isUk(y.book) - isUk(x.book)); // a Ukrainian edition before an English one, as in the other two orders
   const start = picked.length ? (many ? picked : [...picked, ...hits.filter((h) => !picked.includes(h))].sort((x, y) => isUk(y.book) - isUk(x.book))) : !many ? hits : byFame.length === 3 ? byFame : hits.filter((h) => h.readers && !(h.series?.n > 1)).sort((x, y) => isUk(y.book) - isUk(x.book)).slice(0, 3);
   const rest = many ? hits.filter((h) => !start.includes(h) && !inSeries.has(h)).sort((x, y) => !!y.readers - !!x.readers || isUk(y.book) - isUk(x.book)) : [];
+  // Each note once: a collection carries the notes of the book in it («Маленький принц. Листи та публіцистика»).
+  const said = new Set(start.flatMap((h) => readersWithNote(h.book.id).map((r) => r.entry.note)));
   const quotes = many
     ? hits
         .filter((h) => !start.includes(h))
-        .map((h) => ({ h, top: readersWithNote(h.book.id) }))
+        .map((h) => ({ h, top: readersWithNote(h.book.id).find((r) => !said.has(r.entry.note) && said.add(r.entry.note)) }))
         .filter((q) => q.top)
         .slice(0, 3)
     : [];
+  // Collected works, lone volumes and other editions of a work shown above fold under a button: they were seven of
+  // Saint-Exupéry's nine «Інші книжки» (Max 2026-12-24). One or two stay in the grid, and so does the reader's own copy.
+  const COLLECTED = /зібрання|вибрані твори|вибрані праці|(?:collected|complete|selected) works|(?:^|[\s.,(])том\s*\d/i;
+  const workId = (h) => ids(h).map((id) => workOf.get(id)).find(Boolean);
+  const seenWorks = new Set([...start, ...inSeries].map(workId).filter(Boolean));
+  const VOLUME = /(?:книга|кн\.|частина|ч\.|book|vol\.|volume|part)\s*\d/i;
+  const extra = new Set();
+  // Shorter titles first, so that «Камінний господар» stays and «Кассандра. Камінний господар» folds.
+  for (const h of [...rest].sort((x, y) => isUk(y.book) - isUk(x.book) || x.book.title.length - y.book.title.length)) {
+    if (COLLECTED.test(h.book.title)) {
+      if (!h.mine) extra.add(h);
+      continue;
+    }
+    const w = workId(h);
+    if (!w || h.series?.n || VOLUME.test(h.book.title)) continue;
+    if (seenWorks.has(w) && !h.mine) extra.add(h);
+    seenWorks.add(w);
+  }
+  const folded = extra.size >= 3 ? rest.filter((h) => extra.has(h)) : [];
+  if (folded.length) rest.splice(0, rest.length, ...rest.filter((h) => !folded.includes(h)));
   // The reader's own mark on each book: «✓ прочитано», «читаю», «хочу прочитати».
   const mark = (h) => (h.mine ? `<p class="meta muted small">${h.mine === "read" ? "✓ " : ""}${esc(STATUS[h.mine].toLowerCase())}</p>` : "");
   const tile = (h, extra = "") => card(h.book, { avg: h.avg ?? null, by: false, extra: extra + mark(h) });
@@ -2520,32 +2550,42 @@ document.addEventListener("submit", async (e) => {
     : `${start.length ? `<section class="block">${label(many ? "З чого почати" : "Книжки", picked.length ? "" : many ? (start === byFame ? "найвідоміші" : "найбільше читають") : "")}${picked.length && editorial.about && !a.bio ? `<p class="author-note">${esc(editorial.about)}</p>` : ""}<div class="rows">${start.map(bigRow).join("")}</div></section>` : ""}
     ${quotes.length ? `<section class="block">${label("Що кажуть читачі")}<div class="quotes">${quotes.map(({ h, top }) => `<figure><blockquote>${noteOf(top.entry, h.book.id)}</blockquote><figcaption>— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a> про <a href="${attr(h.book.href)}">«${esc(nest(h.book.title))}»</a></figcaption></figure>`).join("")}</div></section>` : ""}
     ${series.map((g) => `<section class="block">${label(`Серія «${esc(nest(g[0].series.name))}»`, seriesNote(g))}<div class="grid five author-grid">${g.map((h) => tile({ ...h, book: { ...h.book, title: shortTitle(h.book.title, h.series.name) } }, `<p class="meta">Книга ${h.series.n}</p>`)).join("")}</div>${missing(g)}</section>`).join("")}
-    ${rest.length ? `<section class="block">${label(start.length || series.length ? `Інші книжки · ${rest.length}` : `Книжки · ${rest.length}`, "спершу українською")}<div class="grid five author-grid">${rest.slice(0, cut).map((h) => tile(h)).join("")}</div>${rest.length > cut ? `<details class="more-books"><summary class="btn">Ще ${books(rest.length - cut)}</summary><div class="grid five author-grid">${rest.slice(cut).map((h) => tile(h)).join("")}</div></details>` : ""}</section>` : ""}`;
-  // Zhadan has 24 readers, two phone screens of them: eight, the rest under a button (a ninth shows at once).
-  const shownReaders = readers.length <= 9 ? 9 : 8;
-  const readerLine = (r) => `<a href="${attr(r.reader.href)}"><b>${esc(r.reader.name)}</b><span>${r.mine?.length ? r.mine.slice(0, 2).map((e) => `${esc(e.book.title)}${e.rating != null ? ` ★${uk(String(e.rating))}` : ""}`).join(", ") + (r.mine.length > 2 ? ` і ще ${r.mine.length - 2}` : "") : `${books(r.count)}, ${count(r.read, "прочитана", "прочитані", "прочитаних")}`}</span></a>`;
+    ${rest.length || folded.length ? `<section class="block">${label(start.length || series.length ? "Інші книжки" : "Книжки", rest.length > 1 ? "спершу українською" : "")}${rest.length ? `<div class="grid five author-grid">${rest.slice(0, cut).map((h) => tile(h)).join("")}</div>` : ""}${rest.length > cut ? `<details class="more-books"><summary class="btn">Ще ${books(rest.length - cut)}</summary><div class="grid five author-grid">${rest.slice(cut).map((h) => tile(h)).join("")}</div></details>` : ""}${folded.length ? `<details class="more-books"><summary class="btn">Зібрання й інші видання · ${folded.length}</summary><div class="grid five author-grid">${folded.map((h) => tile(h)).join("")}</div></details>` : ""}</section>` : ""}`;
+  // Coming events lead the page; with only past ones the block goes last (it said «Найближчих подій немає» over the books).
+  const eventsBlock = authorEvents(events, { past: pastEvents, user, slug: author.slug, on: watching });
+  // Who reads, by book (Max 2026-12-24: «Маленький принц ★5» stood under each of 14 names): the title, then the names
+  // with their ratings, best first. Five books and ten names a book, the other books under a button.
+  const byBook = new Map();
+  for (const r of readers) for (const e of r.mine || []) (byBook.get(e.book.id) || byBook.set(e.book.id, { book: e.book, who: [] }).get(e.book.id)).who.push({ reader: r.reader, rating: e.rating });
+  const readRows = [...byBook.values()].sort((x, y) => y.who.length - x.who.length);
+  const shownRows = readRows.length <= 6 ? 6 : 5;
+  const readRow = ({ book, who }) => {
+    who.sort((x, y) => (y.rating ?? -1) - (x.rating ?? -1));
+    return `<div class="author-read"><a class="t" href="${attr(book.href)}">${esc(book.title)}</a><p>${who.slice(0, 10).map((w, i, all) => `<span><a href="${attr(w.reader.href)}">${esc(w.reader.name)}</a>${w.rating != null ? ` ★${uk(String(w.rating))}` : ""}${i < all.length - 1 ? "," : ""}</span>`).join(" ")}${who.length > 10 ? ` і ще ${who.length - 10}` : ""}</p></div>`;
+  };
   const body = `
 ${head}
 <div class="split">
   <div>
-    ${authorEvents(events, { past: pastEvents, user, slug: author.slug, on: watching })}
+    ${events.length ? eventsBlock : ""}
     ${shelf}
     ${listed.length ? `<section class="block">
       ${label(many ? "Усі твори" : "Ще не на Chytai", author.qid ? `<a href="https://www.wikidata.org/wiki/${attr(author.qid)}" target="_blank" rel="noopener">Wikidata ↗</a>` : "")}
-      ${many || listed.length > 8 ? `<details class="works-all"><summary>${count(listed.length, "твір", "твори", "творів")}${many ? `, ${works.filter((w) => w.books.length).length} з них у нас` : ""}</summary><ul class="works">${listed.map(work).join("")}</ul></details>` : `<ul class="works">${listed.map(work).join("")}</ul>`}
+      ${many || listed.length > 8 ? `<details class="works-all"${listed.length <= 12 ? " open" : ""}><summary>${count(listed.length, "твір", "твори", "творів")}${many ? `, ${works.filter((w) => w.books.length).length} з них у нас` : ""}</summary><ul class="works">${listed.map(work).join("")}</ul></details>` : `<ul class="works">${listed.map(work).join("")}</ul>`}
     </section>` : ""}
+    ${events.length ? "" : eventsBlock}
     ${pairing && many && hits.some((h) => !start.includes(h) && pair(h.book)) ? `<section class="block">${label("Переклади", "лише власнику")}<div class="rows">${hits.filter((h) => !start.includes(h) && pair(h.book)).map((h) => `<div class="pair-line"><a href="${attr(h.book.href)}">${esc(h.book.title)}</a>${pair(h.book)}</div>`).join("")}</div></section>` : ""}
   </div>
   <aside>
-    ${readers.length ? `${label("Хто читає")}<div class="others-list author-readers">${readers.slice(0, shownReaders).map(readerLine).join("")}</div>${readers.length > shownReaders ? `<details class="more-books"><summary class="btn small">Ще ${count(readers.length - shownReaders, "читач", "читачі", "читачів")}</summary><div class="others-list author-readers">${readers.slice(shownReaders).map(readerLine).join("")}</div></details>` : ""}` : ""}
+    ${readRows.length ? `${label("Хто читає")}<div class="author-reads">${readRows.slice(0, shownRows).map(readRow).join("")}</div>${readRows.length > shownRows ? `<details class="more-books"><summary class="btn small">Ще ${books(readRows.length - shownRows)}</summary><div class="author-reads">${readRows.slice(shownRows).map(readRow).join("")}</div></details>` : ""}` : ""}
     ${also.length ? `${label("Ті, хто читає автора, також люблять")}${minis(also)}` : ""}
   </aside>
 </div>${pairScript}`;
   const ld = { "@context": "https://schema.org", "@type": "Person", name: author.name, url: ORIGIN + author.href, ...(author.other ? { alternateName: author.other } : {}), ...(author.qid ? { sameAs: `https://www.wikidata.org/wiki/${author.qid}` } : {}) };
   return layout({ title: author.name, body, user, path: "/author", canonical: author.href, description: `Книжки ${author.name} на Chytai: ${books(hits.length)}${inUk && inUk < hits.length ? `, ${inUk} українською` : ""}, оцінки й нотатки читачів, де взяти.`, noindex: thin, jsonld: ld });
 }
-// The reader with the longest note on a book, for the author page.
-let readersWithNote = () => null;
+// The readers with a note on a book, for the author page.
+let readersWithNote = () => [];
 const setReadersWithNote = (fn) => (readersWithNote = fn);
 
 // ---- «Книжкові події», /calendar (calendar.js; Max 2026-11-15, design B «За типом» from a design canvas) ----
