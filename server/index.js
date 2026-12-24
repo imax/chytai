@@ -3408,19 +3408,33 @@ const DIARY_AUTO_MIN = 3;
 function diaryAuto(acct) {
   const out = [];
   const infoOf = ownBookInfo(); // an uploaded file's own title, never its file name (Max 2026-12-15: «613a…_dim-dlja-doma.epub»)
-  // When the book was last read that day (its place's time, `posAt`), so the page puts the book read last first among
-  // the day's entries, hand ones included (Max 2026-12-15, bot №8). An earlier day's last time isn't kept: none.
+  // When the book was last read that day, so the page puts the book read last first among the day's entries, hand ones
+  // included (Max 2026-12-15, bot №8): `readLast` (stats.js). Days before 2026-12-24 have none (Max: a book opened again
+  // the next day fell to the end of the day before): its place's time (`posAt`) when it is of that day, else the last
+  // explanation asked in it that day.
   const posAt = state.users[acct]?.posAt || {};
+  let asked = null; // book -> its explanations' times, read only when an entry needs them
+  const askedAt = (name, day) => {
+    if (!asked) {
+      asked = new Map();
+      for (const t of store.items.talks(acct)) if (t.at) (asked.get(t.book) || asked.set(t.book, []).get(t.book)).push(t.at);
+    }
+    const noon = Date.parse(`${day}T12:00:00Z`);
+    return Math.max(0, ...(asked.get(name) || []).filter((at) => Math.abs(at - noon) < 86400000 && statsDay(at) === day));
+  };
   const lastAt = (name, day) => {
+    const kept = state.stats.days[day].readLast?.[acct]?.[name];
+    if (kept) return kept;
     const at = Math.max(posAt[name]?.at || 0, posAt[`${name}#reflow`]?.at || 0);
-    return at && statsDay(at) === day ? at : 0;
+    return at && statsDay(at) === day ? at : askedAt(name, day);
   };
   for (const [day, d] of Object.entries(state.stats?.days || {})) {
     for (const [name, sec] of Object.entries(d.readBooks?.[acct] || {})) {
       if (paper.NAME.test(name) || sec < DIARY_AUTO_MIN * 60) continue;
       const id = `a${day.replace(/-/g, "")}${crypto.createHash("sha1").update(name).digest("hex").slice(0, 10)}`;
       const info = infoOf(acct, name);
-      out.push({ id, day, min: Math.round(sec / 60), path: name, title: info.title || name.replace(/^[0-9a-f]{8,}_/, "").replace(/\.[a-z0-9]+$/i, ""), author: info.authors[0] || "", auto: true, ...(lastAt(name, day) ? { at: lastAt(name, day) } : {}) });
+      const at = lastAt(name, day);
+      out.push({ id, day, min: Math.round(sec / 60), path: name, title: info.title || name.replace(/^[0-9a-f]{8,}_/, "").replace(/\.[a-z0-9]+$/i, ""), author: info.authors[0] || "", auto: true, ...(at ? { at } : {}) });
     }
   }
   return out;

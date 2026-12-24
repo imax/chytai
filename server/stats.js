@@ -85,7 +85,7 @@ function aiBudgetDenied(req) {
 // 2026-10-29, the gaps between page turns). The reader page counts the seconds a book is on screen, the tab is
 // visible and the reader did something in the last few minutes (reading-time.js), and sends them about once a
 // minute: POST /api/reading { books: { name: seconds } }. Kept per day: readSec[account] in total and
-// readBooks[account][book]. Accounts only, as for explanations; guests and shared links are not counted.
+// readBooks[account][book], its last time in readLast. Accounts only, as for explanations; guests and shared links are not counted.
 const READ_GAP = 5 * 60 * 1000; // a pause this long ends a sitting (noteReadingNow)
 const lastReading = new Map(); // account -> time of its last report, in memory only
 // `at` (2026-11-08, offline reading): the start of an earlier hour whose seconds the page kept (read offline, or
@@ -127,6 +127,9 @@ function recordReading(acct, books, at, dev = "desktop-browser", off = null) {
     (d.readSec ??= {})[acct] = (d.readSec[acct] || 0) + add;
     const mine = ((d.readBooks ??= {})[acct] ??= {});
     mine[name] = (mine[name] || 0) + add;
+    // When the book was last read that day: «Щоденник»'s order (index.js diaryAuto).
+    const last = ((d.readLast ??= {})[acct] ??= {});
+    last[name] = Math.max(last[name] || 0, past ? at : now);
   }
   const bump = (field, key, n) => n > 0 && ((d[field] ??= {})[key] = (d[field][key] || 0) + n);
   bump("readDev", dev, added);

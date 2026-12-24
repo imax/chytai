@@ -12,7 +12,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   screen (Max 2026-12-13: the iPhone showed what was there before the Android's entry).
   E-books read in the reader write themselves (Max 2026-12-13, round 4 of the canvas): `diaryAuto` in server/index.js
   makes, at each GET, one entry a book a day from `days[d].readBooks[acct]` (the active seconds), from 3 minutes, no paper
-  books, its `at` = the book's place's time when that is on the same day (the book read last comes first, bot №8); id `a<YYYYMMDD><sha1 of the name, 10>`, `auto: true`, nothing kept. A PUT with that id (changed) is a kept entry
+  books, its `at` = when the book was last read that day (`days[d].readLast`, stats.js; for days before 2026-12-24 its place's time or its last explanation of that day), so the book read last comes first (bot №8); id `a<YYYYMMDD><sha1 of the name, 10>`, `auto: true`, nothing kept. A PUT with that id (changed) is a kept entry
   that wins; a DELETE of it keeps `{id, day, gone}` (GET drops it). The page writes «у Читалці» under such a row, a hand entry its time under the minutes (only on its own day, bot №26); the
   sheet's starting time ignores them (`lastMin`). Under the sheet's book: «Цього тижня: 3 год 43 хв» with that book's days as
   small bars in the same line, no labels, from its first entry of the last 4 weeks (7 days at least) to today (`doneHtml`,
