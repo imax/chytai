@@ -2491,15 +2491,6 @@ document.addEventListener("submit", async (e) => {
     .sort((x, y) => isUk(y.book) - isUk(x.book)); // a Ukrainian edition before an English one, as in the other two orders
   const start = picked.length ? (many ? picked : [...picked, ...hits.filter((h) => !picked.includes(h))].sort((x, y) => isUk(y.book) - isUk(x.book))) : !many ? hits : byFame.length === 3 ? byFame : hits.filter((h) => h.readers && !(h.series?.n > 1)).sort((x, y) => isUk(y.book) - isUk(x.book)).slice(0, 3);
   const rest = many ? hits.filter((h) => !start.includes(h) && !inSeries.has(h)).sort((x, y) => !!y.readers - !!x.readers || isUk(y.book) - isUk(x.book)) : [];
-  // Each note once: a collection carries the notes of the book in it («Маленький принц. Листи та публіцистика»).
-  const said = new Set(start.flatMap((h) => readersWithNote(h.book.id).map((r) => r.entry.note)));
-  const quotes = many
-    ? hits
-        .filter((h) => !start.includes(h))
-        .map((h) => ({ h, top: readersWithNote(h.book.id).find((r) => !said.has(r.entry.note) && said.add(r.entry.note)) }))
-        .filter((q) => q.top)
-        .slice(0, 3)
-    : [];
   // Collected works, lone volumes and other editions of a work shown above fold under a button: they were seven of
   // Saint-Exupéry's nine «Інші книжки» (Max 2026-12-24). One or two stay in the grid, and so does the reader's own copy.
   const COLLECTED = /зібрання|вибрані твори|вибрані праці|(?:collected|complete|selected) works|(?:^|[\s.,(])том\s*\d/i;
@@ -2548,7 +2539,6 @@ document.addEventListener("submit", async (e) => {
   const shelf = !hits.length
     ? `<section class="block">${label("Книжки")}<p class="muted">Поки ні в каталогах, ні в читачів.</p></section>`
     : `${start.length ? `<section class="block">${label(many ? "З чого почати" : "Книжки", picked.length ? "" : many ? (start === byFame ? "найвідоміші" : "найбільше читають") : "")}${picked.length && editorial.about && !a.bio ? `<p class="author-note">${esc(editorial.about)}</p>` : ""}<div class="rows">${start.map(bigRow).join("")}</div></section>` : ""}
-    ${quotes.length ? `<section class="block">${label("Що кажуть читачі")}<div class="quotes">${quotes.map(({ h, top }) => `<figure><blockquote>${noteOf(top.entry, h.book.id)}</blockquote><figcaption>— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a> про <a href="${attr(h.book.href)}">«${esc(nest(h.book.title))}»</a></figcaption></figure>`).join("")}</div></section>` : ""}
     ${series.map((g) => `<section class="block">${label(`Серія «${esc(nest(g[0].series.name))}»`, seriesNote(g))}<div class="grid five author-grid">${g.map((h) => tile({ ...h, book: { ...h.book, title: shortTitle(h.book.title, h.series.name) } }, `<p class="meta">Книга ${h.series.n}</p>`)).join("")}</div>${missing(g)}</section>`).join("")}
     ${rest.length || folded.length ? `<section class="block">${label(start.length || series.length ? "Інші книжки" : "Книжки", rest.length > 1 ? "спершу українською" : "")}${rest.length ? `<div class="grid five author-grid">${rest.slice(0, cut).map((h) => tile(h)).join("")}</div>` : ""}${rest.length > cut ? `<details class="more-books"><summary class="btn">Ще ${books(rest.length - cut)}</summary><div class="grid five author-grid">${rest.slice(cut).map((h) => tile(h)).join("")}</div></details>` : ""}${folded.length ? `<details class="more-books"><summary class="btn">Зібрання й інші видання · ${folded.length}</summary><div class="grid five author-grid">${folded.map((h) => tile(h)).join("")}</div></details>` : ""}</section>` : ""}`;
   // Coming events lead the page; with only past ones the block goes last (it said «Найближчих подій немає» over the books).

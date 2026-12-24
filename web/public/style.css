@@ -1089,13 +1089,9 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .grid.author-grid { gap: 28px 16px; }
 .author-grid h3 { overflow-wrap: anywhere; hyphens: auto; }
 .author-grid .meta { white-space: nowrap; overflow: hidden; }
-.quotes { display: grid; gap: 22px; }
 .book-quote { margin: 0; }
 .book-quote blockquote { font: italic 21px/1.45 var(--serif); color: var(--text); text-wrap: pretty; }
 .book-quote figcaption { font-size: 13px; color: var(--muted); margin-top: 10px; }
-.quotes blockquote { margin: 0; font: 18px/1.45 var(--serif); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.quotes figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
-.quotes figcaption a { color: var(--ink); }
 .more-books > summary { list-style: none; margin-top: 28px; display: inline-block; }
 .more-books > summary::-webkit-details-marker { display: none; }
 .more-books[open] > summary { display: none; }
