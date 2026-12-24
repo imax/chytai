@@ -2508,7 +2508,11 @@ class Store {
     // as the Ukrainian book: its name and language come from the first Ukrainian edition (2026-11-15).
     if (eds && edited && isRussian(out)) {
       // Ukrainian letters in the edition's own name: a shop's «Рейс (мовою оригіналу)» marked «українська» is not one.
-      const uk = out.editions.find((e) => !isRussian(e) && /[іїєґ]/i.test(e.title || "") && !/мовою оригіналу/i.test(e.title || ""));
+      // A name with none of those letters («Цитадель», «Ребекка») goes by the author's: «Антуан де Сент-Екзюпері», marked
+      // Ukrainian by the shop (2026-12-24: one reader's Russian import hid the Ukrainian «Цитадель» from its author's page).
+      const ukrainian = (e) => /[іїєґ]/i.test(e.title || "") || (/^(uk|укр)/i.test(e.language || "") && /[а-я]/i.test(e.title || "") && !/[ыэъё]/i.test(e.title || "") && /[іїєґ]/i.test(e.author || ""));
+      const uks = out.editions.filter((e) => !isRussian(e) && ukrainian(e) && !/мовою оригіналу/i.test(e.title || ""));
+      const uk = uks.find((e) => !/(?:^|[\s.,(])том\s*\d/i.test(e.title)) || uks[0]; // «Цитадель», not «Цитадель. Том 2»
       if (uk) {
         out.title = workName(uk.title) || uk.title;
         out.language = uk.language || "українська";

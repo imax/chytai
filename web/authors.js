@@ -446,7 +446,7 @@ function matchWorks(store, author, works) {
   const books = author.ids.map((id) => store.book(id)).filter(Boolean);
   const titles = (b) => {
     const all = [b.title, b.altTitle, store.ukTitles?.[b.id]?.uk, ...(b.editions || []).flatMap((e) => [e.title, e.altTitle])].filter(Boolean);
-    return new Set(all.flatMap((t) => [t, t.replace(/\s*\(.*?\)\s*/g, " "), ...t.split(/\.\s+|\s*\(|\)\s*/)]).map(norm).filter((t) => t.length >= 3));
+    return new Set(all.flatMap((t) => [t, t.replace(/\s*\(.*?\)\s*/g, " "), ...t.split(/\.\s+|\s*\(|\)\s*|\s+\/\s+/)]).map(norm).filter((t) => t.length >= 3));
   };
   const index = books.map((b) => ({ b, t: titles(b) }));
   // «Gulag: A History» is our «Gulag», «Red Famine» our «Red Famine: Stalin's War on Ukraine»: the name before the colon
