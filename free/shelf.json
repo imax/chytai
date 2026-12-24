@@ -1180,5 +1180,15 @@
     "group": "Англійською",
     "wanted": true,
     "source": "https://standardebooks.org/ebooks/louisa-may-alcott/little-women"
+  },
+  {
+    "name": "poe-the-raven.epub",
+    "title": "The Raven",
+    "authors": [
+      "Edgar Allan Poe"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/1065"
   }
 ]
