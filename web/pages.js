@@ -2385,13 +2385,11 @@ function authorPage({ thin = false, author, about = null, works, hits, user, rea
     const { book, entry } = hit;
     const s = statsOf(book.id);
     const top = pitch(hit);
-    // More than a title (2026-12-23): the stars, the language when it is not Ukrainian, the lowest price in stock;
-    // under them a reader's note, else the blurb.
-    const prices = (book.editions || []).filter((e) => e.status === "є" && !e.adapted && e.format !== "аудіо").map((e) => Number(String(e.price || "").replace(/[^\d]/g, ""))).filter(Boolean);
+    // More than a title (2026-12-23): the stars and the language when it is not Ukrainian; under them a reader's note,
+    // else the blurb.
     const line = [
       s.avg != null ? `${stars(s.avg)} · ${count(s.rated, "оцінка", "оцінки", "оцінок")}` : "",
       isUk(book) ? "" : esc(LANG_ADV[String(book.language || "").toLowerCase()] || ""),
-      prices.length ? `від ${Math.min(...prices)} ₴` : "",
     ].filter(Boolean).map((x) => `<span>${x}</span>`).join("<span> · </span>");
     // A translation with no blurb takes its original's; КСД's «Попередження про зміст: …» and «Перевидання в новій
     // обкладинці!» don't use up the three lines.
