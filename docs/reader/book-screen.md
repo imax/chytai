@@ -57,6 +57,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   then `window.bookFinished` redraws); a book the catalog lacks (no form) is marked at once. «Про книжку» has no marks.
   A book rated on the site but unread here keeps «Опублікувати» on (`doneUnread`), and after publishing `#done-left` hides
   (Max 2026-12-23, bot №9: the fresh «Прочитано» was gone a second later).
+  Words typed on the screen and not published stay on the device (localStorage `chytai:done-drafts`, with the stars, the
+  last 20 books; renderer.js `keepDraft`) and come back when it opens again; published or emptied = no draft.
   «Зробити непрочитаною» (Max 2026-12-06; `#bm-unread`, home.js `unread`) is a row of a read book in every book menu (the
   book's «⋯», «Мої книжки», a folder): `POST /api/library/finished {done: false}` drops the reader's mark only (the site's
   shelf changes only by «Опублікувати»), the place stays (`u.unfinished`, list field `again`, is kept but no longer

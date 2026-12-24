@@ -1133,6 +1133,34 @@ function doneStars(n) {
     b.classList.toggle("half", n != null && r === n + 0.5);
   }
 }
+// Words typed on the screen and not published yet stay on this device (2026-12-24: closing the screen lost them), the
+// last 20 books: { path: { note, rating, was, user, at } }. Another reader's draft on the same device, or one begun
+// before the site's words changed (`was`), is not used. An emptied field keeps no draft: the site's words come back.
+const DONE_DRAFTS = "chytai:done-drafts";
+function doneDrafts() {
+  try {
+    return JSON.parse(localStorage.getItem(DONE_DRAFTS)) || {};
+  } catch {
+    return {};
+  }
+}
+function doneDraft(path) {
+  const d = doneDrafts()[path];
+  return d && d.user === (settings.user || "") && d.was === (doneSite?.note || "").trim() ? d : null;
+}
+function keepDraft() {
+  if (!doneBook || !doneSite) return;
+  const note = $("#done-note").value;
+  const was = (doneSite.note || "").trim();
+  const all = doneDrafts();
+  if (!note.trim() && !all[doneBook]) return;
+  delete all[doneBook];
+  if (note.trim() && note.trim() !== was) all[doneBook] = { note, rating: $("#done").dataset.rating, was, user: settings.user || "", at: Date.now() };
+  const last = Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20);
+  try {
+    localStorage.setItem(DONE_DRAFTS, JSON.stringify(Object.fromEntries(last)));
+  } catch {}
+}
 function doneState() {
   const rating = $("#done").dataset.rating === "" ? null : Number($("#done").dataset.rating);
   const note = $("#done-note").value.trim();
@@ -1151,8 +1179,9 @@ function openDone() {
   $("#done-author").textContent = doneSite.author || current?.author || "";
   $("#done-link").removeAttribute("href");
   if (doneSite.status === "read" && doneSite.href) $("#done-link").href = doneSite.href;
-  doneStars(doneSite.rating);
-  $("#done-note").value = doneSite.note || "";
+  const draft = doneDraft(doneBook);
+  doneStars(draft ? (draft.rating === "" ? null : Number(draft.rating)) : doneSite.rating);
+  $("#done-note").value = draft?.note ?? (doneSite.note || "");
   doneState();
   // The cover the home screen shows (the reader's own, else the file's); none = no picture.
   const img = $("#done-cover img");
@@ -1187,8 +1216,9 @@ $("#done-stars").addEventListener("click", (e) => {
   const r = Number(star.dataset.r);
   doneStars(Number($("#done").dataset.rating) === r ? r - 0.5 : r);
   doneState();
+  keepDraft();
 });
-$("#done-note").addEventListener("input", doneState);
+$("#done-note").addEventListener("input", () => (doneState(), keepDraft()));
 $("#done-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const { rating, note } = doneState();
@@ -1200,6 +1230,7 @@ $("#done-form").addEventListener("submit", async (e) => {
     if (!r?.site) throw new Error(r?.error || "site");
     doneSite = r.site;
     doneUnread = false;
+    keepDraft(); // published: the draft goes (words typed meanwhile stay)
     // Published = read: a stray tap here took the mark off again a second later (Max 2026-12-23, bot №9).
     $("#done-left").hidden = true;
     window.bookFinished?.(doneBook);
