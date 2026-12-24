@@ -58,6 +58,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - The author page (`pages.js authorPage`, `/author/:slug` in server.js): four books or fewer are all rows and the works list
   is «Ще не на Chytai»; more get «З чого почати», series and a grid. `authors.matchWorks` ties a Wikidata work to our books,
   also by the name before a colon («Gulag: A History») when it is the author's only one. «Також люблять»: same genre only.
+  Collected works, lone volumes and other editions of a shown work fold under «Зібрання й інші видання» from three up
+  (never a series volume or the reader's own copy). «Хто читає» is grouped by book; past-only events come last; a note is
+  shown once, and only one rated 4 or more stands in for a blurb.
 - «З чого почати» on author pages is the pass `author-start`; `server.js authorStart()` reads it.
   A pick names one edition; `authorStart` widens it to the original and its translations (`p.ids`), so hiding or
   re-pairing an edition doesn't drop the book from the block.
