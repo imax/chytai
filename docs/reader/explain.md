@@ -13,6 +13,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   Since 2026-12-25 every reader's model is Opus 5.6 at effort medium (`EFFORT` in src/ai.js; the other models run at
   low). 6 requests, first word / whole / cost: 5.5 low 2.2 / 7.6 s, $0.030; 5.6 low 0.9 / 4.9 s, $0.027 (one wrong
   fact); 5.6 medium 0.9 / 5.2 s, $0.027. Opus 5.6 has no fast mode on the Claude API, so the fast option stays 5.5.
+  Book links: 31 kept cards where 5.5 had named one, asked again: 5.5 names a book in 21, 5.6 medium in 24 (24 books
+  each). Always rerun the old model too: the kept answer alone overstates it.
 
 - Reader: an explanation put away (its card closed) is a two-line block under the paragraph its passage ends in; a
   tap opens the whole text there and closes it (Max 2026-11-17, like the old articles' inline block; the dotted
