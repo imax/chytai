@@ -790,13 +790,13 @@
     el.className = "rate";
     el.dataset.id = id;
     const year = new Date().getFullYear();
-    el.innerHTML = `<span class="muted small">прочитано</span><span class="rate-stars" role="group" aria-label="Оцінка">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-r="${n}" title="${n} з 5">★</button>`).join("")}</span><select class="rate-year" aria-label="Рік"><option value="">рік?</option>${Array.from({ length: 10 }, (_, i) => `<option>${year - i}</option>`).join("")}</select>`;
+    el.innerHTML = `<span class="muted small">прочитано</span><span class="rate-stars" role="group" aria-label="Оцінка">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-r="${n}" title="${n} з 5">★</button>`).join("")}</span><select class="rate-year" aria-label="Рік"><option value="">рік?</option>${Array.from({ length: 10 }, (_, i) => `<option${i ? "" : " selected"}>${year - i}</option>`).join("")}</select>`;
     return el;
   };
   const saveRate = async (box, field, value) => {
     box.classList.add("saving");
     try {
-      const r = await fetch(`/api/entry/${encodeURIComponent(box.dataset.id)}`, { method: "POST", body: new URLSearchParams({ [field]: value, ...(box.dataset.status ? { status: box.dataset.status } : {}), back: "1" }), credentials: "same-origin" });
+      const r = await fetch(`/api/entry/${encodeURIComponent(box.dataset.id)}`, { method: "POST", body: new URLSearchParams({ [field]: value, ...(box.dataset.status ? { status: box.dataset.status } : {}), ...(box.closest("[data-start]") ? { old: "1" } : {}), back: "1" }), credentials: "same-origin" });
       if (!r.ok) throw new Error(r.status);
       box.classList.remove("failed");
     } catch {

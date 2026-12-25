@@ -2582,6 +2582,33 @@ app.post("/agent/sens", agentOk, (req, res) => {
 app.get("/agent/pubshops", agentOk, (req, res) => res.json({ links: JSON.parse(store.db.get("pubshops:links") || "null")?.books || 0, last: JSON.parse(store.db.get("pubshops:last") || "null"), shops: pubshops.status() }));
 // «Чи варто читати?» on book pages (advice.js): Claude, by the reader's own shelf, on a click.
 const bookpage = new BookPage({ apiKey: process.env.ANTHROPIC_API_KEY || "", sens, log: console.log });
+// Once (meta `fix:year-dainty-1225`, Max's OK 2026-12-25): the year and day the reader lost for one book of the owner's.
+if (process.env.CHYTAI_ROLE !== "jobs" && !store.db.get("fix:year-dainty-1225")) {
+  const e = store.entry(OWNER_ID, "bombs-on-aunt-dainty");
+  if (e?.status === "read" && e.year == null) {
+    Object.assign(e, { year: 2026, readOn: "2026-12-24" });
+    store.writeEntry(OWNER_ID, store.canonical("bombs-on-aunt-dainty"), e);
+  }
+  store.db.set("fix:year-dainty-1225", new Date().toISOString());
+}
+// Once (meta `fix:year-clicked-1225` keeps which; Max 2026-12-25: «якщо клікали то став 2026»): books readers marked read
+// and rated here with a tap, one or two in an hour, get 2026. Three and more in an hour (old books rated in a row) and
+// imported ones wait for his word.
+if (process.env.CHYTAI_ROLE !== "jobs" && !store.db.get("fix:year-clicked-1225")) {
+  const first = store.db.prepare("SELECT reader, book, MIN(at) AS at FROM rated WHERE how = 'site' GROUP BY reader, book").all();
+  const times = new Map();
+  for (const r of first) times.set(r.reader, [...(times.get(r.reader) || []), Date.parse(r.at)]);
+  const done = [];
+  for (const { reader, book, at } of first) {
+    const e = store.entry(reader, book);
+    if (reader === OWNER_ID || e?.status !== "read" || e.year != null || !String(e.added || "").startsWith("2026")) continue;
+    if (times.get(reader).filter((t) => Math.abs(t - Date.parse(at)) < 3600e3).length >= 3) continue;
+    e.year = 2026;
+    store.writeEntry(reader, store.canonical(book), e);
+    done.push([reader, store.canonical(book)]);
+  }
+  store.db.set("fix:year-clicked-1225", JSON.stringify({ at: new Date().toISOString(), done }));
+}
 const advice = new Advice({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
 const genreTrial = new (require("./genretrial").GenreTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", genres: pages.GENRES, log: console.log });
 const origTrial = new (require("./origtrial").OrigTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
@@ -5149,6 +5176,7 @@ app.post("/me/now", signed, (req, res) => {
 });
 
 const STATUSES = ["read", "reading", "want", "abandoned"];
+const kyivYear = () => Number(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" }).slice(0, 4));
 app.post("/api/entry/:id", signed, (req, res) => {
   const b = req.body;
   const patch = {};
@@ -5165,6 +5193,9 @@ app.post("/api/entry/:id", signed, (req, res) => {
     patch.kids = b.kids === "1";
     if (patch.kids) patch.status = "";
   }
+  // One tap «Прочитано» on a book new to the shelf: this year (Max 2026-12-25: «якщо клікали то став 2026»); the year stands
+  // beside the stars to change. Not on /start (`old`): the books rated there were read any time.
+  if (patch.status === "read" && !("year" in patch) && b.old !== "1" && !store.entry(req.user.id, req.params.id)) patch.year = kyivYear();
   const e = store.setEntry(req.user.id, req.params.id, patch);
   if (!e) return res.status(404).send("Немає такої книжки");
   // «Уся серія»: the same on every volume (the note stays here); volumes we only knew of get a book and
@@ -5253,7 +5284,7 @@ app.get("/do/:what/:id", signed, (req, res) => {
   if (!id || !store.book(id)) return res.redirect("/me");
   const what = req.params.what;
   if (!store.entry(req.user.id, id)) {
-    if (["want", "read", "reading"].includes(what)) store.setEntry(req.user.id, id, { status: what });
+    if (["want", "read", "reading"].includes(what)) store.setEntry(req.user.id, id, { status: what, ...(what === "read" ? { year: kyivYear() } : {}) });
     else if (what === "kids") store.setEntry(req.user.id, id, { kids: true, status: "" });
     else if (what === "paper") store.setEntry(req.user.id, id, { copy: "paper" });
     else if (what === "now") {
