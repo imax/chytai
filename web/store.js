@@ -94,6 +94,8 @@ const isRussian = (b) => {
   const lang = String(b?.language || "").toLowerCase();
   // A Ukrainian translation of such a writer is a Ukrainian book; anything else of theirs is not.
   if (RU_AUTHOR.test(b?.author || "") && !/^(uk|укр)/.test(lang) && !/[іїєґ]/i.test(b?.title || "")) return true;
+  // Google calls some Russian editions English («Impact Mapping: Как повысить …»): the title decides then.
+  if (/^(en|англ)/.test(lang) && /[а-яё]/i.test(b?.title || "") && langGuess(b.title) === "ru") return true;
   if (lang) return /^(ru|рос)/.test(lang);
   const text = `${b?.title || ""} ${b?.author || ""}`;
   if (/[а-яё]/i.test(b?.title || "") && langGuess(b.title) === "ru") return true;
@@ -871,6 +873,8 @@ class Store {
     }
     for (const b of Object.values(this.lib.books)) {
       if (!b.cycle?.n) continue;
+      // Goodreads names some series in Russian («Ринсвинд, Коэн и волшебники» on «Колір магії»): not on other books.
+      if (/[ыэъё]/i.test(b.cycle.name) && !isRussian(b)) continue;
       const key = byName.get(norm(b.cycle.name)) || `goodreads:${norm(b.cycle.name)}`;
       if (!this.cycleInfo.has(key)) this.cycleInfo.set(key, { name: b.cycle.name, members: [] });
       set(b.id, key, b.cycle.n);
@@ -889,7 +893,7 @@ class Store {
       for (const { item } of ser.items) if (!item.bundle) set(item.id, key, (nest && nest.n.get(item.volume)) || item.volume);
       if (!this.cycleInfo.has(key)) this.cycleInfo.set(key, { name: ser.name, members: [] });
     }
-    for (const [id, c] of [...this.cycles]) for (const t of this.translations.get(id) || []) set(t, c.key, c.n);
+    for (const [id, c] of [...this.cycles]) if (!/[ыэъё]/i.test(this.cycleInfo.get(c.key)?.name || "")) for (const t of this.translations.get(id) || []) set(t, c.key, c.n);
     for (const [id, c] of this.cycles) (this.cycleIds.get(c.key) || this.cycleIds.set(c.key, []).get(c.key)).push({ n: c.n, id });
     // Of two books at one place (an original and its translation) the Ukrainian one comes first.
     const uk = (id) => (/[а-яіїєґ]/i.test(this.lib.books[id]?.title || this.shelfItems.get(id)?.item.title || "") ? 0 : 1);

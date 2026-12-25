@@ -12,6 +12,20 @@
   "Артур Дойль": "Артур Конан Дойль"
  },
  "edits": {
+  "osada-tserkvy-sviatoho-spasa": {"language": "російська"},
+  "ely-vodu-yz-pod-krana": {"language": "російська"},
+  "sandro-yz-chehema": {"language": "російська"},
+  "yskusstvo-liubyt-yssledovanye-pryrody-liubvy": {"language": "російська"},
+  "ostrov-sokrovyshch": {"language": "російська"},
+  "ybytsa": {"language": "російська"},
+  "chaika-po-ymeny-dzhonatan-lyvynhston": {"language": "російська"},
+  "proshloe-dolzhno-umeret": {"language": "російська"},
+  "obshchestvo-mertvykh-poetov": {"language": "російська"},
+  "bytva": {"language": "російська"},
+  "toshnota": {"language": "російська"},
+  "hymn": {"language": "російська"},
+  "chuzhak": {"language": "російська"},
+  "kamera-No5-khokh-au": {"language": "російська"},
   "am-tm": {"language": "українська"},
   "vriatui-sebe": {"language": "українська"},
   "blyskuchyi-agile-brilliant-agile-project-management": {"language": "українська"},
@@ -372,7 +386,12 @@
   ["naibahatshyi-cholovik-u-vavyloni", "samyi-bohatyi-chelovek-v-vavylone"],
   ["robinzon-kruzo", "robynzon-kruzo"],
   ["nauka-storitelinhu-chomu-istorii-vplyvaiut-na-nas-i-yak-nymy", "vnutrennyi-rasskazchyk-kak-nauka-o-mozghe-pomohaet-sochyniat"],
-  ["try-mushketera", "три-мушкетери"]
+  ["try-mushketera", "три-мушкетери"],
+  ["ostriv-skarbiv-stivenson", "ostrov-sokrovyshch"],
+  ["chaika-na-im-ya-dzhonatan-livinhston", "chaika-po-ymeny-dzhonatan-lyvynhston"],
+  ["mystetstvo-liubovi-fromm", "yskusstvo-liubyt-yssledovanye-pryrody-liubvy"],
+  ["nudota-sartr", "toshnota"],
+  ["himn", "hymn"]
  ],
  "series": [
   {"name": "Silo", "uk": "Бункер", "books": ["wool-silo", "shift", "dust"]}
