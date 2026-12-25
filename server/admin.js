@@ -9,6 +9,7 @@ const PRICES = {
   "claude-opus-5-5-fast": [8, 40, 0.4, 10], // fast mode: twice the price (ai.js "-fast")
   "claude-opus-5": [5, 25, 0.5, 6.25],
   "claude-opus-4-8": [5, 25, 0.5, 6.25],
+  "claude-sonnet-5-6": [2, 10, 0.1, 2.5],
   "claude-sonnet-5-5": [2, 10, 0.2, 2.5],
   "claude-sonnet-5": [2, 10, 0.2, 2.5],
   "claude-haiku-5-5": [0.1, 0.5, 0.01, 0.125],

@@ -4,9 +4,15 @@
 const Anthropic = require("@anthropic-ai/sdk");
 
 const NAME = /^paper-[a-f0-9]{10}\.paper$/;
-const COVER_MODEL = "claude-haiku-5-5";
-const PAGE_MODEL = "claude-sonnet-5-5";
-const PAGENUM_RETRY_MODEL = "claude-opus-5-5";
+// Models and effort: 2026-12-25 comparison, docs/reader/paper-books.md. Sonnet 5.6 always thinks a little, so its
+// max_tokens leaves room for that; Sonnet 5.5's thinking is turned off with "between_tools" ("disabled" is a 400).
+const COVER_MODEL = "claude-sonnet-5-5";
+const COVER_OPTS = { thinking: { type: "between_tools" } };
+const PAGE_MODEL = "claude-sonnet-5-6";
+const PAGE_OPTS = { output_config: { effort: "low" } };
+const PAGENUM_RETRY = { model: "claude-opus-5-6", opts: { output_config: { effort: "medium" } } };
+const STORY_MODEL = "claude-sonnet-5-5";
+const TEXT_MODEL = "claude-haiku-5-5"; // title pages, a suggested question, dictation
 
 const COVER_PROMPT = `This is a photo of a book cover (or a spine or title page). Read the book's title and author as printed.
 Answer with JSON only, no other text: {"title": "...", "author": "..."}. Keep the language and spelling of the cover. Leave out series names, slogans and publisher blurbs. If there is no book in the photo, answer {"title": "", "author": ""}.`;
@@ -28,15 +34,17 @@ Put the transcription, and nothing else, between <text> and </text>. No comments
 // Only the page number (2026-11-04: transcribing the whole page for it was slow and its number got lost).
 const PAGENUM_PROMPT = `This is a photo of a printed book, one page or two facing pages, maybe at an angle. Find the printed page number (in a corner, at the top or bottom of the page, in the outer margin or beside the running head; for two pages, the right-hand page's; when only the left-hand page shows its number, as on a page that ends a chapter, that number plus one). Answer with the number only, digits, nothing else. If no page number is visible, answer "none".`;
 
-async function ask(apiKey, model, prompt, image, mediaType, maxTokens = 4000) {
+// `opts`: more request fields (effort, thinking); `onText(all)`: the answer so far, each time more of it comes.
+async function ask(apiKey, model, prompt, image, mediaType, { maxTokens = 4000, opts = {}, onText = null } = {}) {
   const client = new Anthropic({ apiKey });
   const content = image ? [{ type: "image", source: { type: "base64", media_type: mediaType, data: image.toString("base64") } }, { type: "text", text: prompt }] : prompt;
-  const msg = await client.messages.create({ model, max_tokens: maxTokens, messages: [{ role: "user", content }] });
+  const params = { model, max_tokens: maxTokens, ...opts, messages: [{ role: "user", content }] };
+  const msg = onText ? await client.messages.stream(params).on("text", (_, all) => onText(all)).finalMessage() : await client.messages.create(params);
   return { text: msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim(), usage: msg.usage, model: msg.model };
 }
 
 async function readCover(apiKey, image, mediaType) {
-  const r = await ask(apiKey, COVER_MODEL, COVER_PROMPT, image, mediaType);
+  const r = await ask(apiKey, COVER_MODEL, COVER_PROMPT, image, mediaType, { opts: COVER_OPTS });
   const json = r.text.match(/\{[\s\S]*\}/);
   let out = { title: "", author: "" };
   try {
@@ -46,8 +54,24 @@ async function readCover(apiKey, image, mediaType) {
   return { ...out, usage: r.usage, model: r.model };
 }
 
-async function readPage(apiKey, image, mediaType, marked = false) {
-  const r = await ask(apiKey, PAGE_MODEL, marked ? MARKED_PROMPT : PAGE_PROMPT, image, mediaType);
+// The part of a page's answer that can be shown while the rest is still coming: without the PAGE line, the tags or a
+// piece of either.
+function partText(raw, marked) {
+  let text = raw;
+  if (marked) {
+    const at = raw.indexOf("<text>");
+    if (at < 0) return "";
+    text = raw.slice(at + 6).replace(/<\/text>[\s\S]*$/, "").replace(/<[a-z/]*$/, "");
+  }
+  text = text.trimStart();
+  if (!text.includes("\n") && "PAGE:".startsWith(text.slice(0, 5))) return "";
+  return text.replace(/^PAGE:[^\n]*\n/, "").trim();
+}
+
+// `onPart(text)`: the page's text so far, for a note that fills in while the photo is read.
+async function readPage(apiKey, image, mediaType, marked = false, onPart = null) {
+  const onText = onPart && ((all) => onPart(partText(all, marked)));
+  const r = await ask(apiKey, PAGE_MODEL, marked ? MARKED_PROMPT : PAGE_PROMPT, image, mediaType, { maxTokens: 8000, opts: PAGE_OPTS, onText });
   // The marked text comes between tags: the model sometimes wrote first how it read the marks, in English, and that
   // went into the reader's note (Max 2026-11-29, bot report 98). No tags = the old way, the whole answer.
   const tagged = marked && r.text.match(/<text>([\s\S]*?)(?:<\/text>|$)/);
@@ -65,8 +89,8 @@ async function readPage(apiKey, image, mediaType, marked = false) {
 // gave no page, «Не побачив номер сторінки 214»). `calls` = each call's { usage, model }, for the costs.
 async function readPageNumber(apiKey, image, mediaType) {
   const calls = [];
-  for (const model of [PAGE_MODEL, PAGENUM_RETRY_MODEL]) {
-    const r = await ask(apiKey, model, PAGENUM_PROMPT, image, mediaType, 20);
+  for (const { model, opts } of [{ model: PAGE_MODEL, opts: PAGE_OPTS }, PAGENUM_RETRY]) {
+    const r = await ask(apiKey, model, PAGENUM_PROMPT, image, mediaType, { maxTokens: 2000, opts });
     calls.push({ usage: r.usage, model: r.model });
     const n = Number(r.text.match(/\d{1,5}/)?.[0] || 0);
     if (n > 0) return { page: n, calls };
@@ -87,7 +111,7 @@ Answer with JSON only: {"title": "...", "author": "..."}. Leave a field empty wh
 ${hint}
 ${text}`;
   const client = new Anthropic({ apiKey });
-  const msg = await client.messages.create({ model: COVER_MODEL, max_tokens: 300, thinking: { type: "disabled" }, messages: [{ role: "user", content: prompt }] });
+  const msg = await client.messages.create({ model: TEXT_MODEL, max_tokens: 300, thinking: { type: "disabled" }, messages: [{ role: "user", content: prompt }] });
   const raw = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
   let out = { title: "", author: "" };
   try {
@@ -103,7 +127,7 @@ async function suggest(apiKey, { title, author, page, last }) {
   const prompt = `A reader is reading a printed copy of «${title}»${author ? ` by ${author}` : ""}${page ? `, now around page ${page}` : ""}.
 ${last ? `Their last question about it was: «${last.q}»\nThe answer began: «${last.a.slice(0, 600)}»\nSuggest one short follow-up question they might want to ask next.` : "Suggest one short question they might want to ask about the book at this point: context, characters, ideas, words or history a reader often wonders about."}
 The question in Ukrainian, at most 9 words, natural and specific to this book, no spoilers beyond where they are. Answer with JSON only: ["…"]. If you don't know the book, make it general but useful.`;
-  const r = await ask(apiKey, COVER_MODEL, prompt);
+  const r = await ask(apiKey, TEXT_MODEL, prompt);
   let list = [];
   try {
     list = JSON.parse(r.text.match(/\[[\s\S]*\]/)?.[0] || "[]");
@@ -117,7 +141,7 @@ async function tidy(apiKey, { title, author, text, ebook = false }) {
   const prompt = `A reader dictated this by voice while reading ${ebook ? "" : "a printed copy of "}«${title}»${author ? ` by ${author}` : ""}. Speech recognition gave raw words without punctuation, sometimes with misheard words:
 <dictation>${text}</dictation>
 Rewrite it as the reader meant it: add punctuation and sentence capitals, put titles of books and works in «» with capitals as usual in Ukrainian (a word like «роман» before a title is not a name), fix obviously misheard words and names. Keep the reader's words, order and language; don't add, explain or shorten anything. Answer with the text only.`;
-  const r = await ask(apiKey, COVER_MODEL, prompt);
+  const r = await ask(apiKey, TEXT_MODEL, prompt);
   let out = r.text.replace(/^<dictation>|<\/dictation>$/g, "").trim();
   if (!out || out.length > text.length * 1.6 + 20) out = text;
   return { text: out, usage: r.usage, model: r.model };
@@ -142,7 +166,7 @@ Rewrite the notes so they include what this page adds. Write in Ukrainian, short
 Хто є хто: each named person (and what others call them), one line each: who they are, their relation to the narrator or others.
 Що сталося: the events so far in story order, one line each, with the page in brackets; merge and shorten older lines first.
 Only what the pages say: nothing from what you may know about this book, no guesses (if the text only suggests something, say «схоже»). Under ${STORY_MAX - 500} characters in all. Answer with the notes only.`;
-  const r = await ask(apiKey, PAGE_MODEL, prompt, null, null, 2500);
+  const r = await ask(apiKey, STORY_MODEL, prompt, null, null, { maxTokens: 2500 });
   return { text: r.text.replace(/^<notes>|<\/notes>$/g, "").trim().slice(0, STORY_MAX), usage: r.usage, model: r.model };
 }
 
@@ -165,4 +189,4 @@ function listEntry(name, p, u) {
   };
 }
 
-module.exports = { NAME, readCover, readTitlePage, readPage, readPageNumber, updateStory, suggest, tidy, stripImages, listEntry, COVER_MODEL, PAGE_MODEL };
+module.exports = { NAME, readCover, readTitlePage, readPage, readPageNumber, updateStory, suggest, tidy, stripImages, listEntry };

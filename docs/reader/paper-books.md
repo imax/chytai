@@ -11,6 +11,14 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   The Android app never gets a `capture` file input (paper.js `ANDROID_APP`): react-native-webview leaves it unanswered
   until Android's camera permission is granted, and Chromium then ignores every later file input («Вибрати файл» too)
   until the app restarts (2026-12-18, a tester). The cover's photo there is our own camera sheet (`camera(hint)`).
+  Models for photos (server/paper.js, 2026-12-25; 256 requests on 2 real and 4 made-up pages, 8 covers, median time of
+  the whole answer): Sonnet 5.6 low reads a page (4.7 → 3.8 s), a marked passage (4.9 → 3.3 s, and it keeps to the
+  mark better) and the page number (1.4 → 0.8 s); it always thinks, so never a small `max_tokens`. A big marked passage
+  still takes 8–12 s, nearly all of it thinking. Covers: Sonnet 5.5 with thinking off (1.7 → 0.9 s; Haiku read
+  «Пожирач тріхів»). Haiku without thinking loses most of a big marked passage. The notes on what was read
+  (`updateStory`) stay on Sonnet 5.5, the question to ask and dictation on Haiku. A 1200 px photo is no quicker than 1600.
+  A photo for a note fills the field as it is read (`/api/paper/scan?stream=1`, lines of JSON `{part}`, bridge
+  `paperScanLive`); the field is read-only and «Зберегти» off meanwhile; cut off half way, the note's text is as it was.
   A photo's page number: Sonnet, then Opus when it sees none (`readPageNumber`, bot №18); the reader's log says
   «paper: page number N|none, calls, ms»; a photo question doesn't wait for it (Max 2026-12-25: it goes at once with `pageOld`, the photo shows the number; the card's «стор.» comes when it is read). Misses are tracked (bot №24): stats day
   `pagenum` {n, none} and the last 40 missed photos for 30 days in `DATA_DIR/pagenum-miss`; `GET

@@ -1692,6 +1692,31 @@
     paperSeen: (name) => api("POST", `/api/paper/${encodeURIComponent(name)}/seen`, {}).catch(() => {}),
     // `learn`: a paper book's name; its page then goes into what the reader has read (a page photo without a question).
     paperScan: async (kind, blob, learn = "") => (await api("POST", `/api/paper/scan?${new URLSearchParams({ kind, ...(learn ? { learn } : {}) })}`, blob)).json(),
+    // The same for a note: `onPart(text so far)` while the photo is read, then the whole answer.
+    paperScanLive: async (kind, blob, onPart) => {
+      const res = await api("POST", `/api/paper/scan?${new URLSearchParams({ kind, stream: "1" })}`, blob);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      let out = null;
+      const take = (line) => {
+        const m = line.trim() && JSON.parse(line);
+        if (!m) return;
+        if (m.error) throw new Error(m.error);
+        if (m.part !== undefined) onPart(m.part);
+        else out = m;
+      };
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const lines = (buf + decoder.decode(value, { stream: true })).split("\n");
+        buf = lines.pop();
+        lines.forEach(take);
+      }
+      take(buf);
+      if (!out) throw new TypeError("network: the answer was cut off");
+      return out;
+    },
     // «Про книжку» of a paper book before it is added (the cover's card): { before } / { building } / { none }.
     paperGuide: async (title, author, peek = false) => (await api("GET", `/api/guide?${new URLSearchParams({ paper: "1", title, author: author || "", ...(peek ? { peek: "1" } : {}) })}`)).json(),
     // The search page with nothing typed: every note, the newest first (a part kept on the device).

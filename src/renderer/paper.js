@@ -25,7 +25,7 @@
   let noteQuote = false; // the note being written is a quote from the book, not the reader's own thought (Max 2026-11-04)
   let noteDraft = ""; // its text, kept across redraws (an answer streaming in redraws the page)
   let notePage = 0; // the page the text from a photo came from
-  let noteBusy = false; // the text of a photo for the note is being read
+  let noteBusy = false; // the text of a photo for the note is being read (into the field as it comes, so no typing or saving then)
   let openChat = null; // the question unfolded in the list
   let lit = ""; // a note or a question opened from the panel's search, lit for a moment (reveal)
   let litTimer = 0;
@@ -354,10 +354,10 @@
             ${on && c.turns.length && !live?.busy ? `<form class="pp-fq" data-pp-fq="${esc(c.id)}"><input class="pp-fq-in" type="text" autocomplete="off" enterkeyhint="send" placeholder="Уточнити…" /><button type="submit" aria-label="Надіслати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>` : ""}</div>`;
         }).join("")}${moreChats}</section>` : ""}
       <section class="pp-notes"><div class="r-sec-head"><h2>Нотатки${notes.length ? ` · ${notes.length}` : ""}</h2><button type="button" class="pp-addnote" data-pp="note">+ Нотатка</button></div>
-        ${adding ? `<form class="pp-ask pp-noteform" data-pp-form><textarea id="pp-note" rows="3" placeholder="Думка, цитата або що перечитати">${esc(noteDraft)}</textarea>
+        ${adding ? `<form class="pp-ask pp-noteform" data-pp-form><textarea id="pp-note" rows="3" placeholder="Думка, цитата або що перечитати"${noteBusy ? " readonly" : ""}>${esc(noteDraft)}</textarea>
           ${noteBusy ? `<div class="pp-note-busy"><span class="spinner"></span>Розпізнаю текст…</div>` : ""}
           <div class="pp-ask-row"><button type="button" class="pp-tool" data-pp="img-note" title="Текст з фото чи скріншота" aria-label="Текст з фото чи скріншота">${svgCam}</button>
-            <button type="button" class="pp-tool${window.Dictation.field() === "pp-note" ? " on" : ""}" data-pp="mic-note" title="Надиктувати" aria-label="Надиктувати">${svgMic}</button><span class="pp-ask-sp"></span><button type="submit" class="r-pill">Зберегти</button></div></form>` : ""}
+            <button type="button" class="pp-tool${window.Dictation.field() === "pp-note" ? " on" : ""}" data-pp="mic-note" title="Надиктувати" aria-label="Надиктувати">${svgMic}</button><span class="pp-ask-sp"></span><button type="submit" class="r-pill"${noteBusy ? " disabled" : ""}>Зберегти</button></div></form>` : ""}
         ${sortedNotes.length ? sortedNotes.map((n) => editing === n.id
           ? `<form class="pp-ask pp-noteform" data-pp-edit="${esc(n.id)}"><textarea id="pp-note-edit" rows="3">${esc(n.text)}</textarea>
             <div class="pp-ask-row"><span class="pp-ask-sp"></span><button type="button" class="r-link" data-pp="cancel-edit">Скасувати</button><button type="submit" class="r-pill">Зберегти</button></div></form>`
@@ -645,28 +645,37 @@
     if (!shot) return;
     URL.revokeObjectURL(shot.thumb);
     const b = book;
-    noteBusy = true;
+    const before = noteDraft.trim();
+    const joined = (text) => (before ? `${before}\n\n` : "") + text;
+    noteBusy = adding = true;
     redraw();
     try {
       const marked = shot.marked?.marked;
       const pic = marked ? await (await fetch(`data:image/jpeg;base64,${shot.marked.data}`)).blob() : shot.small;
-      const r = await window.reader.paperScan(marked ? "marked" : "page", pic);
-      if (!same(b)) return;
+      const r = await window.reader.paperScanLive(marked ? "marked" : "page", pic, (part) => {
+        // «×» or another book meanwhile: the text has nowhere to go.
+        if (!same(b) || !adding) return;
+        noteDraft = joined(part);
+        const el = $("#pp-note");
+        if (el) (el.value = noteDraft), (el.scrollTop = el.scrollHeight);
+      });
+      if (!same(b)) return void (noteDraft = before);
       seenPage(r.page);
+      if (!adding) return; // the form was closed meanwhile
       if (!r.text) showNotice(marked ? "Не вдалося прочитати обведене." : "На фото не знайшлося тексту.", false);
       else {
         // Text off a photo into an empty note is the book's words: a quote.
-        if (!noteDraft.trim()) noteQuote = true;
-        noteDraft = (noteDraft.trim() ? `${noteDraft.trim()}\n\n` : "") + r.text;
+        if (!before) noteQuote = true;
+        noteDraft = joined(r.text);
         if (r.page) notePage = r.page;
       }
     } catch (err) {
+      if (adding) noteDraft = before; // half a passage is no quote
       showNotice(offline(err, "розпізнати фото"), false);
+    } finally {
+      noteBusy = false;
+      if (same(b)) redraw();
     }
-    noteBusy = false;
-    if (!same(b)) return;
-    adding = true;
-    redraw();
   }
 
   // ---------- Marking the photo (v3, Max: «обвести кружечком… і щоб він зразу пояснював обведене») ----------
