@@ -2797,7 +2797,7 @@ function readerList() {
   const year = new Date().getFullYear();
   return auth
     .readers()
-    .map((r) => ({ reader: pub(r), rows: store.library(r.id).filter((x) => !x.kids) }))
+    .map((r) => ({ reader: pub(r), rows: othersRows(store.library(r.id)).filter((x) => !x.kids) }))
     .filter((c) => c.rows.some((r) => r.rating != null)) // no ratings yet: not listed (Max 2026-10-26)
     .sort((a, b) => b.rows.length - a.rows.length)
     .map(({ reader, rows }) => {
@@ -3433,13 +3433,13 @@ function libraryRows(reader, as = (rows) => rows) {
   return rows;
 }
 // A shelf as others see it: a Russian edition is shown as the Ukrainian book, when we know which (store.ukTwin); once,
-// when the reader has both.
+// when the reader has both. One with no Ukrainian book is seen only by its reader.
 function othersRows(rows) {
   const has = new Set(rows.map((r) => store.canonical(r.id)));
   return rows.flatMap((r) => {
-    const twin = isRussian(r.book) && store.ukTwin(r.id);
-    if (!twin) return [r];
-    if (has.has(twin.id)) return [];
+    if (!isRussian(r.book)) return [r];
+    const twin = store.ukTwin(r.id);
+    if (!twin || has.has(twin.id)) return [];
     has.add(twin.id);
     return [{ ...r, id: twin.id, book: twin }];
   });
@@ -4909,8 +4909,11 @@ app.get("/book/:id", (req, res) => {
   // For a day only: addresses move as works part and merge, and a browser keeps a bare 301 forever.
   if (store.href(id) !== `/book/${encodeURIComponent(req.params.id)}`) return res.set("Cache-Control", "public, max-age=86400").redirect(301, store.href(id));
   // A Russian edition's page is for the readers who have it; others get the Ukrainian book (2026-12-25).
-  const uk = !store.entry(req.user?.id, id) && isRussian(store.book(id)) && store.ukTwin(id);
-  if (uk) return res.set("Cache-Control", "no-store").redirect(302, uk.href);
+  if (!store.entry(req.user?.id, id) && isRussian(store.book(id))) {
+    const uk = store.ukTwin(id);
+    if (uk) return res.set("Cache-Control", "no-store").redirect(302, uk.href);
+    return res.status(404).send(pages.messagePage({ title: "Немає такої книжки", text: "", user: req.user }));
+  }
   // After bookFor: a draft shelf's rows are gone before they fold into the shop's.
   const book = withShops(bookFor(req, store.bookPage(id), !!store.entry(req.user?.id, id)));
   if (!book) return res.status(404).send(pages.messagePage({ title: "Немає такої книжки", text: "", user: req.user }));

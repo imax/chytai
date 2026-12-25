@@ -1034,7 +1034,7 @@ class Store {
     // Leave existing links and bare URLs as they are.
     return md
       .split(/(\[[^\]]*\]\([^)]*\)|https?:\/\/\S+)/)
-      .map((part, i) => (i % 2 ? part : part.replace(re, (t, _, at) => (map.get(t) === self || (!/\s/.test(t) && sentenceStart(part, at, i === 0)) ? t : `[${t}](${this.href(map.get(t))})`))))
+      .map((part, i) => (i % 2 ? part : part.replace(re, (t, _, at) => (map.get(t) === self || this.isRu(map.get(t)) || (!/\s/.test(t) && sentenceStart(part, at, i === 0)) ? t : `[${t}](${this.href(map.get(t))})`))))
       .join("")
       .split(/(\[[^\]]*\]\([^)]*\)|https?:\/\/\S+)/)
       .map((part, i) => (i % 2 ? part : this.linkForms(part, self)))
