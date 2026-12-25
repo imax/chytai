@@ -785,18 +785,31 @@
 
   // Stars and the year after «Прочитано» on someone else's shelf (pages.js rateLine): each tap is saved
   // in the background; the stars stay lit up to the chosen one and can be changed.
+  const yearSelect = () => {
+    const year = new Date().getFullYear();
+    return `<select class="rate-year" aria-label="Рік"><option value="">рік?</option>${Array.from({ length: 10 }, (_, i) => `<option${i ? "" : " selected"}>${year - i}</option>`).join("")}</select>`;
+  };
+  // The first stars of a read book take this year, unless it has one (the server does the same): the year shows beside
+  // the stars, to be changed there (Max 2026-12-25).
+  const firstYear = (box) => {
+    if (!box.querySelector(".rate-year")) box.insertAdjacentHTML("beforeend", yearSelect());
+    const sel = box.querySelector(".rate-year");
+    const had = box.dataset.year;
+    if (had && ![...sel.options].some((o) => o.value === had)) sel.add(new Option(had, had));
+    if (had) sel.value = had;
+    else if (!sel.value) sel.value = String(new Date().getFullYear());
+  };
   const rateLine = (id) => {
     const el = document.createElement("span");
     el.className = "rate";
     el.dataset.id = id;
-    const year = new Date().getFullYear();
-    el.innerHTML = `<span class="muted small">прочитано</span><span class="rate-stars" role="group" aria-label="Оцінка">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-r="${n}" title="${n} з 5">★</button>`).join("")}</span><select class="rate-year" aria-label="Рік"><option value="">рік?</option>${Array.from({ length: 10 }, (_, i) => `<option${i ? "" : " selected"}>${year - i}</option>`).join("")}</select>`;
+    el.innerHTML = `<span class="muted small">прочитано</span><span class="rate-stars" role="group" aria-label="Оцінка">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-r="${n}" title="${n} з 5">★</button>`).join("")}</span>${yearSelect()}`;
     return el;
   };
   const saveRate = async (box, field, value) => {
     box.classList.add("saving");
     try {
-      const r = await fetch(`/api/entry/${encodeURIComponent(box.dataset.id)}`, { method: "POST", body: new URLSearchParams({ [field]: value, ...(box.dataset.status ? { status: box.dataset.status } : {}), ...(box.closest("[data-start]") ? { old: "1" } : {}), back: "1" }), credentials: "same-origin" });
+      const r = await fetch(`/api/entry/${encodeURIComponent(box.dataset.id)}`, { method: "POST", body: new URLSearchParams({ [field]: value, ...(box.dataset.status ? { status: box.dataset.status } : {}), back: "1" }), credentials: "same-origin" });
       if (!r.ok) throw new Error(r.status);
       box.classList.remove("failed");
     } catch {
@@ -812,6 +825,7 @@
     // again (Max, 2026-10-30: «перший тап повна зірка, другий тап половинка»).
     const r = Number(star.dataset.r);
     const n = Number(box.dataset.rating) === r ? r - 0.5 : r;
+    if (!box.dataset.rating) firstYear(box);
     box.dataset.rating = n;
     for (const b of box.querySelectorAll(".rate-stars button")) {
       b.classList.toggle("on", Number(b.dataset.r) <= n);

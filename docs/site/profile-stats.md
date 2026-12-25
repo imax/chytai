@@ -8,7 +8,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - The year of a book marked «Прочитано» (Max 2026-12-25): this year when the book was on the shelf with another status and
   no year came with the tap (`setEntry`; the edit form fills «Рік» itself, app.js), and when it is published from the
   reader with no year here (`/api/reader-read`). A book new to the shelf marked by a tap gets this year too
-  (`/api/entry`), changed right beside the stars; not on /start, in a chat (/mcp) or an import: read any time.
+  (`/api/entry`), changed right beside the stars;
+  so do the first stars of a read book without a year, on the shelf and /start too (the year then appears beside them,
+  app.js `firstYear`). Not in a chat (/mcp) or an import.
 - The shelf (`store.library`) orders a year by `readOn`, the last read on top, then the books with no day in their
   old order (Max 2026-12-19: books finished in December sat under ones finished before).
 - `/@<nick>/stats` (`statsPage` in pages.js, after Max's maxua.com/books): year tabs, the year's covers as one wall

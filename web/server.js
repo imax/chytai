@@ -5180,9 +5180,11 @@ app.post("/api/entry/:id", signed, (req, res) => {
     patch.kids = b.kids === "1";
     if (patch.kids) patch.status = "";
   }
-  // One tap «Прочитано» on a book new to the shelf: this year (Max 2026-12-25: «якщо клікали то став 2026»); the year stands
-  // beside the stars to change. Not on /start (`old`): the books rated there were read any time.
-  if (patch.status === "read" && !("year" in patch) && b.old !== "1" && !store.entry(req.user.id, req.params.id)) patch.year = kyivYear();
+  // One tap «Прочитано» on a book new to the shelf, or the first stars of a read book: this year, unless the book has one
+  // (Max 2026-12-25: «по дефолту рік має бути поточним, але можна його змінити»); the year stands beside the stars.
+  const had = store.entry(req.user.id, req.params.id);
+  const readNow = (patch.status ?? had?.status) === "read" && !patch.kids;
+  if (readNow && !("year" in patch) && !had?.year && (!had || (patch.rating != null && had.rating == null))) patch.year = kyivYear();
   const e = store.setEntry(req.user.id, req.params.id, patch);
   if (!e) return res.status(404).send("Немає такої книжки");
   // «Уся серія»: the same on every volume (the note stays here); volumes we only knew of get a book and

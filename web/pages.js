@@ -246,8 +246,9 @@ const myStatus = (e) => `<span class="muted small">${esc(e.status ? STATUS[e.sta
 // stars and the year right in the row, so it needs no trip to one's own shelf (Olena's feedback, 2026-10-23).
 // app.js builds the same after the button; each tap is saved in the background.
 const rateYears = () => Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i);
-const rateLine = (id, label = "прочитано", { year = true, rating = null, status = "" } = {}) =>
-  `<span class="rate${rating != null ? " rated" : ""}" data-id="${attr(id)}"${rating != null ? ` data-rating="${rating}"` : ""}${status ? ` data-status="${attr(status)}"` : ""}>${label ? `<span class="muted small">${label}</span>` : ""}<span class="rate-stars" role="group" aria-label="Оцінка">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-r="${n}" title="${n} з 5"${rating != null && n <= rating ? ' class="on"' : rating != null && n === rating + 0.5 ? ' class="half"' : ""}>★</button>`).join("")}</span>${year ? `<select class="rate-year" aria-label="Рік"><option value="">рік?</option>${rateYears().map((y) => `<option>${y}</option>`).join("")}</select>` : ""}</span>`;
+// `readIn`: the entry's own year. With `year: false` the year comes after the first star (app.js), this one by default.
+const rateLine = (id, label = "прочитано", { year = true, rating = null, status = "", readIn = null } = {}) =>
+  `<span class="rate${rating != null ? " rated" : ""}" data-id="${attr(id)}"${readIn ? ` data-year="${readIn}"` : ""}${rating != null ? ` data-rating="${rating}"` : ""}${status ? ` data-status="${attr(status)}"` : ""}>${label ? `<span class="muted small">${label}</span>` : ""}<span class="rate-stars" role="group" aria-label="Оцінка">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-r="${n}" title="${n} з 5"${rating != null && n <= rating ? ' class="on"' : rating != null && n === rating + 0.5 ? ' class="half"' : ""}>★</button>`).join("")}</span>${year ? `<select class="rate-year" aria-label="Рік"><option value="">рік?</option>${[...rateYears(), ...(readIn && !rateYears().includes(readIn) ? [readIn] : [])].map((y) => `<option${y === readIn ? " selected" : ""}>${y}</option>`).join("")}</select>` : ""}</span>`;
 const markButtons = (book, user) => `<span class="marks">${wantButton(book, user)}${wantButton(book, user, { label: "Прочитано", status: "read" })}</span>`;
 
 // The status, rating and copy of an entry as one quiet line: «★★★★★ 5 · прочитано · на папері».
@@ -1458,8 +1459,8 @@ function libraryPage({ og = "", yours = null, part = "", clubTopics = [], lists 
       const y = !r.volumes && yours?.get(r.id); // only for the chip «Є у ваших»: no line of shops under the book (Max 2026-12-07, «тут зайве»)
       // A read book without a rating gets the stars right on one's own shelf: a list added on /add is rated here in
       // a tap per book (Max 2026-12-21, the giveaway asks for 5 rated books).
-      const stars = own && !r.volumes && r.status === "read" && r.rating == null ? rateLine(r.id, "", { year: false, status: "read" }) : "";
-      const action = own ? `${stars ? `<span class="own-rate">${stars}</span>` : ""}<a class="text-link small" href="${attr(edit)}">змінити</a>` : user && mineIds ? (mineIds.has(r.id) ? (rateable(mineIds.get(r.id), r.id) ? rateLine(r.id) : myStatus(mineIds.get(r.id))) : "") : "";
+      const stars = own && !r.volumes && r.status === "read" && r.rating == null ? rateLine(r.id, "", { year: false, status: "read", readIn: r.year }) : "";
+      const action = own ? `${stars ? `<span class="own-rate">${stars}</span>` : ""}<a class="text-link small" href="${attr(edit)}">змінити</a>` : user && mineIds ? (mineIds.has(r.id) ? (rateable(mineIds.get(r.id), r.id) ? rateLine(r.id, "прочитано", { readIn: mineIds.get(r.id).year }) : myStatus(mineIds.get(r.id))) : "") : "";
       return [head + (r.volumes ? seriesRow(r, { action, data }) : bookRow(b, { entry: r, action, id: r.id, data: y ? `${data} data-yours="1"` : data })), !r.kids];
     });
   const parts = twoParts(list, FIRST.rows, part);
@@ -3109,7 +3110,7 @@ const START_GOAL = 3;
 const shortTitle = (t) => String(t || "").split(/\s*[.:]\s+/)[0] || t;
 function startPage({ user, books, rated, forYou = [], next = "" }) {
   const done = rated >= START_GOAL;
-  const row = ({ book, entry }) => `<div class="hit">${cover(book, "sm")}<span><b><a href="${attr(book.href)}">${esc(book.title)}</a></b>${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}</span>${rateLine(book.id, "", { year: false, rating: entry?.rating ?? null, status: "read" })}</div>`;
+  const row = ({ book, entry }) => `<div class="hit">${cover(book, "sm")}<span><b><a href="${attr(book.href)}">${esc(book.title)}</a></b>${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}</span>${rateLine(book.id, "", { year: entry?.rating != null, rating: entry?.rating ?? null, status: "read", readIn: entry?.year })}</div>`;
   const body = `
 ${pageHead({ kicker: "Перші кроки", title: forYou.length ? "Що читати далі" : "Оцініть три книжки", lead: forYou.length ? "Підібрали за вашими оцінками. Що більше оцінок, то точніше." : "Які з них ви читали? За оцінками підберемо, що читати далі." })}
 <section class="start" data-start data-goal="${START_GOAL}" data-rated="${rated}">
