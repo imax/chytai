@@ -3894,7 +3894,7 @@ function addAside(noGoodreads = false) {
 }
 const addCrumbs = `<p class="add-k"><a href="/me">Моя полиця</a> · <b>Додати книжки</b></p>`;
 // The example shows a few shapes a line can take, so nobody thinks there is one right way (Max, 2026-10-22).
-const ADD_EXAMPLE = "Тигролови\nІнтернат Жадан\nПісня Ахілла\nГемінгвей нічого не знає, Артур Дронь";
+const ADD_EXAMPLE = "Тигролови\nПісня відкритого шляху\nExpanse\nГейман Американські боги";
 // `skip`: right after sign-up, «Пізніше» (or «До Читалки» for one who came from the reader) goes there.
 // An empty shelf sees Goodreads before the list to paste: most shelves here came from it.
 const addGoodreads = () => `<a class="add-gr" href="/import/goodreads"><span class="add-gr-t">Є полиця на Goodreads?</span><span class="muted">Перенесіть її за хвилину, з оцінками й відгуками.</span><span class="btn primary">Перенести з Goodreads</span></a>`;
