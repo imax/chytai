@@ -2582,20 +2582,6 @@ app.post("/agent/sens", agentOk, (req, res) => {
 app.get("/agent/pubshops", agentOk, (req, res) => res.json({ links: JSON.parse(store.db.get("pubshops:links") || "null")?.books || 0, last: JSON.parse(store.db.get("pubshops:last") || "null"), shops: pubshops.status() }));
 // «Чи варто читати?» on book pages (advice.js): Claude, by the reader's own shelf, on a click.
 const bookpage = new BookPage({ apiKey: process.env.ANTHROPIC_API_KEY || "", sens, log: console.log });
-// Once (meta `fix:year-rows-1225` keeps which; Max's OK 2026-12-25): the 74 books readers rated here three and more in an
-// hour get 2026 too, as the ones rated one at a time did (`fix:year-clicked-1225`). Ratings up to that night's copy only,
-// the ones counted for him; imported books stay as they are.
-if (process.env.CHYTAI_ROLE !== "jobs" && !store.db.get("fix:year-rows-1225")) {
-  const done = [];
-  for (const { reader, book } of store.db.prepare("SELECT reader, book FROM rated WHERE how = 'site' GROUP BY reader, book HAVING MIN(at) < '2026-12-25T02:39'").all()) {
-    const e = store.entry(reader, book);
-    if (reader === OWNER_ID || e?.status !== "read" || e.year != null || !String(e.added || "").startsWith("2026")) continue;
-    e.year = 2026;
-    store.writeEntry(reader, store.canonical(book), e);
-    done.push([reader, store.canonical(book)]);
-  }
-  store.db.set("fix:year-rows-1225", JSON.stringify({ at: new Date().toISOString(), done }));
-}
 const advice = new Advice({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
 const genreTrial = new (require("./genretrial").GenreTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", genres: pages.GENRES, log: console.log });
 const origTrial = new (require("./origtrial").OrigTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
