@@ -24,6 +24,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - A Ukrainian book and its original are paired in `web/seed/matches.json`: `translations` (`[original, uk]`, slugs or
   ids) always stand, even next to another Ukrainian translation; `different` pairs are never linked. Check with
   `store.linkTranslations()` and `store.pairLog` (kept / dropped with tier) on the test DB.
+- A Russian edition from a reader's import is paired with the Ukrainian book the same way, `[uk, ru]` (233 pairs,
+  2026-12-25). Its reader sees their own row; others get the Ukrainian book on the shelf and in the statistics
+  (`othersRows`, server.js), `/book/<ru>` leads there (`store.ukTwin`), and ratings are shared. Russian editions are named
+  in no series, author page or «Інше видання» (`store.isRu`, `translationsOf`, `cycleOf`).
+- Google Books gives some ISBNs another book's record. `store.otherTitle` (two Cyrillic titles with no word in common)
+  refuses it in `enrich.same`; for books filled before, `wrongGoogle` hides that cover, text, year and pages in `book()`.
 - A series the data gets wrong goes in `matches.json` `series`: `{name, uk, books: [ids or slugs in order]}`; it wins
   over Wikidata and Goodreads (`store.linkCycles`). Two editions of one book: `merges` `[keep, dup]`.
 - A shop's Ukrainian book whose original no catalog has: `matches.json` `originals` `{title, author, of, published}`;

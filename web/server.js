@@ -2309,13 +2309,15 @@ function bookFor(req, book, hasEntry) {
   if (book.shelf && isDraft(book.shelf) && !editions?.length && !hasEntry) return null;
   return { ...book, editions, series };
 }
+// «прочитано … як «Atonement»» names the edition a reader has, but not a Russian one (2026-12-25).
+const named = (entry) => (entry.via && isRussian(store.book(entry.via.id)) ? { ...entry, via: undefined } : entry);
 // The readers who have the book, for the book page and the cards: name, their page (at this book), entry.
 const readersOf = (id) =>
   store
     .readersOf(id)
     .map(({ reader, entry }) => ({ reader: pub(auth.reader(reader)), entry }))
     .filter((r) => r.reader)
-    .map(({ reader, entry }) => ({ name: reader.name, href: reader.href, entry, now: nowIds(reader.id).has(entry.via ? store.canonical(entry.via.id) : store.canonical(id)) }));
+    .map(({ reader, entry }) => ({ name: reader.name, href: reader.href, entry: named(entry), now: nowIds(reader.id).has(entry.via ? store.canonical(entry.via.id) : store.canonical(id)) }));
 // The book page: notes first, the newest on top (Max 2026-12-24; it was the longest), then ratings from the highest.
 // An entry's `updated` is its last change here, or the day read / added on Goodreads for an import; Books.md rows
 // have only the year.
@@ -3420,8 +3422,8 @@ function yoursOf(readerId, rows) {
   if (libBooks.length) libraries.fill(store.db, libBooks, pl.libs, { log: console.log });
   return out;
 }
-function libraryRows(reader) {
-  const rows = store.library(reader);
+function libraryRows(reader, as = (rows) => rows) {
+  const rows = as(store.library(reader));
   let prev;
   for (const r of rows) {
     r._prevYear = prev;
@@ -3429,6 +3431,18 @@ function libraryRows(reader) {
     r.series = store.seriesOf(r.id); // pages.foldSeries folds a series' volumes into one row
   }
   return rows;
+}
+// A shelf as others see it: a Russian edition is shown as the Ukrainian book, when we know which (store.ukTwin); once,
+// when the reader has both.
+function othersRows(rows) {
+  const has = new Set(rows.map((r) => store.canonical(r.id)));
+  return rows.flatMap((r) => {
+    const twin = isRussian(r.book) && store.ukTwin(r.id);
+    if (!twin) return [r];
+    if (has.has(twin.id)) return [];
+    has.add(twin.id);
+    return [{ ...r, id: twin.id, book: twin }];
+  });
 }
 // /@<username> is a reader's shelf: their own (with «змінити», recommendations, «+ Додати книжку») when
 // they open it, the public one for everyone else and with ?public. /me is a shortcut to your own
@@ -3442,7 +3456,7 @@ app.get("/@:username", (req, res) => {
   if (!reader) return res.status(404).send(pages.messagePage({ title: "Немає такого читача", text: "", user: req.user }));
   if (reader.username !== req.params.username) return res.redirect(301, reader.href);
   const own = req.user?.id === reader.id && !("public" in req.query);
-  const rows = libraryRows(reader.id);
+  const rows = own ? libraryRows(reader.id) : libraryRows(reader.id, othersRows);
   const follows = { followers: auth.followers(reader.id).map((id) => pub(auth.reader(id))).filter(Boolean), following: auth.following(reader.id).map((id) => pub(auth.reader(id))).filter(Boolean) };
   // The profile is the reader's own stats and books; recommendations live on other pages (Max, 2026-10-23).
   const theirLists = lists.of(reader.id).filter((l) => own || (l.count && !l.draft));
@@ -3454,7 +3468,7 @@ app.get("/@:username", (req, res) => {
   // Nor anyone's private note («Для себе»).
   const shown = rows.map((r) => (r.memo || (r.note && publicNote(r.note) !== r.note) ? (({ memo, ...x }) => ({ ...x, note: publicNote(r.note || "") }))(r) : r));
   // The link's picture: the statistics page's (Max 2026-12-02).
-  const card = part ? null : statsCard(reader, store.library(reader.id));
+  const card = part ? null : statsCard(reader, othersRows(store.library(reader.id)));
   const og = card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "";
   res.send(pages.libraryPage({ og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
 });
@@ -3463,9 +3477,10 @@ app.get("/@:username/stats", (req, res) => {
   const reader = pub(auth.byUsername(req.params.username));
   if (!reader) return res.status(404).send(pages.messagePage({ title: "Немає такого читача", text: "", user: req.user }));
   if (reader.username !== req.params.username) return res.redirect(301, `${reader.href}/stats`);
-  const rows = store.library(reader.id).map((r) => ({ ...r, series: store.seriesOf(r.id) }));
+  const all = store.library(reader.id);
+  const rows = (req.user?.id === reader.id ? all : othersRows(all)).map((r) => ({ ...r, series: store.seriesOf(r.id) }));
   const year = Number(req.query.year) || new Date().getFullYear();
-  const card = statsCard(reader, rows);
+  const card = statsCard(reader, othersRows(all));
   res.send(pages.statsPage({ user: req.user, reader, own: req.user?.id === reader.id, rows, year, og: card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "" }));
 });
 // The link's picture of a statistics page (Max 2026-11-24): «Статистика читання», the name and the «За всі роки»
@@ -3477,7 +3492,7 @@ function statsCard(reader, rows) {
 app.get("/og/stats/:username.jpg", async (req, res) => {
   const reader = pub(auth.byUsername(req.params.username));
   if (!reader) return res.status(404).end();
-  const card = statsCard(reader, store.library(reader.id));
+  const card = statsCard(reader, othersRows(store.library(reader.id)));
   const file = card && (await listImage.statsFile(card).catch(() => null));
   if (!file) return res.redirect(302, "/icon.png");
   res.set("Cache-Control", "public, max-age=86400").type("image/jpeg").sendFile(file);
@@ -4893,6 +4908,9 @@ app.get("/book/:id", (req, res) => {
   // One address per work: an id, an edition id or an old slug redirects to the canonical one.
   // For a day only: addresses move as works part and merge, and a browser keeps a bare 301 forever.
   if (store.href(id) !== `/book/${encodeURIComponent(req.params.id)}`) return res.set("Cache-Control", "public, max-age=86400").redirect(301, store.href(id));
+  // A Russian edition's page is for the readers who have it; others get the Ukrainian book (2026-12-25).
+  const uk = !store.entry(req.user?.id, id) && isRussian(store.book(id)) && store.ukTwin(id);
+  if (uk) return res.set("Cache-Control", "no-store").redirect(302, uk.href);
   // After bookFor: a draft shelf's rows are gone before they fold into the shop's.
   const book = withShops(bookFor(req, store.bookPage(id), !!store.entry(req.user?.id, id)));
   if (!book) return res.status(404).send(pages.messagePage({ title: "Немає такої книжки", text: "", user: req.user }));

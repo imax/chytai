@@ -64,6 +64,7 @@ const OWN_SOURCES = new Set(["manual", "goodreads", "apple-books", "office", "li
 function isUk(book) {
   const lang = String(book.language || "").toLowerCase();
   if (lang) return /^(uk|укр)/.test(lang);
+  if (require("./store").isRussian(book)) return false; // «Цветы для Элджернона» by «Деніел Кіз» (2026-12-25)
   if (book.ukLabel) return false; // a foreign work under its Wikidata Ukrainian name (store.book)
   const text = `${book.title || ""} ${book.author || ""}`;
   if (!CYR.test(text)) return false;
@@ -500,7 +501,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
   // Two of them when the book has two (Max, 2026-10-23: Atomic Habits is «Психологія» and «Саморозвиток»).
   const main = require("./store").mainGenres(book.tags);
   const other = main.length ? "" : book.tags?.find((t) => t !== "українською");
-  const kicker = [...main.map((g) => `<a href="/genre/${attr(genreSlug(g))}">${esc(cap(g))}</a>`), other ? esc(cap(other)) : "", isUk(book) ? "Українською" : esc(cap(LANG_ADV[String(book.language || "").toLowerCase()] || ""))].filter(Boolean).join(" · ");
+  const kicker = [...main.map((g) => `<a href="/genre/${attr(genreSlug(g))}">${esc(cap(g))}</a>`), other ? esc(cap(other)) : "", isUk(book) ? "Українською" : ru ? "Російською" : esc(cap(LANG_ADV[String(book.language || "").toLowerCase()] || ""))].filter(Boolean).join(" · ");
   const sub = [book.altTitle ? esc(book.altTitle) : "", book.author ? `<span class="authors">${authorLinks(book.author)}</span>` : "", book.published ? String(book.published) : "", book.pages ? `${book.pages} с.` : "", readingTime(book.pages)].filter(Boolean).join(" · ");
   // «Дочитали 12, покинули 3» was here until 2026-10-26 (Max: «Оцінка і є оцінка»).
   const bits = [s.avg != null ? `${stars(s.avg, { num: false })} <b>${uk(s.avg.toFixed(1))}</b> від ${count(s.rated, "читача", "читачів", "читачів")}` : "", s.want ? `${s.want} ${plural(s.want, "хоче", "хочуть", "хочуть")} прочитати` : ""].filter(Boolean);

@@ -158,6 +158,33 @@ const origShown = (r) => {
   const ok = r.kind === "translation" && !/^(ru|rus|russian|рос)/i.test(r.lang || "") && !/ancient|classical|old|medieval|middle|latin|^la$|^grc$/i.test(r.lang || "") && /\p{Script=Latin}/u.test(r.title || "") && !/[^\p{Script=Latin}\p{N}\p{P}\p{Zs}\p{S}\p{M}]/u.test(r.title || "");
   return { ...r, title: ok ? r.title : "", author: ok ? r.author : "" };
 };
+// Two titles in Cyrillic with no word in common are two books. Google Books gives some ISBNs another book's record
+// (Marrs's «Пассажиры» got the cover, text and pages of «Блейд. Наследие», 2026-12-25). A title in another alphabet
+// (a transliteration, a translation) says nothing. Words are compared by their first four letters.
+const otherTitle = (a, b) => {
+  const words = (t) => norm(t).split(" ").filter((w) => w.length >= 3 && /^[а-яіїєґыэъё]+$/.test(w)).map((w) => w.slice(0, 4));
+  const [x, y] = [words(a), words(b)];
+  if (!x.length || !y.length || y.some((w) => x.includes(w))) return false;
+  const flat = (t) => norm(t).replace(/ /g, "");
+  return !flat(a).includes(flat(b)) && !flat(b).includes(flat(a));
+};
+// The Google Books link on a reader's book names the record its details came from (…/about/<title>.html?…&id=…).
+const wrongMemo = new Map();
+const wrongGoogle = (b) => {
+  const url = (b.links || []).find((l) => l.label === "Google Books")?.url || "";
+  const m = /\/books\/about\/([^?]+?)\.html/.exec(url);
+  if (!m) return "";
+  const key = `${b.title}|${url}`;
+  if (!wrongMemo.has(key)) {
+    let name = "";
+    try {
+      name = decodeURIComponent(m[1]).replace(/_/g, " ");
+    } catch {}
+    if (wrongMemo.size > 20000) wrongMemo.clear();
+    wrongMemo.set(key, otherTitle(b.title, name) ? /[?&]id=([\w-]+)/.exec(url)?.[1] || "?" : "");
+  }
+  return wrongMemo.get(key);
+};
 // A cover from Open Library, at its address or kept here (server.js keeps them: theirs take seconds to load).
 // Such a cover is a guess the lookups may replace (enrich.js, readeat.js); `coverKept` tells a kept copy
 // from a cover set since.
@@ -680,6 +707,7 @@ class Store {
   // one counts for the other (Max, 2026-10-19: «якщо читав одну то автоматично і другу теж»). Linked
   // when one's original title is the other's title, or by hand in matches.json «translations».
   linkTranslations() {
+    this._isRu = null;
     this._titles = null; // titleIndex() and workIndex() are rebuilt with the new shelves
     this._works = null;
     this.translations = new Map(); // work id -> Set of work ids
@@ -948,7 +976,8 @@ class Store {
     // place (a Ukrainian shop's set and the English books, one series since 2026-11-10), the one in that language.
     const cyr = /[а-яіїєґ]/i.test(this.book(id)?.title || "");
     const ours = new Map();
-    for (const x of this.cycleIds.get(c.key)) if (!ours.has(x.n) || (/[а-яіїєґ]/i.test(this.book(ours.get(x.n))?.title || "") !== cyr && /[а-яіїєґ]/i.test(this.book(x.id)?.title || "") === cyr)) ours.set(x.n, x.id);
+    // A Russian edition is no volume to go to, but on its own page (2026-12-25).
+    for (const x of this.cycleIds.get(c.key).filter((x) => x.id === this.canonical(id) || !this.isRu(x.id))) if (!ours.has(x.n) || (/[а-яіїєґ]/i.test(this.book(ours.get(x.n))?.title || "") !== cyr && /[а-яіїєґ]/i.test(this.book(x.id)?.title || "") === cyr)) ours.set(x.n, x.id);
     const ns = [...new Set([...info.members.map((m) => m.n), ...ours.keys()])].sort((a, b) => a - b);
     const items = ns.map((n) => {
       const id = ours.get(n);
@@ -1029,7 +1058,7 @@ class Store {
         const id = stems.get(st.slice(i, i + n).join(" "));
         const end = words[i + n - 1].index + words[i + n - 1][0].length;
         // Two words only in quotes: «Прості слова …» is not «Простими словами», «Тріумфальну арку» is the arch.
-        if (!id || id === self || (n === 2 && !(/["«“„]/.test(text[words[i].index - 1] || "") && /["»”“]/.test(text[end] || "")))) continue;
+        if (!id || id === self || this.isRu(id) || (n === 2 && !(/["«“„]/.test(text[words[i].index - 1] || "") && /["»”“]/.test(text[end] || "")))) continue;
         out += text.slice(last, words[i].index) + `[${text.slice(words[i].index, end)}](${this.href(id)})`;
         last = end;
         i += n - 1;
@@ -1039,9 +1068,28 @@ class Store {
     return out + text.slice(last);
   }
 
-  // The other-language versions of a work: [{ id, title, href }].
+  // isRussian() by id, kept for a minute: book() builds the whole record, and a page asks about the same ids many times.
+  isRu(id) {
+    if (!this._isRu || Date.now() - this._isRu.at > 60 * 1000) this._isRu = { at: Date.now(), ids: new Map() };
+    const c = this.canonical(id);
+    if (!this._isRu.ids.has(c)) this._isRu.ids.set(c, isRussian(this.book(c, { borrow: false })));
+    return this._isRu.ids.get(c);
+  }
+
+  // The other-language versions of a work: [{ id, title, href }]. A Russian edition is named only on another one's page.
   translationsOf(id) {
-    return [...(this.translations?.get(this.canonical(id)) || [])].map((t) => this.book(t)).filter(Boolean).map((b) => ({ id: b.id, title: b.title, author: b.author, href: this.href(b.id), cover: b.cover || "" }));
+    const ids = [...(this.translations?.get(this.canonical(id)) || [])];
+    return (ids.some((t) => this.isRu(t)) && !this.isRu(id) ? ids.filter((t) => !this.isRu(t)) : ids).map((t) => this.book(t)).filter(Boolean).map((b) => ({ id: b.id, title: b.title, author: b.author, href: this.href(b.id), cover: b.cover || "" }));
+  }
+
+  // The Ukrainian book a Russian edition is a page of («Цветы для Элджернона» -> «Квіти для Елджернона»): others see it
+  // instead (2026-12-25). Pairs by hand: matches.json «translations» [uk, ru]. null when we know none.
+  ukTwin(id) {
+    for (const t of this.translations?.get(this.canonical(id)) || []) {
+      const b = this.book(t);
+      if (b && /[а-яіїєґ]/i.test(b.title || "") && !isRussian(b)) return b;
+    }
+    return null;
   }
 
   // Works a reader said something about (an entry readersOf() would show, on the work or a translation): the
@@ -2490,6 +2538,14 @@ class Store {
     // A shop's edition note is not the book's name (Max, 2026-10-21: «як мені прибрати "Подарункове видання"»);
     // the «Де взяти» rows keep it, so the reader can tell the editions apart.
     if (si && workName(b.title)) out.title = workName(b.title);
+    // Details Google Books gave from another book's record are not shown (wrongGoogle).
+    const wrong = own && wrongGoogle(b);
+    if (wrong) {
+      out.links = b.links.filter((l) => l.label !== "Google Books");
+      if ([b.cover, b.coverFrom].some((c) => String(c || "").includes(`id=${wrong}&`))) out.cover = "";
+      if (b.blurbSource === "Google Books") delete out.blurb;
+      if (!b.ol) delete out.published, delete out.pages;
+    }
     if (this.volWork.has(id)) {
       out.title = this.volWork.get(id); // «Злет і падіння Третього Райху», not «… Том 1»
       if (out.altTitle) out.altTitle = volumeWork(out.altTitle) || volumeWorkMore(out.altTitle) || out.altTitle; // «Plutarch's Lives», not «… Vol. III»
@@ -2656,6 +2712,7 @@ class Store {
   editBook(id, patch) {
     id = this.canonical(id);
     if (patch.cover && this.isBlankCover(patch.cover)) patch = { ...patch, cover: "" };
+    this._isRu = null;
     this._edits = null; // the other process (the site or the jobs) may have changed them since
     const all = { ...this.edits() };
     const fix = {};
@@ -3108,4 +3165,4 @@ class Store {
   }
 }
 
-module.exports = { aiNote, publicNote, publicEntry, DROPPED, fromOpenLibrary, sameCover, sameAuthor, editDistance, OPEN_LIBRARY, mainGenres, isRussian, shopLanguage, langGuess, Store, slugify, soundOf, norm, workName, OWNER };
+module.exports = { otherTitle, wrongGoogle, aiNote, publicNote, publicEntry, DROPPED, fromOpenLibrary, sameCover, sameAuthor, editDistance, OPEN_LIBRARY, mainGenres, isRussian, shopLanguage, langGuess, Store, slugify, soundOf, norm, workName, OWNER };

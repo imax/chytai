@@ -74,9 +74,9 @@ const isbn10 = (s) => /^\d{9}[\dX]$/.test(s);
 const cleanIsbns = (list) => [...new Set((list || []).map((x) => String(x).replace(/[^0-9Xx]/g, "").toUpperCase()).filter((x) => x.length === 10 || x.length === 13))];
 
 // Does a search hit really mean this book? The title (or its main part) must match and the author's
-// surname must be among the hit's authors; a hit found by ISBN is trusted on the ISBN alone.
+// surname must be among the hit's authors; a hit found by ISBN is trusted unless its title is plainly another book's.
 function same(book, doc, byIsbn) {
-  if (byIsbn) return true;
+  if (byIsbn) return !otherTitle(book.title, [doc.title, doc.subtitle].filter(Boolean).join(" "));
   // «The Adventures of Sherlock Holmes [12 stories]»: Open Library's notes in brackets are not the title.
   const bare = String(doc.title || "").replace(/\s*[[(][^\])]*[\])]\s*/g, " ").trim();
   const titles = new Set([norm(doc.title), norm(mainTitle(doc.title)), norm(`${doc.title} ${doc.subtitle || ""}`), norm(bare)]);
@@ -264,7 +264,7 @@ async function lookupGoogle(book, key, { fetchImpl = fetchV6 } = {}) {
 }
 
 // A cover this lookup set before may give way to a better pick (a recent edition); any other one stays.
-const { fromOpenLibrary, sameCover } = require("./store");
+const { fromOpenLibrary, sameCover, otherTitle } = require("./store");
 // The book as it should be after the lookup: nothing the reader or a catalog set is overwritten.
 function apply(book, info) {
   const patch = {};
