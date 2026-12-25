@@ -90,6 +90,13 @@ function shopLanguage(it) {
   if (latin < 20 || latin <= (first.match(/[а-яіїєґ]/gi) || []).length) return lang;
   return (FOREIGN.find(([, re]) => re.test(first)) || ["англійська"])[0];
 }
+// A title spelled alike in both languages («Шоша», «Жуй»): the ISBN tells. Russia prints with 978-5, Ukraine with
+// 978-966 and 978-617; Soviet Ukrainian publishers had numbers of their own inside 5 (Наукова думка 5-12 …).
+const SOVIET_UK = /^5(11|12|301|308|319|325|330|333|335)/;
+const ruIsbn = (b) => {
+  const all = [...(b?.isbns || []), b?.isbn || ""].map((i) => String(i).replace(/[^0-9X]/gi, "").replace(/^978(?=\d{9}[\dX]$)/i, "")).filter((i) => i.length === 10);
+  return all.some((i) => i[0] === "5" && !SOVIET_UK.test(i)) && !all.some((i) => /^(966|617)/.test(i));
+};
 const isRussian = (b) => {
   const lang = String(b?.language || "").toLowerCase();
   // A Ukrainian translation of such a writer is a Ukrainian book; anything else of theirs is not.
@@ -97,6 +104,7 @@ const isRussian = (b) => {
   // Google calls some Russian editions English («Impact Mapping: Как повысить …»): the title decides then.
   if (/^(en|англ)/.test(lang) && /[а-яё]/i.test(b?.title || "") && langGuess(b.title) === "ru") return true;
   if (lang) return /^(ru|рос)/.test(lang);
+  if (/[а-яё]/i.test(b?.title || "") && !langGuess(b.title) && ruIsbn(b)) return true;
   const text = `${b?.title || ""} ${b?.author || ""}`;
   if (/[а-яё]/i.test(b?.title || "") && langGuess(b.title) === "ru") return true;
   if (/[а-яё]/i.test(b?.title || "") && !/[іїєґ]/i.test(b?.title || "") && RU_LATIN_NAME.test(String(b?.author || "").trim())) return true;

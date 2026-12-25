@@ -24,10 +24,15 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - A Ukrainian book and its original are paired in `web/seed/matches.json`: `translations` (`[original, uk]`, slugs or
   ids) always stand, even next to another Ukrainian translation; `different` pairs are never linked. Check with
   `store.linkTranslations()` and `store.pairLog` (kept / dropped with tier) on the test DB.
-- A Russian edition from a reader's import is paired with the Ukrainian book the same way, `[uk, ru]` (238 pairs,
+- A Russian edition from a reader's import is paired with the Ukrainian book the same way, `[uk, ru]` (239 pairs,
   2026-12-25). Its reader sees their own row; others get the Ukrainian book on the shelf and in the statistics
   (`othersRows`, server.js), `/book/<ru>` leads there (`store.ukTwin`), and ratings are shared. One with no pair is seen only by its reader; its page is 404 for others. Russian editions are named
   in no series, author page or «Інше видання» (`store.isRu`, `translationsOf`, `cycleOf`).
+- A title spelled alike in both languages («Шоша», «Жуй»): `ruIsbn` in store.js calls it Russian by a 978-5 ISBN with no
+  Ukrainian one. The language of any book by hand: `matches.json` `edits` `{slug: {"language": "російська"}}`; the key
+  is the slug from the address, not the id (2026-12-25: «bytva» was meant for another «Битва» and hid a Ukrainian one).
+- Covers were read once on 2026-12-25 with tesseract (`ukr+rus`, free, on a container): the shops' were all right, the
+  Russian ones came with readers' imports from Goodreads.
 - Google Books gives some ISBNs another book's record. `store.otherTitle` (two Cyrillic titles with no word in common)
   refuses it in `enrich.same`; for books filled before, `wrongGoogle` hides that cover, text, year and pages in `book()`.
 - A series the data gets wrong goes in `matches.json` `series`: `{name, uk, books: [ids or slugs in order]}`; it wins
