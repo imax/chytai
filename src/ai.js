@@ -1,10 +1,10 @@
 const Anthropic = require("@anthropic-ai/sdk");
 
 // Models that accept the server-side refusal fallback ("default" picks the substitute by refusal category).
-const FALLBACK_MODELS = new Set(["claude-opus-5-6", "claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5"]);
+const FALLBACK_MODELS = new Set(["claude-opus-5-6", "claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-6", "claude-sonnet-5-5"]);
 
 // Quick answers for everyday reading: "low" unless a model is named here. Opus 5.6 at medium is as quick as at low and
-// slips less on facts (Max 2026-12-25, docs/reader/explain.md).
+// slips less on facts (Max 2026-12-25, docs/reader/explain.md). A translation always runs at low.
 const EFFORT = { "claude-opus-5-6": "medium" };
 
 // "<model>-fast" (the owner's model picker, 2026-11-17) is the same model in fast mode: the same answer, 2-4 times
@@ -210,7 +210,7 @@ async function explain({ apiKey, model, language, style, customStyle, request, s
     max_tokens: 16000,
     system: [{ type: "text", text: request.mode === "translate" ? translatePrompt(language) : systemPrompt(language, style, customStyle), cache_control: { type: "ephemeral" } }],
     messages,
-    output_config: { effort: EFFORT[model] || "low" },
+    output_config: { effort: (request.mode !== "translate" && EFFORT[model]) || "low" },
     ...(request.messages ? { cache_control: { type: "ephemeral" } } : {}),
   };
 

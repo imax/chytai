@@ -90,7 +90,7 @@ function loadDotEnv(file) {
 // ---------- State: shared model settings, per-person look and positions ----------
 
 // Explanations on Opus, «Переклад» (translation only) on the cheaper model (Max, 2026-10-26).
-const SHARED_DEFAULTS = { model: "claude-opus-5-6", translateModel: "claude-sonnet-5-5", language: "українська" };
+const SHARED_DEFAULTS = { model: "claude-opus-5-6", translateModel: "claude-opus-5-6", language: "українська" };
 const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, folders: null, nowOff: {}, lastBook: null, positions: {} };
 const SHARED_KEYS = new Set(Object.keys(SHARED_DEFAULTS));
 const USER_KEYS = new Set(Object.keys(USER_DEFAULTS));
@@ -4767,6 +4767,8 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   res.json({ ok: true });
 });
 // A photo of a cover (?kind=cover), of a page (?kind=page) or of the text marked on it (?kind=marked), JPEG or PNG, read by Claude. The photo is not kept.
+// `stream=1` (a page or a marked text for a note): lines of JSON, { part: the text so far } while it is read, then the
+// whole answer, or { error }.
 api.post("/paper/scan", guestsCannot("Без входу фото не розпізнаються."), aiBudget, express.raw({ type: () => true, limit: "8mb" }), async (req, res) => {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return res.status(500).json({ error: "На сервері не налаштовано ключ Claude API." });
@@ -4775,16 +4777,22 @@ api.post("/paper/scan", guestsCannot("Без входу фото не розпі
   const mediaType = /png/.test(type) ? "image/png" : /webp/.test(type) ? "image/webp" : "image/jpeg";
   if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: "Немає фото." });
   if (!req.owner && (state.stats?.days?.[statsDay()]?.users?.[req.acct] || 0) >= ACCOUNT_DAILY_CAP) return res.status(429).json({ error: "На сьогодні запитів забагато. Завтра все запрацює знову." });
+  const live = req.query.stream === "1" && (kind === "page" || kind === "marked");
+  const line = (o) => !res.writableEnded && res.write(JSON.stringify(o) + "\n");
+  if (live) res.set({ "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" });
+  let sent = "";
+  const onPart = live && ((part) => part.length > sent.length && line({ part: (sent = part) }));
   try {
     const t0 = Date.now();
-    const r = kind === "pagenum" ? await paper.readPageNumber(apiKey, req.body, mediaType) : kind !== "cover" ? await paper.readPage(apiKey, req.body, mediaType, kind === "marked") : await paper.readCover(apiKey, req.body, mediaType);
+    const r = kind === "pagenum" ? await paper.readPageNumber(apiKey, req.body, mediaType) : kind !== "cover" ? await paper.readPage(apiKey, req.body, mediaType, kind === "marked", onPart || null) : await paper.readCover(apiKey, req.body, mediaType);
     const { usage, model, calls, ...out } = r;
     for (const c of calls || [{ model, usage }]) recordExplain(req, c);
     if (kind === "pagenum") {
       console.log(`paper: page number ${out.page || "none"}, ${calls.length} call(s), ${Date.now() - t0} ms`);
       pagenumSeen(req, out.page, req.body);
     }
-    res.json(out);
+    if (live) line(out), res.end();
+    else res.json(out);
     // «Сфотографувати сторінку» in «На якій ви сторінці?» (Max 2026-11-22, №14 C): the page goes into what the reader
     // has read, as a photo with a question does.
     const book = String(req.query.learn || "");
@@ -4794,7 +4802,8 @@ api.post("/paper/scan", guestsCannot("Без входу фото не розпі
       else if (kind === "page" && out.text) learnPage(req, book, { text: out.text, page: out.page || 0 });
     }
   } catch (err) {
-    res.status(502).json({ error: describeError(err) });
+    if (res.headersSent) line({ error: describeError(err) }), res.end();
+    else res.status(502).json({ error: describeError(err) });
   }
 });
 
