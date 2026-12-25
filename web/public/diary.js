@@ -247,6 +247,27 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     return `${WD[x.getDay()]}, ${x.getDate()} ${MONTHS[x.getMonth()]}${x.getFullYear() === new Date().getFullYear() ? "" : ` ${x.getFullYear()}`}`;
   }
   const nBooks = (es) => new Set(es.map(keyOf)).size;
+  // Entries of one book in a row on a day are one row with their time in all, as in the reader (Max 2026-12-25); a tap
+  // shows each of them under it, and there each opens as before.
+  const openRuns = new Set();
+  const runKey = (r) => `${r[0].day}|${keyOf(r[0])}|${r[r.length - 1].id}`;
+  function runs(es) {
+    const out = [];
+    for (const e of es) {
+      const last = out[out.length - 1];
+      if (last && keyOf(last[0]) === keyOf(e)) last.push(e);
+      else out.push([e]);
+    }
+    return out;
+  }
+  const entryRow = (e, inside) => `<button type="button" class="dy-row${inside ? " dy-in" : ""}" data-dy-entry="${esc(e.id)}" data-ev="dy-row">${inside ? "" : cover(e)}<span><b>${esc(e.title)}</b>${e.author || e.auto ? `<small>${esc([e.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-t">${hm(e.min)}</span></button>`;
+  function runHtml(r) {
+    if (r.length === 1) return entryRow(r[0]);
+    const b = r[0];
+    const k = runKey(r);
+    const open = openRuns.has(k);
+    return `<button type="button" class="dy-row" data-dy-run="${esc(k)}" data-ev="dy-run" aria-expanded="${open}">${cover(r.find((e) => e.cover) || b)}<span><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-t">${hm(sum(r))}<small>${r.length} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>${open ? r.map((e) => entryRow(e, true)).join("") : ""}`;
+  }
   function mainHtml() {
     const es = list();
     const lock = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -273,7 +294,7 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     const byDay = new Map();
     for (const e of [...es].sort(newest)) (byDay.get(e.day) || byDay.set(e.day, []).get(e.day)).push(e);
     const dayList = [...byDay.keys()];
-    h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${byDay.get(d).map((e) => `<button type="button" class="dy-row" data-dy-entry="${esc(e.id)}" data-ev="dy-row">${cover(e)}<span><b>${esc(e.title)}</b>${e.author || e.auto ? `<small>${esc([e.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-t">${hm(e.min)}</span></button>`).join("")}</div>`).join("");
+    h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${runs(byDay.get(d)).map(runHtml).join("")}</div>`).join("");
     if (dayList.length > shownDays) h += `<p class="dy-earlier"><button type="button" class="btn small" data-dy="earlier">Раніше</button></p>`;
     return h;
   }
@@ -303,12 +324,19 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
 
   // ---------- taps and typing ----------
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-dy], [data-dy-pick], [data-dy-found], [data-dy-title], [data-dy-entry]");
+    const t = e.target.closest("[data-dy], [data-dy-pick], [data-dy-found], [data-dy-title], [data-dy-entry], [data-dy-run]");
     if (!t || !t.closest(".dy")) return;
     const act = t.dataset.dy;
     if (t.dataset.dyPick != null) return choose(pickList[+t.dataset.dyPick]);
     if (t.dataset.dyFound != null) return choose(foundRows[+t.dataset.dyFound]);
     if (t.dataset.dyTitle != null) return choose({ title: q.trim() });
+    if (t.dataset.dyRun != null) {
+      const k = t.dataset.dyRun;
+      openRuns.has(k) ? openRuns.delete(k) : openRuns.add(k);
+      $("#dy-main").innerHTML = mainHtml();
+      [...document.querySelectorAll("[data-dy-run]")].find((x) => x.dataset.dyRun === k)?.focus({ preventScroll: true });
+      return;
+    }
     if (t.dataset.dyEntry != null) {
       const x = list().find((y) => y.id === t.dataset.dyEntry);
       if (!x) return;

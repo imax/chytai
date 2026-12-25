@@ -1958,7 +1958,9 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
 .dy-gh b { font-weight: 600; }
 .dy-gh span { color: var(--muted); font-size: 14px; }
 .dy-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 16px; padding: 12px 0; }
-.dy-t { font-weight: 600; font-size: 15px; white-space: nowrap; }
+.dy-t { font-weight: 600; font-size: 15px; white-space: nowrap; text-align: right; }
+.dy-t small { font-weight: 400; font-size: 12px; margin-top: 2px; }
+.dy-row.dy-in { grid-template-columns: minmax(0, 1fr) auto; padding-left: 60px; }
 .dy-earlier { margin-top: 22px; }
 .dy-notice { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; display: flex; gap: 16px; align-items: center; max-width: calc(100vw - 32px); background: var(--ink); color: var(--paper); border-radius: 999px; padding: 12px 22px; font-size: 14px; transition: opacity .2s, transform .2s; z-index: 20; }
 .dy-notice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }

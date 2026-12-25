@@ -13,7 +13,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   Changes wait in `ops` while offline and go on the next visit or when the tab comes back.
 - Page: phone one column («Записати читання» card, then the week and days); computer `.dy-cols`, the card right and
   sticky. Week bars Mon–Sun, ‹ › to earlier weeks, one scale (the longest day), days 14 then «Раніше». Reader's auto
-  entries show «у Читалці». No menu item (Max 2026-12-17), «щоденник» on one's own shelf, og picture `public/diary-og.jpg` (its words = the lead «Читай
+  entries show «у Читалці». Entries of one book in a row on a day fold into one row with their time in all and
+  «4 записи», as in the reader (`runs`, `runHtml`; Max 2026-12-25); a tap shows them under it (`.dy-in`), each opens
+  «Змінити запис». The book read last comes first in its day (`newest`, by `at`). No menu item (Max 2026-12-17), «щоденник» on one's own shelf, og picture `public/diary-og.jpg` (its words = the lead «Читай
   більше зі щоденником.», Max 2026-12-14), the guests' band (`JOIN_PATHS`; ABOUT.band names «щоденник читання»).
   «Що читають інші» (Max 2026-12-14) under both columns: `homeNow(30)` (the homepage's «Читають зараз» over 30 days,
   since 7 gave under 3 books), minus the viewer's own, 6 covers, under 3 = no block.
