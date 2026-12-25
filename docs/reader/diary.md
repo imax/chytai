@@ -39,3 +39,5 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `days[d].pages[acct][book]` from PUT /api/position's `page` / `pages` and a paper book's PATCH `page`: only forward,
   past the furthest page counted (`u.pageRead[name]` {p, t, far, n}), a jump over 20 pages (paper 300; an e-book's place
   sent late: a page per 10 s since the last) counts nothing. Nothing under «Читаю зараз» (Max 2026-12-13).
+- The week's bars: every day is «Чт 24», today bold («сьогодні» ran over its neighbours on a narrow phone); the header's
+  «+» is drawn 30 px in a 40 px button (Max 2026-12-24, bot №16).

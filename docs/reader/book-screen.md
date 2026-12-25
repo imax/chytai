@@ -18,7 +18,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   read), on a PDF's last page at once, unless the server
   answers `jumped` (then only the «⋯» → «Оцінити книжку» or a turn past). Only «Опублікувати» changes the
   site (Max: «поки форму не заповнив, на сайті ми нічого не помічаємо»): `POST /api/library/review` → `/api/reader-read`
-  with `rating` / `note` = «Прочитано» with them, the same entry as /me/book's form, public. New words from a reader (not
+  with `rating` / `note` = «Прочитано» with them, the same entry as /me/book's form, public. The form fits one screen
+  (Max 2026-12-24, bot №15; `@media (max-height: 800px)`, then the cover shrinks), and in scroll mode the book's last
+  block has four blank lines after it (`styleContents`). New words from a reader (not
   Max) mail + Telegram Max. Guests get nothing. «Функції»: `done-shown`, `done-open`, `act-done-send`.
 
 - Reader «Пошук у книжці» lives in «Зміст» (Max 2026-12-06, variant А of canvas HjzKtZYiVT6FrYWBno8k7k; no «⋯» row, no

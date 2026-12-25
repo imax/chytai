@@ -22,7 +22,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   variant Б of canvas KmfRwDUWg3EKMP2MX6brrZ): `mentions.origin` asks Haiku once a title for all (`ORIG_PROMPT`: title,
   author, year, lang, English edition), then a cover by it from the site's `/api/reader-covers` (`mentionCover`, the
   first /t/ copy), kept as `o` on the miss in cat.json (null = Haiku doesn't know); 3 at once, the mentions caps;
-  started by the card, by a new title in `keepMentions` and by `/api/mentions` (a few a call). The card shows the
+  a cover not found is looked for again after 1, 2, 4… days, 30 at most (`coverAgain`, from `GET /api/mentions`, no Claude call; bot №12, 2026-12-24), and the home's block is drawn again when it comes (scratch.js `mentLater`); started by the card, by a new title in `keepMentions` and by `/api/mentions` (a few a call). The card shows the
   original (`original` in `/api/mentions/card` and each list entry; lists and home rows take its cover); its English
   edition saves `viaEnglish` and `wantnew` their Haiku call. Then `viaEnglish` (once a title, `en2`) looks in the catalog
   for the original's title, its English edition's, and a Cyrillic book the site's search finds by those titles by the

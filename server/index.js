@@ -3900,6 +3900,8 @@ api.get("/mentions", (req, res) => {
     for (const e of list) if (!e.gone && asked < 20 && mentions.known(e.title, e.author) === null && mentions.cat[mentionsLib.keyOf(e.title, e.author)]?.o === undefined && mentionShown(e)) mentionOrigin(req.acct, e), mentions.origAsking.has(mentionsLib.keyOf(e.title, e.author)) && asked++;
     const shown = list.filter(mentionShown);
     if (!shown.length) continue;
+    // No cover yet: looked for again now and then (bot №12), a few at a time.
+    for (const e of shown) if (mentions.coverAgain(e.title, e.author)) asked++;
     books[b] = shown.map(mentionOut);
     if (shown.some(whyTodo)) whys = true, mentionWhysLater(req.acct, b, 0);
   }

@@ -535,6 +535,9 @@ function styleContents(contents) {
     doc.head.appendChild(style);
   }
   style.textContent = typographyCss();
+  // Scrolling, a few blank lines after the book's last one (Max 2026-12-24, bot №15: the rating screen came abrupt).
+  // On the last block, not the body: epub.js measures a scrolled chapter by its content.
+  if (scrolled() && !doc.documentElement.hasAttribute("data-pic-page") && contents.sectionIndex === (book?.spine?.length || 0) - 1) style.textContent += `\nbody > :last-child { padding-bottom: ${(4 * lineHeight()).toFixed(1)}em !important; }`;
   // The book's colours live in one element whose text is replaced on every switch. epub.js themes
   // kept a stylesheet per theme in the frame and re-filled the older one, so after light → dark →
   // light the dark sheet still came later and won: the page stayed black until the next chapter.

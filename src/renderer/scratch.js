@@ -90,12 +90,18 @@
   const topics = () => (items || []).filter((x) => !(x.status === "ok" && x.ai?.kind === "unclear") && x.status !== "fail").sort((a, b) => updated(b) - updated(a));
 
   // Covers of new titles come once the catalog was asked, whys once Opus wrote them: the list again in a few seconds.
-  function mentLater(m) {
+  // On the home its block is drawn again too (bot №12). A few are looked for at a time, so up to 6 rounds.
+  function mentLater(m, round = 1) {
     clearTimeout(mentAgain);
-    if (m?.wait) mentAgain = setTimeout(async () => {
+    if (m?.wait && round <= 6) mentAgain = setTimeout(async () => {
       const m2 = await window.reader.mentions().catch(() => null);
-      if (m2) (ment = m2.books || {}), rerender();
-    }, m.whys ? 20000 : 5000);
+      if (!m2) return;
+      const news = JSON.stringify(m2.books || {}) !== JSON.stringify(ment);
+      ment = m2.books || {};
+      if (shown()) rerender();
+      else if (news && document.body.classList.contains("library-open") && document.querySelector("#shell")?.dataset.page === "home") window.Shell.render();
+      mentLater(m2, round + 1);
+    }, m.whys && round > 1 ? 20000 : 5000);
   }
   async function load() {
     // The page «Згадані книжки» needs only them.

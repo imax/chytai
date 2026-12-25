@@ -150,6 +150,7 @@ class Mentions {
     for (const [k, c] of Object.entries(this.cat)) if (/\(1883\), by Mark Twain/.test(c?.book?.title || "")) delete this.cat[k];
     this.asking = new Map(); // key -> promise
     this.origAsking = new Map(); // key -> promise (origin)
+    this.coverAsking = new Set(); // keys (coverAgain)
     this.running = new Map(); // book key:piece -> true
     this.failed = new Map();
     this.catTimer = 0;
@@ -401,7 +402,8 @@ class Mentions {
           cover: "",
         };
         // The cover by the original's title, else by the English edition's.
-        o.cover = (await this.covers(o.title, o.author).catch(() => "")) || (o.en ? await this.covers(o.en.title, o.en.author).catch(() => "") : "");
+        o.cover = await this.originCover(o);
+        if (!o.cover) o.ct = Date.now(); // coverAgain
       }
       const now = this.cat[k];
       if (now && !now.book) now.o = o;
@@ -412,6 +414,28 @@ class Mentions {
       .finally(() => this.origAsking.delete(k));
     this.origAsking.set(k, work);
     return work;
+  }
+  async originCover(o) {
+    return (await this.covers(o.title, o.author).catch(() => "")) || (o.en ? await this.covers(o.en.title, o.en.author).catch(() => "") : "");
+  }
+  // A title whose cover wasn't found (an original's, or the catalog's book without one) is looked for again: Open Library
+  // or Google may have been silent that once (Max 2026-12-24, bot №12: plain blocks for «A Soldier's Story», which has
+  // covers). After 1, 2, 4… days, 30 at most (`cn` tries, `ct` the last); no Claude call. true = being looked for now.
+  coverAgain(title, author) {
+    const k = keyOf(title, author);
+    const b = this.cat[k]?.book || this.cat[k]?.o;
+    if (!b || b.cover || !b.author) return false;
+    if (this.coverAsking.has(k)) return true;
+    if (this.coverAsking.size >= ORIG_AT_ONCE || Date.now() - (b.ct || 0) < Math.min(30, 2 ** (b.cn || 0)) * 86400000) return false;
+    this.coverAsking.add(k);
+    this.originCover(b)
+      .then((cover) => {
+        if (cover) (b.cover = cover), delete b.cn, delete b.ct;
+        else (b.ct = Date.now()), (b.cn = (b.cn || 0) + 1);
+        this.saveCat();
+      })
+      .finally(() => this.coverAsking.delete(k));
+    return true;
   }
   // The original kept for a title, if any (no call): for lists.
   originKnown(title, author) {

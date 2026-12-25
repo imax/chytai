@@ -420,7 +420,7 @@
       const bars = days.map((d, i) => {
         const v = per[i];
         const lab = v ? (v >= 60 ? `${Math.floor(v / 60)}:${pad(v % 60)}` : `${v}`) : "";
-        return `<span class="dy-bar${d === today ? " now" : ""}${d > today ? " ahead" : ""}"${v ? ` data-dy-day="${d}" role="button"` : ""}><em>${lab}</em><i style="height:${Math.round((v / top) * 70) + 2}px"></i><small>${d === today ? "сьогодні" : `${WD[asDate(d).getDay()]} ${asDate(d).getDate()}`}</small></span>`;
+        return `<span class="dy-bar${d === today ? " now" : ""}${d > today ? " ahead" : ""}"${v ? ` data-dy-day="${d}" role="button"` : ""}><em>${lab}</em><i style="height:${Math.round((v / top) * 70) + 2}px"></i><small>${WD[asDate(d).getDay()]} ${asDate(d).getDate()}</small></span>`;
       }).join("");
       const ARROW = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
       const nav = weeks ? `<span class="dy-wnav"><button type="button" data-act="dy-wprev" aria-label="Попередній тиждень"${wk >= weeks ? " disabled" : ""}>${ARROW("m14 6-6 6 6 6")}</button><button type="button" data-act="dy-wnext" aria-label="Наступний тиждень"${wk ? "" : " disabled"}>${ARROW("m10 6 6 6-6 6")}</button></span>` : "";

@@ -1036,6 +1036,11 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 #shell .r-head-home .r-add-btn { position: relative; border-color: transparent; }
 #shell .r-head-home .r-add-btn::before { content: ""; position: absolute; inset: 1px; border: 1px solid var(--r-ochre); border-radius: 50%; }
 #shell .r-head-home .r-add-btn svg { position: relative; }
+/* The diary's «+» the same way, 30 px (Max 2026-12-24, bot №16: 40 px was too big). */
+#shell .dy-hadd { position: relative; border-color: transparent; }
+#shell .dy-hadd::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--r-ochre); border-radius: 50%; }
+#shell .dy-hadd svg { position: relative; width: 17px; height: 17px; }
+@media (hover: hover) { #shell .dy-hadd:hover { background: none; } #shell .dy-hadd:hover::before { background: var(--r-ochre); } }
 @media (hover: hover) { #shell .r-head-home .r-add-btn:hover { background: none; } #shell .r-head-home .r-add-btn:hover::before { background: var(--r-ochre); } }
 .r-head-add h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-add, #shell[data-page="add"] .r-head:not(.r-head-add) { display: none; }
@@ -1725,8 +1730,11 @@ button.nx-th { flex-direction: column; gap: 0; }
   #done { position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain; background: var(--m-paper); color: var(--m-ink); font-family: var(--m-sans); animation: m-up .22s ease-out; }
   #done.hidden { display: none; }
   #done-x { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 8px; }
-  #done-form { box-sizing: border-box; max-width: 520px; min-height: 100%; margin: 0 auto; padding: calc(48px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-  #done-cover img { display: block; width: 116px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; box-shadow: 0 8px 22px -6px rgba(27, 26, 23, .35); margin-bottom: 22px; }
+  #done-form { box-sizing: border-box; max-width: 520px; height: 100%; margin: 0 auto; padding: calc(48px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; }
+  /* The whole form on one screen (Max 2026-12-24, bot №15): on a short phone the cover gives up its height. */
+  #done-form > * { flex-shrink: 0; }
+  #done-form > #done-cover { flex: 0 1 174px; min-height: 60px; margin-bottom: 22px; }
+  #done-cover img { display: block; height: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; box-shadow: 0 8px 22px -6px rgba(27, 26, 23, .35); }
   #done-cover:not(.on) { display: none; }
   #done-kicker { font: 600 12px/1.3 var(--m-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--m-ochre); }
   #done-title { margin: 8px 0 0; font: 500 26px/1.2 var(--m-serif); }
@@ -1747,6 +1755,19 @@ button.nx-th { flex-direction: column; gap: 0; }
   #done-link:not([href]), #done.sent #done-where { display: none; }
   #done-left { margin-top: 18px; padding: 6px 0; background: none; border: 0; font: 13px var(--m-sans); color: var(--m-ink3); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   #done-left[hidden] { display: none; }
+  @media (max-height: 800px) {
+    #done-form { padding-top: calc(28px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    #done-form > #done-cover { margin-bottom: 14px; }
+    #done-title { margin-top: 5px; font-size: 22px; }
+    #done-author { margin-top: 3px; }
+    #done-ask { margin: 14px 0 2px; font-size: 18px; }
+    #done-stars button { font-size: 38px; }
+    #done-note { margin-top: 10px; min-height: 84px; padding: 10px 14px; }
+    #done-send { margin-top: 10px; padding: 12px 18px; }
+    #done-where { margin-top: 8px; }
+    #done-link { margin-top: 6px; }
+    #done-left { margin-top: 6px; }
+  }
   @media (max-width: 760px) {
     body.chrome-shown #hint-card, body:not(.panel-hidden) #hint-card, body:has(#msheet:not(.hidden)) #hint-card { display: none; }
   }
