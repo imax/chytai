@@ -147,10 +147,11 @@ const SYSTEM = `You read a book's page on a store's or a publisher's website and
 - annotation: the publisher's description of the book exactly as the page has it, without reviews, characteristics, delivery or price; at most 1200 characters, cut at a sentence end; empty if there is none.`;
 
 class BookPage {
-  constructor({ apiKey = "", fetchImpl = fetch, check = publicHost, log = () => {} } = {}) {
+  constructor({ apiKey = "", fetchImpl = fetch, check = publicHost, sens = null, log = () => {} } = {}) {
     this.client = apiKey ? new (require("@anthropic-ai/sdk"))({ apiKey }) : null;
     this.fetchImpl = fetchImpl;
     this.check = check;
+    this.sens = sens; // sens.js: that shop's pages come from its feed
     this.log = log;
     this.cache = new Map(); // url -> { at, book }
     this.asked = new Map(); // reader -> { day, n }
@@ -179,6 +180,10 @@ class BookPage {
       const p = await require("./readeat").product(url, this.fetchImpl === fetch ? {} : { fetchImpl: this.fetchImpl }).catch((e) => (this.log(`bookpage ${url}: ${e.message}`), null));
       if (p?.title) return this.keep(url, { title: p.title.slice(0, 200), author: p.author.slice(0, 200), cover: p.cover, blurb: p.blurb.slice(0, 1500), isbns: p.isbns, published: p.published, pages: p.pages, url: p.url, site: p.site });
     }
+    if (!debug && this.sens) {
+      const p = await this.sens.page(url);
+      if (p) return this.keep(url, p);
+    }
     let m;
     try {
       const page = await getPage(url, this.fetchImpl, this.check);
@@ -190,7 +195,7 @@ class BookPage {
       return { error: `Не вдалося відкрити сторінку на ${new URL(url).hostname.replace(/^www\./, "")}. Спробуйте посилання з іншого магазину або заповніть вручну.` };
     }
     // A page with nothing on it is a gate in front of the site (Сенс answers servers with a script that sets
-    // a cookie and reloads): we don't go round it, the reader fills the book in by hand.
+    // a cookie and reloads; its books come from the feed above): we don't go round it, the reader fills the book in by hand.
     if (!m.title && m.text.length < 200) {
       this.log(`bookpage ${url}: empty page, ${m.text.length} chars`);
       return this.keep(url, { error: `Сайт ${new URL(m.url).hostname.replace(/^www\./, "")} не показує сторінку нашому серверу. Спробуйте посилання з іншого магазину або заповніть вручну.` });

@@ -68,6 +68,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 
 ## Книгарня «Сенс» in «Де взяти» (`web/sens.js`)
 
+- A Сенс address a reader pastes on /add (or in «Шукати») is looked up in the same feed (`Sens.page`, ~3 s, read in
+  pieces, addresses asked together share one reading; `bookpage.js` keeps the answer a day): title, authors, cover,
+  text, ISBN. Their site shows servers a cookie gate instead of the page, so before 2026-12-25 such a link failed.
 - Сенс gave us their Google Merchant Center feed (Max 2026-11-26), ~19k products, ~58 MB. Its address carries their
   key: meta `sens:feed` (never in the repo; `POST /agent/sens {"feed":"…"}` sets it and reads the feed at once), or
   the Fly secret `SENS_FEED`. The jobs process reads it every 6 h (If-None-Match), drops merch and gift cards, matches

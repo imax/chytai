@@ -16,7 +16,8 @@ const EBOOK = 4;
 const OWN = new Set(["manual", "goodreads", "apple-books", "office", "list", "tip", "chat", "search", "reader"]);
 
 const norm = (s) => String(s || "").toLowerCase().replace(/[’'`ʼ"«»]/g, "").replace(/ё/g, "е").replace(/ґ/g, "г").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-const mainTitle = (t) => String(t || "").replace(/\s*\(.*?\)\s*/g, " ").split(/[:.]/)[0].trim();
+const bare = (t) => String(t || "").replace(/\s*\(.*?\)\s*/g, " ");
+const mainTitle = (t) => bare(t).split(/[:.]/)[0].trim();
 const firstAuthor = (a) => String(a || "").split(/\s+(?:and|і|та)\s+|\s*[,&;]\s*/)[0].replace(/\s+/g, " ").trim();
 const surname = (a) => norm(firstAuthor(a)).split(" ").filter((w) => w.length > 1).pop() || "";
 const isCyrillic = (t) => /[а-яіїєґ]/i.test(t);
@@ -123,8 +124,10 @@ async function product(url, { fetchImpl = fetch } = {}) {
 }
 
 // Is a search hit this book? The main title the same (or one starts with the other) and the author's surname among
-// the hit's authors when we know an author. A hit found by ISBN is trusted.
-function same(book, hit) {
+// the hit's authors. With no author on either side only the whole title will do: «Розвідка: анонімності не існує» got
+// the cover and the text of an army manual «Розвідка» that has no author there (a reader, 2026-12-25). `loose`: the
+// caller compares the original's title itself.
+function same(book, hit, { loose = false } = {}) {
   const a = norm(mainTitle(book.title));
   const b = norm(mainTitle(hit.title));
   const full = norm(hit.title);
@@ -133,7 +136,8 @@ function same(book, hit) {
   const vols = (t) => [...norm(t).matchAll(/(?:том|книга|кн|частина|ч|випуск|вип|сезон)\s+(\d+)/g)].map((m) => m[1]).join();
   if (vols(book.title) !== vols(hit.title)) return false;
   const s = surname(book.author);
-  return !s || !hit.author || norm(hit.author).split(" ").some((w) => w === s || (s.length > 4 && w.startsWith(s.slice(0, -1))));
+  if (!s || !hit.author) return loose || norm(bare(book.title)) === norm(bare(hit.title));
+  return norm(hit.author).split(" ").some((w) => w === s || (s.length > 4 && w.startsWith(s.slice(0, -1))));
 }
 
 const sameTitle = (x, y) => {
@@ -149,10 +153,12 @@ async function findBook(book, { fetchImpl = fetch, pause = 1500, original = "" }
   const isbns = (book.isbns || []).map(cleanIsbn).filter(ukIsbn);
   let hits = [];
   let byIsbn = false;
+  const loose = !!original && !book.author;
   for (const isbn of isbns.slice(0, 2)) {
     hits = await search(isbn, { fetchImpl });
     await wait();
-    if (hits.length === 1) {
+    // An import's row can carry another book's ISBN («Менеджмент без метушні» came with «Аннапурна»'s).
+    if (hits.length === 1 && !require("./store").otherTitle(book.title, hits[0].title)) {
       byIsbn = true;
       break;
     }
@@ -160,10 +166,10 @@ async function findBook(book, { fetchImpl = fetch, pause = 1500, original = "" }
   }
   if (!hits.length) {
     if (!isCyrillic(book.title) || russian(book.title)) return null;
-    hits = (await search(`${mainTitle(book.title)} ${firstAuthor(book.author)}`.trim(), { fetchImpl })).filter((h) => same(book, h));
+    hits = (await search(`${mainTitle(book.title)} ${firstAuthor(book.author)}`.trim(), { fetchImpl })).filter((h) => same(book, h, { loose }));
     await wait();
     if (!hits.length && book.author) {
-      hits = (await search(mainTitle(book.title), { fetchImpl })).filter((h) => same(book, h));
+      hits = (await search(mainTitle(book.title), { fetchImpl })).filter((h) => same(book, h, { loose }));
       await wait();
     }
   }

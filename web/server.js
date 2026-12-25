@@ -2578,7 +2578,51 @@ app.post("/agent/sens", agentOk, (req, res) => {
 // Per shop: pages in its sitemap, read, with an ISBN, ours; `links` = books that have the row now.
 app.get("/agent/pubshops", agentOk, (req, res) => res.json({ links: JSON.parse(store.db.get("pubshops:links") || "null")?.books || 0, last: JSON.parse(store.db.get("pubshops:last") || "null"), shops: pubshops.status() }));
 // «Чи варто читати?» on book pages (advice.js): Claude, by the reader's own shelf, on a click.
-const bookpage = new BookPage({ apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
+const bookpage = new BookPage({ apiKey: process.env.ANTHROPIC_API_KEY || "", sens, log: console.log });
+// Once (meta `fix:readeat-1225`; the rows as they were: `fix:readeat-1225:was`): seven readers' books that Readeat's
+// search had taken for other ones (readeat.js `same`, 2026-12-25). What came from the other book goes; `sens` = the
+// right page, from the shop's feed.
+if (bg.background && !store.db.get("fix:readeat-1225")) {
+  const fix = async () => {
+    const all = { cover: "", isbns: [], published: null, pages: null, blurb: "", blurbSource: "", altTitle: "" };
+    const WRONG = {
+      "rozvidka-anonimnosti-ne-isnuie": { ...all, sens: "rozvidka-anonimnosti-ne-isnuie.-artem-starosiek-serhii-beskrestnov-hil-varfolomieiev" },
+      "menedzhment-bez-metushni": { ...all, sens: "menedzhment-bez-metushni.-yak-ne-potonuty-v-operatsiitsi.-alona-lubchak" },
+      lialka: { ...all, isbns: ["9786171231139", "6171231134"], sens: "lyalka-kn.1-daniel-koul" },
+      "chervona-zona": { isbns: ["9786176880097", "6176880092"], blurb: "", blurbSource: "", altTitle: "", sens: "chervona-zona" },
+      "ukraina-istoriia": { isbns: ["9785325004513", "5325004514"] },
+      "mark-avrelii-naodyntsi-z-soboiu": { altTitle: "" },
+      "дари-волхвів-останній-листок": { ...all, altTitle: "The Gift of the Magi" },
+    };
+    const was = {};
+    for (const [id, { sens: slug, ...patch }] of Object.entries(WRONG)) {
+      const b = store.lib.books[id];
+      if (!b || !(b.links || []).some((l) => /readeat\.com/.test(l.url))) continue;
+      const p = slug && (await sens.page(`https://sens.in.ua/${slug}/`));
+      if (slug && !p) return console.log(`fix readeat: ${id} is not in the feed now, the next start tries again`), Object.keys(was).length > 0;
+      if (p) {
+        patch.isbns = [...new Set([...patch.isbns, ...p.isbns])];
+        if (p.blurb) (patch.blurb = p.blurb), (patch.blurbSource = p.site);
+        if (patch.cover === "" && p.cover) {
+          const k = await keepCover(p.cover);
+          if (!k.error) (patch.cover = k.url), (patch.coverFrom = p.cover), (patch.coverKept = k.url);
+        }
+      }
+      was[id] = b;
+      store.db.set("fix:readeat-1225:was", JSON.stringify({ ...JSON.parse(store.db.get("fix:readeat-1225:was") || "{}"), [id]: b }));
+      store.updateBook(id, { ...patch, links: b.links.filter((l) => !/readeat\.com/.test(l.url)) });
+    }
+    // Their genres were read from the other book's text: a thriller in «Дитячі», management in «Подорожі».
+    for (const [id, genre] of Object.entries({ lialka: "детективи", "menedzhment-bez-metushni": "менеджмент" })) if (was[id]) store.editBook(id, { ...(store.edits()[id] || {}), genre });
+    store.db.set("fix:readeat-1225", new Date().toISOString());
+    store._works = null;
+    await sens.run({ force: true }).catch((e) => console.log(`sens: ${e.message}`)); // «Де взяти» by the right ISBNs
+    console.log(`fix readeat: ${Object.keys(was).length} books`);
+    return Object.keys(was).length > 0; // the site then starts afresh with them
+  };
+  const run = bg.fn("fix-readeat", fix, true);
+  setTimeout(() => run().catch((e) => console.error("fix readeat:", e)), 45000).unref();
+}
 const advice = new Advice({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });
 const genreTrial = new (require("./genretrial").GenreTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", genres: pages.GENRES, log: console.log });
 const origTrial = new (require("./origtrial").OrigTrial)({ store, social, db: store.db, apiKey: process.env.ANTHROPIC_API_KEY || "", log: console.log });

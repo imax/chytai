@@ -35,6 +35,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   Russian ones came with readers' imports from Goodreads.
 - Google Books gives some ISBNs another book's record. `store.otherTitle` (two Cyrillic titles with no word in common)
   refuses it in `enrich.same`; for books filled before, `wrongGoogle` hides that cover, text, year and pages in `book()`.
+- Readeat (`readeat.js` `same`): a search hit needs our author among its authors; with no author on either side only
+  the whole title will do, and an ISBN's hit must not have a plainly other title. Before 2026-12-25 seven readers'
+  books had another book's cover, text or link («Розвідка: анонімності не існує» an army manual's); fixed once, the
+  old rows are in meta `fix:readeat-1225:was`.
 - A series the data gets wrong goes in `matches.json` `series`: `{name, uk, books: [ids or slugs in order]}`; it wins
   over Wikidata and Goodreads (`store.linkCycles`). Two editions of one book: `merges` `[keep, dup]`.
 - A shop's Ukrainian book whose original no catalog has: `matches.json` `originals` `{title, author, of, published}`;
