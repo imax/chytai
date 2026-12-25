@@ -598,10 +598,8 @@
       redraw();
       $("#pp-q")?.focus({ preventScroll: true });
       // The page number still comes from the photo, quietly.
-      // Only the number: quick, and the question asked after it knows the page.
       const ph = photo;
-      // Kept as a promise too: «Пояснити» pressed before the number is in waits for it (Max 2026-11-06: the
-      // answer showed the page of the photo before).
+      // Kept as a promise too: «Пояснити» pressed before the number is in gets it later (ask).
       ph.pageP = window.reader.paperScan("pagenum", small).then((r) => {
         if (!r.page || !same(b)) return 0;
         ph.page = r.page;
@@ -1051,14 +1049,20 @@
     lives.set(chat.id, conv);
     conv.context = { paper: true, book: b.path, bookTitle: b.title, author: b.authors.join(", "), page: page || 0, chapter: b.chapter || "", selection, before, after, pageText, ...(image ? { image, marked } : {}) };
     if (pageP) {
-      // The photo's page number is still being read: the question shows at once, and goes once it is in (a few s).
-      Object.assign(conv, { q: question || "", text: "", error: null, busy: true });
-      redraw();
-      Promise.race([pageP, new Promise((r) => setTimeout(() => r(0), 12000))]).then((n) => {
-        if (n) chat.page = conv.context.page = n;
-        turn(conv, question || null);
+      // The photo's page number is still being read (a few s): the question goes at once, the photo itself shows the
+      // number (Max 2026-12-25: the wait was noticeable). The card gets its page when it is in, never the page of the
+      // photo before (Max 2026-11-06); `pageOld` tells the server the page it gets is that one.
+      chat.page = 0;
+      conv.context.pageOld = true;
+      pageP.then((n) => {
+        chat.page = n || page || 0;
+        if (n) Object.assign(conv.context, { page: n, pageOld: false }); // «Спробувати ще раз»
+        if (same(b) && !chats.some((c) => c.id === chat.id)) return; // deleted meanwhile
+        if (chat.turns.length) window.reader.paperChatSave(b.path, chat).catch(() => {}); // answered before the number
+        if (same(b)) redraw();
       });
-    } else turn(conv, question || null);
+    }
+    turn(conv, question || null);
     $(".pp-chats")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
