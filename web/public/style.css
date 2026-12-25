@@ -1960,7 +1960,9 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
 .dy-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 16px; padding: 12px 0; }
 .dy-t { font-weight: 600; font-size: 15px; white-space: nowrap; text-align: right; }
 .dy-t small { font-weight: 400; font-size: 12px; margin-top: 2px; }
-.dy-row.dy-in { grid-template-columns: minmax(0, 1fr) auto; padding-left: 60px; }
+/* an entry under its folded row: one short line */
+.dy-row.dy-in { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0 8px 60px; min-height: 44px; }
+.dy-row.dy-in .dy-t { font-weight: 400; }
 .dy-earlier { margin-top: 22px; }
 .dy-notice { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; display: flex; gap: 16px; align-items: center; max-width: calc(100vw - 32px); background: var(--ink); color: var(--paper); border-radius: 999px; padding: 12px 22px; font-size: 14px; transition: opacity .2s, transform .2s; z-index: 20; }
 .dy-notice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }

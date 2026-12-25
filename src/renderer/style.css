@@ -3232,9 +3232,8 @@ button.rs-row { cursor: pointer; }
 .dy-erow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; padding: 10px 0; }
 .dy-erow .r-cover { width: 44px; }
 /* the entries of a folded row, opened under it */
-.dy-in { padding-left: 58px; }
-.dy-in .r-cover { display: none; }
-.dy-erow.dy-in { grid-template-columns: minmax(0, 1fr) auto; }
+.dy-erow.dy-in { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0 8px 58px; min-height: 44px; }
+.dy-in .dy-mt { font-weight: 400; }
 .dy-mt { font: 500 14px var(--r-sans); white-space: nowrap; }
 .dy-mt small { display: block; margin-top: 2px; font: 12px var(--r-sans); color: var(--r-ink2); text-align: right; }
 .dy-more { margin: 18px 0 0; }

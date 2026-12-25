@@ -260,13 +260,48 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     }
     return out;
   }
-  const entryRow = (e, inside) => `<button type="button" class="dy-row${inside ? " dy-in" : ""}" data-dy-entry="${esc(e.id)}" data-ev="dy-row">${inside ? "" : cover(e)}<span><b>${esc(e.title)}</b>${e.author || e.auto ? `<small>${esc([e.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-t">${hm(e.min)}</span></button>`;
+  const entryRow = (e) => `<button type="button" class="dy-row" data-dy-entry="${esc(e.id)}" data-ev="dy-row">${cover(e)}<span><b>${esc(e.title)}</b>${e.author || e.auto ? `<small>${esc([e.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-t">${hm(e.min)}</span></button>`;
+  // An entry under its folded row: the book is named above, so only when it was written and its minutes (Max 2026-12-25).
+  function wrote(e) {
+    if (e.auto) return "у Читалці";
+    if (!e.at) return "запис";
+    const d = new Date(e.at);
+    return dayOf(d) === e.day ? `записано о ${pad(d.getHours())}:${pad(d.getMinutes())}` : `записано ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  }
+  const innerRow = (e) => `<button type="button" class="dy-row dy-in" data-dy-entry="${esc(e.id)}" data-ev="dy-row"><small>${wrote(e)}</small><span class="dy-t">${hm(e.min)}</span></button>`;
+  // A tap on a folded row changes only the rows under it: redrawing the page blinked every cover (Max 2026-12-25).
+  function toggleRun(btn) {
+    const k = btn.dataset.dyRun;
+    const open = !openRuns.has(k);
+    btn.setAttribute("aria-expanded", open);
+    if (!open) {
+      openRuns.delete(k);
+      while (btn.nextElementSibling?.classList.contains("dy-in")) btn.nextElementSibling.remove();
+      return;
+    }
+    openRuns.add(k);
+    const r = runs(list().filter((e) => e.day === k.slice(0, 10)).sort(newest)).find((x) => runKey(x) === k);
+    if (r) btn.insertAdjacentHTML("afterend", r.map(innerRow).join(""));
+  }
+  // The page drawn again keeps the covers it has: a new <img> shows its coloured block for a moment.
+  function setMain(html) {
+    const el = $("#dy-main");
+    const had = new Map();
+    for (const i of el.querySelectorAll(".cover img")) if (i.complete && i.naturalWidth) had.set(i.getAttribute("src"), [...(had.get(i.getAttribute("src")) || []), i]);
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    for (const i of t.content.querySelectorAll(".cover img")) {
+      const old = had.get(i.getAttribute("src"))?.shift();
+      if (old) i.replaceWith(old);
+    }
+    el.replaceChildren(t.content);
+  }
   function runHtml(r) {
     if (r.length === 1) return entryRow(r[0]);
     const b = r[0];
     const k = runKey(r);
     const open = openRuns.has(k);
-    return `<button type="button" class="dy-row" data-dy-run="${esc(k)}" data-ev="dy-run" aria-expanded="${open}">${cover(r.find((e) => e.cover) || b)}<span><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-t">${hm(sum(r))}<small>${r.length} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>${open ? r.map((e) => entryRow(e, true)).join("") : ""}`;
+    return `<button type="button" class="dy-row" data-dy-run="${esc(k)}" data-ev="dy-run" aria-expanded="${open}">${cover(r.find((e) => e.cover) || b)}<span><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-t">${hm(sum(r))}<small>${r.length} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>${open ? r.map(innerRow).join("") : ""}`;
   }
   function mainHtml() {
     const es = list();
@@ -302,7 +337,7 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     const has = list().length > 0;
     $(".dy-lead")?.classList.toggle("hidden", !!ACCT || has);
     $("#dy-more")?.classList.toggle("hidden", has);
-    $("#dy-main").innerHTML = mainHtml();
+    setMain(mainHtml());
     const typing = document.activeElement?.id === "dy-q";
     drawRec(typing);
   }
@@ -330,13 +365,7 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     if (t.dataset.dyPick != null) return choose(pickList[+t.dataset.dyPick]);
     if (t.dataset.dyFound != null) return choose(foundRows[+t.dataset.dyFound]);
     if (t.dataset.dyTitle != null) return choose({ title: q.trim() });
-    if (t.dataset.dyRun != null) {
-      const k = t.dataset.dyRun;
-      openRuns.has(k) ? openRuns.delete(k) : openRuns.add(k);
-      $("#dy-main").innerHTML = mainHtml();
-      [...document.querySelectorAll("[data-dy-run]")].find((x) => x.dataset.dyRun === k)?.focus({ preventScroll: true });
-      return;
-    }
+    if (t.dataset.dyRun != null) return toggleRun(t);
     if (t.dataset.dyEntry != null) {
       const x = list().find((y) => y.id === t.dataset.dyEntry);
       if (!x) return;

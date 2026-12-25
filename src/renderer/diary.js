@@ -386,6 +386,29 @@
     return `<button type="button" class="dy-erow" data-dy-run="${esc(k)}" data-act="dy-run" aria-expanded="${openRuns.has(k)}">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-mt">${hm(sum(r))}<small>${num(r.length)} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>`;
   }
 
+  // An entry under its folded row: the book is named above, so only when it was written and its minutes (Max 2026-12-25).
+  function wrote(e) {
+    if (e.auto) return "у Читалці";
+    if (!e.at) return "запис";
+    const d = new Date(e.at);
+    return dayOf(d) === e.day ? `записано о ${pad(d.getHours())}:${pad(d.getMinutes())}` : `записано ${d.toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}`;
+  }
+  const innerRow = (e) => `<button type="button" class="dy-erow dy-in" data-dy-entry="${esc(e.id)}" data-act="dy-entry"><span class="dy-rt"><small>${wrote(e)}</small></span><span class="dy-mt">${hm(e.min)}</span></button>`;
+  // Only the rows under the tapped one change: redrawing the page blinked every cover (Max 2026-12-25).
+  function toggleRun(btn) {
+    const k = btn.dataset.dyRun;
+    const open = !openRuns.has(k);
+    btn.setAttribute("aria-expanded", open);
+    if (!open) {
+      openRuns.delete(k);
+      while (btn.nextElementSibling?.classList.contains("dy-in")) btn.nextElementSibling.remove();
+      return;
+    }
+    openRuns.add(k);
+    const r = runs(list().filter((e) => e.day === k.slice(0, 10)).sort(newest)).find((x) => runKey(x) === k);
+    if (r) btn.insertAdjacentHTML("afterend", r.map(innerRow).join(""));
+  }
+
   // ---------- The page ----------
   function enter() {
     wk = 0;
@@ -431,9 +454,9 @@
       const byDay = new Map();
       for (const e of [...es].sort(newest)) (byDay.get(e.day) || byDay.set(e.day, []).get(e.day)).push(e);
       const dayList = [...byDay.keys()];
-      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g" data-dy-g="${d}"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${runs(byDay.get(d)).map((r) => (r.length > 1 ? runRow(r) : "") + (r.length > 1 && !openRuns.has(runKey(r)) ? "" : r.map((e) => {
+      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g" data-dy-g="${d}"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${runs(byDay.get(d)).map((r) => (r.length > 1 ? runRow(r) : "") + (r.length > 1 ? (openRuns.has(runKey(r)) ? r.map(innerRow).join("") : "") : r.map((e) => {
         const b = bookOf(e);
-        return `<button type="button" class="dy-erow${r.length > 1 ? " dy-in" : ""}" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}${added(e)}</span></button>`;
+        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}${added(e)}</span></button>`;
       }).join(""))).join("")}</div>`).join("");
       if (dayList.length > shownDays) h += `<p class="dy-more"><button type="button" class="r-link" data-act="dy-earlier">Раніше</button></p>`;
     }
@@ -543,11 +566,7 @@
       const x = list().find((y) => y.id === t.dataset.dyEntry);
       return x && edit(x);
     }
-    if (t.dataset.dyRun != null) {
-      const k = t.dataset.dyRun;
-      openRuns.has(k) ? openRuns.delete(k) : openRuns.add(k);
-      return S()?.render();
-    }
+    if (t.dataset.dyRun != null) return toggleRun(t);
     if (act === "dy-other") return open(null);
     if (act === "dy-add") {
       const c = choices();
