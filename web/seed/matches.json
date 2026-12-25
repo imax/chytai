@@ -12,6 +12,8 @@
   "Артур Дойль": "Артур Конан Дойль"
  },
  "edits": {
+  "misto-klifford-saimak": { "title": "Місто" },
+  "avtostopom-po-halaktytsi": { "title": "Путівник по Галактиці для космотуристів" },
   "20-000-lie-pid-vodoiu": { "cover": "https://bohdan-books.com/upload/resize_cache/iblock/794/381_562_2/794492a1376706c21513140889e1675a.jpg" },
   "dity-kapitana-hranta": { "cover": "https://abuk-public.s3.amazonaws.com/uploads/book/picture/2165/main_jpg_Cover.jpg" },
   "imia-rozy": { "cover": "https://s2.vcdn.biz/static/f/11653795531/a31c382e2b1f47f79806350712e31795.jpeg" },
@@ -75,6 +77,8 @@
   ["Charles Bukowski", "Чарльз Буковскі"]
  ],
  "merges": [
+  ["avtostopom-po-halaktytsi", "putivnyk-po-halaktytsi-dlia-kosmoturystiv-duglas"],
+  ["misto-klifford-saimak", "misto"],
   ["project-hail-mary", "hail-mary"],
   ["foundation", "asimov-foundation"],
   ["don-t-make-me-think", "dont-make-me-think-revisited-a-common-sense-approach-to-web-"],
