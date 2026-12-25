@@ -3,7 +3,7 @@
 // Haiku's answer next to what the site has, on /admin/ai/<key>; applying comes after Max has looked.
 
 const { AiPass } = require("./aipass");
-const { isRussian, norm } = require("./store");
+const { isRussian, langGuess, norm } = require("./store");
 
 const CYR = /[а-яіїєґ]/i;
 const clip = (s, n) => String(s || "").replace(/\s+/g, " ").slice(0, n);
@@ -53,6 +53,24 @@ function passes({ store, social, db, apiKey, log, thumbs = null }) {
       out.push({ id: (uk || b).id, uk: uk?.title || "", orig: orig?.title || all.map((x) => x.altTitle).find((t) => t && !CYR.test(t)) || "", year: b.published || "", series: all.map((x) => store.seriesOf(x.id)).find(Boolean) || null, readers: all.reduce((n, x) => n + store.readersOf(x.id).length, 0), avg: st ? Math.round(st.avg * 10) / 10 : null });
     }
     return out.sort((x, y) => y.readers - x.readers).slice(0, 60);
+  };
+
+  // «ru» with і ї є ґ and no ы э ъ ё in the words it copied is a slip («18 поетів Гетеборга», the trial's one mistake).
+  const ruCover = (a) => a?.language === "ru" && !(/[іїєґ]/i.test(a.text) && !/[ыэъё]/i.test(a.text));
+  const coverLang = {
+    thinking: { type: "disabled" },
+    maxTokens: 256,
+    system: `You read book covers for Chytai, a Ukrainian book site. Say which language the text printed on this cover is in: «uk» Ukrainian, «ru» Russian, «other» any other language, «none» when there is no readable text or it can't be told. Ukrainian and Russian look alike: Ukrainian uses і, ї, є, ґ, Russian uses ы, э, ъ, ё. When the title is spelled the same in both, look at the author's name («Хуліо» is Ukrainian, «Хулио» Russian; «Чарльз Діккенс», «Чарльз Диккенс»), the subtitle, the series and the publisher. Bulgarian is «other». When nothing on the cover tells Ukrainian from Russian, answer «none», do not guess. In «text», copy the words that decided it, up to 8.`,
+    schema: { type: "object", properties: { text: { type: "string" }, language: { type: "string", enum: ["uk", "ru", "other", "none"] } }, required: ["text", "language"], additionalProperties: false },
+    facts: async (s) => {
+      const file = await thumbs?.file(s.b.cover, 480);
+      if (!file) throw new Error("обкладинка не відкрилась");
+      return [{ type: "image", source: { type: "base64", media_type: "image/webp", data: require("fs").readFileSync(file).toString("base64") } }];
+    },
+    item: (s, a) => {
+      const names = { uk: "українська", ru: "російська", other: "інша", none: "не видно" };
+      return { ...book(s.b), thumb: s.b.cover, before: s.b.language || "без мови", after: a ? `${names[a.language]}: ${a.text}` : "", diff: ruCover(a) };
+    },
   };
 
   const defs = [
@@ -256,30 +274,68 @@ function passes({ store, social, db, apiKey, log, thumbs = null }) {
     {
       // Max 2026-12-25, after a blogger saw Russian books on a shelf: a book called Ukrainian that is Russian, or a
       // Russian cover on a Ukrainian book. Haiku reads the cover without being told the title or our language, so the two
-      // can be compared. Only readers' own books: the shops' covers were all right (read with tesseract that day). A
-      // trial only, no apply: whether new covers are checked all the time is Max's to say.
+      // can be compared. The trial on 200 that day: every Russian cover caught, one mistake on 90 Ukrainian ones. Max
+      // turned it on for the new books readers bring; the older ones were read with tesseract and by eye.
       key: "coverlang",
       name: "Мова обкладинки",
       what: "Якою мовою напис на обкладинці книжок, які принесли читачі, і чи збігається вона з мовою книжки на сайті.",
-      thinking: { type: "disabled" },
-      maxTokens: 256,
-      system: `You read book covers for Chytai, a Ukrainian book site. Say which language the text printed on this cover is in: «uk» Ukrainian, «ru» Russian, «other» any other language, «none» when there is no readable text or it can't be told. Ukrainian and Russian look alike: Ukrainian uses і, ї, є, ґ, Russian uses ы, э, ъ, ё. When the title is spelled the same in both, look at the author's name («Хуліо» is Ukrainian, «Хулио» Russian; «Чарльз Діккенс», «Чарльз Диккенс»), the subtitle, the series and the publisher. Bulgarian is «other». When nothing on the cover tells Ukrainian from Russian, answer «none», do not guess. In «text», copy the words that decided it, up to 8.`,
-      schema: { type: "object", properties: { text: { type: "string" }, language: { type: "string", enum: ["uk", "ru", "other", "none"] } }, required: ["text", "language"], additionalProperties: false },
-      // The Russian ones we know of are among them, so the trial shows how many Haiku catches.
-      candidates: () => {
-        const all = Object.keys(store.lib.books).filter((id) => store.isWork(id)).map((id) => store.book(id)).filter((b) => b && b.cover && CYR.test(b.title) && b.source !== "megogo");
-        return [...all.filter((b) => isRussian(b)), ...all.filter((b) => !isRussian(b))];
+      ...coverLang,
+      // Books that came in since it was turned on (book_queue keeps a month). The id holds the cover, so another picture
+      // on the same book is asked about too.
+      candidates: () =>
+        db
+          .prepare("SELECT id FROM book_queue WHERE added >= ? AND source != 'megogo'")
+          .all("2026-12-25T11:28")
+          .filter((r) => store.lib.books[r.id] && store.isWork(r.id))
+          .map((r) => store.book(r.id))
+          .filter((b) => b?.cover && CYR.test(b.title) && !isRussian(b))
+          .map((b) => ({ id: `${b.id}|${b.cover}`, b })),
+      // A title that can only be Ukrainian loses the cover; one spelled alike in both languages («Шоша») is a Russian
+      // book, unless the owner said its language. Once each (meta `coverlang:done`), so what the owner undoes stays undone.
+      apply: (items) => {
+        const done = new Set(JSON.parse(db.get("coverlang:done") || "[]"));
+        const hide = {};
+        let n = 0;
+        for (const { s: sub, answer: a } of items) {
+          if (!ruCover(a) || done.has(sub.id)) continue;
+          done.add(sub.id);
+          n++;
+          const own = store.edits()[sub.b.id] || {};
+          if (langGuess(sub.b.title) === "uk" || own.language) hide[sub.b.id] = sub.b.cover;
+          else store.editBook(sub.b.id, { ...own, language: "російська" });
+        }
+        if (Object.keys(hide).length) store.hideCovers(hide);
+        if (n) db.set("coverlang:done", JSON.stringify([...done].slice(-2000)));
+        return n;
       },
+    },
+    {
+      // Max 2026-12-25: «варто перевірити обкладинки, які вже є на сайті … там, де кирилиця». Once over the whole catalog;
+      // the answers wait in ai_answer for a person's look, nothing is hidden by them, and the six-hour rerun finds nothing.
+      key: "coverlangall",
+      name: "Мова обкладинки: весь каталог",
+      what: "Одноразово: мова напису на всіх обкладинках книжок із назвою кирилицею. На сайті сама нічого не змінює.",
+      ...coverLang,
+      parallel: 6,
+      candidates: () => (JSON.parse(db.get("aipass:coverlangall:all") || "null")?.finished ? [] : works().filter((b) => b.cover && CYR.test(b.title)).map((b) => ({ id: `${b.id}|${b.cover}`, b }))),
+      // The shop's own address, so that our machine doesn't make 19 thousand small copies; our kept covers and the ones
+      // the API can't open go as a small copy.
       facts: async (s) => {
-        const file = await thumbs?.file(s.b.cover, 480);
-        if (!file) throw new Error("обкладинка не відкрилась");
-        return [{ type: "image", source: { type: "base64", media_type: "image/webp", data: require("fs").readFileSync(file).toString("base64") } }];
+        if (/^https:/.test(s.b.cover) && !s.tried) {
+          s.tried = true;
+          return [{ type: "image", source: { type: "url", url: encodeURI(decodeURI(s.b.cover)) } }];
+        }
+        return coverLang.facts(s);
       },
-      item: (s, a) => {
-        const ru = isRussian(s.b);
-        const names = { uk: "українська", ru: "російська", other: "інша", none: "не видно" };
-        return { ...book(s.b), thumb: s.b.cover, before: ru ? "російська" : s.b.language || "без мови", after: a ? `${names[a.language]}: ${a.text}` : "", diff: a?.language === "ru" ? !ru : a?.language === "uk" && ru };
+      async ask(s) {
+        try {
+          return await AiPass.prototype.ask.call(this, s);
+        } catch (e) {
+          if (!s.tried) throw e;
+          return AiPass.prototype.ask.call(this, s);
+        }
       },
+      apply: (items) => items.filter((x) => ruCover(x.answer)).length,
     },
     {
       // Max 2026-10-24: «інші книжки, які згадуються в книжці, або посилаються на неї». Haiku names both from
@@ -401,7 +457,7 @@ Natural modern Ukrainian, Ukrainian spellings of names and titles (use the Ukrai
   // Book subjects carry the book itself.
   for (const d of defs) {
     const c = d.candidates;
-    if (["notbooks", "series", "year", "covers", "coverlang", "mentions", "blurb"].includes(d.key)) d.candidates = () => c().map((b) => ({ id: b.id, b }));
+    if (["notbooks", "series", "year", "covers", "mentions", "blurb"].includes(d.key)) d.candidates = () => c().map((b) => ({ id: b.id, b }));
   }
   return defs.map((d) => new AiPass(d, { db, apiKey, log }));
 }

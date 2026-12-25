@@ -66,8 +66,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   starts 200 (only with Max's OK in the thread), `GET /agent/ai-trial?key=<key>` gives the answers as text. Max looks
   at `/admin/ai/<key>`; the whole catalog is his button there, or `{"key":"<key>","all":true}` from a thread once he
   said so in it (answers in table `ai_answer`, then `def.apply`; a live pass reruns every 6 h for new candidates).
-- `coverlang` (2026-12-25): the language printed on the covers of readers' own books, next to the book's language. Trial only,
-  no `apply`; the Russian books we know of are in its sample, to see how many it catches.
+- `coverlang` (Max 2026-12-25): the language printed on the cover of each new book readers bring (from `book_queue`), a few
+  cents a month. A Russian cover on a Ukrainian title is hidden; a title spelled alike in both languages makes the book Russian
+  (an owner's edit, undone on /admin/book). Each cover is acted on once (meta `coverlang:done`).
+  `coverlangall`: the same once over every Cyrillic title (Max 2026-12-25); it only stores answers, read them with `/agent/sql`.
 - The author page (`pages.js authorPage`, `/author/:slug` in server.js): four books or fewer are all rows and the works list
   is «Ще не на Chytai»; more get «З чого почати», series and a grid. `authors.matchWorks` ties a Wikidata work to our books,
   also by the name before a colon («Gulag: A History») when it is the author's only one. «Також люблять»: same genre only.
