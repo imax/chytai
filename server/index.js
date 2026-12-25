@@ -4986,7 +4986,7 @@ api.post("/explain", async (req, res) => {
     try {
       const { name, ...more } = await paperBackground(req, request.context);
       // This question's page goes into what the reader has read, beside the answer.
-      if (name && (request.context.image || request.context.pageText)) learnPage(req, name, { image: request.context.image, text: request.context.pageText, page: Number(request.context.page) || 0 });
+      if (name && (request.context.image || request.context.pageText)) learnPage(req, name, { image: request.context.image, text: request.context.pageText, page: (!request.context.pageOld && Number(request.context.page)) || 0 });
       Object.assign(request.context, more);
     } catch (err) {
       console.error("paper background:", err.message);

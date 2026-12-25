@@ -74,6 +74,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   cents a month. A Russian cover on a Ukrainian title is hidden; a title spelled alike in both languages makes the book Russian
   (an owner's edit, undone on /admin/book). Each cover is acted on once (meta `coverlang:done`).
   `coverlangall`: the same once over every Cyrillic title (Max 2026-12-25); it only stores answers, read them with `/agent/sql`.
+  «ru» counts only when the words copied from the cover are Russian themselves (`ruCover`): over 19,283 covers ($4.35) Haiku said
+  «ru» 195 times and was right once («Симон Петлюра», Abuk), so never act on its bare answer.
 - The author page (`pages.js authorPage`, `/author/:slug` in server.js): four books or fewer are all rows and the works list
   is «Ще не на Chytai»; more get «З чого почати», series and a grid. `authors.matchWorks` ties a Wikidata work to our books,
   also by the name before a colon («Gulag: A History») when it is the author's only one. «Також люблять»: same genre only.

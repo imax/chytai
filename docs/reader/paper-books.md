@@ -12,7 +12,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   until Android's camera permission is granted, and Chromium then ignores every later file input («Вибрати файл» too)
   until the app restarts (2026-12-18, a tester). The cover's photo there is our own camera sheet (`camera(hint)`).
   A photo's page number: Sonnet, then Opus when it sees none (`readPageNumber`, bot №18); the reader's log says
-  «paper: page number N|none, calls, ms»; a question waits 12 s for it. Misses are tracked (bot №24): stats day
+  «paper: page number N|none, calls, ms»; a photo question doesn't wait for it (Max 2026-12-25: it goes at once with `pageOld`, the photo shows the number; the card's «стор.» comes when it is read). Misses are tracked (bot №24): stats day
   `pagenum` {n, none} and the last 40 missed photos for 30 days in `DATA_DIR/pagenum-miss`; `GET
   https://app.chytai.org.ua/agent/pagenum` (days + files), `/agent/pagenum/<file>` the photo: try a better prompt on them.
   «На якій ви сторінці?» selects the number when it opens (bot №21).

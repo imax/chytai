@@ -55,8 +55,10 @@ function passes({ store, social, db, apiKey, log, thumbs = null }) {
     return out.sort((x, y) => y.readers - x.readers).slice(0, 60);
   };
 
-  // «ru» with і ї є ґ and no ы э ъ ё in the words it copied is a slip («18 поетів Гетеборга», the trial's one mistake).
-  const ruCover = (a) => a?.language === "ru" && !(/[іїєґ]/i.test(a.text) && !/[ыэъё]/i.test(a.text));
+  // «ru» counts only when the copied words are Russian themselves (ы э ъ ё and no і ї є ґ, or Russian words): over the whole
+  // catalog (2026-12-25) Haiku called 195 covers Russian and one was; this leaves 12 of them and still catches 81 of the trial's 94.
+  const ruText = (t) => !/[іїєґ]/i.test(t) && (/[ыэъё]/i.test(t.replace(/«[ыэъё]»/gi, "")) || langGuess(t) === "ru");
+  const ruCover = (a) => a?.language === "ru" && ruText(String(a.text || ""));
   const coverLang = {
     thinking: { type: "disabled" },
     maxTokens: 256,
