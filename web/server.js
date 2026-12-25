@@ -1224,7 +1224,10 @@ app.post("/api/reader-read", (req, res) => {
   // нічого не помічаємо»); then «Прочитано» with the stars and a few words, the same entry as /me/book's form, public
   // on the shelf and the book's page. Words from a reader mail Max.
   if (b.peek) return res.json(answer(e));
-  const patch = e?.status !== "read" ? { status: "read", kids: false, year: e?.year || new Date().getFullYear() } : {};
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
+  // Also a book that already was «Прочитано» here with no year: finished in the reader now, it kept none and stood at the
+  // very end of the shelf (Max 2026-12-25).
+  const patch = e?.status !== "read" ? { status: "read", kids: false, year: e?.year || Number(today.slice(0, 4)) } : e.year == null ? { year: Number(today.slice(0, 4)), readOn: today } : {};
   if ("rating" in b) patch.rating = b.rating == null ? null : Math.max(0.5, Math.min(5, Math.round(Number(b.rating) * 2) / 2)) || null;
   if (typeof b.note === "string") patch.note = b.note.replace(/\r/g, "").trim().slice(0, 4000);
   const was = e?.note || "";

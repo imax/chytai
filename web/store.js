@@ -3082,6 +3082,11 @@ class Store {
     const last = Object.values(entries).reduce((m, e) => Math.max(m, e.order ?? -1), -1);
     const cur = entries[id] || { status: "", year: null, rating: null, note: "", copy: "", order: last + 1, added: new Date().toISOString().slice(0, 10) };
     const next = { ...cur, ...patch, updated: new Date().toISOString() };
+    const thisYear = Number(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" }).slice(0, 4));
+    // A book on the shelf («Читаю», «Хочу прочитати») that becomes «Прочитано» was read now, unless a year came with it:
+    // one tap on the book page sends only the status (Max 2026-12-25, «куди рік пропав»). A book new to the shelf may
+    // have been read long ago, so it stays without a year.
+    if (next.status === "read" && next.year == null && !("year" in patch) && entries[id] && !cur.kids && cur.status !== "read") next.year = thisYear;
     if (next.rating === "" || next.rating === undefined) next.rating = cur.rating ?? null;
     // Just marked «Прочитано» this year: today is the day it was read («Статистика» by months).
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });

@@ -843,6 +843,14 @@
     const note = form.querySelector("textarea[name=note]");
     const plain = "Кілька слів про книжку";
     status.addEventListener("change", () => (note.placeholder = status.value === "abandoned" ? note.dataset.why : plain));
+    // «Читаю» or «Хочу прочитати» → «Прочитано»: this year goes into the empty «Рік», where it can be changed or cleared.
+    const yearBox = form.querySelector("input[name=year]");
+    const before = status.value;
+    let filled = "";
+    if (["reading", "want", "abandoned"].includes(before)) status.addEventListener("change", () => {
+      if (status.value === "read" && !yearBox.value) yearBox.value = filled = String(new Date().getFullYear());
+      else if (status.value !== "read" && filled && yearBox.value === filled) yearBox.value = filled = "";
+    });
     // «Читаю зараз» belongs to «Читаю» only: it hides as soon as another status is picked (Max, 2026-11-03).
     const now = form.parentElement.querySelector(".now-line");
     if (now) status.addEventListener("change", () => (now.hidden = status.value !== "reading"));
