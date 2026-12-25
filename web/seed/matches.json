@@ -12,6 +12,13 @@
   "Артур Дойль": "Артур Конан Дойль"
  },
  "edits": {
+  "20-000-lie-pid-vodoiu": { "cover": "https://bohdan-books.com/upload/resize_cache/iblock/794/381_562_2/794492a1376706c21513140889e1675a.jpg" },
+  "dity-kapitana-hranta": { "cover": "https://abuk-public.s3.amazonaws.com/uploads/book/picture/2165/main_jpg_Cover.jpg" },
+  "imia-rozy": { "cover": "https://s2.vcdn.biz/static/f/11653795531/a31c382e2b1f47f79806350712e31795.jpeg" },
+  "mandry-hulivera": { "cover": "https://abuk-public.s3.amazonaws.com/uploads/book/picture/1767/main_jpg_ebook-mandry-do-riznyh-dalekyh-krain-svitu-lemyuelya-gullivera-spershu-likarya-a-potim-kapitana-kilkoh-korabliv-628127.800x800.jpg" },
+  "tevie-molochar": { "cover": "https://i.book.ua/media/catalog/product/_/2/_2024-11-27_15.32.59_1.png" },
+  "znedoleni": { "cover": "https://abuk-public.s3.amazonaws.com/uploads/book/picture/2206/main_jpg_cover_125_106.jpg" },
+  "podorozh-do-tsentru-zemli": { "cover": "https://chytai.org.ua/book-covers/podorozh-do-tsentru-zemli.jpg" },
   "osada-tserkvy-sviatoho-spasa": {"language": "російська"},
   "ely-vodu-yz-pod-krana": {"language": "російська"},
   "sandro-yz-chehema": {"language": "російська"},
@@ -438,7 +445,15 @@
   "fundatsiia-ta-zemlia": "https://covers.openlibrary.org/b/id/9304027-L.jpg",
   "dead-poets-society": "https://covers.openlibrary.org/b/id/6484068-L.jpg",
   "chervonyi-holod-viina-stalina-proty-ukrainy": "https://chytai.org.ua/book-covers/chervonyi-holod-viina-stalina-proty-ukrainy.jpg",
-  "symon-petliura": "https://chytai.org.ua/book-covers/symon-petliura.jpg"
+  "symon-petliura": "https://chytai.org.ua/book-covers/symon-petliura.jpg",
+  "budynok-iz-simoma-bashtochkamy": "https://i.book.ua/media/catalog/product/s/c/screenshot_2025-02-03_200017_2.png",
+  "aieroport-artur-heili": "https://abuk-public.s3.amazonaws.com/uploads/book/picture/4107/main_jpg_cover.jpg",
+  "kvity-dlia-eldzhernona": "https://img.imageboss.me/sl/width/400/format:webp/2026-12-08/Квіти_для_Елджернона.jpeg",
+  "na-zakhidnomu-fronti-bez-zmin": "https://abuk-public.s3.amazonaws.com/uploads/book/picture/6316/main_jpg_Cover.jpg",
+  "chaika-na-im-ya-dzhonatan-livinhston": "https://s6.vcdn.biz/static/f/11655276641/b626740b791246bfa82a9f8d180fbb5c.jpeg",
+  "misto-klifford-saimak": "https://bohdan-books.com/upload/iblock/c28/c28e8b443041f81eb7ea490d8a0b53da.jpg",
+  "avtostopom-po-halaktytsi": "https://abuk-public.s3.amazonaws.com/uploads/book/picture/7495/main_jpg_978-966-10-4188-1.jpg",
+  "khroniky-ambera": "https://chytai.org.ua/book-covers/khroniky-ambera.jpg"
  },
  "originals": [
   {"title": "Trust", "author": "Hernán Díaz", "of": "dovira", "published": "2022"},
