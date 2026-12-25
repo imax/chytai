@@ -50,6 +50,7 @@ class AiPass {
     const message = await this.client.messages.create({
       model: this.model,
       max_tokens: this.maxTokens,
+      ...(this.thinking ? { thinking: this.thinking } : {}),
       // The same system prompt for every book of a pass: cached, so a run of hundreds pays for it once per 5 minutes.
       system: [{ type: "text", text: this.system, cache_control: { type: "ephemeral" } }],
       output_config: { effort: "low", format: { type: "json_schema", schema: this.schema } },

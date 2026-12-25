@@ -26,7 +26,7 @@ const { slugify } = require("./store");
 const head = (name) => slugify(String(name || "").trim().split(/\s+/).pop()).replace(/^the-/, "").replace(/h/g, "g").replace(/k/g, "c").slice(0, 2);
 const kin = (a, b) => a.names.some((x) => b.names.some((y) => head(x).length === 2 && head(x) === head(y)));
 
-function passes({ store, social, db, apiKey, log }) {
+function passes({ store, social, db, apiKey, log, thumbs = null }) {
   // Readers' works first: they are what people look at.
   const shelved = () => new Set(social.all().map((x) => store.canonical(x.id)));
   const works = () => {
@@ -254,6 +254,34 @@ function passes({ store, social, db, apiKey, log }) {
       },
     },
     {
+      // Max 2026-12-25, after a blogger saw Russian books on a shelf: a book called Ukrainian that is Russian, or a
+      // Russian cover on a Ukrainian book. Haiku reads the cover without being told the title or our language, so the two
+      // can be compared. Only readers' own books: the shops' covers were all right (read with tesseract that day). A
+      // trial only, no apply: whether new covers are checked all the time is Max's to say.
+      key: "coverlang",
+      name: "Мова обкладинки",
+      what: "Якою мовою напис на обкладинці книжок, які принесли читачі, і чи збігається вона з мовою книжки на сайті.",
+      thinking: { type: "disabled" },
+      maxTokens: 256,
+      system: `You read book covers for Chytai, a Ukrainian book site. Say which language the text printed on this cover is in: «uk» Ukrainian, «ru» Russian, «other» any other language, «none» when there is no readable text or it can't be told. Ukrainian and Russian look alike: Ukrainian uses і, ї, є, ґ, Russian uses ы, э, ъ, ё. When the title is spelled the same in both, look at the author's name («Хуліо» is Ukrainian, «Хулио» Russian; «Чарльз Діккенс», «Чарльз Диккенс»), the subtitle, the series and the publisher. Bulgarian is «other». When nothing on the cover tells Ukrainian from Russian, answer «none», do not guess. In «text», copy the words that decided it, up to 8.`,
+      schema: { type: "object", properties: { text: { type: "string" }, language: { type: "string", enum: ["uk", "ru", "other", "none"] } }, required: ["text", "language"], additionalProperties: false },
+      // The Russian ones we know of are among them, so the trial shows how many Haiku catches.
+      candidates: () => {
+        const all = Object.keys(store.lib.books).filter((id) => store.isWork(id)).map((id) => store.book(id)).filter((b) => b && b.cover && CYR.test(b.title) && b.source !== "megogo");
+        return [...all.filter((b) => isRussian(b)), ...all.filter((b) => !isRussian(b))];
+      },
+      facts: async (s) => {
+        const file = await thumbs?.file(s.b.cover, 480);
+        if (!file) throw new Error("обкладинка не відкрилась");
+        return [{ type: "image", source: { type: "base64", media_type: "image/webp", data: require("fs").readFileSync(file).toString("base64") } }];
+      },
+      item: (s, a) => {
+        const ru = isRussian(s.b);
+        const names = { uk: "українська", ru: "російська", other: "інша", none: "не видно" };
+        return { ...book(s.b), thumb: s.b.cover, before: ru ? "російська" : s.b.language || "без мови", after: a ? `${names[a.language]}: ${a.text}` : "", diff: a?.language === "ru" ? !ru : a?.language === "uk" && ru };
+      },
+    },
+    {
       // Max 2026-10-24: «інші книжки, які згадуються в книжці, або посилаються на неї». Haiku names both from
       // what it knows; only works our catalog has count, so a made-up title just finds nothing.
       key: "mentions",
@@ -373,7 +401,7 @@ Natural modern Ukrainian, Ukrainian spellings of names and titles (use the Ukrai
   // Book subjects carry the book itself.
   for (const d of defs) {
     const c = d.candidates;
-    if (["notbooks", "series", "year", "covers", "mentions", "blurb"].includes(d.key)) d.candidates = () => c().map((b) => ({ id: b.id, b }));
+    if (["notbooks", "series", "year", "covers", "coverlang", "mentions", "blurb"].includes(d.key)) d.candidates = () => c().map((b) => ({ id: b.id, b }));
   }
   return defs.map((d) => new AiPass(d, { db, apiKey, log }));
 }
