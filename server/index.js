@@ -119,13 +119,6 @@ function flushState() {
   if (!store.migrated()) return; // a fresh database is written whole once, at the end of the start
   store.persist(state);
 }
-// Explanations moved from Opus 5.5 to 5.6 for everyone (Max 2026-12-25). His stored choice wins over the default, so
-// it is changed here once; the mark keeps a later choice of 5.5. Take this out once production has run it.
-if (store.migrated() && !state.explainOpus56) {
-  if (state.shared.model === "claude-opus-5-5") state.shared.model = "claude-opus-5-6";
-  state.explainOpus56 = new Date().toISOString();
-  saveState();
-}
 // A deploy stops the machine: what changed in the last moment is written first.
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.on(sig, () => {
