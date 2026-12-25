@@ -3902,9 +3902,9 @@ function addPage({ user, text = "", error = "", skip = "", empty = false }) {
   const later = skip ? `<a class="text-link" href="${attr(skip)}">${skip.startsWith("/reader-login") ? "До Читалки" : "Пізніше"}</a>` : "";
   const body = `<section class="add">
   <div class="add-intro">
-    ${addCrumbs}
-    <h1>Мої книжки</h1>
-    <p class="lead">Додайте книжки на свою поличку, щоб ставити оцінки й писати відгуки.</p>
+    <p class="add-k"><a href="/me">Моя полиця</a></p>
+    <h1>Додати книжки</h1>
+    <p class="lead">Можна й ті, яких ще немає на Chytai.</p>
     ${empty ? addGoodreads() : ""}
     <div class="wide-only">${addAside(empty)}</div>
   </div>
@@ -3942,8 +3942,8 @@ function addReviewPage({ user, token, rows, text }) {
   <span class="add-cover">${b ? cover(b, "sm") : `<span class="cover-none"></span>`}</span>
   <span class="add-body">
     <b class="add-title">${esc(b ? b.title : r.pageError ? "Посилання не відкрилося" : r.title)}</b>
-    <span class="add-by">${b ? esc(byline(b.author || "")) : esc(r.pageError || "Не знайшли в каталозі")}${own ? ` · <span class="badge">вже на полиці</span>` : ""}</span>
-    ${b ? `<span class="add-from">${esc(from)}</span>` : `<button type="button" class="text-link small" data-own>Заповнити вручну</button>`}
+    <span class="add-by">${b ? esc(byline(b.author || "")) : esc(r.pageError || "Ще немає на Chytai")}${own ? ` · <span class="badge">вже на полиці</span>` : ""}</span>
+    ${b ? `<span class="add-from">${esc(from)}</span>` : `<button type="button" class="text-link small" data-own>${r.pageError ? "Заповнити вручну" : "Додати цю книжку"}</button>`}
   </span>
   <span class="add-act">${own ? "" : `<button type="button" class="text-link" data-find>${b ? "Інша книжка" : "Шукати"}</button>`}</span>
   <input type="hidden" name="swap_${i}" value=""><input type="hidden" name="ol_${i}" value=""><input type="hidden" name="page_${i}" value="">
