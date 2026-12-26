@@ -3152,21 +3152,33 @@ class Store {
   publisherOf(book) {
     if (!book) return null;
     const own = book.shelf && this.shelf(book.shelf);
-    if (!own || own.kind === "publisher") return own ? { shelf: own } : null;
+    if (!own) return null;
+    // «Видавництво Старого Лева»'s shop sells other publishers' books too, its items name them (bot №20, 2026-12-25:
+    // «Темний шлях» is «Стилет і стилос»'s).
+    if (own.kind === "publisher" && !(own.id === "starylev" && String(book.edition || "").trim())) return { shelf: own };
+    if (own.kind === "publisher") {
+      const other = String(book.edition).trim();
+      const s = this.publisherShelf(other);
+      return s ? { shelf: s } : String(book.author || "").includes(other) ? { shelf: own } : { name: other };
+    }
     const eds = [...(book.editions || [])].sort((a, b) => (b.format === "папір") - (a.format === "папір"));
     for (const e of eds) {
       const s = e.shelf && this.shelf(e.shelf);
       if (s?.kind === "publisher") return { shelf: s };
     }
     const names = [...eds.map((e) => e.edition), book.edition].map((n) => String(n || "").trim()).filter(Boolean);
-    // «Видавництво Старого Лева» is our «Старий Лев».
-    const key = (n) => norm(String(n).toLowerCase().replace(/видавництв\p{L}*|видавнича група|в-во/gu, " ").replace(/старого лева/, "старий лев"));
     for (const n of names) {
-      const s = this.shelves.find((x) => x.kind === "publisher" && key(x.name) === key(n));
+      const s = this.publisherShelf(n);
       if (s) return { shelf: s };
     }
     const name = names.find((n) => !String(book.author || "").includes(n)); // a shop put the author there once
     return name ? { name } : { shelf: own };
+  }
+
+  // Our shelf of a publisher named in a shop's item; «Видавництво Старого Лева» is our «Старий Лев».
+  publisherShelf(name) {
+    const key = (n) => norm(String(n).toLowerCase().replace(/видавництв\p{L}*|видавнича група|в-во/gu, " ").replace(/старого лева/, "старий лев"));
+    return this.shelves.find((x) => x.kind === "publisher" && key(x.name) === key(name)) || null;
   }
 
   subscribed(reader, id) {

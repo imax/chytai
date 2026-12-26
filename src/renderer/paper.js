@@ -130,6 +130,10 @@
     try {
       books = (await window.reader.catalogFind(`${seen.title} ${seen.author}`.trim())).books || [];
       if (!books.length && seen.author) books = (await window.reader.catalogFind(seen.title)).books || [];
+      // The cover's subtitle may differ from the catalog's («і» / «та», bot №17): the name before «:» and the surname.
+      const main = seen.title.match(/^([^.:]{3,})[.:]\s/)?.[1];
+      const surname = seen.author.trim().split(/\s+/).pop();
+      if (!books.length && main && surname) books = (await window.reader.catalogFind(`${main} ${surname}`)).books || [];
     } catch {}
     if (!d.open) return;
     d.found = { seen, top: books.slice(0, 3) };

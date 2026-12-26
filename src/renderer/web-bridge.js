@@ -1617,7 +1617,7 @@
       }
     },
     // ---------- Home screen ----------
-    coverUrl: (b) => (b.paper ? b.coverSrc || null : b.ext === "epub" || b.coverAt ? `/api/cover?path=${encodeURIComponent(b.path)}&v=${b.mtime || 0}-${b.coverAt || 0}-s` : null),
+    coverUrl: (b) => (b.paper && !b.coverAt ? b.coverSrc || null : b.ext === "epub" || b.coverAt ? `/api/cover?path=${encodeURIComponent(b.path)}&v=${b.mtime || 0}-${b.coverAt || 0}-s` : null),
     librarySetAside: async (name) => {
       await api("POST", "/api/library/aside", { path: name });
       const s = (await localSettings()) || {};

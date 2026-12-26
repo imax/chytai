@@ -14,7 +14,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 
 - A book page names the publisher, never a format's shop (Max 2026-12-06: Абук, Book.ua sell what others publish): a
   publisher shelf among the editions, else an edition's publisher name (a shelf of ours when the name matches, else plain
-  text), else the book's own shop (its exclusive). The «Опис з сайту …» line still names the shelf the text came from.
+  text), else the book's own shop (its exclusive). «Старий Лев»'s shop sells other publishers' books too: its item's
+  `edition` names the publisher (bot №20, 2026-12-25: «Темний шлях» is «Стилет і стилос»'s). The «Опис з сайту …» line still names the shelf the text came from.
 - «Навчальна книга – Богдан» is shown as «Богдан» everywhere (Max 2026-12-19): the shelf's name in catalogs.js, and
   `catalogs.publisherName` for any spelling of the long name in shops' items (book.ua's `edition`, MEGOGO's brand) and
   in readers' saved «Мої книгарні». A shelf's name comes from its source at load, so a rename shows without a refresh.

@@ -13,7 +13,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 
 - Reader: a reader's own cover (`PUT /api/cover`, the page cuts it to 900 px JPEG; `DELETE` = the file's again) is set in
   «Назва, автор, обкладинка». No letter to Max for it (Max, 2026-11-15).
-  «Знайти обкладинку» in the book menu (Max 2026-11-22, variant A; own books only, and only when the book's cover
+  «Знайти обкладинку» in the book menu (Max 2026-11-22, variant A; own files and paper books only, and only when the book's cover
   picture fails, bug report №30): `GET /api/cover/find?title&author`
   asks the site's `/api/reader-covers` (catalog work + editions, book.ua, Open Library, Google Books; same author;
   12; a day's cache) for signed `/t/` copies (`thumb` 240, `full` 480 px); a tap = `POST /api/cover/pick {path, url}`,

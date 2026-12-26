@@ -15,7 +15,7 @@ const STORY_MODEL = "claude-sonnet-5-5";
 const TEXT_MODEL = "claude-haiku-5-5"; // title pages, a suggested question, dictation
 
 const COVER_PROMPT = `This is a photo of a book cover (or a spine or title page). Read the book's title and author as printed.
-Answer with JSON only, no other text: {"title": "...", "author": "..."}. Keep the language and spelling of the cover. Leave out series names, slogans and publisher blurbs. If there is no book in the photo, answer {"title": "", "author": ""}.`;
+Answer with JSON only, no other text: {"title": "...", "author": "..."}. Keep the language and spelling of the cover, but not its capitals: a title or name printed in capitals is written as in a sentence («ТЕМНИЙ ШЛЯХ» → «Темний шлях»). Leave out series names, slogans and publisher blurbs. If there is no book in the photo, answer {"title": "", "author": ""}.`;
 
 const PAGE_PROMPT = `This is a photo of a page (or two facing pages) of a printed book. Transcribe the book's text exactly as printed, in reading order, keeping its language and spelling.
 - Join words hyphenated across line breaks; keep paragraphs, separated by a blank line.
@@ -177,7 +177,7 @@ function stripImages(messages) {
 }
 
 // What the library shows for a paper book of this reader.
-function listEntry(name, p, u) {
+function listEntry(name, p, u, coverAt = 0) {
   const aside = !!u.setAside?.[name];
   const pct = p.pages && p.page ? Math.max(0, Math.min(100, Math.round((p.page / p.pages) * 100))) : null;
   return {
@@ -185,7 +185,7 @@ function listEntry(name, p, u) {
     coverSrc: p.cover || "", href: p.href || "", pages: p.pages || 0, page: p.page || 0, chapter: aside ? "" : p.chapter || "",
     openedAt: aside ? 0 : u.opened?.[name] || 0, aside, finished: !!u.finished?.[name], again: !!u.unfinished?.[name], abandoned: !!u.abandoned?.[name],
     started: !aside && !!p.page, pct: aside ? null : pct, part: 0, parts: 0,
-    addedAt: p.addedAt || 0, addedBy: "", coverAt: 0, seen: true, mtime: 0, language: p.language || "uk",
+    addedAt: p.addedAt || 0, addedBy: "", coverAt, seen: true, mtime: 0, language: p.language || "uk",
   };
 }
 

@@ -70,7 +70,9 @@
     if (!editing) return;
     $("#edit-title").value = editing.title;
     $("#edit-authors").value = editing.authors.join(", ");
-    $("#edit-file").textContent = `Файл: ${name}`;
+    // A paper book has no file to name or to go back to.
+    $("#edit-file").textContent = editing.paper ? "" : `Файл: ${name}`;
+    $("#edit-reset").hidden = !!editing.paper;
     newCover = null;
     $("#edit-cover-row").hidden = !window.reader.librarySetCover;
     showEditCover();
@@ -87,7 +89,8 @@
     if (!book || !["save", "reset"].includes(dialog.returnValue)) return;
     const patch = dialog.returnValue === "reset" ? { title: "", authors: "" } : { title: $("#edit-title").value, authors: $("#edit-authors").value };
     try {
-      await window.reader.libraryUpdateBook(book.path, patch);
+      if (book.paper) await window.reader.paperUpdate(book.path, { title: patch.title, author: patch.authors.trim() });
+      else await window.reader.libraryUpdateBook(book.path, patch);
       if (dialog.returnValue === "reset" ? book.coverAt : cover) book.coverAt = (await window.reader.librarySetCover(book.path, dialog.returnValue === "reset" ? null : cover)).coverAt;
     } catch (err) {
       return showNotice(`Не вдалося зберегти: ${err.message}`, false);

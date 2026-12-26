@@ -52,6 +52,21 @@ function fitsTitle(b, t, sn) {
   if (!nt || !(bt === nt || head === nt || (sn && nt.length >= 6 && bt.startsWith(nt)))) return false;
   return !sn || authorFits(b.author, sn);
 }
+// The same book under a subtitle written a little differently (bot №17, 2026-12-25: «Темний шлях: Структура війни і
+// піднесення Заходу» on the cover, «Темний шлях. Структура війни та піднесення Заходу» in the catalog): the same
+// author, the same name before «:»/«.», and at least half of the subtitle's words.
+const splitTitle = (t) => {
+  const m = String(t || "").match(/^([^.:]+)[.:]\s+(.+)$/s);
+  return m ? { head: norm(m[1]), tail: norm(m[2]).split(" ").filter((w) => w.length > 2) } : null;
+};
+function fitsSubtitle(b, t, sn) {
+  const x = splitTitle(b.title);
+  const y = splitTitle(t);
+  if (!sn || !x || !y || x.head !== y.head || !y.tail.length || !authorFits(b.author, sn)) return false;
+  return y.tail.filter((w) => x.tail.includes(w)).length * 2 >= Math.max(x.tail.length, y.tail.length);
+}
+// A title printed in capitals on a cover: two words of it or more, or all of it.
+const shouted = (t) => /(^|[^\p{L}])\p{Lu}{2,}[^\p{L}]+\p{Lu}{2,}($|[^\p{L}])/u.test(String(t || "")) || (/\p{Lu}{4,}/u.test(String(t || "")) && !/\p{Ll}/u.test(String(t || "")));
 const authorFits = (a, sn) => norm(a).split(" ").some((w) => w === sn || (sn.length > 4 && w.startsWith(sn.slice(0, -2))));
 // One title by one author: «Улісс» by Джойс and «Улісс» of Joyce's are one; the same title by two authors two.
 const keyOf = (title, author) => crypto.createHash("sha1").update(`${norm(title)}|${surname(author)}`).digest("hex").slice(0, 16);
@@ -233,6 +248,11 @@ class Mentions {
           const r = await this.find(q.slice(0, 100)).catch(() => null);
           book = (r?.books || []).find((b) => fits(b, t)) || null;
           if (book || !r) break;
+        }
+        const head = !book && sn && splitTitle(t)?.head;
+        if (head) {
+          const r = await this.find(`${head} ${sn}`.slice(0, 100)).catch(() => null);
+          book = (r?.books || []).find((b) => fitsSubtitle(b, t, sn)) || null;
         }
         if (book) break;
       }
@@ -559,4 +579,4 @@ function dropChat(list, chatId) {
   return { list: kept, changed: changed || kept.length !== list.length };
 }
 
-module.exports = { isSelf, Mentions, parseLinks, strip, keyOf, norm, addTo, dropChat, LINK };
+module.exports = { isSelf, Mentions, shouted, fitsSubtitle, parseLinks, strip, keyOf, norm, addTo, dropChat, LINK };

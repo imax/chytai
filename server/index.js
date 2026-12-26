@@ -2534,7 +2534,7 @@ api.get("/library", async (req, res) => {
       });
     }
   }
-  if (!req.guest) for (const [name, p] of Object.entries(u.paper || {})) list.push(paper.listEntry(name, p, u));
+  if (!req.guest) for (const [name, p] of Object.entries(u.paper || {})) list.push(paper.listEntry(name, p, u, customs.has(customCoverKey(name)) ? Math.round(fs.statSync(path.join(coverDir, customs.get(customCoverKey(name)))).mtimeMs) : 0));
   res.json({ folders: [], books: list, free, lastBook: u.lastBook || (req.guest ? guestBooks(req)[0]?.name : null) || null });
   if (!req.guest) tidyListed(req, list).catch((err) => console.error("tidy listed:", err.message));
   if (!req.guest) paperFromCatalog(req.acct, u).catch((err) => console.error("paper catalog:", err.message));
@@ -2557,6 +2557,8 @@ async function paperFromCatalog(acct, u) {
     if (!b?.href || u.paper?.[n] !== p || p.href || p.cover) continue;
     p.href = b.href;
     if (typeof b.cover === "string" && /^https:\/\//.test(b.cover)) p.cover = b.cover;
+    // A title read off a cover in capitals takes the catalog's spelling (bot №17, 2026-12-25).
+    if (b.title && mentionsLib.shouted(p.title)) (p.title = b.title), tellQuotes(acct, n);
     changed = true;
   }
   if (changed) saveState();
@@ -2849,6 +2851,11 @@ function customCover(lib, name) {
 api.get("/cover", async (req, res) => {
   const name = safeBookName(req.query.path);
   const demo = req.guest ? guestBooks(req).find((d) => d.name === name) : null;
+  // A paper book has no file: only a cover set by hand.
+  if (!req.guest && paper.NAME.test(name || "")) {
+    const own = customCover(req.lib, name);
+    return own ? sendCover(res, own, COVER_TYPES[path.extname(own).slice(1)]) : res.status(404).end();
+  }
   let file = req.guest ? demo && path.join(demo.dir, demo.name) : readerFile(req.lib, name);
   // A book in «Нещодавно видалені» keeps its cover there.
   if (file && !fs.existsSync(file) && !req.guest && req.lib.meta.trash?.[name]) file = trashFile(req.lib, name);
@@ -2876,6 +2883,7 @@ api.delete("/cover", guestsCannot("Без входу не можна зміню�
   if (fs.existsSync(req.lib.covers)) for (const f of fs.readdirSync(req.lib.covers)) if (f.startsWith(`${key}.`)) fs.unlinkSync(path.join(req.lib.covers, f));
   res.json({ path: name, coverAt: 0 });
 });
+const hasBook = (req, name) => !!name && (paper.NAME.test(name) ? !!userState(req.acct).paper?.[name] : fs.existsSync(bookFile(req.lib, name)));
 // A cover's bytes kept as the book's own: → false when they are no JPEG, PNG or WebP.
 function keepCover(lib, name, b) {
   const ext = b?.length > 3 && b[0] === 0xff && b[1] === 0xd8 ? "jpg"
@@ -2891,7 +2899,7 @@ function keepCover(lib, name, b) {
 }
 api.put("/cover", guestsCannot("Без входу не можна змінювати обкладинки."), express.raw({ type: () => true, limit: "2mb" }), (req, res) => {
   const name = safeBookName(req.query.path);
-  if (!name || !fs.existsSync(bookFile(req.lib, name))) return res.status(404).json({ error: "Книжки немає на сервері." });
+  if (!hasBook(req, name)) return res.status(404).json({ error: "Книжки немає на сервері." });
   if (!keepCover(req.lib, name, req.body)) return res.status(400).json({ error: "Обкладинка має бути JPEG, PNG або WebP." });
   res.json({ path: name, coverAt: Date.now() });
 });
@@ -2914,7 +2922,7 @@ api.get("/cover/find", guestsCannot("Без входу обкладинки не
 api.post("/cover/pick", guestsCannot("Без входу не можна змінювати обкладинки."), async (req, res) => {
   const name = safeBookName(req.body?.path);
   const url = String(req.body?.url || "");
-  if (!name || !fs.existsSync(bookFile(req.lib, name))) return res.status(404).json({ error: "Книжки немає на сервері." });
+  if (!hasBook(req, name)) return res.status(404).json({ error: "Книжки немає на сервері." });
   if (!url.startsWith(`${WEB_URL}/t/`)) return res.status(400).json({ error: "Не та адреса обкладинки." });
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
@@ -4585,11 +4593,16 @@ api.patch("/paper/:name", guestsCannot("Без входу паперових к�
   if (typeof chapter === "string") p.chapter = chapter.trim().slice(0, 200);
   if (typeof title === "string" && title.trim()) p.title = clean(title, 300);
   if (typeof author === "string") p.author = clean(author, 300);
-  (u.opened ??= {})[req.params.name] = Date.now();
-  if (u.setAside) delete u.setAside[req.params.name];
+  // A corrected title or author is not reading: the book keeps its place in the list, and the catalog is asked anew.
+  if (intOr(page, 20000) === undefined && (typeof title === "string" || typeof author === "string")) paperCatAt.delete(`${req.acct}/${req.params.name}`);
+  else {
+    (u.opened ??= {})[req.params.name] = Date.now();
+    if (u.setAside) delete u.setAside[req.params.name];
+  }
   saveState();
   if (typeof title === "string" || typeof author === "string") tellQuotes(req.acct, req.params.name);
-  res.json(paper.listEntry(req.params.name, p, u));
+  const own = customCover(req.lib, req.params.name);
+  res.json(paper.listEntry(req.params.name, p, u, own ? Math.round(fs.statSync(own).mtimeMs) : 0));
 });
 // A paper book's page open and in use (pinged each minute while the reader does something on it): a few
 // minutes of it put the book on «Читаю зараз» on the site, as reading an e-book does (Max 2026-11-02).
@@ -4758,6 +4771,8 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   const name = req.params.name;
   if (!u.paper?.[name]) return res.status(404).json({ error: "Книжки немає." });
   delete u.paper[name];
+  const own = customCover(req.lib, name);
+  if (own) fs.rmSync(own, { force: true });
   dropPaperImgs(req.acct, name, bookItems(req, "paperChats", name));
   fs.rmSync(paperReadFile(req.acct, name), { force: true });
   for (const kind of ["notes", "paperChats"]) store.items.dropBook(req.acct, kind, name);

@@ -31,7 +31,7 @@
 
   // «Адмінка» about people (Max 2026-12-20: «хочу бачити людей, хто користується читалкою: скільки часу, що роблять,
   // скільки книжок, що читають»; variant Б of the canvas): a line about the week, a row per person who read in 30 days
-  // (30 squares, one a day, the book now and its place, hours), the row opens a card with the rest. Max is left out.
+  // (30 squares, one a day, the book now and its place, hours), the row opens a card with the rest. Max is a row there too since 2026-12-25 (bot №21), not in the line.
   const plural = (v, one, few, many) => {
     const n = Math.abs(v) % 100, d = n % 10;
     return `${fmtN(v)} ${n > 10 && n < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many}`;
@@ -71,7 +71,7 @@
     const reading = `Читання ${plural(p.daysAll, "день", "дні", "днів")}, ${hours(p.minAll)}${p.daysAll > 1 ? `, у середньому ${fmtN(avg)} хв на день` : ""}${p.best.min > avg && p.daysAll > 2 ? `, найбільше ${fmtN(p.best.min)} хв (${short(p.best.day)})` : ""}.`;
     const books = p.books.map((b) => `<li><span class="t">${bookName(b)}${b.authors?.length ? ` <small>${esc(b.authors.join(", "))}</small>` : ""}${b.paper ? ` <small>паперова</small>` : ""}</span><span class="s">${bookState(b) || "—"}</span><span class="s">${hours(b.min)}, ${plural(b.days, "день", "дні", "днів")}</span><span class="s">${b.first === b.last ? short(b.first) : `${short(b.first)}–${short(b.last)}`}</span></li>`).join("");
     const uses = `Пояснень ${fmtN(p.explains)}${p.explains30 && p.explains30 !== p.explains ? ` (за 30 днів ${fmtN(p.explains30)})` : ""} · нотаток ${fmtN(p.notes)}${p.cost30 ? ` · Claude за 30 днів ${usd(p.cost30)}` : ""}`;
-    return `<div class="r-pp-card"><p>${facts}</p><p>${reading}</p>${books ? `<ul class="r-pp-books">${books}</ul>` : ""}<p class="r-pp-uses"><span>${uses}</span><button class="r-adm-btn${p.off ? "" : " danger"}" data-act="admin-off" data-id="${esc(p.id)}" data-off="${p.off ? "" : "1"}">${p.off ? "Увімкнути" : "Вимкнути"}</button></p></div>`;
+    return `<div class="r-pp-card"><p>${facts}</p><p>${reading}</p>${books ? `<ul class="r-pp-books">${books}</ul>` : ""}<p class="r-pp-uses"><span>${uses}</span>${p.owner ? "" : `<button class="r-adm-btn${p.off ? "" : " danger"}" data-act="admin-off" data-id="${esc(p.id)}" data-off="${p.off ? "" : "1"}">${p.off ? "Увімкнути" : "Вимкнути"}</button>`}</p></div>`;
   }
 
   function peopleHtml(s) {

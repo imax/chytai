@@ -35,6 +35,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   answer's bold «…» passage that shares most of its words (paper.js `askedQuote`, bot №17 2026-12-19), not the talk.
   A paper book added by a title the catalog lacked takes the catalog's cover and page once it is there (`paperFromCatalog`
   in server/index.js, from the library's list, every 6 h a book, bot №18 2026-12-19).
+  A cover's subtitle may differ from the catalog's («і» / «та»): then the name before «:» with the surname is asked, and
+  a book with the same name and half of the subtitle's words is the one (mentions.js `fitsSubtitle`; the cover's photo
+  asks the same way). A title read in capitals takes the catalog's spelling (bot №17, 2026-12-25).
+  Its menu has «Назва, автор, обкладинка» and «Знайти обкладинку» as one's own file has, and says «стор. N» (or
+  «читаю»), never a percentage (bot №23, 2026-12-25). An own cover is kept in the library's covers, served by
+  `GET /api/cover` (`coverAt`), gone with the book.
   A photo question with no words of its own is headed «Обведене на фото» / «Сторінка з фото» (Max 2026-12-16, bot
   №9: the headings Haiku made from the answer, 2026-12-14–16, went; a chat's kept `title` is not shown).
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed

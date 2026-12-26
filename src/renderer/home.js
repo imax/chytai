@@ -147,7 +147,8 @@
   // Finished (Max 2026-11-04: the full strip was too quiet): a «Прочитана» label on the cover, like «Паперова».
   const doneMark = () => `<span class="r-done-tag">Прочитана</span>`;
   const mark = (b) => b.finished ? doneMark() : (b.pct > 0 ? `<span class="r-bar" title="${b.finished ? "Прочитано" : `${b.pct}%`}"><span style="width:${b.finished ? 100 : Math.max(b.pct, 3)}%"></span></span>` : "");
-  const statusText = (b) => (b.finished ? "прочитано" : b.abandoned ? "покинуто" : b.pct > 0 ? `${b.pct}%` : "не почато");
+  // A paper book has a page, not a percentage (bot №23, 2026-12-25: «не почато» on one being read).
+  const statusText = (b) => (b.finished ? "прочитано" : b.abandoned ? "покинуто" : b.paper && b.page ? `стор. ${b.page}` : b.paper && isReading(b) ? "читаю" : b.pct > 0 ? `${b.pct}%` : "не почато");
   // A cover: the picture when there is one, the site's typographic stand-in under it otherwise.
   const rcover = (b, url = window.reader.coverUrl?.(b)) => `<span class="r-cover" style="--h:${hue(b.title)}" lang="${esc(b.language || "uk")}">
       <span class="r-cover-t">${esc(b.title)}</span><span class="r-cover-a">${esc((b.authors || [b.author])[0] || "")}</span>
@@ -1904,9 +1905,11 @@
       d.style.left = `${Math.max(12, Math.min(innerWidth - 232, r.left))}px`;
       d.style.top = `${Math.min(innerHeight - 240, r.bottom + 6)}px`;
     } else d.style.left = d.style.top = "";
-    $("#bm-edit").hidden = !(own && window.reader.libraryUpdateBook);
+    // A paper book's name, author and cover can be put right too (bot №23, 2026-12-25).
+    const fixable = own || (b.paper && !!window.reader.paperUpdate);
+    $("#bm-edit").hidden = !(fixable && window.reader.libraryUpdateBook);
     // «Знайти обкладинку» only for a book without one (Max 2026-11-22, bug report №30): shown once its picture fails.
-    const findOk = own && !!window.reader.coverPick;
+    const findOk = fixable && !!window.reader.coverPick;
     const img = $("#bm-cover img");
     const findRow = () => ($("#bm-cover-find").hidden = !findOk || !!(img?.isConnected && img.naturalWidth));
     $("#bm-cover-find").hidden = !findOk || !!img;
@@ -1959,7 +1962,7 @@
   function coverGrid(b) {
     const tiles = coverList.map((c, i) => `<button type="button" class="cf-tile${i === coverPicked ? " on" : ""}" data-cf="${i}"><img src="${esc(c.thumb)}" alt="" loading="lazy" onerror="this.closest('.cf-tile').remove()"><small>${i === coverPicked ? "✓ Поставлено" : esc(c.from)}</small></button>`);
     tiles.push(`<button type="button" class="cf-tile" data-cf="file"><span class="cf-box">Свій файл або фото</span><small>&nbsp;</small></button>`);
-    if (b.coverAt) tiles.push(`<button type="button" class="cf-tile" data-cf="reset"><span class="cf-box">Як у файлі книжки</span><small>&nbsp;</small></button>`);
+    if (b.coverAt && (!b.paper || b.coverSrc)) tiles.push(`<button type="button" class="cf-tile" data-cf="reset"><span class="cf-box">${b.paper ? "Як на Chytai" : "Як у файлі книжки"}</span><small>&nbsp;</small></button>`);
     $("#cf-grid").innerHTML = `${coverList.length ? "" : `<p class="cf-note">Обкладинок не знайшли. Спробуйте інші слова або візьміть свій файл.</p>`}<div class="cf-tiles">${tiles.join("")}</div>`;
   }
   async function showCovers(b, q = "") {
@@ -2101,7 +2104,25 @@
       redraw();
       return showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
     }
+    // A stray tap goes back (bot №22, 2026-12-25), as after the other marks.
     showNotice("Позначено прочитаною", false);
+    const undo = document.createElement("button");
+    undo.className = "link notice-link";
+    undo.textContent = "Повернути";
+    undo.dataset.act = "read-undo";
+    undo.onclick = async () => {
+      $("#notice").classList.add("hidden");
+      b.finished = false;
+      redraw();
+      try {
+        await window.reader.libraryFinished(b.path, false);
+      } catch {
+        b.finished = true;
+        redraw();
+        showNotice("Немає з'єднання: позначити книжку можна лише онлайн.", false);
+      }
+    };
+    $("#notice").append(undo);
   }
   // «Опублікувати» on the end-of-book screen marked the book read on the server (/library/review): the shelf follows.
   window.bookFinished = (path) => {
