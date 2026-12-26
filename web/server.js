@@ -5095,26 +5095,36 @@ const back = (req, res, fallback) => {
 };
 
 // ---- «Читаю зараз» (Max, 2026-10-22: a reader's status) ----
-// The book the reader has in hand right now (one: Max, 2026-10-22); set by hand only. A book
+// The book the reader has in hand right now (one: Max, 2026-10-22). A book newly marked «Читаю» takes the place
+// (Max 2026-12-26: the feed said «читає зараз», the shelf had no such block); one can pick another on /me/now. A book
 // leaves it when it is marked read, abandoned or wanted, or taken off the shelf.
-function nowFor(readerId, { own = false } = {}) {
+// A reader who never had one (marked «Читаю» before 2026-12-26) shows the book marked last, if within a month.
+function nowOf(readerId) {
   const v = auth.nowOf(readerId);
+  if (v.at || v.books.length) return v;
+  const from = new Date(Date.now() - 30 * 864e5).toISOString();
+  let last = null;
+  for (const [id, e] of Object.entries(store.entriesOf(readerId))) if (e.status === "reading" && !e.kids && (e.updated || "") > (last?.updated || from)) last = { id, updated: e.updated };
+  return last ? { books: [{ id: last.id, since: last.updated.slice(0, 10) }], at: null } : v;
+}
+function nowFor(readerId, { own = false } = {}) {
+  const v = nowOf(readerId);
   const books = v.books
     .map((n) => ({ id: store.canonical(n.id), since: n.since }))
     .map((n) => ({ ...n, book: store.book(n.id), entry: store.entry(readerId, n.id) }))
     .filter((n) => n.book && n.entry && (own || (n.entry.status !== "abandoned" && !isRussian(n.book))));
   return { books };
 }
-const nowIds = (readerId) => new Set(auth.nowOf(readerId).books.map((n) => store.canonical(n.id)));
+const nowIds = (readerId) => new Set(nowOf(readerId).books.map((n) => store.canonical(n.id)));
 function dropNow(readerId, id) {
-  const v = auth.nowOf(readerId);
+  const v = nowOf(readerId);
   const c = store.canonical(id);
   if (v.books.some((n) => store.canonical(n.id) === c)) auth.setNow(readerId, { books: v.books.filter((n) => store.canonical(n.id) !== c) });
 }
 // Puts a book first on «Читаю зараз» (a chat over /mcp); one already there stays where it is.
 function putNow(readerId, id) {
   const c = store.canonical(id);
-  const v = auth.nowOf(readerId);
+  const v = nowOf(readerId);
   if (!v.books.some((n) => store.canonical(n.id) === c)) auth.setNow(readerId, { books: [{ id: c, since: new Date().toISOString().slice(0, 10) }, ...v.books] });
 }
 // From a book page: put it first (a book that wasn't «Читаю» becomes it; a read one stays read, it's a
@@ -5122,7 +5132,7 @@ function putNow(readerId, id) {
 app.post("/api/now/:id", signed, (req, res) => {
   const id = store.canonical(store.resolve(req.params.id) || "");
   if (!id || !store.book(id)) return res.status(404).send("Немає такої книжки");
-  const v = auth.nowOf(req.user.id);
+  const v = nowOf(req.user.id);
   if (v.books.some((n) => store.canonical(n.id) === id)) dropNow(req.user.id, id);
   else {
     const e = store.entry(req.user.id, id);
@@ -5139,7 +5149,7 @@ app.get("/me/now", signed, (req, res) => {
   res.send(pages.nowPage({ user: req.user, now, candidates }));
 });
 app.post("/me/now", signed, (req, res) => {
-  const v = auth.nowOf(req.user.id);
+  const v = nowOf(req.user.id);
   const since = new Map(v.books.map((n) => [store.canonical(n.id), n.since]));
   const today = new Date().toISOString().slice(0, 10);
   req.body ||= {};
@@ -5181,6 +5191,7 @@ app.post("/api/entry/:id", signed, (req, res) => {
     if (["read", "want", "abandoned"].includes(patch.status)) for (const v of store.cycleOf(req.params.id)?.items || []) if (v.id) dropNow(req.user.id, v.id);
   }
   if (["read", "want", "abandoned"].includes(patch.status)) dropNow(req.user.id, req.params.id);
+  if (patch.status === "reading" && had?.status !== "reading") putNow(req.user.id, req.params.id);
   // «Хочу прочитати» from a quiz's books (the brief's first metric): the run keeps which.
   if (patch.status === "want" && b.quiz) quizzer.wanted(String(b.quiz), store.canonical(req.params.id));
   // A rating, a note, or «Хочу прочитати» (Max, 2026-10-23) gets the book its overview.
@@ -5264,7 +5275,7 @@ app.get("/do/:what/:id", signed, (req, res) => {
     else if (what === "paper") store.setEntry(req.user.id, id, { copy: "paper" });
     else if (what === "now") {
       store.setEntry(req.user.id, id, { status: "reading" });
-      auth.setNow(req.user.id, { books: [{ id, since: new Date().toISOString().slice(0, 10) }, ...auth.nowOf(req.user.id).books] });
+      auth.setNow(req.user.id, { books: [{ id, since: new Date().toISOString().slice(0, 10) }, ...nowOf(req.user.id).books] });
     }
     if (what === "want") advice.want(id);
   }

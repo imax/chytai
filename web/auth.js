@@ -70,7 +70,7 @@ class Auth {
   }
   setNow(id, { books }) {
     const v = { books: books.slice(0, NOW_MAX), at: now() };
-    this.db.prepare("UPDATE readers SET now = ? WHERE id = ?").run(v.books.length ? JSON.stringify(v) : null, id);
+    this.db.prepare("UPDATE readers SET now = ? WHERE id = ?").run(JSON.stringify(v), id); // an empty list is a choice too («Нічого»), null = never chosen
     return v;
   }
 
