@@ -3125,10 +3125,12 @@ class Store {
   // (wanted books) the day added goes first: before 2026-12-02 a book added by hand could get a lower place than
   // an import's books (a reader: «бачити, яка книга остання»); within a year the order is the import's, by date read.
   // Within a year the books with a day read (`readOn`) come first, the last read on top (Max 2026-12-19: a book
-  // added in October and finished in December sat under books finished before it); the rest keep the order above.
+  // added in October and finished in December sat under books finished before it), a book being read by the day it was marked; the rest keep the order above.
   library(reader) {
+    // Started today = on top beside today's finished ones, not below by the old import order (Max 2026-12-26).
+    const day = (e) => e.readOn || (e.status === "reading" && e.year != null && (e.updated || "").slice(0, 10)) || "";
     const rank = (a, b) =>
-      (b.readOn || "").localeCompare(a.readOn || "") ||
+      day(b).localeCompare(day(a)) ||
       (!a.added || !b.added
         ? (a.added ? 0 : 1) - (b.added ? 0 : 1) || (a.order ?? 0) - (b.order ?? 0)
         : (a.year == null ? b.added.localeCompare(a.added) : 0) || (b.order ?? 0) - (a.order ?? 0) || (b.updated || "").localeCompare(a.updated || ""));
