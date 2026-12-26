@@ -1855,11 +1855,11 @@ ${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand(
 ${picks.length ? `<section class="block" data-block="picks">${label("Читачі радять", "оцінка 4,5+ і пару слів чому")}<div class="advices">${picks.map(advice).join("")}</div></section>` : ""}
 ${row("Для вас", forWhy, forYou)}
 ${events ? calHome(events) : ""}
-${quiz ? `<section class="block quiz-home" data-block="quiz">${label("Квіз", `<a href="/quiz">усі квізи</a>`)}<a class="quiz-row" href="/quiz/${attr(quiz.id)}"><span class="t">${esc(quiz.title)}</span><span class="s">${quizSub(quiz)}</span></a></section>` : ""}
+${/* «Обговорюють зараз» above the quiz (Max 2026-12-26). */ !f && club.length ? `<section class="block" data-block="club">${label("Обговорюють зараз", `<a href="/club">Клуб Chytai</a>`)}<div class="club-topics">${club.map((t) => clubRow(t, { tight: true })).join("")}</div></section>` : ""}
+${quiz ?`<section class="block quiz-home" data-block="quiz">${label("Квіз", `<a href="/quiz">усі квізи</a>`)}<a class="quiz-row" href="/quiz/${attr(quiz.id)}"><span class="t">${esc(quiz.title)}</span><span class="s">${quizSub(quiz)}</span></a></section>` : ""}
 ${row("Читають зараз", `<a href="/community">усі читачі</a>`, reading, (x) => `<a href="${attr(x.reader.href)}">${esc(x.reader.name)}</a>`)}
 ${!f && editorials.length ? `<section class="block editorials" data-block="editorials">${label("Добірки Chytai", `<a href="/lists">усі списки</a>`)}<div class="lgrid">${editorials.map(listCard).join("")}</div></section>` : ""}
 ${row("Дочитують до кінця", "ніхто не покинув", finish, (w) => `дочитали ${w.s.finished}`)}
-${!f && club.length ? `<section class="block" data-block="club">${label("Обговорюють зараз", `<a href="/club">Клуб Chytai</a>`)}<div class="club-topics">${club.map((t) => clubRow(t, { tight: true })).join("")}</div></section>` : ""}
 ${!f ? readerBand() : ""}
 ${f ? row("Українські автори", "", ua) : ""}
 ${f ? row("Найбільше хочуть прочитати", "", wanted, (x) => `${x.n} ${plural(x.n, "хоче", "хочуть", "хочуть")}`) : ""}

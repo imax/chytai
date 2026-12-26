@@ -39,7 +39,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   only books marked in the last 7 days (Max 2026-12-14), books readers wrote into «Щоденник» that week too (`diaryRecent` in
   server.js: meta `diary:recent`, 14 days, the book only; the reader's diary PUT / DELETE posts to `/api/reader-diary`
   (`tellDiary`), the site's /diary notes its own in `diaryCall`); under 3 = no block; taps `reading`).
-  «Обговорюють зараз» is one line a topic (`clubRow(t, { tight: true })`), only topics active in the last 14 days
+  «Обговорюють зараз» (right after «Події», above the quiz: Max 2026-12-26) is one line a topic (`clubRow(t, { tight: true })`), only topics active in the last 14 days
   (`club.lively`); none = no block. «Події» right after Для вас: three lines (Max 2026-11-23) of the next 14
   days (`homeEvents` in server.js: own shelf's authors, then author/festival/lecture before clubs; never one
   that runs 5 days or more, bot №99; `calHome` reuses `calLine`). The test DB may have no upcoming events: copy some rows of `cal_events` from `/agent/sql` locally.
