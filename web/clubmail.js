@@ -15,9 +15,6 @@ const ON = true; // Max OK 2026-11-04
 // Plain text, or the Friday letter's look as well (Max picks after seeing both, 2026-11-04).
 const HTML = true;
 
-// One-off (Max 2026-12-26): the topic about Dune goes to everyone at once, before its first answer. Out once sent.
-const DUNE = "d3dd31422ac2";
-
 class ClubMail {
   constructor({ store, auth, club, digest, site, ownerId = "owner", log = console.log }) {
     Object.assign(this, { store, auth, club, digest, site, ownerId, log });
@@ -30,11 +27,6 @@ class ClubMail {
       db.prepare("INSERT OR IGNORE INTO club_announce (topic, queued, sent, n) SELECT id, ?, 'before', 0 FROM club_topics WHERE id <> 'f63ffea272c4'").run(now);
       db.prepare("INSERT OR IGNORE INTO club_announce (topic, queued) SELECT id, ? FROM club_topics WHERE id = 'f63ffea272c4'").run(now);
       store.db.set("clubmail:started", now);
-    }
-    if (!store.db.get("fix:dune-topic-mail") && db.prepare("SELECT 1 FROM club_topics WHERE id = ?").get(DUNE)) {
-      const now = new Date().toISOString();
-      db.prepare("INSERT OR IGNORE INTO club_announce (topic, queued) VALUES (?, ?)").run(DUNE, now);
-      store.db.set("fix:dune-topic-mail", now);
     }
   }
   enabled(readerId) {
@@ -138,7 +130,7 @@ class ClubMail {
     for (const q of db.prepare("SELECT topic FROM club_announce WHERE sent IS NULL ORDER BY queued").all()) {
       const t = this.club.topic(q.topic);
       // Deleted, or no answer from anyone else any more: nothing to say.
-      if (!t || (t.id !== DUNE && !this.club.posts(t.id).some((p) => p.reader.id !== t.reader.id))) {
+      if (!t || !this.club.posts(t.id).some((p) => p.reader.id !== t.reader.id)) {
         db.prepare("UPDATE club_announce SET sent = 'skipped', n = 0 WHERE topic = ?").run(q.topic);
         continue;
       }
