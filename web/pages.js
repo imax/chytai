@@ -2245,7 +2245,7 @@ function profileDiary({ entries = [], today, own = false, shown = false }) {
   };
   const who = own ? `<p class="small muted pdy-who">${shown ? "Бачать усі" : "Бачите лише ви"} · <button type="button" class="text-link" data-pdiary-show="${shown ? "" : "1"}">${shown ? "сховати" : "показувати всім"}</button></p>` : "";
   const body = week.length
-    ? `<p class="pdy-sum"><b>${hm(total)}</b> ${when}</p><div class="dy-bars pdy-bars">${bars}</div><div class="pdy-books">${list.slice(0, 5).map(row).join("")}</div>${list.length > 5 ? `<p class="small muted">і ще ${count(list.length - 5, "книжка", "книжки", "книжок")}</p>` : ""}`
+    ? `<p class="pdy-sum"><b>${hm(total)}</b> ${when}</p><div class="dy-bars pdy-bars">${bars}</div><div class="pdy-books">${list.slice(0, 6).map(row).join("")}</div>${list.length > 6 ? `<p class="small muted">і ще ${count(list.length - 6, "книжка", "книжки", "книжок")}</p>` : ""}`
     : `<p class="small muted pdy-sum">Цього тижня ще нічого. <a href="/diary">Записати</a></p>`;
   return `<section class="pdy" data-block="profile-diary">${label("Щоденник читання", own ? `<a href="/diary">відкрити</a>` : "")}${body}${who}</section>`;
 }
