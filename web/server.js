@@ -1405,7 +1405,7 @@ app.get("/api/reader-find", (req, res) => {
 // shelf's order, each book with where to get it. Ahead of the shops: the reader's own file of it («Відкрити»), the free
 // shelf's file («Читати», the reader opens it), a free text online (openlinks.js, the free books' Wikisource /
 // Gutenberg / Standard Ebooks pages, a «Слухай» recording); then the shops in stock as on the book page's «Де взяти»
-// (one row a format, two shops, cheapest first) and BookFlow; the shops abroad the book's links name (Amazon…), and
+// (one row a format, two shops, cheapest first) and BookFlow; the free texts abroad the book's links name (Gutenberg), and
 // the same work in its other language (`other`: the original, the Ukrainian translation). Signed with the account's key.
 // «Спільнота» on the reader's home (Max 2026-12-13, «книжки, які читають інші»): other readers' «Читаю» from the feed
 // (social.all(): no «Покинуто», kids' shelf or Russian books), newest first, one a book, the books one has on one's own
@@ -1518,19 +1518,21 @@ app.post("/api/reader-want", (req, res) => {
   const freeSrc = new Map((fb?.items || []).filter((x) => x.died <= fb.last && !x.check).map((x) => [x.id, x.sources || []]));
   const price = (e) => (e.price === "безкоштовно" ? 0 : Number(String(e.price || "").replace(/[^\d]/g, "")) || Infinity);
   const kindOf = (e) => (e.format === "e-book" || e.format === "аудіо" ? e.format : "папір");
+  // No Amazon, Kobo or Google in the reader since 2026-12-27 (Max: «тільки з читалки прибираємо», before the App
+  // Store); the site's book page keeps them.
+  const FAR = /^https?:\/\/([\w-]+\.)*(amazon\.[a-z.]+|kobo\.com|(books|play)\.google\.[a-z.]+)\//i;
   // A book's shop rows, once a request (shopsOf and stockOf both read them).
   const edsKept = new Map();
   const edsOf = (book) => {
-    if (!edsKept.has(book.id)) edsKept.set(book.id, ((b) => b.shops || b.editions || [])(withShops(book)).filter((e) => e.shelf?.id !== "chytai-free" && e.status !== "немає" && !e.adapted && e.links?.[0]?.url));
+    if (!edsKept.has(book.id)) edsKept.set(book.id, ((b) => b.shops || b.editions || [])(withShops(book)).filter((e) => e.shelf?.id !== "chytai-free" && e.status !== "немає" && !e.adapted && e.links?.[0]?.url && !FAR.test(e.links[0].url)));
     return edsKept.get(book.id);
   };
   // «Мої книгарні» (Max 2026-11-26, variant A of canvas Ubw9pea9pkEN36tsnPXwRi): every shop that has the book in stock
-  // now, by its name: [price, url, format, codes, label], paper before an e-book or audio, then the cheapest; with the
-  // reader's «Формати» (places.js) a row in one of them before the rest. `codes` (paper, epub, pdf, kindle, audio, app)
+  // now, by its name: [price, url, format, codes, label], paper before an e-book or audio, then the cheapest (the
+  // site's «Формати» don't count in the reader, Max 2026-12-27). `codes` (paper, epub, pdf, kindle, audio, app)
   // and `label` («EPUB, PDF», «лише Kindle», «у застосунку») say what the row is. The reader keeps which
   // shops one picked (settings `shops`) and picks from these itself; `shops` in the answer = each name's kind and formats.
   const shopKinds = {};
-  const fmts = () => placesOut.formats || [];
   const stockOf = (book) => {
     const out = {};
     for (const e of edsOf(book)) {
@@ -1540,9 +1542,7 @@ app.post("/api/reader-want", (req, res) => {
       if (!k.formats.includes(kindOf(e))) k.formats.push(kindOf(e));
       const was = out[name];
       const paper = kindOf(e) === "папір";
-      const fit = places.fits(e, fmts()) ? 1 : 0;
-      const wasFit = was ? (fmts().length ? (was[3].some((c) => fmts().includes(c)) ? 1 : 0) : 1) : 0;
-      if (!was || fit > wasFit || (fit === wasFit && ((paper && was[2] !== "папір") || (paper === (was[2] === "папір") && price(e) < (was[0] || Infinity))))) out[name] = [Number.isFinite(price(e)) ? price(e) : 0, e.links[0].url, kindOf(e), places.codes(e), places.label(e)];
+      if (!was || (paper && was[2] !== "папір") || (paper === (was[2] === "папір") && price(e) < (was[0] || Infinity))) out[name] = [Number.isFinite(price(e)) ? price(e) : 0, e.links[0].url, kindOf(e), places.codes(e), places.label(e)];
     }
     return out;
   };
@@ -1561,17 +1561,12 @@ app.post("/api/reader-want", (req, res) => {
     }
     return get;
   };
-  // Shops abroad the book's own links name (Max 2026-11-24: «показувати де версію англ можна взяти»; Amazon, Google
-  // Books, Project Gutenberg come with books from readers' imports). Open Library left out (Max: «це якийсь фейк»,
-  // nobody borrows there); a book not in Ukrainian gets a Kobo search instead (Max: «краще магазин Rakuten»).
-  const ABROAD = /^(amazon|google books|project gutenberg|standard ebooks)$/i;
-  const kobo = (title, author) => ({ label: "Kobo", url: `https://www.kobo.com/search?${new URLSearchParams({ query: `${title} ${author || ""}`.trim() })}` });
+  // The free texts the book's own links name.
+  const ABROAD = /^(project gutenberg|standard ebooks)$/i;
   const abroadOf = (book, skip) => {
     const out = [];
     for (const l of book.links || []) if (ABROAD.test(l.label || "") && l.url && !skip.has(l.url) && !out.some((x) => x.label === l.label)) skip.add(l.url), out.push({ label: l.label, url: l.url });
-    if (!isUk(book) && book.title) out.push(kobo(book.title, book.author));
-    const at = (l) => ["amazon", "kobo", "google books", "project gutenberg", "standard ebooks"].indexOf(l.label.toLowerCase());
-    return out.sort((a, b) => at(a) - at(b));
+    return out;
   };
   const isUk = (b) => /[а-яіїєґ]/i.test(b.title || "") || b.language === "українська";
   // "uk", "en" (said so, or a plain Latin title with no language known), else "" (another language).
@@ -1611,11 +1606,6 @@ app.post("/api/reader-want", (req, res) => {
       if (!tb || isRussian(tb)) continue;
       const v = { lang: langOf(tb), title: tb.title, href: `${SITE}${store.href(tb.id)}`, get: shopsOf(tb), stock: stockOf(tb), rent: rentOf(tb), abroad: abroadOf(tb, seen) };
       if (v.get.length || v.rent || v.abroad.length) other.push(v);
-    }
-    // An original no catalog has (Haiku named it, store.bookPage origTitle): a search on Amazon by its title.
-    if (!other.length && book.origTitle) {
-      const q = `${book.origTitle} ${book.origAuthor || ""}`.trim();
-      other.push({ lang: "", title: book.origTitle, href: "", get: [], rent: null, abroad: [{ label: "Amazon", url: `https://www.amazon.com/s?${new URLSearchParams({ k: q, i: "stripbooks" })}` }, kobo(book.origTitle, book.origAuthor)] });
     }
     // `libNone`: one's own branches whose library answered and has no copy there (Max 2026-11-30: the card says so).
     const libAll = libBook.has(r.id) ? libraries.pickedAll(store.db, libBook.get(r.id), picks) : [];

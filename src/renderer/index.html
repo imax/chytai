@@ -402,8 +402,8 @@
   <!-- Asked in the phone app before anything goes to Claude (App Store 5.1.2(i), server aiOff): renderer.js AiConsent. -->
   <dialog id="ai-consent" aria-labelledby="aic-t">
     <h2 id="aic-t" tabindex="-1" autofocus>Пояснення від Claude</h2>
-    <p>Щоб пояснювати слова й відповідати на питання, Читалка надсилає штучному інтелекту Claude від компанії Anthropic текст ваших книжок, фото сторінок, нотатки й запитання.</p>
-    <p>Без цього можна просто читати. Змінити рішення можна в налаштуваннях.</p>
+    <!-- Max 2026-12-27: «фрагмент книжки або фото сторінки». The whole text does go too (readers.js, namesOnOpen), so it is said. -->
+    <p>Щоб пояснювати слова й відповідати на питання, Читалка надсилає фрагмент книжки або фото сторінки, запитання й нотатки штучному інтелекту Claude від компанії Anthropic. Для «Імен і понять» надсилає текст усієї книжки.</p>
     <p class="aic-err" id="aic-err" role="alert"></p>
     <div class="aic-go"><button type="button" class="r-pill" id="aic-yes">Дозволити</button><button type="button" class="r-link" id="aic-no">Не дозволяти</button></div>
     <p class="aic-more"><a href="https://chytai.org.ua/rules" target="_blank" rel="noopener">Що ми зберігаємо ↗</a></p>
