@@ -583,6 +583,26 @@
     }, 320);
   }
 
+  // «Копіювати» under a note: the passage, the reader's thought, then the author and the title. A printed page only for
+  // a paper book: an e-book's page depends on this reader's own count.
+  const quoteText = (n, b) => {
+    const src = [(b.authors || []).join(", ") || b.author, b.title && `«${b.title}»`, b.paper && n.chapter].filter(Boolean).join(", ");
+    return [n.text.trim(), (n.comment || "").trim(), src && `— ${src}`].filter(Boolean).join("\n\n");
+  };
+  const copyIcon = () => window.Shelves.COPY;
+  async function copyText(btn, text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return showNotice("Не вдалося скопіювати.", false);
+    }
+    const was = btn.innerHTML;
+    btn.innerHTML = window.Shelves.DONE;
+    btn.classList.add("on");
+    btn.title = btn.ariaLabel = "Скопійовано";
+    setTimeout(() => ((btn.innerHTML = was), btn.classList.remove("on"), (btn.title = btn.ariaLabel = "Копіювати")), 1600);
+  }
+
   // Notes (9f): tabs for the whole book and this chapter, newest first under chapter headings, no cards.
   let notesFilter = "all";
   function renderNotesPhone(box) {
@@ -624,7 +644,9 @@
         <div class="mn-acts"><span class="mn-p">${p ? `стор. ${p.page}` : ""}<span class="mn-here"> · на екрані</span></span>
           <button type="button" class="explain${conv ? " has" : ""}">${conv ? "Пояснення" : "Пояснити"}</button>
           <button type="button" class="go">Перейти</button>
-          <button type="button" class="delete">Видалити</button></div>`;
+          <button type="button" class="delete">Видалити</button>
+          <button type="button" class="n-copy" title="Копіювати" aria-label="Копіювати">${copyIcon()}</button></div>`;
+      el.querySelector(".n-copy").onclick = (e) => copyText(e.currentTarget, quoteText(note, current));
       el.querySelector(".mn-q span").textContent = note.text;
       el.querySelector(".explain").onclick = async () => {
         if (conv) return openConvCard(conv);
@@ -698,7 +720,7 @@
 
   window.PhoneRead = {
     progress, pdfPage, ticks, pageOf, pageAt, cfiAt, spot, bookOpened, chrome, notesCount, sheetOpen, closeSheet, panelShown, showConv, convStarted, sheetFull,
-    renderNotes: renderNotesPhone, findShown, findClosed, openFind, findReset, renderLook, openSheet, pageOf, tocFollow,
+    copyText, quoteText, renderNotes: renderNotesPhone, findShown, findClosed, openFind, findReset, renderLook, openSheet, pageOf, tocFollow,
     sheetKind: () => sheetKind, shownConv: () => shownConv, syncPanelHead,
   };
 })();

@@ -369,7 +369,7 @@
           ${n.comment ? `<div class="pp-note-c">${md(n.comment)}</div>` : ""}
           <div class="pp-note-m">${pageEditing === n.id
             ? `<form class="pp-pagef" data-pp-page="${esc(n.id)}"><label class="pp-page-in">стор. <input id="pp-page-edit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="done" value="${esc((n.chapter || "").match(/\d+/)?.[0] || "")}" /></label></form>`
-            : `<button type="button" class="r-link pp-pg" data-pp-pg="${esc(n.id)}">${esc(n.chapter || "+ стор.")}</button>`}<button type="button" class="r-link" data-pp-quote="${esc(n.id)}">${n.quote ? "Не цитата" : "Цитата"}</button><button type="button" class="r-link" data-pp-edit-note="${esc(n.id)}">Редагувати</button><button type="button" class="r-link" data-pp-del="${esc(n.id)}">Видалити</button></div></div>`).join("")
+            : `<button type="button" class="r-link pp-pg" data-pp-pg="${esc(n.id)}">${esc(n.chapter || "+ стор.")}</button>`}<button type="button" class="r-link" data-pp-quote="${esc(n.id)}">${n.quote ? "Не цитата" : "Цитата"}</button><button type="button" class="r-link" data-pp-edit-note="${esc(n.id)}">Редагувати</button><button type="button" class="r-link" data-pp-del="${esc(n.id)}">Видалити</button><button type="button" class="n-copy" data-pp-copy="${esc(n.id)}" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button></div></div>`).join("")
           : adding || loading ? "" : `<p class="r-empty">Тут будуть ваші думки й цитати.</p>`}</section>
       ${window.Shell.aboutBlock(b, aboutOpen)}
     </div>`;
@@ -902,6 +902,11 @@
       return;
     }
     // «Цитата» / «Не цитата» among a note's actions (Max 2026-11-04: not a switch in the new note's form).
+    const cp = e.target.closest("[data-pp-copy]");
+    if (cp) {
+      const n = notes.find((x) => x.id === cp.dataset.ppCopy);
+      return n && window.PhoneRead.copyText(cp, window.PhoneRead.quoteText(n, { ...book, paper: true }));
+    }
     const q = e.target.closest("[data-pp-quote]");
     if (q) {
       const n = notes.find((x) => x.id === q.dataset.ppQuote);
