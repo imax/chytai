@@ -2142,6 +2142,7 @@ app.post("/settings/signout", signed, (req, res) => {
 function deleteAccount(id, { fromReader = false } = {}) {
   lists.forgetReader(id);
   club.forgetReader(id);
+  noteLikes.forgetReader(id);
   mcp.forgetReader(id);
   places.remove(store.db, id);
   if (!fromReader) readerSignOut(id);
@@ -2357,7 +2358,7 @@ const readersOf = (id) =>
     .readersOf(id)
     .map(({ reader, entry }) => ({ reader: pub(auth.reader(reader)), entry }))
     .filter((r) => r.reader)
-    .map(({ reader, entry }) => ({ name: reader.name, href: reader.href, entry: named(entry), now: nowIds(reader.id).has(entry.via ? store.canonical(entry.via.id) : store.canonical(id)) }));
+    .map(({ reader, entry }) => ({ name: reader.name, href: reader.href, note: entry.note ? { author: reader.id, who: reader.username, book: entry.via ? entry.via.id : id } : null, entry: named(entry), now: nowIds(reader.id).has(entry.via ? store.canonical(entry.via.id) : store.canonical(id)) }));
 // The book page: notes first, the newest on top (Max 2026-12-24; it was the longest), then ratings from the highest.
 // An entry's `updated` is its last change here, or the day read / added on Goodreads for an import; Books.md rows
 // have only the year.
@@ -2387,6 +2388,16 @@ const withCovers = (l) => ({ ...l, covers: lists.covers(l.id) });
 // «Клуб Chytai» (club.js): the forum at /club; the comments under lists are part of it.
 const { Club, mentionsIn, bookTagsIn, REACT_KINDS } = require("./club");
 const club = new Club(store, (id) => pub(auth.reader(id)), lists);
+// Hearts under readers' notes (notelikes.js).
+const { NoteLikes } = require("./notelikes");
+const noteLikes = new NoteLikes(store);
+// Rows of the feed or of a book page with `like` on those with a note: { n, mine, own, who, book }.
+const withLikes = (req, rows, noteOf) => {
+  const notes = rows.map(noteOf);
+  const likes = noteLikes.of(notes.filter(Boolean), req.user?.id);
+  return rows.map((r, i) => (notes[i] ? { ...r, like: { ...likes(notes[i].author, notes[i].book), own: notes[i].author === req.user?.id, who: notes[i].who, book: notes[i].book } } : r));
+};
+const activeStar = new (require("./activestar").ActiveStar)(store.db);
 // ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj): /quiz lists them and takes a topic;
 // /quiz/<id> plays one, its end gives books from the catalog (/quiz/<id>/r/<run>). For everyone.
 const { Quiz } = require("./quiz");
@@ -2842,7 +2853,7 @@ function readerList() {
     .sort((a, b) => b.rows.length - a.rows.length)
     .map(({ reader, rows }) => {
       const last = social.feed({ limit: 1, notes: true, books: new Set(rows.map((r) => r.id)) }).find((x) => x.reader.id === reader.id);
-      return { reader, now: nowFor(reader.id), count: rows.length, read: rows.filter((r) => r.status === "read").length, thisYear: rows.filter((r) => r.status === "read" && r.year === year).length, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), title: last.book.title } : null };
+      return { reader, star: activeStar.has(reader.id), now: nowFor(reader.id), count: rows.length, read: rows.filter((r) => r.status === "read").length, thisYear: rows.filter((r) => r.status === "read" && r.year === year).length, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), title: last.book.title } : null };
     });
 }
 
@@ -3372,7 +3383,22 @@ app.post("/agent/tg-events", agentOk, (req, res) => {
 app.get("/community", (req, res) => {
   const readers = readerList();
   const all = social.all();
-  res.send(pages.readersPage({ user: req.user, club: club.mark(req.user?.id, club.index(20).rest.slice(0, 3)), feed: social.feed({ limit: 40, shelves: true }), readers, followed: followed(req), totals: { readers: ratedTotals().readers, rated: ratedTotals().books, notes: all.filter((x) => x.entry.note).length } }));
+  res.send(pages.readersPage({ user: req.user, club: club.mark(req.user?.id, club.index(20).rest.slice(0, 3)), feed: withLikes(req, social.feed({ limit: 40, shelves: true }), (x) => (x.entry.note && !x.shelf ? { author: x.reader.id, who: x.reader.username, book: x.book.id } : null)), readers, followed: followed(req), totals: { readers: ratedTotals().readers, rated: ratedTotals().books, notes: all.filter((x) => x.entry.note).length } }));
+});
+
+// A heart under a reader's note: put or taken back; JSON for the page's script, a redirect without it.
+app.post("/api/note-like/:username/:id", (req, res) => {
+  const id = store.resolve(req.params.id);
+  const back = id ? store.href(id) : "/community";
+  const json = req.get("accept")?.includes("json");
+  if (!req.user) return json ? res.status(401).json({ error: "Увійдіть." }) : res.redirect(303, `/login?next=${encodeURIComponent(back)}`);
+  const author = auth.byUsername(req.params.username);
+  const note = author && id && publicNote(store.entry(author.id, id)?.note || "");
+  if (!note || author.id === req.user.id) return res.status(400).json({ error: "Не вдалося." });
+  if (auth.tooMany(`note-likes:${req.user.id}`, 300)) return res.status(429).json({ error: "Забагато за годину." });
+  const { n, mine } = noteLikes.toggle(author.id, id, req.user.id);
+  if (json) return res.json({ n, mine });
+  res.redirect(303, back);
 });
 
 // «Стежити» / «Стежу» on a reader's page: follow or unfollow them, then back to where it was pressed.
@@ -3503,14 +3529,14 @@ app.get("/@:username", (req, res) => {
   const part = restPart(req, res);
   const favN = own && !part ? lists.favOffer(reader.id) : 0;
   const favOffer = favN ? { n: favN, books: fanBooks(lists.favBooks(reader.id).map((id) => ({ id, book: store.book(id) })), 4) } : null;
-  if (own) return res.send(pages.libraryPage({ yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
+  if (own) return res.send(pages.libraryPage({ star: activeStar.has(reader.id), yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
   // Others don't see the parts of notes written in Russian (store.publicNote, Max 2026-11-23).
   // Nor anyone's private note («Для себе»).
   const shown = rows.map((r) => (r.memo || (r.note && publicNote(r.note) !== r.note) ? (({ memo, ...x }) => ({ ...x, note: publicNote(r.note || "") }))(r) : r));
   // The link's picture: the statistics page's (Max 2026-12-02).
   const card = part ? null : statsCard(reader, othersRows(store.library(reader.id)));
   const og = card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "";
-  res.send(pages.libraryPage({ og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
+  res.send(pages.libraryPage({ star: activeStar.has(reader.id), og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
 });
 // «Статистика» of a shelf (pages.statsPage): open like the shelf itself; ?year= picks the year.
 app.get("/@:username/stats", (req, res) => {
@@ -4968,7 +4994,7 @@ app.get("/book/:id", (req, res) => {
   const alsoBooks = alsoFor(req, book.id);
   const myLists = req.user ? lists.of(req.user.id).map((l) => ({ id: l.id, title: l.title, count: l.count, has: lists.has(l.id, book.id) })) : null;
   const thin = !store.withReaders().has(store.canonical(book.id));
-  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, publisher: ((p) => (p?.shelf && !req.owner && isDraft(p.shelf.id) ? null : p))(store.publisherOf(book)), inLibrary: inLibraryMap(req), readers: newestNotes(readersOf(book.id)), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), moreRead: SHOW_MORE_READ ? moreRead(book) : null, event: bookEvent(book), quiz: quizLink(req, "book", book.id) }));
+  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, publisher: ((p) => (p?.shelf && !req.owner && isDraft(p.shelf.id) ? null : p))(store.publisherOf(book)), inLibrary: inLibraryMap(req), readers: withLikes(req, newestNotes(readersOf(book.id)), (r) => r.note), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), moreRead: SHOW_MORE_READ ? moreRead(book) : null, event: bookEvent(book), quiz: quizLink(req, "book", book.id) }));
 });
 
 // A translation and its original in one list are one card (Max, 2026-10-25: two rows «трохи плутає»; 2026-10-26: the same

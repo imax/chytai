@@ -372,6 +372,14 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .note-more { display: block; margin-top: 8px; }
 .note-more[hidden] { display: none; }
 .big-quote ~ .said { margin-top: 14px; }
+/* The heart under a reader's note; a finger's height, pulled in so that the row stays as tight. */
+.like { margin: 4px 0 -8px; font: 14px var(--sans); color: var(--muted); }
+.like > * { vertical-align: middle; }
+.like a, .like button { display: inline-flex; align-items: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+p.like:not(:has(a)) { display: flex; align-items: center; gap: 6px; min-height: 40px; }
+.like svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.like a:hover, .like button:hover, .like [aria-pressed="true"] { color: var(--accent); }
+.like [aria-pressed="true"] svg { fill: currentColor; }
 .others { margin-top: 18px; border-top: 1px solid var(--rule); }
 .reader-line { display: flex; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .reader-line > a { min-width: 90px; }
@@ -433,6 +441,9 @@ aside .small.muted { margin-top: -8px; margin-bottom: 14px; }
 .person { padding: 0 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--rule); }
 .person-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .person-head a { font: 600 19px var(--serif); }
+.page-head .star-name, .person-head .star-name { font: inherit; color: inherit; white-space: nowrap; }
+.active-star { width: .72em; height: .72em; max-width: 26px; max-height: 26px; vertical-align: -.04em; fill: var(--accent); }
+.active-star path { fill: var(--on-accent); }
 .person-head span, .person .sub { font-size: 13px; color: var(--muted); }
 .person .sub { margin-top: 4px; }
 .person .note { font-size: 14px; -webkit-line-clamp: 2; margin-top: 8px; }

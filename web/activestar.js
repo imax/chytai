@@ -1,0 +1,35 @@
+// The star by the name of the most active readers (Max 2026-12-27: «просто зірочку для найбільш активних користувачів»).
+// Active = added a book to the shelf or rated one on at least DAYS different days of the last 30 (Max the same day: books
+// are what the site is about, so the Club, lists and events don't count). Days, not books, so an import is one day; only
+// days the reader was here (`visits`), because an import brings its own old «added» dates.
+const DAYS = 4; // 3 at first; Max the same day: «може більш жорсткий фільтр»
+const KEEP = 10 * 60 * 1000;
+
+class ActiveStar {
+  constructor(db) {
+    this.db = db;
+    this.kept = null;
+  }
+  // The readers' ids, counted at most every 10 minutes (about 4 ms on the data of December 2026).
+  ids() {
+    if (this.kept && Date.now() - this.kept.at < KEEP) return this.kept.ids;
+    const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    // `visits` has Kyiv days, the marks are in UTC: +2 hours (in summer an hour short, which is fine here).
+    const rows = this.db
+      .prepare(
+        `SELECT a.reader FROM (
+          SELECT reader, added AS t FROM entries WHERE added >= $since
+          UNION ALL SELECT reader, at FROM rated WHERE at >= $since
+        ) a JOIN visits v ON v.reader = a.reader AND v.day = date(a.t, '+2 hours')
+        GROUP BY a.reader HAVING COUNT(DISTINCT v.day) >= ${DAYS}`
+      )
+      .all({ $since: since });
+    this.kept = { at: Date.now(), ids: new Set(rows.map((r) => r.reader)) };
+    return this.kept.ids;
+  }
+  has(id) {
+    return this.ids().has(id);
+  }
+}
+
+module.exports = { ActiveStar };
