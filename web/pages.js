@@ -2226,9 +2226,14 @@ function profileDiary({ entries = [], today, own = false, shown = false }) {
   const bars = per.map(([d, v], i) => `<span class="dy-bar${d === today ? " cur" : ""}${d > today ? " ahead" : ""}"><em>${v ? (v >= 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}` : v) : ""}</em><i style="height:${Math.round((v / top) * 56) + 2}px"></i><small>${WD[i]}</small></span>`).join("");
   const byBook = new Map();
   for (const e of week) {
-    const k = `${e.title}\t${e.author || ""}`.toLowerCase();
-    const b = byBook.get(k) || { ...e, min: 0 };
+    // One book, one row (Max 2026-12-27): by its page here, since a file's title and the catalog's are often written
+    // differently («ТЕМНИЙ ШЛЯХ: …», «Темний шлях. …»); without a page, by title and author.
+    const k = e.href || `${norm(e.title)}\t${norm(e.author)}`;
+    const b = byBook.get(k) || { ...e, min: 0, names: new Map() };
     b.min += e.min;
+    // Named as in the entries with most of its time.
+    b.names.set(e.title, (b.names.get(e.title) || 0) + e.min);
+    if (b.names.get(e.title) > b.names.get(b.title)) [b.title, b.author] = [e.title, e.author];
     b.cover ||= e.cover;
     b.href ||= e.href;
     byBook.set(k, b);

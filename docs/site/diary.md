@@ -22,7 +22,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   since 7 gave under 3 books), minus the viewer's own, 6 covers, under 3 = no block.
   Taps blocks `diary`, `diary-days`, `diary-others` (`dy-*` targets in admin.js).
 - On a reader's page /@nick (Max 2026-12-14/15, `pages.profileDiary`, headed «Щоденник читання», Max 2026-12-20: plain on a screenshot): the week's time, bars Mon–Sun and the week's
-  books with their time (the week before when this one is empty). The owner always sees it, with «Бачите лише ви ·
+  books with their time (the week before when this one is empty), a book once: summed by its page here, else by title and
+  author (Max 2026-12-27). The owner always sees it, with «Бачите лише ви ·
   показувати всім»; others only once the owner chose that (`POST /api/diary/shown {on}`, meta `diary:shown`, events
   `diary` `shown|hidden`): the diary was private. Drawn after the page: `GET /@nick/diary-part` (HTML, "" = none;
   others a 2 min copy), app.js fills `[data-pdiary]` (phone above the shelf, computer in the sidebar). Taps `profile-diary`.

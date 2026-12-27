@@ -4330,7 +4330,13 @@ app.get("/@:username/diary-part", async (req, res) => {
   try {
     const r = await readerAdmin("/diary", { id: reader.id });
     const site = (u) => (u && u.startsWith(`${SITE}/`) ? u.slice(SITE.length) : u);
-    const entries = r.entries.map(diaryFill).map((e) => ({ ...e, cover: site(e.cover), href: site(e.href) }));
+    // A link kept from before a merge or a new slug becomes the book's page of today, so the block counts one book.
+    const page = (u) => {
+      const m = /^\/book\/([^/?#]+)/.exec(u || "");
+      const id = m && store.resolve(decodeURIComponent(m[1]));
+      return id ? store.href(id) : u;
+    };
+    const entries = r.entries.map(diaryFill).map((e) => ({ ...e, cover: site(e.cover), href: page(site(e.href)) }));
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
     const html = pages.profileDiary({ entries, today, own, shown: diaryShown(reader.id) });
     if (!own) diaryParts.set(reader.id, { at: Date.now(), html });
