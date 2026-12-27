@@ -135,6 +135,8 @@ if (TOUCH.matches && matchMedia("(orientation: portrait)").matches) document.bod
 // Inside the iPhone app (app/App.js adds ChytaiApp to the user agent) rather than Safari.
 const IN_APP = /ChytaiApp/.test(navigator.userAgent);
 document.documentElement.classList.toggle("in-app", IN_APP);
+// The iPhone's one (an iPad says it is a Mac), not Android's: want.js hides the e-book shops there.
+document.documentElement.classList.toggle("ios-app", IN_APP && !/Android/i.test(navigator.userAgent));
 let settings = {};
 let settingsReady = null; // set at the bottom once the wiring is done
 let book = null;

@@ -35,6 +35,19 @@
   const FORMATS = [["paper", "Папір"], ["epub", "EPUB"], ["pdf", "PDF"], ["kindle", "Kindle"], ["audio", "Аудіо"], ["app", "У застосунку"]];
   const fits = (codes) => !myFormats.length || (codes || []).some((c) => myFormats.includes(c));
   const onlyWords = () => ((n) => (n.length ? "лише " + (n.length === 1 ? n[0] : `${n.slice(0, -1).join(", ")} і ${n[n.length - 1]}`) : ""))(FORMATS.filter(([c]) => myFormats.includes(c)).map(([c, t]) => (c === "app" ? "у застосунку" : t)));
+  // The iPhone app may not lead to e-books sold elsewhere (App Store 3.1.1; Max 2026-12-27: «Сховати ціни»): there the
+  // shops keep only their paper rows, and «Формати» and the shops abroad (Kobo, Kindle) are gone. The browser, Android
+  // and the Mac app show everything. The account's chosen formats stay as they are.
+  const PAPER = "папір";
+  const paperOnly = document.documentElement.classList.contains("ios-app");
+  const forApp = (b) => !paperOnly || !b ? b : {
+    ...b,
+    abroad: [],
+    ...(b.get && { get: b.get.filter((g) => g.kind === PAPER) }),
+    ...(b.stock && { stock: Object.fromEntries(Object.entries(b.stock).filter(([, s]) => s[2] === PAPER)) }),
+    ...(b.other && { other: b.other.map(forApp) }),
+  };
+  const shopsFor = (shops) => (!paperOnly ? shops : Object.fromEntries(Object.entries(shops).filter(([, s]) => !s.formats?.length || s.formats.includes(PAPER)).map(([n, s]) => [n, { ...s, formats: [] }])));
   let libBusy = false; // the picks changed, the answer for them not here yet
   let again = null; // the timer that asks again while the libraries are being checked
   let tries = 0;
@@ -42,7 +55,7 @@
   // A page of the panel again since 2026-12-02 (Max), its blocks drawn by home.js `wantHtml`.
   const shown = () => document.querySelector("#shell")?.dataset.page === "want";
 
-  const take = (r) => ((books = r.books), (libs = r.libs || null), (picks = r.picks || picks), (myShops = r.myShops || myShops), (myFormats = r.myFormats || myFormats), (shopKinds = r.shops || {}), (failed = false), (libBusy = false));
+  const take = (r) => ((books = r.books.map(forApp)), (libs = r.libs || null), (picks = r.picks || picks), (myShops = r.myShops || myShops), (myFormats = paperOnly ? [] : r.myFormats || myFormats), (shopKinds = shopsFor(r.shops || {})), (failed = false), (libBusy = false));
   function drawn() {
     // The count beside «Хочу прочитати» in the panel, as «Мої книжки» (Max 2026-11-26).
     const n = document.querySelector("#r-n-want");
@@ -330,7 +343,7 @@
     const n = (name) => (books || []).filter((b) => [b, ...(b.other || [])].some((v) => v.stock?.[name])).length;
     const names = [...new Set([...Object.keys(shopKinds), ...shopsChosen])];
     const kind = (name) => shopKinds[name]?.kind || "shop";
-    const tabs = ["shop", "publisher", "format"].filter((t) => t !== "publisher" || names.some((x) => kind(x) === t));
+    const tabs = ["shop", "publisher", "format"].filter((t) => (t === "format" ? !paperOnly : t !== "publisher" || names.some((x) => kind(x) === t)));
     if (!tabs.includes(shopTab)) shopTab = "shop";
     const TAB = { shop: "Книгарні", publisher: "Видавництва", format: "Формати" };
     const tabsHtml = `<div class="r-tabs">${tabs.map((t) => {
@@ -399,6 +412,7 @@
   // abroad, then one's libraries (Max 2026-11-30: «Останні бібліотеки»), then the other language's version. "" = none.
   function buy(b) {
     if (!b) return "";
+    b = forApp(b);
     // Only one's branches that hold it: a library without a copy is never named (Max 2026-12-13 on the site's «Де
     // взяти», bot №24: «подробно мені пояснює, де немає»), so `libNone` stays unshown.
     const libName = (n) => n.replace(/\s*\(.*\)\s*$/, "");
@@ -417,6 +431,7 @@
   // "" = nowhere to get it.
   const foldOpen = new Set(); // hrefs unfolded, so a card drawn again stays as it was
   function buyFold(b) {
+    b = forApp(b);
     const body = buy(b).replace(/^<h3 class="pf-wh">Де взяти<\/h3>/, "");
     if (!body) return "";
     const prices = (b.get || []).flatMap((g) => g.shops.map((x) => uah(x.price))).filter(Boolean);
@@ -435,7 +450,7 @@
     if (k) open ? foldOpen.add(k) : foldOpen.delete(k);
   });
   // Folded on «Хочу прочитати»'s own card too (Max 2026-12-20: «хочу прочитати блок, де взяти теж згортати по дефолту»).
-  const whereTop = (b) => (b.mine ? "" : buyFold(b) || (where(b) ? "" : `<p class="r-want-none">У магазинах зараз немає.</p>`));
+  const whereTop = (b) => (b.mine ? "" : buyFold(b) || (where(b) ? "" : `<p class="r-want-none">${paperOnly ? "Паперової в магазинах зараз немає." : "У магазинах зараз немає."}</p>`));
   // The card: «Читати», «Де взяти», then the card's «Про книжку».
   function card(b) {
     // «Додати в тему» as on a mentioned book's card (Max 2026-12-15, bot №5).
@@ -514,7 +529,7 @@
       myFormats = fmtChosen;
       if (shown()) redraw();
       try {
-        await window.reader.setSettings({ shops: myShops, formats: myFormats });
+        await window.reader.setSettings(paperOnly ? { shops: myShops } : { shops: myShops, formats: myFormats });
       } catch {}
       // Another format may pick another row of a shop (the site's `stock` prefers one in them): ask again.
       if (!fmtSame) load(true);
@@ -572,5 +587,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, buy, buyFold, books: () => books || [], refresh: () => load(), warm };
+  window.Want = { paperOnly, blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), formats: () => FORMATS.filter(([c]) => myFormats.includes(c)).map(([, t]) => t), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, buy, buyFold, books: () => books || [], refresh: () => load(), warm };
 })();

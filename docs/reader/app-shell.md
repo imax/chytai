@@ -39,3 +39,6 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   - The reviewer signs in with a fixed code: the site's secret `REVIEW_LOGIN="address:six digits"`, only an address on a
     test domain (auth.js `reviewCode`); no secret, no such account.
   - The shell shows no service lines: updates come silently, page errors go only to `/api/client-error`.
+  - No way to e-books sold elsewhere (3.1.1): `html.ios-app` (renderer.js: ChytaiApp and not Android) turns on want.js
+    `paperOnly`: `forApp` keeps only paper rows of `get` / `stock` and drops `abroad`, no «Формати», no Yakaboo and
+    Book.ua steps on «Додати книжку» (home.js). A new place with shop links goes through `Want.buy` / `buyFold`.
