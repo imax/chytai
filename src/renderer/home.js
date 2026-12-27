@@ -1078,8 +1078,8 @@
     return `<p class="r-want-p rs-hint">Потягніть за ≡, щоб змінити порядок.</p><div class="hs-list">${rows}</div>
       ${keys.some((k) => k.startsWith("f:")) ? "" : `<p class="r-want-p rs-hint">Друг надсилає посилання на свою бібліотеку. Відкрийте його, і вона буде тут.</p>`}
       <p class="rs-cap">Мої книгарні й бібліотеки</p>
-      ${go("src-pick-shops", "Книгарні", W.shops().join(", ") || "Усі") + go("src-pick-libs", "Бібліотеки", W.libNames().join(", ") || "Не обрано") + (W.paperOnly ? "" : go("src-pick-formats", "Формати", W.formats().join(", ") || "Усі"))}
-      ${W.paperOnly ? "" : `<p class="rs-cap">Згодом</p><div class="rs-row rs-soon"><span><b>Мої кабінети</b><small>Kobo, Yakaboo, Amazon</small></span></div>`}`;
+      ${go("src-pick-shops", "Книгарні", W.shops().join(", ") || "Усі") + go("src-pick-libs", "Бібліотеки", W.libNames().join(", ") || "Не обрано") + go("src-pick-formats", "Формати", W.formats().join(", ") || "Усі")}
+      <p class="rs-cap">Згодом</p><div class="rs-row rs-soon"><span><b>Мої кабінети</b><small>Kobo, Yakaboo, Amazon</small></span></div>`;
   }
   function srcSave() {
     const rows = [...document.querySelectorAll("#rs-body .hs-row")];
@@ -1429,7 +1429,8 @@
         <button class="r-pill-line r-start-paper" data-act="cover-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Додати паперову книжку</button>
         <button class="r-link r-start-how" data-page="how">Як це працює</button></section>
       <section class="r-where">${head("Де ще шукаємо", "", true)}
-        ${window.Want?.paperOnly ? "" : shopRow("yakaboo", "Yakaboo", yakabooHtml) + shopRow("bookua", "Book.ua", bookuaHtml)}
+        ${shopRow("yakaboo", "Yakaboo", yakabooHtml)}
+        ${shopRow("bookua", "Book.ua", bookuaHtml)}
         ${freeRow}</section>
       ${freeAll ? freeSection() : ""}
     </div>`;
