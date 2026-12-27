@@ -89,7 +89,9 @@ function stars(r, { num = true } = {}) {
 }
 
 // By the name of the most active readers (activestar.js): a star in a filled circle, so it isn't taken for a rating.
-const activeMark = (on) => (on ? `&nbsp;<svg class="active-star" viewBox="0 0 24 24" role="img" aria-label="Серед найактивніших читачів"><title>Серед найактивніших читачів</title><circle cx="12" cy="12" r="12"/><path d="M12 4.6l2.2 4.7 5.1.6-3.8 3.5 1 5.1-4.5-2.5-4.5 2.5 1-5.1-3.8-3.5 5.1-.6z"/></svg>` : "");
+// It goes to the next line only together with the name's last word.
+const ACTIVE_STAR = `<svg class="active-star" viewBox="0 0 24 24" role="img" aria-label="Серед найактивніших читачів"><title>Серед найактивніших читачів</title><circle cx="12" cy="12" r="12"/><path d="M12 4.6l2.2 4.7 5.1.6-3.8 3.5 1 5.1-4.5-2.5-4.5 2.5 1-5.1-3.8-3.5 5.1-.6z"/></svg>`;
+const starName = (name, on) => (on ? esc(name).replace(/\S+\s*$/, (last) => `<span class="star-name">${last.trim()} ${ACTIVE_STAR}</span>`) : esc(name));
 
 // A cover, or a coloured block with the title when there is none or the picture fails.
 // Sizes: xl 200×300, lg 120×180, md 64×96, sm 52×78, xs 40×60, feed 48×72, card (the grid's width).
@@ -1486,7 +1488,7 @@ function libraryPage({ star = false, og = "", yours = null, part = "", clubTopic
   // «Щоденник» (profileDiary): a phone has it above the shelf, a computer in the sidebar; app.js fills both.
   const diarySlot = (cls) => (diary ? `<div class="${cls}" data-pdiary="${attr(reader.href)}/diary-part${own ? "" : "?public"}"></div>` : "");
   const body = `
-${pageHead({ crumbs: own ? "" : `<a href="/community">Читачі</a> / ${esc(reader.name)}`, kicker: own ? "Моя полиця" : "Полиця читача", title: esc(reader.name) + activeMark(star), sub, extra: nowBlock(now, { own }), action: own ? `<div class="acts own-acts"><a class="btn primary" href="/add">+ Додати книжки</a><a class="text-link small" href="/mcp">або голосом чи текстом у Claude чи ChatGPT</a></div>` : user?.id === reader.id ? "" : `<div class="acts">${followButton(reader, following, user)}</div>` })}
+${pageHead({ crumbs: own ? "" : `<a href="/community">Читачі</a> / ${esc(reader.name)}`, kicker: own ? "Моя полиця" : "Полиця читача", title: starName(reader.name, star), sub, extra: nowBlock(now, { own }), action: own ? `<div class="acts own-acts"><a class="btn primary" href="/add">+ Додати книжки</a><a class="text-link small" href="/mcp">або голосом чи текстом у Claude чи ChatGPT</a></div>` : user?.id === reader.id ? "" : `<div class="acts">${followButton(reader, following, user)}</div>` })}
 <div class="split">
   <div>
     ${topLists}
@@ -2065,7 +2067,7 @@ ${pageHead({ kicker: "Спільнота", title: "Що читають інші"
   <aside>
     ${label("Читачі")}
     <div class="people">${readers
-      .map((r) => `<div class="person"><p class="person-head"><a href="${attr(r.reader.href)}">${esc(r.reader.name)}${activeMark(r.star)}</a>${followed.has(r.reader.id) ? `<span>стежу</span>` : r.thisYear ? `<span>${r.thisYear} цього року</span>` : ""}</p><p class="sub">${books(r.count)}, ${count(r.read, "прочитана", "прочитані", "прочитаних")}</p>${nowLine(r.now)}${r.note ? `<p class="note">${noteAbout(r)}${r.note}</p>` : ""}</div>`)
+      .map((r) => `<div class="person"><p class="person-head"><a href="${attr(r.reader.href)}">${starName(r.reader.name, r.star)}</a>${followed.has(r.reader.id) ? `<span>стежу</span>` : r.thisYear ? `<span>${r.thisYear} цього року</span>` : ""}</p><p class="sub">${books(r.count)}, ${count(r.read, "прочитана", "прочитані", "прочитаних")}</p>${nowLine(r.now)}${r.note ? `<p class="note">${noteAbout(r)}${r.note}</p>` : ""}</div>`)
       .join("")}</div>
     <p class="small muted">Полиці відкриті для всіх.</p>
   </aside>
