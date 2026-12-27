@@ -3,7 +3,7 @@
 // a photo or a screenshot of the page, the questions asked so far with their answers (kept), and notes. The page
 // you are on comes from the photos (or from what you write); the AI doesn't spoil what's after it.
 // home.js draws the page into Мої книжки (page "paper"); this file does the page, the questions and the photos.
-/* global md */
+/* global md, copyNote, dropNote, keepNote, droppedNotes */
 (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ESC[c]);
@@ -283,7 +283,7 @@
       if (box?.querySelector(".notice-text")?.textContent === LOADING) box.classList.add("hidden");
     }
     if (book?.path !== b.path) return;
-    if (n) notes = n;
+    if (n) notes = n.filter((x) => !droppedNotes.has(x.id));
     if (c) chats = c;
     window.Shell.rerender();
     loadIdeas(b);
@@ -369,7 +369,7 @@
           ${n.comment ? `<div class="pp-note-c">${md(n.comment)}</div>` : ""}
           <div class="pp-note-m">${pageEditing === n.id
             ? `<form class="pp-pagef" data-pp-page="${esc(n.id)}"><label class="pp-page-in">стор. <input id="pp-page-edit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="done" value="${esc((n.chapter || "").match(/\d+/)?.[0] || "")}" /></label></form>`
-            : `<button type="button" class="r-link pp-pg" data-pp-pg="${esc(n.id)}">${esc(n.chapter || "+ стор.")}</button>`}<button type="button" class="r-link" data-pp-quote="${esc(n.id)}">${n.quote ? "Не цитата" : "Цитата"}</button><button type="button" class="r-link" data-pp-edit-note="${esc(n.id)}">Редагувати</button><button type="button" class="r-link" data-pp-del="${esc(n.id)}">Видалити</button></div></div>`).join("")
+            : `<button type="button" class="r-link pp-pg" data-pp-pg="${esc(n.id)}">${esc(n.chapter || "+ стор.")}</button>`}<button type="button" class="r-link" data-pp-quote="${esc(n.id)}">${n.quote ? "Не цитата" : "Цитата"}</button><button type="button" class="r-link" data-pp-edit-note="${esc(n.id)}">Редагувати</button><span class="n-ics"><button type="button" class="n-ic n-copy" data-pp-copy="${esc(n.id)}" data-act="note-copy" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button><button type="button" class="n-ic" data-pp-del="${esc(n.id)}" data-act="note-del" title="Видалити" aria-label="Видалити">${window.Shelves.BIN}</button></span></div></div>`).join("")
           : adding || loading ? "" : `<p class="r-empty">Тут будуть ваші думки й цитати.</p>`}</section>
       ${window.Shell.aboutBlock(b, aboutOpen)}
     </div>`;
@@ -557,6 +557,7 @@
     const b = book;
     try {
       const n = await window.reader.notesAdd(b.path, { cfi: quote ? `paper:${page || 0}:${[...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36)}` : `paper:${Date.now().toString(36)}`, text, chapter: page ? `стор. ${page}` : "", quote });
+      keepNote(n.id);
       if (comment) {
         n.comment = comment.slice(0, 4000);
         await window.reader.notesUpdate(b.path, n.id, { comment: n.comment });
@@ -880,26 +881,23 @@
     if (e.target.closest("[data-about-toggle]")) return openAbout(false);
     const del = e.target.closest("[data-pp-del]");
     if (del) {
-      // Deleted on the server only once the notice is gone, and «Повернути» in it brings the note back: «Видалити» sits
-      // under «стор. N» when the row wraps, and a tap meant for the page took the note (bot №19).
-      const id = del.dataset.ppDel;
-      const was = notes;
+      const note = notes.find((n) => n.id === del.dataset.ppDel);
+      if (!note) return;
       const path = book.path;
-      notes = notes.filter((n) => n.id !== id);
+      const at = notes.indexOf(note);
+      notes = notes.filter((n) => n !== note);
       window.Shell.rerender();
-      const gone = setTimeout(() => window.reader.notesDelete(path, id).catch(() => {}), 8000);
-      showNotice("Нотатку видалено", false);
-      const undo = document.createElement("button");
-      undo.className = "link notice-link";
-      undo.textContent = "Повернути";
-      undo.dataset.act = "pp-note-undo";
-      undo.onclick = () => {
-        clearTimeout(gone);
-        $("#notice").classList.add("hidden");
-        if (book?.path === path) (notes = was), window.Shell.rerender();
-      };
-      $("#notice").append(undo);
-      return;
+      return dropNote(path, note, () => {
+        if (book?.path !== path || notes.some((n) => n.id === note.id)) return;
+        notes = [...notes.slice(0, at), note, ...notes.slice(at)];
+        window.Shell.rerender();
+      });
+    }
+    // «Копіювати» (Max 2026-12-27).
+    const cp = e.target.closest("[data-pp-copy]");
+    if (cp) {
+      const n = notes.find((x) => x.id === cp.dataset.ppCopy);
+      return n && copyNote(cp, { text: n.text, comment: n.comment, author: (book.authors || []).join(", "), title: book.title, page: n.chapter });
     }
     // «Цитата» / «Не цитата» among a note's actions (Max 2026-11-04: not a switch in the new note's form).
     const q = e.target.closest("[data-pp-quote]");

@@ -289,6 +289,7 @@
   // «Налаштування» sheet keeps the rest: the owner's words for friends (Max 2026-11-28, «чи даю я книжки»; shown on top
   // of the library to whoever opens it), who follows, a new link.
   const COPY = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
+  const BIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
   const DONE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
   async function shareSheet(fresh = false) {
     const s = (cur = own());
@@ -498,5 +499,5 @@
     return l?.link || "";
   }
 
-  window.Shelves = { html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, link, COPY, DONE, from: () => from };
+  window.Shelves = { html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, link, COPY, DONE, BIN, from: () => from };
 })();

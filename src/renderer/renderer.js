@@ -2861,6 +2861,40 @@ function showTab(tab) {
 
 const notesTabShown = () => !document.body.classList.contains("panel-hidden") && lastTab === "notes";
 
+// «Видалити» on a note, an e-book's or a paper book's (Max 2026-12-27; paper since bot №19): it leaves the list at once,
+// the server deletes it when the notice with «Повернути» is gone. `back` puts it into the list again.
+const NOTE_UNDO_MS = 8000;
+const droppedNotes = new Map(); // note id → { timer, commit }
+function dropNote(path, note, back) {
+  const commit = () => {
+    if (!keepNote(note.id)) return;
+    notesStore.notesDelete(path, note.id).catch((err) => {
+      if (err.message === "login") return;
+      back();
+      showNotice(`Не вдалося видалити нотатку: ${err.message}`, false);
+    });
+  };
+  droppedNotes.set(note.id, { commit, timer: setTimeout(commit, NOTE_UNDO_MS) });
+  showNotice("Нотатку видалено", false);
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => $("#notice").classList.add("hidden"), NOTE_UNDO_MS);
+  const undo = document.createElement("button");
+  undo.className = "link notice-link";
+  undo.textContent = "Повернути";
+  undo.dataset.act = "note-undo";
+  undo.onclick = () => {
+    $("#notice").classList.add("hidden");
+    if (keepNote(note.id)) back();
+  };
+  $("#notice").append(undo);
+}
+// The deletion is called off: by «Повернути», or because the same passage was saved again (the server gives the same note).
+function keepNote(id) {
+  clearTimeout(droppedNotes.get(id)?.timer);
+  return droppedNotes.delete(id);
+}
+window.addEventListener("pagehide", () => [...droppedNotes.values()].forEach((d) => d.commit()));
+
 async function loadNotes() {
   const path = current?.path;
   notes = [];
@@ -2869,7 +2903,7 @@ async function loadNotes() {
   try {
     const list = await notesStore.notesList(path);
     if (current?.path !== path) return;
-    notes = list;
+    notes = list.filter((n) => !droppedNotes.has(n.id));
   } catch (err) {
     console.warn("could not load notes", err);
   }
@@ -2953,6 +2987,7 @@ async function addNote(selection) {
   }
   try {
     const saved = await notesStore.notesAdd(current.path, note);
+    keepNote(saved.id);
     if (selection.comment && !saved.comment) {
       saved.comment = selection.comment;
       await notesStore.notesUpdate(current.path, saved.id, { comment: saved.comment }).catch(() => {});

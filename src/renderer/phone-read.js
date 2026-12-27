@@ -1,6 +1,6 @@
 /* global $, ePub, book, rendition, pdfView, current, settings, notes, conversations, PHONE, BASE_SCALE,
    chapterTitle, toggleChrome, showPanel, addNote, openConvCard, startExplanation, noteContext, goToNote, noteReachable,
-   notesStore, isMine, noteTarget, unmarkNote, redrawNote, renderNotes, showNotice, fitComment, scrolled, reopenBook, applyTheme, resizeView,
+   notesStore, isMine, noteTarget, copyNote, dropNote, markNote, unmarkNote, redrawNote, renderNotes, showNotice, fitComment, scrolled, reopenBook, applyTheme, resizeView,
    applyTypography, setFont, bookFontSize, closeSheets, rememberReturn */
 // The reading screen, turn 9 (phone) and turn 10 (computer) from Claude Design (2026-11-02).
 // Phone: two bars around the text (tap in the middle shows them), one sheet look for the explanation, notes,
@@ -624,7 +624,8 @@
         <div class="mn-acts"><span class="mn-p">${p ? `стор. ${p.page}` : ""}<span class="mn-here"> · на екрані</span></span>
           <button type="button" class="explain${conv ? " has" : ""}">${conv ? "Пояснення" : "Пояснити"}</button>
           <button type="button" class="go">Перейти</button>
-          <button type="button" class="delete">Видалити</button></div>`;
+          <span class="n-ics"><button type="button" class="n-ic n-copy" data-act="note-copy" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button><button type="button" class="n-ic delete" data-act="note-del" title="Видалити" aria-label="Видалити">${window.Shelves.BIN}</button></span></div>`;
+      el.querySelector(".n-copy").onclick = (e) => copyNote(e.currentTarget, { text: note.text, comment: note.comment, author: current.author, title: current.title, short: current.protected });
       el.querySelector(".mn-q span").textContent = note.text;
       el.querySelector(".explain").onclick = async () => {
         if (conv) return openConvCard(conv);
@@ -634,16 +635,17 @@
       const go = el.querySelector(".go");
       if (noteReachable(note)) go.onclick = () => goToNote(note);
       else go.disabled = true;
-      el.querySelector(".delete").onclick = async () => {
-        try {
-          await notesStore.notesDelete(current.path, note.id);
-        } catch (err) {
-          if (err.message !== "login") showNotice(`Не вдалося видалити нотатку: ${err.message}`, false);
-          return;
-        }
+      el.querySelector(".delete").onclick = () => {
+        const path = current.path;
         notes = notes.filter((n) => n.id !== note.id);
         unmarkNote(note);
         renderNotes();
+        dropNote(path, note, () => {
+          if (current?.path !== path || notes.some((n) => n.id === note.id)) return;
+          notes.push(note);
+          markNote(note);
+          renderNotes();
+        });
       };
       const comment = el.querySelector(".note-comment");
       comment.value = mine ? note.text : note.comment || "";

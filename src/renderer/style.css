@@ -1871,7 +1871,6 @@ button.nx-th { flex-direction: column; gap: 0; }
   .mn-p { flex: 1; color: var(--m-ink3); }
   .mn-acts button { background: none; border: none; padding: 4px 0; font: inherit; color: var(--m-ochre); cursor: pointer; }
   .mn-acts .explain.has { text-decoration: underline dotted var(--m-bar); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-  .mn-acts .delete { color: #a63a2a; }
   .mn-acts button:disabled { color: var(--m-ink3); }
 
   /* Contents (9g). */
@@ -3289,3 +3288,12 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
 .rd-veil span { font: 14px/1.4 var(--r-sans); color: var(--r-ink2); }
 .rd-veil .r-pill { margin-top: 8px; color: var(--r-btn); font: 500 15px var(--r-sans); }
 #msheet .rd-veil .r-pill { color: var(--m-sheet); }
+
+/* «Копіювати» and «Видалити» under a note in a book (Max 2026-12-27): two icons at the end of its row, 36 px to tap. */
+.n-ics { display: inline-flex; margin: -6px -9px -6px auto; }
+.n-ic, .mn-acts .n-ic { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: none; background: none; color: var(--r-ink2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.n-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.n-ic.on, .mn-acts .n-ic.on { color: var(--r-ochre); }
+@media (hover: hover) { .n-ic:hover, .mn-acts .n-ic:hover { color: var(--r-ochre); } }
+.mn-acts .mn-p { white-space: nowrap; }
+.pp-note-m:has(.n-ics) { align-items: center; }

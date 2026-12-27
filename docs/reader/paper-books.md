@@ -45,3 +45,6 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   №9: the headings Haiku made from the answer, 2026-12-14–16, went; a chat's kept `title` is not shown).
   A paper book's notes go by page, highest first (Max 2026-12-01, bot №8 of that week), also after a number is changed
   (paper.js `byPage`, also «Нотатки»'s book view); notes with no page last.
+  «Видалити» on a note, here and in an e-book's sheet (Max 2026-12-27): renderer.js `dropNote` takes it off the list,
+  shows «Повернути» for 8 s and only then deletes it on the server; saving the same passage meanwhile keeps it
+  (`keepNote`). «Копіювати» beside it is `copyNote`, as on the notes wall (home.md).
