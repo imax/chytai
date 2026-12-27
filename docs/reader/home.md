@@ -4,7 +4,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 
 - Reader's purpose (Max 2026-11-18): «Level up your reading», reading books that feel too hard. Not in the reader's UI
   any more: minutes («Цей тиждень»: «хвилини не про це»), printing a book, «Дати почитати» links, OPDS in settings
-  (links to one book and `/api/opds` / `/api/shares` were taken out on 2026-12-13; only the `/opds/<token>` feed of an address made before still answers). An empty shelf shows `startHtml()` (home.js; under its buttons «Або почніть з класики» offers one book, «Чорна рада» `START_BOOK`, with «Почати читати»: never put in «Мої книжки» by itself, opening it takes it, Max 2026-12-02; its first opening shows the card «Спробуйте · Торкніться підкресленого слова або виділіть речення.», renderer.js `welcomeCheck`, localStorage `chytai:welcome-hint`, taps `act-welcome-open` / `welcome-hint`); its «Як це працює» opens
+  (links to one book and `/api/opds` / `/api/shares` were taken out on 2026-12-13; only the `/opds/<token>` feed of an address made before still answers). An empty shelf shows `startHtml()` (home.js; under its buttons «Або почніть з класики» offers one book, «Чорна рада» `START_BOOK`, with «Почати читати»: never put in «Мої книжки» by itself, opening it takes it, Max 2026-12-02; its first opening shows the card «Спробуйте · Торкніться підкресленого слова або виділіть речення.», renderer.js `welcomeCheck`, localStorage `chytai:welcome-hint`, taps `act-welcome-open` / `welcome-hint`); a reader with books on their shelf on the site
+  gets «Ваша полиця на сайті: N книжок →» under the intro (2026-12-27, `siteShelfHtml`, `GET /api/site-shelf` → the site's
+  `POST /api/reader-shelf`; the link is `/me`, tap `act-start-site`), nobody else sees a change; its «Як це працює» opens
   page `how` (`howHtml`, one phone screen about paper books, photo `src/renderer/how-paper.jpg`).
   The old hidden screens (Пошук, Клуб, Бібліотека with folders and filters, all notes, «Хочу прочитати», the tab bar, the
   API key field) were taken out of the page on 2026-11-18; library-view.js keeps only the list, adding books

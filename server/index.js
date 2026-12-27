@@ -1602,6 +1602,19 @@ api.post("/admin/off", (req, res) => (req.owner ? switchOff(req, res) : res.stat
 // answer; the page picks the reader's own (settings `shops`, sent back as `myShops`) itself.
 // «Полиці друзів» (Max 2026-11-27, variant A of canvas H7RtPE5ytNgCN2uEt22xD7): each book carries `shelves`, the
 // friends' shelves the reader added that hold it (server/shelves.js `index`), worked out here on every answer.
+// The empty start screen's «Ваша полиця на сайті: N книжок» (the site's POST /api/reader-shelf), asked only from there.
+api.get("/site-shelf", guestsCannot("Без входу полиці немає."), async (req, res) => {
+  const key = state.accounts[req.acct]?.key;
+  if (!key) return res.json({ n: 0 });
+  try {
+    const r = await fetch(`${WEB_URL}/api/reader-shelf`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: req.acct, key }), signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`site ${r.status}`);
+    res.json({ n: Number((await r.json()).n) || 0 });
+  } catch (err) {
+    console.error(`reader-shelf ${req.acct}:`, err.message);
+    res.status(502).json({ error: "Сайт не відповів. Спробуйте ще раз." });
+  }
+});
 const wantKept = new Map(); // acct -> { at, books, libs, shops, picks }
 api.get("/want", guestsCannot("Без входу списку немає."), async (req, res) => {
   const key = state.accounts[req.acct]?.key;

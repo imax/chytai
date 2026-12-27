@@ -683,11 +683,26 @@
   // Max's variant B of 2026-11-19): what the reader is for, the button for one's own book, a paper one, and one classic
   // to start with (Max 2026-12-02: «Чорна рада», offered, not put in «Мої книжки» by itself; opening it takes it).
   const START_BOOK = "kulish-chorna-rada.epub";
+  // Someone with a shelf on the site and no book here yet is told where that shelf is (2026-12-27: a reader took the
+  // shelf for lost). `/me` = one's own shelf, signed in on the way (web-bridge.js «Links to the site»).
+  let siteShelf = null; // null = not asked yet
+  function siteShelfHtml() {
+    if (settings.guest || !settings.site) return "";
+    if (siteShelf === null) {
+      siteShelf = 0;
+      window.reader.siteShelf?.().then((r) => {
+        siteShelf = r?.n || 0;
+        if (siteShelf && page === "home") (homeHtml = ""), renderHome();
+      });
+    }
+    return siteShelf ? `<a class="r-link r-start-site" href="${esc(settings.site)}/me" target="_blank" rel="noopener" data-act="start-site">Ваша полиця на сайті: ${siteShelf} ${plural(siteShelf, "книжка", "книжки", "книжок")} →</a>` : "";
+  }
   function startHtml() {
     const b = (lib.free || []).find((x) => x.path === START_BOOK);
     return `<section class="r-start">
       <h1 class="r-start-t">Вітаємо в Chytai!</h1>
       <p class="r-start-p">Читайте книжки разом з нашим <span class="r-nowrap">AI-помічником</span>. Він пояснює складні або застарілі слова, дає зручний переклад та пояснення в контексті.</p>
+      ${siteShelfHtml()}
       <button class="r-pill r-start-add" data-act="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>Додати книжку</button>
       <p class="r-start-f">Формати EPUB, PDF, MOBI</p>
       <button class="r-pill-line r-start-paper" data-act="cover-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Додати паперову книжку</button>

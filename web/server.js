@@ -1510,6 +1510,13 @@ function bookYearLine(book) {
   return { year, ...(tr ? { translator: tr } : {}) };
 }
 
+// How many books are on the reader's shelf here: the reader's empty start screen names them (2026-12-27: a reader
+// signed in there, saw it empty and took the shelf for lost).
+app.post("/api/reader-shelf", (req, res) => {
+  const id = String(req.body?.id || "");
+  if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
+  res.json({ n: store.library(id).length });
+});
 app.post("/api/reader-want", (req, res) => {
   const id = String(req.body?.id || "");
   if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });

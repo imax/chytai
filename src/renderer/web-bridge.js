@@ -1292,6 +1292,8 @@
     // The top parts keep their last answers on the device and their changes in the queue (`viewed`, `write` above).
     // «Хочу прочитати» (GET /api/want): the site's want shelf with where to get each book; null when there is none.
     // «Спільнота» (GET /api/community): other readers' «Читаю» on the site, without one's own books; null offline.
+    // How many books are on one's shelf on the site (the empty start screen, home.js startHtml); null offline.
+    siteShelf: () => viewed("/api/site-shelf").catch(() => null),
     community: () => viewed("/api/community").catch(() => null),
     want: (again) => viewed("/api/want", `/api/want${again ? "?again=1" : ""}`).catch(() => null),
     // The kept answer of a top part at once, no server (the home's blocks draw it while the server is asked; Max
