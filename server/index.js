@@ -91,7 +91,7 @@ function loadDotEnv(file) {
 
 // Explanations on Opus, «Переклад» (translation only) on the cheaper model (Max, 2026-10-26).
 const SHARED_DEFAULTS = { model: "claude-opus-5-6", translateModel: "claude-opus-5-6", language: "українська" };
-const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, folders: null, nowOff: {}, lastBook: null, positions: {} };
+const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, aiConsent: null, folders: null, nowOff: {}, lastBook: null, positions: {} };
 const SHARED_KEYS = new Set(Object.keys(SHARED_DEFAULTS));
 const USER_KEYS = new Set(Object.keys(USER_DEFAULTS));
 
@@ -191,7 +191,7 @@ const NAMES_DAY = 10;
 const NAMES_ACCOUNT = 2;
 const NAMES_AT_ONCE = 2;
 function namesOnOpen(req, name, file) {
-  if (!process.env.ANTHROPIC_API_KEY || !req.acct || !/\.epub$/i.test(name) || file.startsWith(prot.dir + path.sep)) return;
+  if (!process.env.ANTHROPIC_API_KEY || !req.acct || aiOff(req.acct) || !/\.epub$/i.test(name) || file.startsWith(prot.dir + path.sep)) return;
   const own = !isFree(name) && req.lib && fs.existsSync(bookFile(req.lib, name));
   const same = own && glossOf(req.lib).get(name)?.same;
   const g = own && !same ? namesOf(req.lib) : glossaryNames;
@@ -337,7 +337,12 @@ function trimGuestRequest(request) {
 
 // ---------- Usage stats (server/stats.js): explanations, reading, taps and their cost by day, the daily budget ----------
 const stats = require("./stats");
-const { statsDay, recordExplain, aiBudgetDenied, READ_GAP, deviceOf, recordReading, PAGE_STEP, countPages, paceOf, dayReading, recordUi, recordUiMax, recordWords, recordLooks, collectStats } = stats;
+const { statsDay, recordExplain, aiBudgetDenied: budgetDenied, READ_GAP, deviceOf, recordReading, PAGE_STEP, countPages, paceOf, dayReading, recordUi, recordUiMax, recordWords, recordLooks, collectStats } = stats;
+// The reader's word on sending text to Claude (App Store 5.1.2(i): asked before anything goes to a third-party AI). Kept
+// as settings.aiConsent: "ask" = the app asks and waits, "no" = off, "yes"; null = never asked (a browser, where the
+// privacy page says it) and works as before. Every way to Claude for an account goes through here.
+const aiOff = (acct) => ["ask", "no"].includes(state.users[acct]?.aiConsent);
+const aiBudgetDenied = (req) => (!req.guest && aiOff(req.acct) ? "Пояснення від Claude вимкнені. Увімкнути можна в налаштуваннях." : budgetDenied(req));
 stats.init({
   state, saveState, store, alertOwner, scanLibrary, bookInfo, guestUsage, userState,
   ownerLib: () => OWNER_LIB, readerDomain: () => READER_DOMAIN, accountName: (id) => accountName(id),
@@ -1081,6 +1086,8 @@ app.get("/auth", async (req, res) => {
   const a = (state.accounts[who.id] ??= { since: Date.now() });
   Object.assign(a, { name: String(who.name || "").slice(0, 60), username: String(who.username || "").slice(0, 30), seen: Date.now() });
   if (/^[a-f0-9]{64}$/.test(String(who.key || ""))) a.key = who.key;
+  // In the phone app nothing goes to Claude before the reader allows it (aiOff): the page asks on its first screen.
+  if (inApp(req)) userState(who.id).aiConsent ??= "ask";
   saveState();
   tellSite(who.id);
   console.log(`reader sign-in @${a.username}`);
@@ -1470,6 +1477,8 @@ api.patch("/settings", (req, res) => {
     // «Формати» in the same dialog (Max 2026-11-28, variant Б): web/places.js FORMATS codes.
     else if (k === "formats") (u[k] = ["paper", "epub", "pdf", "kindle", "audio", "app"].filter((c) => Array.isArray(v) && v.includes(c))), (placesChanged = true);
     // «Підсвітка» for new readers (tour.js): "due" from the start screen, "done" once seen; never back from "done".
+    // «Пояснення від Claude» (App Store 5.1.2(i), see aiOff): "ask" from an app that shows the question, then "yes" / "no".
+    else if (k === "aiConsent") u[k] = v === "yes" || v === "no" ? v : v === "ask" && !u.aiConsent ? "ask" : u.aiConsent ?? null;
     else if (k === "tour") u[k] = v === "done" || u.tour === "done" ? "done" : v === "due" ? "due" : u.tour ?? null;
     // «Налаштувати пошук» (home.js `sourcesHtml`): the blocks' order and the ones switched off, by key (a place, or
     // f:<owner>:<library> for a friend's).
@@ -2284,6 +2293,42 @@ api.delete(["/chats/:id", "/chats"], (req, res) => {
   res.json({ ok: true });
 });
 
+// Everything the reader keeps for one account: its files, notes, positions, links and sessions.
+function dropAccount(id) {
+  endAllSessions(id);
+  fs.rmSync(path.join(ACCOUNTS_DIR, id), { recursive: true, force: true });
+  delete state.accounts[id];
+  delete state.users[id];
+  delete state.libs[id];
+  if (state.glossOpus) delete state.glossOpus[id];
+  for (const t of Object.keys(state.opds)) if (state.opds[t].acct === id) delete state.opds[t];
+  store.items.dropAccount(id);
+  libs.delete(id);
+  flagsKept.delete(id);
+  shelfKept.delete(id);
+}
+
+// «Видалити акаунт» in the settings (App Store wants it inside the app, 5.1.1(v)): the site deletes the account (shelf,
+// lists, the Club), then the reader drops its own data at once and signs the device out.
+api.post("/account/delete", guestsCannot("Без входу акаунта немає."), async (req, res) => {
+  if (req.owner) return res.status(400).json({ error: "Власника не видаляємо." });
+  const id = req.acct;
+  const key = state.accounts[id]?.key;
+  if (!key) return res.status(409).json({ error: "Вийдіть і увійдіть ще раз, тоді видаліть акаунт." });
+  try {
+    const r = await fetch(`${WEB_URL}/api/reader-account/delete`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, key }), signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`site ${r.status}`);
+  } catch (err) {
+    console.error("account delete:", err.message);
+    return res.status(502).json({ error: "Сайт chytai.org.ua зараз не відповідає. Спробуйте ще раз за хвилину." });
+  }
+  dropAccount(id);
+  saveState();
+  console.log(`account ${id} deleted from the reader`);
+  res.setHeader("Set-Cookie", [cookieHeader(req, COOKIE, "", 0), cookieHeader(req, OLD_COOKIE, "", 0)]);
+  res.json({ ok: true });
+});
+
 // An account deleted on the site takes its books, notes and positions with it (the site's privacy page
 // promises that). Once a day the reader asks the site which of its accounts are gone. If the site says
 // most of them are, something is wrong there, and nothing is deleted.
@@ -2296,13 +2341,7 @@ async function dropDeletedAccounts() {
     const gone = ((await res.json()).gone || []).filter((id) => ids.includes(id));
     if (gone.length > 2 && gone.length > ids.length / 2) return console.error(`readers-gone: ${gone.length} of ${ids.length} accounts gone, not deleting`);
     for (const id of gone) {
-      fs.rmSync(path.join(ACCOUNTS_DIR, id), { recursive: true, force: true });
-      delete state.accounts[id];
-      delete state.users[id];
-      delete state.libs[id];
-      if (state.glossOpus) delete state.glossOpus[id];
-      store.items.dropAccount(id);
-      libs.delete(id);
+      dropAccount(id);
       console.log(`account ${id} deleted on the site: its reader data is gone too`);
     }
     if (gone.length) saveState();
@@ -3133,7 +3172,7 @@ function guideCaps(req) {
       if (!z.told) (z.told = true), saveState(), telegram(`«Про книжку»: сьогодні вже $${GUIDE_DAY_USD} на огляди книжок, решта завтра.`);
       return false;
     }
-    return !!req.owner || (z.accts[who] || 0) < GUIDE_ACCOUNT_USD;
+    return !(req.acct && aiOff(req.acct)) && (!!req.owner || (z.accts[who] || 0) < GUIDE_ACCOUNT_USD);
   };
   const spend = (c) => {
     z.cost = Math.round((z.cost + c) * 10000) / 10000;
@@ -3532,7 +3571,7 @@ function mentionCaps(req) {
       if (!z.told) (z.told = true), saveState(), telegram(`«Згадані книжки»: сьогодні вже $${MENTIONS_DAY_USD} на пошук назв у текстах, решта завтра.`);
       return false;
     }
-    return !!req.owner || (z.accts[who] || 0) < MENTIONS_ACCOUNT_USD;
+    return !(req.acct && aiOff(req.acct)) && (!!req.owner || (z.accts[who] || 0) < MENTIONS_ACCOUNT_USD);
   };
   const spend = (c) => {
     z.cost = Math.round((z.cost + c) * 10000) / 10000;
@@ -3731,7 +3770,7 @@ async function readersRun() {
   try {
     const groups = new Map(); // key -> group
     for (const r of store.items.chatCounts()) {
-      if (!state.accounts[r.acct] && r.acct !== OWNER_ID) continue;
+      if ((!state.accounts[r.acct] && r.acct !== OWNER_ID) || aiOff(r.acct)) continue;
       const b = await readersBook(r.acct, libOf(r.acct), r.kind, r.book).catch(() => null);
       if (!b) continue;
       const g = groups.get(b.key) || { ...b, n: 0, from: [] };
@@ -3799,7 +3838,7 @@ async function readersFor(req, name) {
 const INDEX_ACCOUNT = 3;
 const INDEX_AT_ONCE = 2;
 async function indexOnOpen(acct, lib, name) {
-  if (!process.env.ANTHROPIC_API_KEY || !/\.epub$/i.test(name) || readers.texting.size >= INDEX_AT_ONCE) return;
+  if (!process.env.ANTHROPIC_API_KEY || aiOff(acct) || !/\.epub$/i.test(name) || readers.texting.size >= INDEX_AT_ONCE) return;
   const z = readersDay();
   const mine = ((z.open ??= {})[acct] ??= []);
   try {
@@ -3879,7 +3918,7 @@ api.post("/readers/prepare", guestsCannot("Без входу не можна."),
   if (state === "building" || state === "ready" || state === "none") return res.json({ known: state });
   const z = readersDay();
   const mine = ((z.known ??= {})[req.acct] || 0);
-  if (!process.env.ANTHROPIC_API_KEY || z.cost >= READERS_DAY_USD || (req.acct !== OWNER_ID && mine >= PAPER_INDEX_DAY)) return res.json({ capped: true });
+  if (!process.env.ANTHROPIC_API_KEY || aiOff(req.acct) || z.cost >= READERS_DAY_USD || (req.acct !== OWNER_ID && mine >= PAPER_INDEX_DAY)) return res.json({ capped: true });
   z.known[req.acct] = mine + 1;
   saveState();
   const blurb = (await siteAbout(pb.title, pb.author || "").catch(() => null))?.blurb || "";

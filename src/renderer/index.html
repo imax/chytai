@@ -371,6 +371,23 @@
           <option value="off">Ні</option>
         </select>
       </label>
+      <!-- The reader's word on sending text to Claude (App Store 5.1.2(i)); the question itself is #ai-consent below. -->
+      <label class="acct-set">Пояснення від Claude
+        <select id="set-ai">
+          <option value="yes">Увімкнені</option>
+          <option value="no">Вимкнені</option>
+        </select>
+      </label>
+      <!-- «Видалити акаунт» (App Store wants it inside the app): a second press confirms. -->
+      <div class="acct-set del-set">
+        <button type="button" class="link danger" id="del-ask">Видалити акаунт</button>
+        <div id="del-confirm" hidden>
+          <p>Ваші книжки, нотатки й полиця на chytai.org.ua зітруться назавжди.</p>
+          <button type="button" class="danger" id="del-go">Видалити назавжди</button>
+          <button type="button" class="link" id="del-no">Ні</button>
+          <p class="del-err" id="del-err" role="alert"></p>
+        </div>
+      </div>
       <p class="set-version"><span id="set-version"></span><button type="button" class="link" id="set-update">Оновити</button></p>
       <menu>
         <button type="button" id="btn-keys" class="link desktop-only" title="Клавіатурні скорочення (?)">Клавіші</button>
@@ -382,6 +399,15 @@
   </dialog>
 
   <!-- A book's menu on Головна (Max, 2026-11-01): ⋯ on a cover with a mouse, a long press on a phone. -->
+  <!-- Asked in the phone app before anything goes to Claude (App Store 5.1.2(i), server aiOff): renderer.js AiConsent. -->
+  <dialog id="ai-consent" aria-labelledby="aic-t">
+    <h2 id="aic-t" tabindex="-1" autofocus>Пояснення від Claude</h2>
+    <p>Щоб пояснювати слова й відповідати на питання, Читалка надсилає штучному інтелекту Claude від компанії Anthropic текст ваших книжок, фото сторінок, нотатки й запитання.</p>
+    <p>Без цього можна просто читати. Змінити рішення можна в налаштуваннях.</p>
+    <p class="aic-err" id="aic-err" role="alert"></p>
+    <div class="aic-go"><button type="button" class="r-pill" id="aic-yes">Дозволити</button><button type="button" class="r-link" id="aic-no">Не дозволяти</button></div>
+    <p class="aic-more"><a href="https://chytai.org.ua/rules" target="_blank" rel="noopener">Що ми зберігаємо ↗</a></p>
+  </dialog>
   <dialog id="book-menu">
     <form method="dialog">
       <span class="bm-handle" aria-hidden="true"></span>

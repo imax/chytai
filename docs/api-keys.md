@@ -27,3 +27,8 @@
 ## Вебхук Resend (`RESEND_WEBHOOK_SECRET`)
 
 Signing secret вебхука Resend (Resend → Webhooks), лише на сайті: `fly secrets set RESEND_WEBHOOK_SECRET=whsec_… -a chytai-web`. Без нього сайт не дізнається про недоставлені листи й скарги на спам (web/mailguard.js, README «Пошта і помилки»). Новий секрет з'являється, якщо вебхук у Resend створити заново.
+
+## Вхід рецензента App Store (`REVIEW_LOGIN`)
+
+Лише сайт: `fly secrets set REVIEW_LOGIN=<адреса на .test>:<шість цифр> -a chytai-web`. Листів на таку адресу не шлемо, код
+той самий щоразу (web/auth.js `reviewCode`). Без секрета акаунта немає; після перевірки Apple його можна прибрати.

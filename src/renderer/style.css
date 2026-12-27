@@ -602,14 +602,14 @@ body[data-theme="dark"] .cover { background: hsl(var(--hue) 18% 30%); color: hsl
    Serif 4 + Onest, rules; the reader's own accent is ochre. Turn 4 adds the dark theme, the book menu,
    «Нещодавно видалені». Everything below overrides the older home screen.
    =================================================================================================== */
-#shell, #book-menu, #trash-dialog, #about-dialog, #cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), #settings, #book-edit, #notice, #paper-found, #paper-page, #paper-mark, #rd-dialog {
+#shell, #book-menu, #trash-dialog, #about-dialog, #cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet, #ai-consent), #settings, #book-edit, #notice, #paper-found, #paper-page, #paper-mark, #rd-dialog {
   --r-paper: #f7f4ee; --r-menu: #fbf9f5; --r-ink: #1b1a17; --r-ink2: #6b675f; --r-ink3: #8a857b; --r-rule: #e4dfd5;
   --r-head: #1b1a17; --r-sline: #c9c3b6; --r-dash: #b9b2a3; --r-ochre: #9a6418; --r-ochre-h: #7f5212; --r-bar: #b5803a;
   --r-track: #e4dfd5; --r-btn: #ffffff; --r-red: #a63a2a; --r-toast: #1b1a17; --r-toast-fg: #f7f4ee; --r-toast-btn: #e2b26b;
   --r-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --r-sans: "Onest Variable", Onest, -apple-system, BlinkMacSystemFont, sans-serif;
 }
-body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-theme="dark"] #trash-dialog, body[data-theme="dark"] #about-dialog, body[data-theme="dark"] #cover-dialog, body[data-theme="dark"] :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet), body[data-theme="dark"] #settings, body[data-theme="dark"] #book-edit, body[data-theme="dark"] #notice, body[data-theme="dark"] #paper-found, body[data-theme="dark"] #paper-page, body[data-theme="dark"] #paper-mark, body[data-theme="dark"] #rd-dialog {
+body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-theme="dark"] #trash-dialog, body[data-theme="dark"] #about-dialog, body[data-theme="dark"] #cover-dialog, body[data-theme="dark"] :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet, #ai-consent), body[data-theme="dark"] #settings, body[data-theme="dark"] #book-edit, body[data-theme="dark"] #notice, body[data-theme="dark"] #paper-found, body[data-theme="dark"] #paper-page, body[data-theme="dark"] #paper-mark, body[data-theme="dark"] #rd-dialog {
   --r-paper: #1a1916; --r-menu: #24221e; --r-ink: #ece6da; --r-ink2: #a39d91; --r-ink3: #8a847a; --r-rule: #2f2c27;
   --r-head: #8a847a; --r-sline: #4a463f; --r-dash: #5a554c; --r-ochre: #d9a35a; --r-ochre-h: #e6b674; --r-bar: #c98f3f;
   --r-track: #36332d; --r-btn: #1a1916; --r-red: #e07a68; --r-toast: #ece6da; --r-toast-fg: #1a1916; --r-toast-btn: #9a6418;
@@ -775,9 +775,9 @@ body.reading:has(#notice:not(.hidden)) #btn-back { bottom: calc(84px + env(safe-
 #about-dialog .ab-people dt { font-weight: 600; }
 #about-dialog .ab-people dd { margin: 0; color: var(--r-ink2); }
 /* «Знайти обкладинку» (Max 2026-11-22): a sheet like «Про книжку», three covers a row. */
-#cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) { background: var(--r-paper); color: var(--r-ink); font-family: var(--r-sans); border: none; border-radius: 8px; width: min(520px, calc(100vw - 32px)); max-height: 88vh; overflow-y: auto; padding: 26px 28px; box-sizing: border-box; }
-#cover-dialog::backdrop, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet)::backdrop { background: rgba(27, 26, 23, .45); }
-#cover-dialog h2, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) h2 { margin: 0; font: 400 24px/1.15 var(--r-serif); }
+#cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet, #ai-consent) { background: var(--r-paper); color: var(--r-ink); font-family: var(--r-sans); border: none; border-radius: 8px; width: min(520px, calc(100vw - 32px)); max-height: 88vh; overflow-y: auto; padding: 26px 28px; box-sizing: border-box; }
+#cover-dialog::backdrop, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet, #ai-consent)::backdrop { background: rgba(27, 26, 23, .45); }
+#cover-dialog h2, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet, #ai-consent) h2 { margin: 0; font: 400 24px/1.15 var(--r-serif); }
 #cf-sub { margin: 4px 0 18px; font-size: 14px; color: var(--r-ink2); }
 #cover-dialog .cf-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
 #cover-dialog .cf-tile { display: flex; flex-direction: column; gap: 6px; padding: 0; border: none; background: none; text-align: left; color: var(--r-ink2); font: 12px/1.3 var(--r-sans); cursor: pointer; }
@@ -791,7 +791,7 @@ body.reading:has(#notice:not(.hidden)) #btn-back { bottom: calc(84px + env(safe-
 #cover-dialog .cf-q { display: flex; flex-direction: column; gap: 6px; margin-top: 22px; font-size: 13px; color: var(--r-ink2); }
 #cover-dialog .cf-q input { font: 16px var(--r-sans); padding: 10px 14px; border: 1px solid var(--r-sline); border-radius: 999px; background: var(--r-btn); color: var(--r-ink); }
 @media (max-width: 760px) {
-  #cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet) { margin: auto 0 0; width: 100vw; max-width: 100vw; max-height: 92vh; border-radius: 14px 14px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 16px); }
+  #cover-dialog, :is(#libs-dialog, #shelf-dialog, #me-sheet, #r-sheet, #ai-consent) { margin: auto 0 0; width: 100vw; max-width: 100vw; max-height: 92vh; border-radius: 14px 14px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 16px); }
 }
 /* «Мої бібліотеки» (Max 2026-11-25): city tabs, a search, one checkbox a branch, 5 at most. */
 :is(#lb-sub, #sd-sub) { margin: 4px 0 18px; font-size: 14px; color: var(--r-ink2); }
@@ -818,6 +818,21 @@ body.reading:has(#notice:not(.hidden)) #btn-back { bottom: calc(84px + env(safe-
 #settings menu button.primary, #book-edit menu button.primary { border-color: transparent; background: var(--r-ochre); color: var(--r-btn); }
 #settings menu button.primary:hover, #book-edit menu button.primary:hover { background: var(--r-ochre-h); }
 body[data-theme="dark"] #settings menu button.primary, body[data-theme="dark"] #book-edit menu button.primary { font-weight: 600; }
+/* «Пояснення від Claude» and «Видалити акаунт» in the settings, and the app's question #ai-consent (App Store, 2026-12-27). */
+.acct-set { display: none; }
+body.web.not-owner:not(.guest) .acct-set, body.web:not(.guest) label.acct-set { display: block; }
+.del-set { margin: 0 0 14px; }
+.del-set .danger { padding: 6px 0; border: none; background: none; color: var(--r-red); font: 500 15px var(--r-sans); cursor: pointer; }
+.del-set p { margin: 0 0 8px; color: var(--r-ink2); font-size: 14px; line-height: 1.45; }
+.del-set #del-no { margin-left: 20px; padding: 6px 0; font: 15px var(--r-sans); color: var(--r-ink2); }
+.del-set .danger:disabled { opacity: .5; }
+.del-set .del-err, #ai-consent .aic-err { margin: 6px 0 0; color: var(--r-red); font-size: 14px; }
+.del-err:empty, .aic-err:empty { display: none; }
+#ai-consent p { margin: 14px 0 0; font: 400 17px/1.5 var(--r-serif); }
+#ai-consent .aic-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin: 22px 0 0; }
+#ai-consent .aic-go .r-link { white-space: nowrap; }
+#ai-consent .aic-more { font: 14px var(--r-sans); }
+#ai-consent .aic-more a { color: var(--r-ochre); text-decoration: none; }
 .ab-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 8px 0 0; font-size: 14px; }
 .ab-foot a { color: var(--r-ink); text-underline-offset: 3px; }
 .ab-foot .r-pill { margin-left: auto; }

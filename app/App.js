@@ -67,23 +67,6 @@ const DARK_BG = '#1e1e20';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// Runs inside the page before its scripts: an uncaught error or rejected promise is sent to the
-// shell, which shows it in a banner, since there is no console to read on a phone.
-const ERROR_REPORTER = `
-  (function () {
-    var send = function (text) {
-      try { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error', text: text })); } catch (e) {}
-    };
-    window.addEventListener('error', function (e) {
-      send((e.message || 'error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
-    });
-    window.addEventListener('unhandledrejection', function (e) {
-      var r = e.reason; send('unhandled: ' + (r && r.message ? r.message : String(r)));
-    });
-  })();
-  true;
-`;
-
 // Android: tells the shell the page's env(safe-area-inset-top/bottom), once the page has a body.
 const INSETS_REPORTER = `
   (function () {
@@ -158,7 +141,6 @@ function Reader({ onInsets }) {
   // A book a widget's tap asked for, opened once the page is there (onLoadEnd) or at once when it is.
   const pendingBook = useRef(null);
   const loaded = useRef(false);
-  const [pageError, setPageError] = useState(null);
   const [progress, setProgress] = useState(1); // 0..1 while a page loads, 1 when done
   const [shellNote, setShellNote] = useState(null);
   const [inField, setInField] = useState(false); // Android: a text field has the focus (FIELD_REPORTER)
@@ -196,30 +178,18 @@ function Reader({ onInsets }) {
     setLife((n) => n + 1);
   }, []);
 
-  // Which shell is running, and a foreground check for a newer one. expo-updates already checks
-  // in the background and applies on the next launch; doing it here as well applies a fresh
-  // update right away and shows what happened, since nothing else on a phone says whether an
-  // over-the-air update arrived.
+  // A foreground check for a newer shell: expo-updates already checks in the background and applies on the next
+  // launch; doing it here as well applies a fresh update right away. Silent (the store's version, 2026-12-27).
   useEffect(() => {
-    const id = Updates.updateId ? Updates.updateId.slice(0, 8) : null;
-    let note = Updates.isEmbeddedLaunch || !id ? 'оболонка: вбудована версія' : `оболонка: оновлення ${id}`;
-    if (Updates.isEmergencyLaunch) note += ` (аварійний запуск: ${Updates.emergencyLaunchReason || '?'})`;
-    setShellNote(note);
-    const timer = setTimeout(() => setShellNote(null), 4000);
-    if (Updates.isEnabled && !__DEV__) {
-      (async () => {
-        try {
-          const check = await Updates.checkForUpdateAsync();
-          if (!check.isAvailable) return;
-          setShellNote('оболонка: завантажую оновлення…');
-          await Updates.fetchUpdateAsync();
-          await Updates.reloadAsync();
-        } catch (err) {
-          setShellNote(`оболонка: оновлення не вдалося: ${err.message}`);
-        }
-      })();
-    }
-    return () => clearTimeout(timer);
+    if (!Updates.isEnabled || __DEV__) return;
+    (async () => {
+      try {
+        const check = await Updates.checkForUpdateAsync();
+        if (!check.isAvailable) return;
+        await Updates.fetchUpdateAsync();
+        await Updates.reloadAsync();
+      } catch { /* no network: the next launch tries again */ }
+    })();
   }, []);
 
   useEffect(() => {
@@ -352,11 +322,10 @@ function Reader({ onInsets }) {
         // Android grows only the letters by the system font size (bug №24, 2026-11-22): off here, and zoom.js
         // zooms the whole page by it instead.
         textZoom={Platform.OS === 'android' ? 100 : undefined}
-        injectedJavaScriptBeforeContentLoaded={Platform.OS === 'android' ? zoomScript(fontScale) + ERROR_REPORTER + INSETS_REPORTER + FIELD_REPORTER : ERROR_REPORTER}
+        injectedJavaScriptBeforeContentLoaded={Platform.OS === 'android' ? zoomScript(fontScale) + INSETS_REPORTER + FIELD_REPORTER : undefined}
         onMessage={(e) => {
           try {
             const msg = JSON.parse(e.nativeEvent.data);
-            if (msg.type === 'error') setPageError(String(msg.text).slice(0, 400));
             if (msg.type === 'protect') setProtected(!!msg.on);
             if (msg.type === 'theme') setBarStyle(msg.dark ? 'light' : 'dark'), setPageDark(!!msg.dark);
             if (msg.type === 'speech') speech(msg.action);
@@ -408,11 +377,6 @@ function Reader({ onInsets }) {
           <Text style={styles.noteText}>{shellNote}</Text>
         </Pressable>
       ) : null}
-      {pageError ? (
-        <Pressable onPress={() => setPageError(null)} style={styles.banner}>
-          <Text style={styles.bannerText} selectable>{pageError}</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -435,11 +399,6 @@ const styles = StyleSheet.create({
   // never looks like a frozen app.
   progressTrack: { position: 'absolute', top: Platform.OS === 'ios' ? 54 : 0, left: 0, right: 0, height: 3, backgroundColor: 'transparent' },
   progressBar: { height: 3, backgroundColor: '#3b82f6', borderTopRightRadius: 2, borderBottomRightRadius: 2 },
-  banner: {
-    position: 'absolute', left: 12, right: 12, bottom: 40,
-    padding: 12, borderRadius: 10, backgroundColor: '#b3261e',
-  },
-  bannerText: { color: '#fff', fontSize: 13 },
   note: {
     position: 'absolute', alignSelf: 'center', bottom: 48,
     paddingVertical: 3, paddingHorizontal: 9, borderRadius: 10, backgroundColor: 'rgba(60,60,67,0.45)',

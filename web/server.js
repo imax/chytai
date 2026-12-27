@@ -2119,16 +2119,32 @@ app.post("/settings/signout", signed, (req, res) => {
   res.setHeader("Set-Cookie", auth.cookie("", { clear: true, secure: secure(req) }));
   res.redirect(303, "/login");
 });
+function deleteAccount(id, { fromReader = false } = {}) {
+  lists.forgetReader(id);
+  club.forgetReader(id);
+  mcp.forgetReader(id);
+  places.remove(store.db, id);
+  if (!fromReader) readerSignOut(id);
+  auth.deleteReader(id);
+  store.forgetReader(id);
+}
+// «Видалити акаунт» in the reader's settings (App Store wants it inside the app): the reader asks with the account's
+// key, the site deletes it as /settings/delete does, and the reader drops its own data itself.
+app.post("/api/reader-account/delete", (req, res) => {
+  const id = String(req.body?.id || "");
+  const key = String(req.body?.key || "");
+  const r = auth.reader(id);
+  const want = r && readerKey(id);
+  if (!want || key.length !== want.length || !require("crypto").timingSafeEqual(Buffer.from(key), Buffer.from(want))) return res.status(403).json({ error: "key" });
+  if (id === OWNER_ID) return res.status(400).json({ error: "Власника не видаляємо." });
+  console.log(`reader @${r.username} deleted the account from the reader`);
+  deleteAccount(id, { fromReader: true });
+  res.json({ ok: true });
+});
 app.post("/settings/delete", signed, (req, res) => {
   if (req.owner) return res.status(400).send(pages.messagePage({ title: "Власника не видаляємо", text: "Для цього є інший шлях.", user: req.user }));
   if (req.body.confirm !== req.user.username) return res.status(400).send(pages.settingsPage({ user: req.user, values: req.user, error: "Щоб видалити акаунт, впишіть своє ім'я для адреси." }));
-  lists.forgetReader(req.user.id);
-  club.forgetReader(req.user.id);
-  mcp.forgetReader(req.user.id);
-  places.remove(store.db, req.user.id);
-  readerSignOut(req.user.id);
-  auth.deleteReader(req.user.id);
-  store.forgetReader(req.user.id);
+  deleteAccount(req.user.id);
   res.setHeader("Set-Cookie", auth.cookie("", { clear: true, secure: secure(req) }));
   res.send(pages.messagePage({ title: "Акаунт видалено", text: "Книжки, оцінки й нотатки стерто. Дякуємо, що читали з нами." }));
 });

@@ -1733,6 +1733,7 @@
       const controller = new AbortController();
       streams.set(id, controller);
       const send = (payload) => emit("ai:event", id, payload);
+      if (window.AiConsent && !(await window.AiConsent.ensure())) return streams.delete(id), send({ type: "error", message: "Пояснення від Claude вимкнені. Увімкнути можна в налаштуваннях." });
       const started = Date.now();
       let got = false;
       try {
@@ -1788,6 +1789,18 @@
     onShowLibrary: on("ui:library"),
     onTogglePanel: on("ui:toggle-panel"),
     onFind: on("ui:find"),
+    // «Видалити акаунт»: the site and the reader both forget the account, then this device does; the page goes to /login.
+    deleteAccount: async () => {
+      const res = await fetch("/api/account/delete", { method: "POST", credentials: "same-origin" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Не вдалося видалити акаунт. Спробуйте ще раз.");
+      try {
+        window.ReactNativeWebView?.postMessage(JSON.stringify({ type: "widget", book: null, cover: "" }));
+        localStorage.clear();
+        const dbs = (await indexedDB.databases?.()) || [];
+        dbs.forEach((x) => x.name && indexedDB.deleteDatabase(x.name));
+      } catch {}
+    },
     logout: async () => {
       await Promise.race([forget(), new Promise((r) => setTimeout(r, 1500))]);
       const f = document.createElement("form");
