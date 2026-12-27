@@ -1132,12 +1132,33 @@ class Store {
     return null;
   }
 
+  // Book id -> the readers with an entry for it ([reader, their place]), kept until an entry changes: readersOf() asked
+  // every reader for every card, and a publisher's page of 1500 books took 0.8 s with 300 readers (2026-12-27).
+  havers() {
+    const had = this._havers;
+    if (had && had.entries === this.entries && had.v === this.entriesV && Date.now() - had.at < 5 * 60 * 1000) return had.by;
+    const by = new Map();
+    let place = 0;
+    for (const [reader, entries] of this.entries) {
+      const row = [reader, place++];
+      for (const id of Object.keys(entries)) by.has(id) ? by.get(id).push(row) : by.set(id, [row]);
+    }
+    this._havers = { entries: this.entries, v: this.entriesV, at: Date.now(), by };
+    return by;
+  }
+
   // Every reader who has the work (or a translation of it): [{ reader, entry }], fullest first.
   // «Покинуто» is left out: it is the reader's own, not a word about the book to others; unless the reader
   // rated it or wrote a note (Max, 2026-10-26: then it is a word about the book). With `all`, every one.
   readersOf(id, { all = false } = {}) {
     const out = [];
-    for (const reader of this.entries.keys()) {
+    const having = this.havers();
+    const c = this.canonical(id);
+    const ids = [c, ...(this.translations?.get(c) || [])].filter((x) => having.has(x));
+    if (!ids.length) return out;
+    // Several ids: the readers in their usual order, each once.
+    const who = ids.length === 1 ? having.get(ids[0]) : [...new Set(ids.flatMap((x) => having.get(x)))].sort((a, b) => a[1] - b[1]);
+    for (const [reader] of who) {
       const e = publicEntry(this.sharedEntry(reader, id));
       if (e && (all || e.status !== "abandoned" || e.rating != null || e.note)) out.push({ reader, entry: e });
     }
