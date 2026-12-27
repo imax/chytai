@@ -21,7 +21,10 @@ Reader design (Max 2026-11-28): read `docs/reader-design.md` before you change h
 
 ## Ship
 
-- Push straight to `main`, no pull requests. `web.yml` deploys `web/**` to chytai-web, `deploy.yml` the reader's own
+- Push straight to `main`, no pull requests. Checked changes go out by default, without asking Max each time (Max
+  2026-12-24: «воно по дефолту так»); ask first only when the change is risky («стрьомна»), there is a release, or
+  something else is unusual. A new or redesigned screen still waits for his OK (standing rules).
+- `web.yml` deploys `web/**` to chytai-web, `deploy.yml` the reader's own
   files (its `paths`: what the root Dockerfile copies) to the reader. Each has its own dependencies: web/package.json
   (site) and the root package.json (reader); a package goes only into the app that uses it. Only `server/agent.js` and
   `server/aimeter.js` are shared (both deploy). A new file the reader's image needs goes into the Dockerfile and those `paths`. Both run a smoke test first (`scripts/smoke-test.sh`, `scripts/smoke-reader.sh`); the site also runs
