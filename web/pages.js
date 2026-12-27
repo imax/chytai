@@ -365,10 +365,21 @@ function nowBlock(now, { own = false } = {}) {
 // One short line for lists of readers (/community): «зараз читає Цирцея, The Road».
 const nowLine = (now) => (now?.books.length ? `<p class="now-line"><span class="muted">зараз читає</span> ${now.books.map(({ book }) => `<a href="${attr(book.href)}">${esc(book.title)}</a>`).join(", ")}</p>` : "");
 
+// The heart under a reader's note (notelikes.js; Max 2026-12-27, variant А): «♡», then «♥ 3». A guest's leads to the
+// sign-in; under one's own note only the number, when there is one. Works without the script; app.js sends it in the background.
+const HEART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.3-8.5 11.3z"/></svg>`;
+function heart(like, user, back) {
+  if (!like) return "";
+  const inner = `${HEART}<span>${like.n || ""}</span>`;
+  if (like.own) return like.n ? `<p class="like" title="Подобається читачам">${inner}</p>` : "";
+  if (!user) return `<p class="like"><a rel="nofollow" href="/login?next=${encodeURIComponent(back)}" aria-label="Подобається" title="Подобається">${inner}</a></p>`;
+  return `<form class="like" method="post" action="/api/note-like/${encodeURIComponent(like.who)}/${encodeURIComponent(like.book)}"><button aria-label="Подобається" title="Подобається" aria-pressed="${like.mine}">${inner}</button></form>`;
+}
+
 // One line of the activity feed. `wide` is the /community layout (who first, then the book).
 // A line for several volumes of a series (social.feed folds them) is named by the series: «Dungeon Crawler
 // Carl · серія, 8 книг».
-function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide = false, followed = null } = {}) {
+function feedRow({ reader, book, entry: e, series = null, shelf = null, like = null }, { wide = false, followed = null, user = null } = {}) {
   const t = when(e);
   // A shelf brought in one go (social.feed `shelves`): «Oleksandr +190 книжок на полиці · вчора» (no «додав»: a
   // reader's gender is never guessed, Max 2026-11-23) and a few of its covers, in the look of the other lines
@@ -389,7 +400,7 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
   const title = `<a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}${series ? ` <span class="badge">серія · ${books(series.books.length)}</span>` : ""}</a>`;
   return `<article class="feed-row${wide ? " wide" : ""}${e.note ? " noted" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${e.rating ?? ""}">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, wide ? "feed" : "xs")}</a>
-  <div>${wide ? `${who}${title}${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}` : `${title}${who}`}${e.note ? `<p class="note">${noteOf(e, book.id)}</p>` : ""}</div>
+  <div>${wide ? `${who}${title}${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}` : `${title}${who}`}${e.note ? `<p class="note">${noteOf(e, book.id)}</p>${heart(like, user, "/community")}` : ""}</div>
 </article>`;
 }
 const feedList = (items, opts) => (items.length ? `<div class="feed">${items.map((it) => feedRow(it, opts)).join("")}</div>` : `<p class="muted">Поки тихо.</p>`);
@@ -532,8 +543,8 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     ${cycle(book, inLibrary, user)}
     ${first ? `<section class="block" data-block="readers">
       ${label("У читачів")}
-      ${first.entry.note ? quote(first, book.id) : ""}
-      ${(first.entry.note ? rest : readers).length ? `<div class="others">${(first.entry.note ? rest : readers).map((r) => readerLine(r, book.id)).join("")}</div>` : ""}
+      ${first.entry.note ? `${quote(first, book.id)}${heart(first.like, user, book.href)}` : ""}
+      ${(first.entry.note ? rest : readers).length ? `<div class="others">${(first.entry.note ? rest : readers).map((r) => readerLine(r, book.id, heart(r.like, user, book.href))).join("")}</div>` : ""}
     </section>` : ""}
     ${bookQuote && !ru ? `<section class="block" data-block="quote">${label("Цитата")}<figure class="book-quote"><blockquote>«${esc(nest(bookQuote.text))}»</blockquote>${bookQuote.page ? `<figcaption>стор. ${bookQuote.page}</figcaption>` : ""}</figure></section>` : ""}
     ${moreRead && !ru ? moreBlock(moreRead, readUrl) : ""}
@@ -753,9 +764,9 @@ function quote({ name, href, entry: e, now }, id) {
 <p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>`;
 }
 // Every other reader: name, what they did, their note if any (the whole of it: the page folds it).
-function readerLine({ name, href, entry: e, now }, id) {
+function readerLine({ name, href, entry: e, now }, id, like = "") {
   const what = [now ? "читає зараз" : "", e.status && !now ? VERB[e.status] + (e.status === "read" && e.year ? ` у ${e.year}` : "") : "", e.copy ? (COPY[e.copy] || "").toLowerCase() : "", e.kids ? "для дітей" : "", e.via ? `як «${e.via.title}»` : ""].filter(Boolean).join(" · ");
-  return `<div class="reader-line"><a href="${attr(href)}"><b>${esc(name)}</b></a><span>${e.rating != null ? `${stars(e.rating)} ` : ""}<span class="muted">${esc(what)}</span>${e.note ? `<div class="note" data-note>${mdHtml(titleLinks(e.note, e.via ? e.via.id : id))}</div>${NOTE_MORE}` : ""}</span></div>`;
+  return `<div class="reader-line"><a href="${attr(href)}"><b>${esc(name)}</b></a><span>${e.rating != null ? `${stars(e.rating)} ` : ""}<span class="muted">${esc(what)}</span>${e.note ? `<div class="note" data-note>${mdHtml(titleLinks(e.note, e.via ? e.via.id : id))}</div>${NOTE_MORE}${like}` : ""}</span></div>`;
 }
 
 // The book's own actions (Max, 2026-10-30: the «⋯» menu was «unwieldy» on free books and «overwhelming» on the
@@ -2056,7 +2067,7 @@ ${pageHead({ kicker: "Спільнота", title: "Що читають інші"
 <div class="split wide-aside">
   <section>
     ${label("Стрічка", `<span class="tabs" data-feed-filter>${tabs.map(([v, t]) => `<button type="button" class="tab${v ? "" : " on"}" data-v="${v}">${t}</button>`).join("")}</span>`)}
-    ${feedList(feed, { wide: true, followed })}
+    ${feedList(feed, { wide: true, followed, user })}
     ${club.length ? `<section class="block" data-block="club">${label("Обговорюють", `<a href="/club">усі теми</a> · <a rel="nofollow" href="/club/new">+ нова тема</a>`)}<div class="club-topics">${club.map((t) => clubRow(t)).join("")}</div></section>` : ""}
   </section>
   <aside>
