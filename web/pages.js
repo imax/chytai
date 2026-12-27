@@ -358,7 +358,7 @@ function nowBlock(now, { own = false } = {}) {
   const long = weeks >= 2 ? `<span class="now-age">вже ${count(weeks, "тиждень", "тижні", "тижнів")}</span>` : "";
   const books = now.books.map(({ book, entry: e }) => `<a class="now-book" href="${attr(book.href)}">${cover(book, "xs")}<span><b>${esc(book.title)}</b>${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}${e.status === "read" ? `<span class="meta">перечитує</span>` : ""}</span></a>`).join("");
   return `<div class="now">
-  <p class="now-head"><span class="kicker">${own ? "Читаю зараз" : "Зараз читає"}</span>${long}${own ? `<a class="text-link small" href="/me/now">змінити</a>` : ""}</p>
+  <p class="now-head"><span class="kicker">${own ? "Читаю зараз" : "Читає зараз"}</span>${long}${own ? `<a class="text-link small" href="/me/now">змінити</a>` : ""}</p>
   <div class="now-books">${books}</div>
 </div>`;
 }

@@ -268,7 +268,7 @@
   }
   // On a slow connection the page looked empty for seconds while the notes and answers came (Max 2026-11-06):
   // the busy notice the books show while opening, until they are here.
-  const LOADING = "Завантажую нотатки…";
+  const LOADING = "Завантажую пояснення і нотатки…";
   let loading = false;
   async function load(b) {
     loading = true;
