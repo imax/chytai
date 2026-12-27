@@ -1869,7 +1869,37 @@ app.post("/api/readers-gone", (req, res) => {
 app.get("/rules", (req, res) => res.send(pages.privacyPage({ user: req.user })));
 // The rules page was «Приватність» at /privacy until 2026-12-21: old links land on the same text.
 app.get("/privacy", (req, res) => res.redirect(301, "/rules"));
-app.get("/help", (req, res) => res.send(require("./help").helpPage({ user: req.user, layout: pages.layout })));
+const helpPage = (req, write = {}) => require("./help").helpPage({ user: req.user, layout: pages.layout, write: { stamp: auth.formStamp(), ...write } });
+app.get("/help", (req, res) => res.send(helpPage(req, { sent: req.query.sent === "1" })));
+// «Написати нам» at the page's end (Max 2026-12-27, in place of the mail link): a plain form, no script. The words go
+// into the morning review's queue (bugbox.js) and to Max; the address to answer only into his letter, as its Reply-To.
+app.post("/help", (req, res) => {
+  const b = req.body || {};
+  const form = { text: String(b.text || "").trim().slice(0, 4000), email: String(b.email || "").trim().slice(0, 120) };
+  const again = (status, error) => res.status(status).send(helpPage(req, { form, error }));
+  const robot = loginRobot(req);
+  if (robot) {
+    admin.event(req, req.user?.id || "", "help", `robot:${robot}`);
+    return robot === "old" ? again(400, "Сторінка була відкрита задовго. Надішліть ще раз.") : res.redirect(303, "/help?sent=1#write");
+  }
+  if (form.text.length < 3) return again(400, "Напишіть кілька слів.");
+  let email = req.user ? auth.reader(req.user.id)?.email || "" : "";
+  if (!req.user && form.email) {
+    const c = auth.checkEmail(form.email);
+    if (c.error) return again(400, c.error);
+    email = c.email;
+  }
+  if (!req.owner && (auth.tooMany(`help-ip:${req.ip}`, 5, 86400000) || auth.tooMany("help-all", 30, 86400000))) return again(429, "На сьогодні досить, дякуємо! Спробуйте завтра.");
+  const by = req.user ? `@${req.user.username}` : "гість";
+  const { num } = bugs.fromSite(form.text, by);
+  admin.event(req, req.user?.id || "", "help", "sent");
+  const subject = `Написали нам: ${by}`;
+  const body = `${req.user ? `${req.user.name} (${SITE}/@${req.user.username})` : "Гість"} на /help:\n\n${form.text}\n\n`;
+  telegram.send(`${subject}\n\n${body}№${num} у черзі ранкового розбору. ${email ? "Відповісти можна з листа на пошті." : "Пошти не залишили."}`);
+  const to = process.env.WEB_NOTIFY_EMAIL || auth.reader(OWNER_ID)?.email;
+  if (to) auth.send(to, subject, `${body}${email ? `Відповідь на цей лист піде на ${email}.` : "Пошти не залишили."}`, { kind: "owner", replyTo: email }).catch((e) => console.error(`[notify] help: ${e.message}`));
+  res.redirect(303, "/help?sent=1#write");
+});
 app.get("/updates", (req, res) => res.send(pages.updatesPage({ user: req.user })));
 // «Книжковий ринок України» (Max 2026-11-16): open numbers in web/market.js, the top books as our pages.
 app.get("/market", (req, res) => {

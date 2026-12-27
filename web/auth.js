@@ -365,7 +365,7 @@ class Auth {
 
   // A letter through Resend (plain text, with an HTML version, extra headers and attachments
   // ([{ filename, content: base64 }]) when given); without the key it goes to the log instead.
-  async send(to, subject, text, { html = "", headers = null, attachments = null, code = false, kind = "" } = {}) {
+  async send(to, subject, text, { html = "", headers = null, attachments = null, code = false, kind = "", replyTo = "" } = {}) {
     if (testAddress(to)) return this.log(`[mail] test address, not sent: to ${to}: ${subject}\n${text}`);
     if (this.guard && !this.guard.allowed(to, { code })) return this.log(`[mail] ${this.guard.blocked(to)}, not sent: ${subject}`);
     if (!this.resendKey) {
@@ -375,7 +375,7 @@ class Auth {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${this.resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: this.from, to: [to], subject, text, ...(html ? { html } : {}), ...(headers ? { headers } : {}), ...(attachments ? { attachments } : {}) }),
+      body: JSON.stringify({ from: this.from, to: [to], subject, text, ...(html ? { html } : {}), ...(headers ? { headers } : {}), ...(replyTo ? { reply_to: replyTo } : {}), ...(attachments ? { attachments } : {}) }),
     });
     if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
     this.logSent(kind, [to]);

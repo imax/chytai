@@ -28,8 +28,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   That screen has the box «Я приймаю правила сайту» (`agree`, checked by /login/signup too). The rules page is
   /rules («Правила сайту», `privacyPage`: five rules on top, then what we keep); /privacy 301s there, the footer says
   «Правила» (Max 2026-12-21). «Довідка» next to it in the footer: /help (web/help.js, the words in web/help.md, whose
-  top comment holds Max's rules for them, 2026-12-23). «Що нового» and «Написати нам» left the footer for the end of
-  /help; the /rules link stays, named «Правила й приватність» (one page holds both): Google sign-in wants the privacy policy linked from the home page. On
+  top comment holds Max's rules for them, 2026-12-23). «Що нового» and «Написати нам» left the footer for
+  /help: the last three lines of updates.md on top, the form `#write` at the end (Max 2026-12-27; POST /help: `loginRobot`,
+  5 a day per IP and 30 for all, `bugs.fromSite` → the bug queue, Telegram without the address, a letter to Max with
+  the reader's address as Reply-To; events `help` `sent` / `robot:<why>`). The /rules link stays, named «Правила й приватність» (one page holds both): Google sign-in wants the privacy policy linked from the home page. On
   one's own shelf an unrated read book shows the stars (`rateLine`) beside «змінити».
   Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks, Для вас,
   Добірки, Дочитують, Обговорюють, then Читалка (with «Безкоштовна класика →» to /publishers/chytai-free); «Українські
