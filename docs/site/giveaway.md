@@ -22,4 +22,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   after sign-up); text «Розігруємо сертифікати Yakaboo серед читачів». It goes by itself at the draw. Taps `promo`.
 - Diary counts: the reader's `POST /api/site-admin/diary-count {ids, from, to}` (before its sign-in wall). Out: the owner,
   no mail, a throwaway mail, or a mailbox an older account has (`outs`, draw.js helpers). Every reader with a rating in
-  the days and both counts: a block on /admin/readers. og card `giveaway` (letter r). The draw itself is by hand for now.
+  the days and both counts: a block on /admin/readers. og card `giveaway` (letter r).
+- The draw is Max's own, by random number (2026-12-27): the block on /admin/readers numbers those who met the conditions
+  (№). «Обрати» in a row, or a username / any address in the field, adds a winner (`giveaway_winners`; an address with no
+  account works too). In a winner's row: the certificate's code or link, «Переглянути», «Надіслати» (once; «прибрати»
+  and adding again allows another). The letter is `web/giveaway-mail.md`: paragraph «З кодом:» goes with a certificate,
+  «Без коду:» without. The certificate is never stored or logged; the table is left out of the test DB.

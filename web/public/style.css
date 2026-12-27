@@ -1182,6 +1182,14 @@ a.promo-bar, a.promo-bar:hover { display: block; text-align: center; padding: 9p
 .gw-done { margin: 0; font: 600 16px/1.4 var(--sans); color: var(--accent); }
 .gw-admin { margin: 0 0 28px; }
 .gw-admin h2 { font: 400 26px/1.2 var(--serif); margin: 0 0 4px; }
+.gw-admin h3 { font: 600 15px/1.4 var(--sans); margin: 18px 0 8px; }
+.gw-admin .who { text-align: left; }
+.gw-err { margin: 0 0 8px; font-size: 14px; color: #b3261e; }
+.gw-winners { list-style: none; padding: 0; margin: 0 0 16px; }
+.gw-winners li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.gw-winners p { margin: 0; font-size: 14px; }
+.gw-send { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.gw-send input { flex: 1 1 220px; max-width: 360px; min-width: 0; padding: 8px 12px; font: 400 16px var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 8px; }
 .gw-admin summary { cursor: pointer; margin: 8px 0; font-size: 14px; }
 /* Phone book page: a small cover beside the title, so the title, the rating, the button and «Де взяти» fit the
    first screen (usability review 2026-10-28: the cover took half of it, the button sat on its edge). */

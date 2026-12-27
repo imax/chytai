@@ -17,8 +17,8 @@ tables = {t for (t,) in db.execute("select name from sqlite_master where type='t
 # claude:key, ticket_key, digest:secret, reader:secret and any later one named the same way.
 SECRET_META = re.compile(r"(^|[:_])(secret|key|token|password)s?$", re.I)
 
-# mail_blocked is nothing but addresses (bounces, complaints), keyed by the address: swapping them would collide.
-for t in ["sessions", "login_codes", "oauth_clients", "oauth_grants", "oauth_tokens", "mail_blocked"]:
+# mail_blocked (bounces, complaints) and giveaway_winners are addresses, unique by the address: swapping them would collide.
+for t in ["sessions", "login_codes", "oauth_clients", "oauth_grants", "oauth_tokens", "mail_blocked", "giveaway_winners"]:
     if t in tables:
         db.execute(f'delete from "{t}"')
 

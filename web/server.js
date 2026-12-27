@@ -5646,7 +5646,16 @@ async function readerStats() {
 }
 // The reader's stats are in the reader itself, its «Адмінка» (Max 2026-11-20); old links go there.
 app.get("/admin/reader", (_req, res) => res.redirect(`${READER_URL}/admin`));
-app.get("/admin/readers", owner, async (req, res) => res.send(readersPage({ user: req.user, stats: admin.stats(), layout: pages.layout, q: req.query.q, min: Number(req.query.books) || 0, sort: String(req.query.sort || "created"), page: req.query.page, giveaway: await giveaway.entrants(), g: GIVEAWAY })));
+app.get("/admin/readers", owner, async (req, res) => res.send(readersPage({ user: req.user, stats: admin.stats(), layout: pages.layout, q: req.query.q, min: Number(req.query.books) || 0, sort: String(req.query.sort || "created"), page: req.query.page, giveaway: await giveaway.entrants(), g: GIVEAWAY, winners: giveaway.winners(), giveawayErr: String(req.query.gw || "").slice(0, 300) })));
+// The giveaway's winners and their letter (giveaway.js, Max 2026-12-27).
+const toWinners = (res, err = "") => res.redirect(303, `/admin/readers${err ? `?gw=${encodeURIComponent(err)}` : ""}#winners`);
+app.post("/admin/giveaway/add", owner, (req, res) => toWinners(res, giveaway.addWinner(req.body.who)));
+app.post("/admin/giveaway/:id/remove", owner, (req, res) => {
+  giveaway.removeWinner(req.params.id);
+  toWinners(res);
+});
+app.post("/admin/giveaway/:id/preview", owner, (req, res) => res.set("Cache-Control", "no-store").send(giveaway.letter(req.body.certificate, SITE).html));
+app.post("/admin/giveaway/:id/send", owner, async (req, res) => toWinners(res, await giveaway.sendWinner(req.params.id, req.body.certificate, SITE)));
 // What the readers do on the site, in time order (Max, 2026-10-30), with the books' titles for book addresses.
 // What readers did (reader_log), for /admin/activity and, the last day of it, for Огляд.
 function activityFor(who, days) {

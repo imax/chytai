@@ -3,8 +3,13 @@
 // books (the `rated` log; imports count, they are the reader's own history) is in. A diary entry was a condition too
 // until Max dropped it on 2026-12-21 («не будемо ускладнювати людям життя»): needDiary 0 asks the reader nothing, a
 // number brings it back (the reader's items kind `diary`, hand or auto, via /api/site-admin/diary-count). One account a
-// mailbox (draw.js mailbox), no throwaway mail, not the owner. Winners are drawn by hand for now.
+// mailbox (draw.js mailbox), no throwaway mail, not the owner. Max draws the winners himself (random numbers) and
+// marks them on /admin/readers, from where their letter goes (giveaway-mail.md, Max 2026-12-27).
+const path = require("path");
 const { mailbox, throwaway, kyivTime } = require("./draw");
+
+const MAIL = path.join(__dirname, "giveaway-mail.md");
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const GIVEAWAY = {
   key: "ny2027",
@@ -110,6 +115,56 @@ class Giveaway {
       return r;
     });
     return list.filter((x) => x.reader).sort((a, b) => b.done - a.done || b.rated - a.rated);
+  }
+
+  // The winners: [{ id, email, reader | null, sent }]. The address is the one the letter goes to.
+  winners() {
+    return this.db.prepare("SELECT id, reader, email, sent FROM giveaway_winners WHERE key = ? ORDER BY id").all(this.g.key).map((w) => ({ ...w, reader: w.reader ? this.auth.reader(w.reader) : null }));
+  }
+  winner(id) {
+    return this.winners().find((w) => w.id === Number(id)) || null;
+  }
+  // By «@нікнейм» or an address (a reader's address finds the reader). Gives back what went wrong, or "".
+  addWinner(who) {
+    who = String(who || "").trim().replace(/^https?:\/\/[^/]+\/(?=@)/, "");
+    const isMail = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(who);
+    const reader = isMail ? this.auth.byEmail(who.toLowerCase()) : this.auth.byUsername(who.replace(/^@/, "").toLowerCase());
+    if (!isMail && !reader) return `Немає читача «${who}».`;
+    const email = reader ? reader.email : who.toLowerCase();
+    if (!email) return `@${reader.username} не має пошти.`;
+    const r = this.db.prepare("INSERT OR IGNORE INTO giveaway_winners (key, reader, email, added) VALUES (?, ?, ?, ?)").run(this.g.key, reader?.id || null, email, new Date().toISOString());
+    return r.changes ? "" : "Цей переможець уже в списку.";
+  }
+  removeWinner(id) {
+    this.db.prepare("DELETE FROM giveaway_winners WHERE key = ? AND id = ?").run(this.g.key, Number(id));
+  }
+
+  // The winner's letter. `certificate` (a code or a link) is only put into it, never stored or logged; without one the
+  // letter says it comes separately (a Yakaboo PDF Max forwards himself).
+  letter(certificate, site) {
+    const cert = String(certificate || "").trim().slice(0, 500);
+    const mark = "GWCERTIFICATE"; // filled in after the Markdown, so a code's _ and * stay as they are
+    const drop = cert ? "Без коду:" : "З кодом:";
+    const edit = (s) => s.split(/\n\s*\n/).filter((p) => !p.startsWith(drop)).map((p) => p.replace(/^(З кодом|Без коду):\s*/, "")).join("\n\n");
+    const l = require("./welcome-mail").renderLetter(MAIL, { certificate: mark }, site, "giveaway", edit);
+    const html = /^https?:\/\/\S+$/.test(cert) ? `<a style="color:#1b1a17" href="${esc(cert)}">${esc(cert)}</a>` : esc(cert);
+    return { subject: l.subject, text: l.text.replaceAll(mark, () => cert), html: l.html.replaceAll(mark, () => html) };
+  }
+  // Sends it once: a second press while it goes, or after, does nothing. Gives back what went wrong, or "".
+  async sendWinner(id, certificate, site) {
+    const w = this.winner(id);
+    if (!w) return "Немає такого переможця.";
+    // auth.send skips a blocked address silently; here Max must know.
+    if (this.auth.guard && !this.auth.guard.allowed(w.email)) return `Пошта ${w.email} не приймає наших листів.`;
+    const l = this.letter(certificate, site);
+    if (!this.db.prepare("UPDATE giveaway_winners SET sent = ? WHERE id = ? AND sent IS NULL").run(new Date().toISOString(), w.id).changes) return "Цей лист уже надіслано.";
+    try {
+      await this.auth.send(w.email, l.subject, l.text, { html: l.html, kind: "giveaway" });
+      return "";
+    } catch (err) {
+      this.db.prepare("UPDATE giveaway_winners SET sent = NULL WHERE id = ?").run(w.id);
+      return `Не надіслано на ${w.email}: ${err.message}`;
+    }
   }
 }
 

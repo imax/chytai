@@ -15,10 +15,11 @@ const esc = pages.esc;
 // A letter written in a Markdown file (Max's own words): the first line is «Тема: …», then paragraphs; {name},
 // {username}, {site} and any other key of vars are filled in. A paragraph «Кнопка: [Текст](адреса)» is a button.
 // Also the phone-app letter (applink-mail.md). `tag` marks its links in the site's click counts.
-function renderLetter(file, vars, site, tag) {
+// `edit` may change the file's text first (giveaway.js: which of two paragraphs goes).
+function renderLetter(file, vars, site, tag, edit = (s) => s) {
   vars = { site, ...vars };
   const fill = (s, html) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? (html && k !== "site" ? esc(vars[k]) : vars[k]) : m));
-  const src = fs.readFileSync(file, "utf8").trim();
+  const src = edit(fs.readFileSync(file, "utf8")).trim();
   const [first, ...rest] = src.split("\n");
   const subject = fill(first.replace(/^Тема:\s*/, ""), false);
   const paras = rest.join("\n").trim().split(/\n\s*\n/);
