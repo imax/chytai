@@ -1104,7 +1104,9 @@ function create(db, store, { notify = () => {}, bookua = null, search = null, ma
   function forBook(id, authorSlugs = [], n = 1) {
     const all = upcoming();
     const own = all.filter((e) => e.books.includes(id));
-    return [...own, ...all.filter((e) => !own.includes(e) && e.authors.some((a) => authorSlugs.includes(a)))].slice(0, n);
+    // A club that reads another book of the author's says nothing about this one («Лазарус» on «Змій», 2026-12-27).
+    const other = (e) => e.kind === "club" && e.books.length > 0;
+    return [...own, ...all.filter((e) => !own.includes(e) && !other(e) && e.authors.some((a) => authorSlugs.includes(a)))].slice(0, n);
   }
 
   // ---- Книгарня «Є» ----

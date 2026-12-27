@@ -3967,7 +3967,7 @@ function addReviewPage({ user, token, rows, text }) {
     <span class="add-by">${b ? esc(byline(b.author || "")) : esc(r.pageError || "Ще немає на Chytai")}${own ? ` · <span class="badge">вже на полиці</span>` : ""}</span>
     ${b ? `<span class="add-from">${esc(from)}</span>` : `<button type="button" class="text-link small" data-own>${r.pageError ? "Заповнити вручну" : "Додати цю книжку"}</button>`}
   </span>
-  <span class="add-act">${own ? "" : `<button type="button" class="text-link" data-find>${b ? "Інша книжка" : "Шукати"}</button>`}</span>
+  <span class="add-act"><button type="button" class="text-link" data-find>${b ? "Інша книжка" : "Шукати"}</button></span>
   <input type="hidden" name="swap_${i}" value=""><input type="hidden" name="ol_${i}" value=""><input type="hidden" name="page_${i}" value="">
   ${b || own ? "" : `<div class="add-manual" hidden><label>Назва<input name="title_${i}" value="${attr(r.pageError ? "" : r.title)}" autocomplete="off" disabled></label><label>Автор<input name="author_${i}" value="${attr(r.pageError ? "" : r.author || "")}" autocomplete="off" disabled></label></div>`}
   <div class="add-find" hidden><input type="search" value="${attr(r.pageError ? r.url : r.title)}" placeholder="назва, автор або посилання на книжку" autocomplete="off"><div class="add-found"></div></div>
@@ -4029,10 +4029,11 @@ function addReviewPage({ user, token, rows, text }) {
       row.querySelector(".add-cover").innerHTML = pick.querySelector(".cover").outerHTML;
       row.querySelector(".add-title").textContent = pick.dataset.title;
       row.querySelector(".add-by").textContent = pick.dataset.author;
-      row.classList.remove("missing", "as-own");
+      row.classList.remove("missing", "as-own", "own");
       row.querySelector("[data-own]")?.remove();
       row.querySelector("[data-find]").textContent = "Інша книжка";
       row.querySelector(".add-find").hidden = true;
+      row.querySelector("input[name=keep]").disabled = false; // off while the line was a book already on the shelf
       row.querySelector("input[name=keep]").checked = true;
       count();
     }

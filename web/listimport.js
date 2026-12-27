@@ -81,6 +81,7 @@ function parseLine(raw) {
     if (d && looksLikeName(d[1])) parts = [clean(d[1]), clean(d[2])];
   }
   if (!parts || parts.some((p) => !p)) return { title: line, author: "", alt: null, year, rating };
+  const whole = line; // the line may be one title after all («Лазарус. Змій»): resolve asks the catalog
   const [first, second] = parts;
   const firstName = looksLikeName(first);
   const secondName = looksLikeName(second);
@@ -90,7 +91,7 @@ function parseLine(raw) {
   // A name in brackets at the end is the author («On Writing (Stephen King)»).
   const authorFirst = bracket && secondName ? false : firstName && secondName ? words(first) >= words(second) : firstName || !secondName;
   const main = authorFirst ? { author: first, title: second } : { author: second, title: first };
-  return { ...main, alt: { author: main.title, title: main.author }, year, rating };
+  return { ...main, alt: { author: main.title, title: main.author }, whole, year, rating };
 }
 
 // The whole text -> { books, error }. `status` applies to every row; rows that name a year keep it.
@@ -117,7 +118,7 @@ function parseList(text, { status = "read" } = {}) {
     const p = parseLine(md);
     if (!p) continue;
     const year = p.year ?? headingYear;
-    books.push({ line: raw.trim().slice(0, 200), title: p.title, author: p.author, alt: p.alt, isbns: [], status, rating: p.rating, year: status === "read" ? year : null, note: "", copy: "", added: "", read: "" });
+    books.push({ line: raw.trim().slice(0, 200), title: p.title, author: p.author, alt: p.alt, whole: p.whole, isbns: [], status, rating: p.rating, year: status === "read" ? year : null, note: "", copy: "", added: "", read: "" });
   }
   if (!books.length) return { error: "Список порожній: по одній книжці на рядок." };
   if (books.length > 1000) return { error: "Забагато рядків: до тисячі за раз." };
@@ -132,8 +133,12 @@ function resolve(store, books) {
   return books.map((b) => {
     // A book from a page: its own title and author, the catalog's book when it has one.
     if (b.url) return { ...b, touched: `${b.year || thisYear}-01-01T00:00:00.000Z` };
-    let { title, author, alt, ...rest } = b;
-    if (alt && !store.findWork({ title, author }) && store.findWork(alt)) ({ title, author } = alt);
+    let { title, author, alt, whole, ...rest } = b;
+    if (alt && !store.findWork({ title, author })) {
+      // Neither half is an author the catalog knows with the other half: the whole line may be a title («Лазарус. Змій»).
+      if (store.findWork(alt)) ({ title, author } = alt);
+      else if (whole && store.worksTitled?.(whole).length === 1) [title, author] = [whole, ""];
+    }
     // No separator at all («Тигролови Іван Багряний»): try every place the line could split into a title and
     // an author, either way round, and keep the first the catalog knows (Max, 2026-10-22: the example list
     // goes without dashes).

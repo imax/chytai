@@ -7,11 +7,12 @@
   "lobster-8110": "mickey7",
   "lobster-8109": "we-are-legion-bobiverse"
  },
- "different": [["bunker-iliuziia", "bookchef-184416"], ["piat-nochei-iz-freddi-pokruchi", "the-twisted-ones"]],
+ "different": [["bunker-iliuziia", "bookchef-184416"], ["piat-nochei-iz-freddi-pokruchi", "the-twisted-ones"], ["vivat-828303", "abuk-7725"], ["vivat-828303", "abuk-7911"], ["vivat-828303", "bookua-121904"]],
  "authorNames": {
   "Артур Дойль": "Артур Конан Дойль"
  },
  "edits": {
+  "zmii": { "title": "Лазарус. Змій", "published": "2026" },
   "misto-klifford-saimak": { "title": "Місто" },
   "avtostopom-po-halaktytsi": { "title": "Путівник по Галактиці для космотуристів" },
   "20-000-lie-pid-vodoiu": { "cover": "https://bohdan-books.com/upload/resize_cache/iblock/794/381_562_2/794492a1376706c21513140889e1675a.jpg" },
@@ -77,6 +78,7 @@
   ["Charles Bukowski", "Чарльз Буковскі"]
  ],
  "merges": [
+  ["vivat-354759", "abuk-7725"],
   ["avtostopom-po-halaktytsi", "putivnyk-po-halaktytsi-dlia-kosmoturystiv-duglas"],
   ["misto-klifford-saimak", "misto"],
   ["project-hail-mary", "hail-mary"],
@@ -424,7 +426,8 @@
   ["aeroport-loiko", "aeroport-movoiu-oryhinalu"]
  ],
  "series": [
-  {"name": "Silo", "uk": "Бункер", "books": ["wool-silo", "shift", "dust"]}
+  {"name": "Silo", "uk": "Бункер", "books": ["wool-silo", "shift", "dust"]},
+  {"name": "Лазарус", "uk": "Лазарус", "books": ["lazarus-taratorina", "zmii"]}
  ],
  "volumes": {
   "lobster-8109": 1,

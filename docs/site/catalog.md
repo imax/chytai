@@ -42,6 +42,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   old rows are in meta `fix:readeat-1225:was`.
 - A series the data gets wrong goes in `matches.json` `series`: `{name, uk, books: [ids or slugs in order]}`; it wins
   over Wikidata and Goodreads (`store.linkCycles`). Two editions of one book: `merges` `[keep, dup]`.
+  A pair joined by mistake: `different` `[id, id]` (shelf ids, one pair for each wrong edition); it wins over a stored
+  decision of /admin/dupes too (2026-12-27: the audio and e-book of «Лазарус. Змій» sat on the page of the first «Лазарус»).
 - A shop's Ukrainian book whose original no catalog has: `matches.json` `originals` `{title, author, of, published}`;
   the jobs process makes it once as a book (`store.seedOriginals`, meta `originals:seeded`) and pairs the two.
 - A Ukrainian edition on sale that no catalog has: `matches.json` `editions` `{title, author, of, cover, yakaboo, isbns,

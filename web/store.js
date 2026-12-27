@@ -2141,7 +2141,10 @@ class Store {
       if (eds.length) this.editions.set(k, eds);
       this.editions.delete(d);
     };
-    for (const [keep, dup] of decided.same) fold(keep, dup);
+    // A pair in matches.json «different» wins over an old decision: «Лазарус» and its second book «Лазарус. Змій» were
+    // joined by one (2026-12-27).
+    const never = new Set(matches.different.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
+    for (const [keep, dup] of decided.same) if (!never.has(`${keep}|${dup}`)) fold(keep, dup);
     // A comic or graphic novel after a book we have is that book in one more format, a «Комікс» row in its «Де
     // взяти» (Max, 2026-10-30, «Діти капітана Ґранта» after Verne); catalogpasses.js adapt finds them.
     for (const [id, orig] of Object.entries(this.adaptLinks())) {
