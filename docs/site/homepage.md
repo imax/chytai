@@ -16,8 +16,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the pending import is kept with no reader, «Увійти й зберегти» stores the ticks and goes to
   `/login?next=/import/goodreads/t/<token>`, sign-up skips /welcome for `/import/` and that address claims the file for
   the new reader (another reader's or an expired token → /import/goodreads). A signed-in reader with an empty shelf
-  sees `emptyShelfBand` on top of the homepage (taps `empty-shelf`) and the card `addGoodreads` on /add (then the
-  Goodreads row leaves «Або імпортуйте»). The shelf page itself stays without hints (Max 2026-10-28). The welcome letter
+  sees `emptyShelfBand` on top of the homepage (taps `empty-shelf`); /add has no
+  Goodreads card, only its row in «Або імпортуйте» (Max 2026-12-27). The shelf page itself stays without hints (Max 2026-10-28). The welcome letter
   (web/welcome-mail.md) is Max's own text: change only what he asks.
   After sign-up (Max 2026-12-21): /welcome shows only for one who came from a book or author page (`welcomeFrom`);
   everyone else is sent to `/add?next=<where they were>`, whose `next` draws «Пізніше» («До Читалки» for

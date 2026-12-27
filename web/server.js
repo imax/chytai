@@ -2187,7 +2187,7 @@ mcp.routes(app, { signed });
 // hour under a token; nothing of it is written before the reader confirms.
 // ?text= fills the list: «Додати книжку, якої ще немає» from a search that found nothing (the old one-book form is gone).
 // `next`: right after sign-up (/welcome), where «Пізніше» goes.
-app.get("/add", signed, (req, res) => (admin.step(req.user.id, "add"), res.send(pages.addPage({ user: req.user, text: String(req.query.text || "").slice(0, 2000), skip: req.query.next ? safeNext(req.query.next) || "/" : "", empty: !Object.keys(store.entriesOf(req.user.id)).length }))));
+app.get("/add", signed, (req, res) => (admin.step(req.user.id, "add"), res.send(pages.addPage({ user: req.user, text: String(req.query.text || "").slice(0, 2000), skip: req.query.next ? safeNext(req.query.next) || "/" : "" }))));
 // «Шукати» / «Інша книжка» on /add: our catalog first, then Open Library, so a book nobody here has yet can
 // come in with its cover and ISBNs (Max, 2026-10-22: «напів-мануальне наповнення бази»).
 app.get("/api/add/find", signed, async (req, res) => {

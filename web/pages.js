@@ -3913,25 +3913,22 @@ function giveawayPage({ user, g, st, open, winners = [], stamp = "", google = fa
 // захована в профіль»). Reachable any time: the menu, the shelf, /welcome, the welcome letter. Left: what
 // this is and the imports; right: a list to paste, one book per line, any shape. «Знайти книжки» shows
 // what each line matched (addReviewPage), with one status for the whole list («Прочитано» by default).
-function addAside(noGoodreads = false) {
+function addAside() {
   const row = (href, name, what) => `<a class="add-imp" href="${href}"><span>${name}</span><span class="muted">${what} →</span></a>`;
-  return `<div class="add-imports"><p class="add-k">Або імпортуйте</p>${noGoodreads ? "" : row("/import/goodreads", "Goodreads", "Імпорт з CSV")}${row("/import/apple-books", "Apple Books", "Імпорт з Мака")}${row("/mcp", "Claude чи ChatGPT", "Попросіть у чаті")}</div>`;
+  return `<div class="add-imports"><p class="add-k">Або імпортуйте</p>${row("/import/goodreads", "Goodreads", "Імпорт з CSV")}${row("/import/apple-books", "Apple Books", "Імпорт з Мака")}${row("/mcp", "Claude чи ChatGPT", "Попросіть у чаті")}</div>`;
 }
 const addCrumbs = `<p class="add-k"><a href="/me">Моя полиця</a> · <b>Додати книжки</b></p>`;
 // The example shows a few shapes a line can take, so nobody thinks there is one right way (Max, 2026-10-22).
 const ADD_EXAMPLE = "Тигролови\nПісня відкритого шляху\nExpanse\nГейман Американські боги";
 // `skip`: right after sign-up, «Пізніше» (or «До Читалки» for one who came from the reader) goes there.
-// An empty shelf sees Goodreads before the list to paste: most shelves here came from it.
-const addGoodreads = () => `<a class="add-gr" href="/import/goodreads"><span class="add-gr-t">Є полиця на Goodreads?</span><span class="muted">Перенесіть її за хвилину, з оцінками й відгуками.</span><span class="btn primary">Перенести з Goodreads</span></a>`;
-function addPage({ user, text = "", error = "", skip = "", empty = false }) {
+function addPage({ user, text = "", error = "", skip = "" }) {
   const later = skip ? `<a class="text-link" href="${attr(skip)}">${skip.startsWith("/reader-login") ? "До Читалки" : "Пізніше"}</a>` : "";
   const body = `<section class="add">
   <div class="add-intro">
     <p class="add-k"><a href="/me">Моя полиця</a></p>
     <h1>Додати книжки</h1>
     <p class="lead">Можна й ті, яких ще немає на Chytai.</p>
-    ${empty ? addGoodreads() : ""}
-    <div class="wide-only">${addAside(empty)}</div>
+    <div class="wide-only">${addAside()}</div>
   </div>
   <form method="post" action="/import/list" class="add-paste">
     ${errorLine(error)}
@@ -3939,7 +3936,7 @@ function addPage({ user, text = "", error = "", skip = "", empty = false }) {
     <p class="small muted">Формат вільний: назва й автор, просто назва або посилання на сторінку книжки в магазині чи у видавництва.</p>
     ${later ? `<div class="acts add-acts"><button class="btn primary">Знайти книжки</button>${later}</div>` : `<button class="btn primary">Знайти книжки</button>`}
   </form>
-  <div class="narrow-only">${addAside(empty)}</div>
+  <div class="narrow-only">${addAside()}</div>
 </section>`;
   return layout({ title: "Додати книжки", body, user, path: "/add", noindex: true });
 }
