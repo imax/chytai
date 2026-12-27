@@ -2403,7 +2403,7 @@ const withLikes = (req, rows) => {
   const likes = noteLikes.of(rows.map((r) => r.note).filter(Boolean), req.user?.id);
   return rows.map((r) => (r.note ? { ...r, like: { ...likes(r.note.author, r.note.book), own: r.note.author === req.user?.id, who: r.note.who, book: r.note.book } } : r));
 };
-const activeStar = new (require("./activestar").ActiveStar)(store.db);
+const activeStar = new (require("./activestar").ActiveStar)(store.db, () => readerAdmin("/active-days"));
 // ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj): /quiz lists them and takes a topic;
 // /quiz/<id> plays one, its end gives books from the catalog (/quiz/<id>/r/<run>). For everyone.
 const { Quiz } = require("./quiz");
