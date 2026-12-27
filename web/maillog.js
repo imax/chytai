@@ -28,12 +28,13 @@ const KINDS = [
   ["chat", "Чат"],
   ["code", "Код входу"],
   ["giveaway", "Переможцю розіграшу"],
+  ["star", "Зірочка"],
   ["report", "Звіт видавцю"],
   ["owner", "Сповіщення власнику"],
 ];
 const NAMES = Object.fromEntries(KINDS);
 // Letters nobody asked for at that moment: at most CAP of them a reader a day, and none but the digest on Fridays.
-const OPTIONAL = ["digest", "want", "club-topic", "newbie", "calwatch"];
+const OPTIONAL = ["digest", "want", "club-topic", "newbie", "calwatch", "star"];
 const CAP = 2;
 
 class MailLog {

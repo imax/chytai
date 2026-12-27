@@ -44,3 +44,5 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   /community, a reader who did something on the site (a book, the Club, a comment on a list) on 4+ days of the last 30
   has a green circle with a star, «Серед найактивніших читачів». Days, not books, so an import doesn't earn it. No
   counter or «ще N днів» anywhere. Not beside ratings (the feed, a book's page), where it would read as one.
+  The letter about it (`web/starmail.js`, text `web/star-mail.md`, kind `star`): once per reader ever, Monday to
+  Saturday 10:00–20:00 without the digest's day, not to those who turned the Friday letter off.

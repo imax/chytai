@@ -2771,6 +2771,8 @@ if (bg.background) digest.schedule();
 // «Книжка з вашого «Хочу прочитати» тепер є» (wantmail.js): once a day, a letter of its own (Max, 2026-10-25).
 const wantMail = new (require("./wantmail").WantMail)({ store, auth, digest, site: SITE, ownerId: OWNER_ID, to: process.env.WEB_WANTMAIL_TO === "owner" ? "owner" : "all" });
 if (bg.background) wantMail.schedule();
+// The letter about the first star by the name (starmail.js).
+if (bg.background) new (require("./starmail").StarMail)({ store, auth, star: activeStar, site: SITE }).schedule();
 // Publishers' reading reports (reports.js, Max 2026-10-30): a letter with CSV on the 1st, 10:00 Kyiv, for last month.
 const reports = new (require("./reports").Reports)({ db: store.db, auth, ownerEmail: () => process.env.WEB_NOTIFY_EMAIL || auth.reader(OWNER_ID)?.email || "" });
 // The monthly letters are off (Max, 2026-11-04: «воно не пішло»); the reading counts still gather.
