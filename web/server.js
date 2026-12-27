@@ -2361,6 +2361,7 @@ const withLikes = (req, rows, noteOf) => {
   const likes = noteLikes.of(notes.filter(Boolean), req.user?.id);
   return rows.map((r, i) => (notes[i] ? { ...r, like: { ...likes(notes[i].author, notes[i].book), own: notes[i].author === req.user?.id, who: notes[i].who, book: notes[i].book } } : r));
 };
+const activeStar = new (require("./activestar").ActiveStar)(store.db);
 // ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj): /quiz lists them and takes a topic;
 // /quiz/<id> plays one, its end gives books from the catalog (/quiz/<id>/r/<run>). For everyone.
 const { Quiz } = require("./quiz");
@@ -2816,7 +2817,7 @@ function readerList() {
     .sort((a, b) => b.rows.length - a.rows.length)
     .map(({ reader, rows }) => {
       const last = social.feed({ limit: 1, notes: true, books: new Set(rows.map((r) => r.id)) }).find((x) => x.reader.id === reader.id);
-      return { reader, now: nowFor(reader.id), count: rows.length, read: rows.filter((r) => r.status === "read").length, thisYear: rows.filter((r) => r.status === "read" && r.year === year).length, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), title: last.book.title } : null };
+      return { reader, star: activeStar.has(reader.id), now: nowFor(reader.id), count: rows.length, read: rows.filter((r) => r.status === "read").length, thisYear: rows.filter((r) => r.status === "read" && r.year === year).length, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), title: last.book.title } : null };
     });
 }
 
@@ -3492,14 +3493,14 @@ app.get("/@:username", (req, res) => {
   const part = restPart(req, res);
   const favN = own && !part ? lists.favOffer(reader.id) : 0;
   const favOffer = favN ? { n: favN, books: fanBooks(lists.favBooks(reader.id).map((id) => ({ id, book: store.book(id) })), 4) } : null;
-  if (own) return res.send(pages.libraryPage({ yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
+  if (own) return res.send(pages.libraryPage({ star: activeStar.has(reader.id), yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
   // Others don't see the parts of notes written in Russian (store.publicNote, Max 2026-11-23).
   // Nor anyone's private note («Для себе»).
   const shown = rows.map((r) => (r.memo || (r.note && publicNote(r.note) !== r.note) ? (({ memo, ...x }) => ({ ...x, note: publicNote(r.note || "") }))(r) : r));
   // The link's picture: the statistics page's (Max 2026-12-02).
   const card = part ? null : statsCard(reader, othersRows(store.library(reader.id)));
   const og = card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "";
-  res.send(pages.libraryPage({ og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
+  res.send(pages.libraryPage({ star: activeStar.has(reader.id), og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
 });
 // «Статистика» of a shelf (pages.statsPage): open like the shelf itself; ?year= picks the year.
 app.get("/@:username/stats", (req, res) => {

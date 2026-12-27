@@ -441,6 +441,9 @@ aside .small.muted { margin-top: -8px; margin-bottom: 14px; }
 .person { padding: 0 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--rule); }
 .person-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .person-head a { font: 600 19px var(--serif); }
+.page-head .star-name, .person-head .star-name { font: inherit; color: inherit; white-space: nowrap; }
+.active-star { width: .72em; height: .72em; max-width: 26px; max-height: 26px; vertical-align: -.04em; fill: var(--accent); }
+.active-star path { fill: var(--on-accent); }
 .person-head span, .person .sub { font-size: 13px; color: var(--muted); }
 .person .sub { margin-top: 4px; }
 .person .note { font-size: 14px; -webkit-line-clamp: 2; margin-top: 8px; }
