@@ -31,10 +31,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   under an open `<dialog>`. Every `Paper.card` from elsewhere (want, «Нотатки»,
   «Згадані книжки») keeps «Про книжку» folded and asks the guide only once it is unfolded (Max 2026-11-26), but opens it
   by itself when the guide is made already (Max 2026-12-07; paper.js `peekGuide`, `GET /api/guide?paper=1&peek=1` makes nothing). The other language too (Max 2026-11-24: «іноді я свідомо хочу читати в
-  оригіналі»): `abroad` (the book page's Amazon, Google Books, Gutenberg links and a Kobo search for a book not in Ukrainian; no Open
+  оригіналі»): `abroad` (the book page's Gutenberg and Standard Ebooks links; Amazon, Google Books and the Kobo search only on the site since 2026-12-27; no Open
   Library, Max: «це якийсь фейк») and `other`, up to 3
   `twins` (original / Ukrainian translation, never Russian) with their own `get`, `rent`, `abroad`; a translation
-  with no original in the catalog gets an Amazon search by `origTitle` + `origAuthor`. The tile's price may be the
+  with no original in the catalog has none. The tile's price may be the
   other version's, a plain «299 ₴» (Max 2026-11-25, bot №49, variant B: only a price under a cover, the lowest in a Ukrainian shop of either version, no «від», «укр.», BookFlow or Amazon; none = no caption). The card names only the language over the other version's shops, not its
   title (Max: «тільки конфьюзить»).
   «Бібліотеки» (Max 2026-11-25, «почнемо тільки з Читалки»; the site's book page unchanged): after «Купити або напрокат»,

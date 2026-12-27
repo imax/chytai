@@ -272,8 +272,17 @@ class Auth {
     return Date.now() - Number(t);
   }
 
+  // App Store's reviewer has no access to our mail (guideline 2.1): one test account signs in with a fixed code, from the
+  // secret REVIEW_LOGIN="address:123456". Only an address on a reserved test domain, which never gets a letter; wrong
+  // codes count as for everyone (FAILS_DAY). No secret = no such account.
+  reviewCode(email) {
+    const [to, code] = String(process.env.REVIEW_LOGIN || "").trim().split(":");
+    return to && to.toLowerCase() === email && testAddress(to) && /^\d{6}$/.test(code || "") ? code : null;
+  }
+
   // Make a code for the address and mail it. Returns { ok } or { error }.
   async sendCode(email, ip) {
+    if (this.reviewCode(email)) return { ok: true };
     if (this.tooMany(`ip:${ip}`, PER_IP_HOUR) || this.tooMany(`email:${email}`, PER_EMAIL_HOUR)) return { error: "Забагато спроб. Спробуйте за годину." };
     if (this.guard && !this.guard.allowed(email, { code: true })) return { error: "Пошта на цю адресу не доходить. Перевірте адресу." };
     const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
@@ -298,6 +307,12 @@ class Auth {
     // A wrong code a day per address at most FAILS_DAY times, whatever new codes were asked for: six digits
     // can't be guessed in that many tries.
     if (this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000, { add: false })) return { error: "Забагато невдалих спроб. Напишіть нам: ischenko@gmail.com." };
+    const review = this.reviewCode(email);
+    if (review) {
+      if (String(code).replace(/\D/g, "") !== review) return this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000), { error: "Код не підходить." };
+      const reader = this.byEmail(email);
+      return reader ? { reader } : { ticket: this.ticketFor(email) };
+    }
     const key = sha(`code:${email}`);
     const rows = this.db.prepare("SELECT hash, tries FROM login_codes WHERE key = ? AND expires >= ?").all(key, Date.now());
     if (!rows.length) return { error: "Код застарів. Запросіть новий." };
@@ -350,7 +365,7 @@ class Auth {
 
   // A letter through Resend (plain text, with an HTML version, extra headers and attachments
   // ([{ filename, content: base64 }]) when given); without the key it goes to the log instead.
-  async send(to, subject, text, { html = "", headers = null, attachments = null, code = false, kind = "" } = {}) {
+  async send(to, subject, text, { html = "", headers = null, attachments = null, code = false, kind = "", replyTo = "" } = {}) {
     if (testAddress(to)) return this.log(`[mail] test address, not sent: to ${to}: ${subject}\n${text}`);
     if (this.guard && !this.guard.allowed(to, { code })) return this.log(`[mail] ${this.guard.blocked(to)}, not sent: ${subject}`);
     if (!this.resendKey) {
@@ -360,7 +375,7 @@ class Auth {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${this.resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: this.from, to: [to], subject, text, ...(html ? { html } : {}), ...(headers ? { headers } : {}), ...(attachments ? { attachments } : {}) }),
+      body: JSON.stringify({ from: this.from, to: [to], subject, text, ...(html ? { html } : {}), ...(headers ? { headers } : {}), ...(replyTo ? { reply_to: replyTo } : {}), ...(attachments ? { attachments } : {}) }),
     });
     if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
     this.logSent(kind, [to]);

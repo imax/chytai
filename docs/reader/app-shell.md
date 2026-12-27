@@ -27,3 +27,15 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   it closes what is open, from a book opens the panel over one's books, on «Мої книжки» after a touch at an edge
   (`edgeTouch`, 48 px, 2 s) opens the panel (left) or «Додати книжку» (right) (Max 2026-12-02); `false` = the app goes to the background.
   An App.js change reaches iPhones over the air and Android by a new APK.
+
+- App Store (2026-12-27, from the company's team, e-mail code only: no Google in the app, so no Sign in with Apple):
+  - «Пояснення від Claude» (guideline 5.1.2(i)): the app asks once, before anything goes to Claude (`#ai-consent`,
+    renderer.js `AiConsent`). `settings.aiConsent`: "ask" (set at /auth in the app, or by a page that never asked),
+    "yes", "no"; null = a browser account, works as before. The server's `aiOff(acct)` stops every way to Claude on
+    "ask" and "no": a new Claude call for an account goes through `aiBudgetDenied`, `guideCaps`, `mentionCaps` or checks
+    `aiOff` itself. After a "no" an explanation asks again; the settings have the switch.
+  - «Видалити акаунт» (5.1.1(v)) in the settings: `POST /api/account/delete` → the site's `/api/reader-account/delete`
+    (by the account's key), then `dropAccount` here. Not for the owner.
+  - The reviewer signs in with a fixed code: the site's secret `REVIEW_LOGIN="address:six digits"`, only an address on a
+    test domain (auth.js `reviewCode`); no secret, no such account.
+  - The shell shows no service lines: updates come silently, page errors go only to `/api/client-error`.

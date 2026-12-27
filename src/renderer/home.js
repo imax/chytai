@@ -1076,7 +1076,7 @@
     if (!$("#r-sheet").open) $("#r-sheet").showModal();
   }
   // «Налаштувати пошук» (Max 2026-12-01, «як було на головній»): «Пошук»'s blocks in the reader's order, each with ≡ to
-  // drag and a switch (a friend's library too); then the reader's shops, libraries and formats (the picker they always
+  // drag and a switch (a friend's library too); then the reader's shops and libraries (the picker they always
   // had); «Мої кабінети» (Kobo, Yakaboo: more catalogs to search) later. Settings `sources` {order, off}, the account's.
   const srcOff = () => settings.sources?.off || [];
   const srcOrder = () => settings.sources?.order || [];
@@ -1093,7 +1093,7 @@
     return `<p class="r-want-p rs-hint">Потягніть за ≡, щоб змінити порядок.</p><div class="hs-list">${rows}</div>
       ${keys.some((k) => k.startsWith("f:")) ? "" : `<p class="r-want-p rs-hint">Друг надсилає посилання на свою бібліотеку. Відкрийте його, і вона буде тут.</p>`}
       <p class="rs-cap">Мої книгарні й бібліотеки</p>
-      ${go("src-pick-shops", "Книгарні", W.shops().join(", ") || "Усі") + go("src-pick-libs", "Бібліотеки", W.libNames().join(", ") || "Не обрано") + go("src-pick-formats", "Формати", W.formats().join(", ") || "Усі")}
+      ${go("src-pick-shops", "Книгарні", W.shops().join(", ") || "Усі") + go("src-pick-libs", "Бібліотеки", W.libNames().join(", ") || "Не обрано")}
       <p class="rs-cap">Згодом</p><div class="rs-row rs-soon"><span><b>Мої кабінети</b><small>Kobo, Yakaboo, Amazon</small></span></div>`;
   }
   function srcSave() {
@@ -1120,7 +1120,6 @@
     if (el.dataset.act === "hv-sw") return setSw(el);
     $("#r-sheet").close();
     if (el.dataset.act === "src-pick-shops") return window.Want.pickShops("shop");
-    if (el.dataset.act === "src-pick-formats") return window.Want.pickShops("format");
     if (el.dataset.act === "src-pick-libs") return window.Want.pickLibs();
     tap(el);
   });

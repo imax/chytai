@@ -1405,7 +1405,7 @@ app.get("/api/reader-find", (req, res) => {
 // shelf's order, each book with where to get it. Ahead of the shops: the reader's own file of it («Відкрити»), the free
 // shelf's file («Читати», the reader opens it), a free text online (openlinks.js, the free books' Wikisource /
 // Gutenberg / Standard Ebooks pages, a «Слухай» recording); then the shops in stock as on the book page's «Де взяти»
-// (one row a format, two shops, cheapest first) and BookFlow; the shops abroad the book's links name (Amazon…), and
+// (one row a format, two shops, cheapest first) and BookFlow; the free texts abroad the book's links name (Gutenberg), and
 // the same work in its other language (`other`: the original, the Ukrainian translation). Signed with the account's key.
 // «Спільнота» on the reader's home (Max 2026-12-13, «книжки, які читають інші»): other readers' «Читаю» from the feed
 // (social.all(): no «Покинуто», kids' shelf or Russian books), newest first, one a book, the books one has on one's own
@@ -1525,19 +1525,21 @@ app.post("/api/reader-want", (req, res) => {
   const freeSrc = new Map((fb?.items || []).filter((x) => x.died <= fb.last && !x.check).map((x) => [x.id, x.sources || []]));
   const price = (e) => (e.price === "безкоштовно" ? 0 : Number(String(e.price || "").replace(/[^\d]/g, "")) || Infinity);
   const kindOf = (e) => (e.format === "e-book" || e.format === "аудіо" ? e.format : "папір");
+  // No Amazon, Kobo or Google in the reader since 2026-12-27 (Max: «тільки з читалки прибираємо», before the App
+  // Store); the site's book page keeps them.
+  const FAR = /^https?:\/\/([\w-]+\.)*(amazon\.[a-z.]+|kobo\.com|(books|play)\.google\.[a-z.]+)\//i;
   // A book's shop rows, once a request (shopsOf and stockOf both read them).
   const edsKept = new Map();
   const edsOf = (book) => {
-    if (!edsKept.has(book.id)) edsKept.set(book.id, ((b) => b.shops || b.editions || [])(withShops(book)).filter((e) => e.shelf?.id !== "chytai-free" && e.status !== "немає" && !e.adapted && e.links?.[0]?.url));
+    if (!edsKept.has(book.id)) edsKept.set(book.id, ((b) => b.shops || b.editions || [])(withShops(book)).filter((e) => e.shelf?.id !== "chytai-free" && e.status !== "немає" && !e.adapted && e.links?.[0]?.url && !FAR.test(e.links[0].url)));
     return edsKept.get(book.id);
   };
   // «Мої книгарні» (Max 2026-11-26, variant A of canvas Ubw9pea9pkEN36tsnPXwRi): every shop that has the book in stock
-  // now, by its name: [price, url, format, codes, label], paper before an e-book or audio, then the cheapest; with the
-  // reader's «Формати» (places.js) a row in one of them before the rest. `codes` (paper, epub, pdf, kindle, audio, app)
+  // now, by its name: [price, url, format, codes, label], paper before an e-book or audio, then the cheapest (the
+  // site's «Формати» don't count in the reader, Max 2026-12-27). `codes` (paper, epub, pdf, kindle, audio, app)
   // and `label` («EPUB, PDF», «лише Kindle», «у застосунку») say what the row is. The reader keeps which
   // shops one picked (settings `shops`) and picks from these itself; `shops` in the answer = each name's kind and formats.
   const shopKinds = {};
-  const fmts = () => placesOut.formats || [];
   const stockOf = (book) => {
     const out = {};
     for (const e of edsOf(book)) {
@@ -1547,9 +1549,7 @@ app.post("/api/reader-want", (req, res) => {
       if (!k.formats.includes(kindOf(e))) k.formats.push(kindOf(e));
       const was = out[name];
       const paper = kindOf(e) === "папір";
-      const fit = places.fits(e, fmts()) ? 1 : 0;
-      const wasFit = was ? (fmts().length ? (was[3].some((c) => fmts().includes(c)) ? 1 : 0) : 1) : 0;
-      if (!was || fit > wasFit || (fit === wasFit && ((paper && was[2] !== "папір") || (paper === (was[2] === "папір") && price(e) < (was[0] || Infinity))))) out[name] = [Number.isFinite(price(e)) ? price(e) : 0, e.links[0].url, kindOf(e), places.codes(e), places.label(e)];
+      if (!was || (paper && was[2] !== "папір") || (paper === (was[2] === "папір") && price(e) < (was[0] || Infinity))) out[name] = [Number.isFinite(price(e)) ? price(e) : 0, e.links[0].url, kindOf(e), places.codes(e), places.label(e)];
     }
     return out;
   };
@@ -1568,17 +1568,12 @@ app.post("/api/reader-want", (req, res) => {
     }
     return get;
   };
-  // Shops abroad the book's own links name (Max 2026-11-24: «показувати де версію англ можна взяти»; Amazon, Google
-  // Books, Project Gutenberg come with books from readers' imports). Open Library left out (Max: «це якийсь фейк»,
-  // nobody borrows there); a book not in Ukrainian gets a Kobo search instead (Max: «краще магазин Rakuten»).
-  const ABROAD = /^(amazon|google books|project gutenberg|standard ebooks)$/i;
-  const kobo = (title, author) => ({ label: "Kobo", url: `https://www.kobo.com/search?${new URLSearchParams({ query: `${title} ${author || ""}`.trim() })}` });
+  // The free texts the book's own links name.
+  const ABROAD = /^(project gutenberg|standard ebooks)$/i;
   const abroadOf = (book, skip) => {
     const out = [];
     for (const l of book.links || []) if (ABROAD.test(l.label || "") && l.url && !skip.has(l.url) && !out.some((x) => x.label === l.label)) skip.add(l.url), out.push({ label: l.label, url: l.url });
-    if (!isUk(book) && book.title) out.push(kobo(book.title, book.author));
-    const at = (l) => ["amazon", "kobo", "google books", "project gutenberg", "standard ebooks"].indexOf(l.label.toLowerCase());
-    return out.sort((a, b) => at(a) - at(b));
+    return out;
   };
   const isUk = (b) => /[а-яіїєґ]/i.test(b.title || "") || b.language === "українська";
   // "uk", "en" (said so, or a plain Latin title with no language known), else "" (another language).
@@ -1618,11 +1613,6 @@ app.post("/api/reader-want", (req, res) => {
       if (!tb || isRussian(tb)) continue;
       const v = { lang: langOf(tb), title: tb.title, href: `${SITE}${store.href(tb.id)}`, get: shopsOf(tb), stock: stockOf(tb), rent: rentOf(tb), abroad: abroadOf(tb, seen) };
       if (v.get.length || v.rent || v.abroad.length) other.push(v);
-    }
-    // An original no catalog has (Haiku named it, store.bookPage origTitle): a search on Amazon by its title.
-    if (!other.length && book.origTitle) {
-      const q = `${book.origTitle} ${book.origAuthor || ""}`.trim();
-      other.push({ lang: "", title: book.origTitle, href: "", get: [], rent: null, abroad: [{ label: "Amazon", url: `https://www.amazon.com/s?${new URLSearchParams({ k: q, i: "stripbooks" })}` }, kobo(book.origTitle, book.origAuthor)] });
     }
     // `libNone`: one's own branches whose library answered and has no copy there (Max 2026-11-30: the card says so).
     const libAll = libBook.has(r.id) ? libraries.pickedAll(store.db, libBook.get(r.id), picks) : [];
@@ -1886,7 +1876,37 @@ app.post("/api/readers-gone", (req, res) => {
 app.get("/rules", (req, res) => res.send(pages.privacyPage({ user: req.user })));
 // The rules page was «Приватність» at /privacy until 2026-12-21: old links land on the same text.
 app.get("/privacy", (req, res) => res.redirect(301, "/rules"));
-app.get("/help", (req, res) => res.send(require("./help").helpPage({ user: req.user, layout: pages.layout })));
+const helpPage = (req, write = {}) => require("./help").helpPage({ user: req.user, layout: pages.layout, write: { stamp: auth.formStamp(), ...write } });
+app.get("/help", (req, res) => res.send(helpPage(req, { sent: req.query.sent === "1" })));
+// «Написати нам» at the page's end (Max 2026-12-27, in place of the mail link): a plain form, no script. The words go
+// into the morning review's queue (bugbox.js) and to Max; the address to answer only into his letter, as its Reply-To.
+app.post("/help", (req, res) => {
+  const b = req.body || {};
+  const form = { text: String(b.text || "").trim().slice(0, 4000), email: String(b.email || "").trim().slice(0, 120) };
+  const again = (status, error) => res.status(status).send(helpPage(req, { form, error }));
+  const robot = loginRobot(req);
+  if (robot) {
+    admin.event(req, req.user?.id || "", "help", `robot:${robot}`);
+    return robot === "old" ? again(400, "Сторінка була відкрита задовго. Надішліть ще раз.") : res.redirect(303, "/help?sent=1#write");
+  }
+  if (form.text.length < 3) return again(400, "Напишіть кілька слів.");
+  let email = req.user ? auth.reader(req.user.id)?.email || "" : "";
+  if (!req.user && form.email) {
+    const c = auth.checkEmail(form.email);
+    if (c.error) return again(400, c.error);
+    email = c.email;
+  }
+  if (!req.owner && (auth.tooMany(`help-ip:${req.ip}`, 5, 86400000) || auth.tooMany("help-all", 30, 86400000))) return again(429, "На сьогодні досить, дякуємо! Спробуйте завтра.");
+  const by = req.user ? `@${req.user.username}` : "гість";
+  const { num } = bugs.fromSite(form.text, by);
+  admin.event(req, req.user?.id || "", "help", "sent");
+  const subject = `Написали нам: ${by}`;
+  const body = `${req.user ? `${req.user.name} (${SITE}/@${req.user.username})` : "Гість"} на /help:\n\n${form.text}\n\n`;
+  telegram.send(`${subject}\n\n${body}№${num} у черзі ранкового розбору. ${email ? "Відповісти можна з листа на пошті." : "Пошти не залишили."}`);
+  const to = process.env.WEB_NOTIFY_EMAIL || auth.reader(OWNER_ID)?.email;
+  if (to) auth.send(to, subject, `${body}${email ? `Відповідь на цей лист піде на ${email}.` : "Пошти не залишили."}`, { kind: "owner", replyTo: email }).catch((e) => console.error(`[notify] help: ${e.message}`));
+  res.redirect(303, "/help?sent=1#write");
+});
 app.get("/updates", (req, res) => res.send(pages.updatesPage({ user: req.user })));
 // «Книжковий ринок України» (Max 2026-11-16): open numbers in web/market.js, the top books as our pages.
 app.get("/market", (req, res) => {
@@ -2126,17 +2146,33 @@ app.post("/settings/signout", signed, (req, res) => {
   res.setHeader("Set-Cookie", auth.cookie("", { clear: true, secure: secure(req) }));
   res.redirect(303, "/login");
 });
+function deleteAccount(id, { fromReader = false } = {}) {
+  lists.forgetReader(id);
+  club.forgetReader(id);
+  noteLikes.forgetReader(id);
+  mcp.forgetReader(id);
+  places.remove(store.db, id);
+  if (!fromReader) readerSignOut(id);
+  auth.deleteReader(id);
+  store.forgetReader(id);
+}
+// «Видалити акаунт» in the reader's settings (App Store wants it inside the app): the reader asks with the account's
+// key, the site deletes it as /settings/delete does, and the reader drops its own data itself.
+app.post("/api/reader-account/delete", (req, res) => {
+  const id = String(req.body?.id || "");
+  const key = String(req.body?.key || "");
+  const r = auth.reader(id);
+  const want = r && readerKey(id);
+  if (!want || key.length !== want.length || !require("crypto").timingSafeEqual(Buffer.from(key), Buffer.from(want))) return res.status(403).json({ error: "key" });
+  if (id === OWNER_ID) return res.status(400).json({ error: "Власника не видаляємо." });
+  console.log(`reader @${r.username} deleted the account from the reader`);
+  deleteAccount(id, { fromReader: true });
+  res.json({ ok: true });
+});
 app.post("/settings/delete", signed, (req, res) => {
   if (req.owner) return res.status(400).send(pages.messagePage({ title: "Власника не видаляємо", text: "Для цього є інший шлях.", user: req.user }));
   if (req.body.confirm !== req.user.username) return res.status(400).send(pages.settingsPage({ user: req.user, values: req.user, error: "Щоб видалити акаунт, впишіть своє ім'я для адреси." }));
-  lists.forgetReader(req.user.id);
-  club.forgetReader(req.user.id);
-  noteLikes.forgetReader(req.user.id);
-  mcp.forgetReader(req.user.id);
-  places.remove(store.db, req.user.id);
-  readerSignOut(req.user.id);
-  auth.deleteReader(req.user.id);
-  store.forgetReader(req.user.id);
+  deleteAccount(req.user.id);
   res.setHeader("Set-Cookie", auth.cookie("", { clear: true, secure: secure(req) }));
   res.send(pages.messagePage({ title: "Акаунт видалено", text: "Книжки, оцінки й нотатки стерто. Дякуємо, що читали з нами." }));
 });

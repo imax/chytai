@@ -131,13 +131,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   №24: «подробно мені пояснює, де немає»); none = no row. No «Ваші: …» line under it (Max, same day: it repeated on
   every page); only a reader who picked nothing gets «Оберіть свої…». One's own shelf: chip «Є у ваших · N»
   (`yoursOf` in server.js, want rows only, libraries from the cache + `libraries.fill`).
-- «Формати» (Max 2026-11-28, variant Б of canvas SqmWq3J5cbW2yAgofvw5g7, hotsyk: «шукаю тільки epub»): `formats` in the
-  same choice (column `reader_places.formats`, codes paper / epub / pdf / kindle / audio / app, `places.FORMATS`); the
-  reader's dialog's third tab and a block on /settings/places; settings `formats` in the reader, synced like the shops.
+- «Формати», only on the site since 2026-12-27 (Max took them out of the reader; `/api/reader-want` ignores them) (Max 2026-11-28, variant Б of canvas SqmWq3J5cbW2yAgofvw5g7, hotsyk: «шукаю тільки epub»): `formats` in the
+  same choice (column `reader_places.formats`, codes paper / epub / pdf / kindle / audio / app, `places.FORMATS`); a block on /settings/places.
   An edition row's codes and words (no longer shown after a price in «Де взяти», Max 2026-11-30): `places.codes(e)` / `places.label(e)` («EPUB, PDF», «лише Kindle», «у застосунку»)
   from shelf items' `files` (EPUB, PDF, MOBI…), `kindle`, `app`: Book.ua by GraphQL each refresh (`bookuaFiles`:
   `downloadable_product_links`, a file only when `isDownloadAllowed`; «лише на Kindle» = none allowed, Kindle yes),
   Старий Лев's product detail `ebook_formats`, Гуманітарка's «(електронна версія …)», КСД `app`. A shop that says
-  nothing (MEGOGO, Yakaboo) fits no e-format. Own rows (`where`'s `mine`, the reader's `inMine`, `yoursOf`) = in a
+  nothing (MEGOGO, Yakaboo) fits no e-format. Own rows (`where`'s `mine`, `yoursOf`) = in a
   picked shop (or any shop when none) and `places.fits(e, formats)`; `stock` rows are [price, url, kind, codes, label],
-  a row in the formats first; `get` shops carry `fmt` and `codes`.
+  paper first, then the cheapest; `get` shops carry `fmt` and `codes`.

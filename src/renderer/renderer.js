@@ -406,6 +406,8 @@ function openSettings() {
   $("#set-model").value = settings.model;
   $("#set-language").value = settings.language;
   $("#set-mentions").value = settings.mentions === "off" ? "off" : "on";
+  $("#set-ai").value = AiConsent.off() ? "no" : "yes";
+  $("#del-no").onclick();
   showVersion();
   $("#settings").showModal();
 }
@@ -459,6 +461,7 @@ $("#settings").addEventListener("close", async () => {
     language: $("#set-language").value.trim() || "українська",
     mentions: $("#set-mentions").value,
   };
+  if ($("#set-ai").value !== (AiConsent.off() ? "no" : "yes")) patch.aiConsent = $("#set-ai").value;
   const mentionsChanged = patch.mentions !== (settings.mentions === "off" ? "off" : "on");
   if (mentionsChanged) window.ReadingTime?.count("look-mentions");
   settings = await window.reader.setSettings(patch);
@@ -466,6 +469,64 @@ $("#settings").addEventListener("close", async () => {
   if (mentionsChanged) window.Mentions?.remark();
 });
 $("#btn-logout").onclick = () => window.reader.logout?.();
+$("#del-ask").onclick = () => (($("#del-confirm").hidden = false), ($("#del-ask").hidden = true), $("#del-go").focus());
+$("#del-no").onclick = () => (($("#del-confirm").hidden = true), ($("#del-ask").hidden = false), ($("#del-err").textContent = ""));
+$("#del-go").onclick = async () => {
+  $("#del-go").disabled = true;
+  $("#del-err").textContent = "";
+  try {
+    await window.reader.deleteAccount();
+    location.replace("/login");
+  } catch (err) {
+    $("#del-err").textContent = err instanceof TypeError ? "Немає з'єднання. Спробуйте ще раз." : err.message;
+    $("#del-go").disabled = false;
+  }
+};
+
+// ---------- «Пояснення від Claude»: the reader's word before anything goes to Claude (App Store 5.1.2(i)) ----------
+// The phone app asks once, on the first screen; a "no" stops every way to Claude on the server (aiOff) until the
+// reader turns it on in the settings or answers the question again by asking for an explanation (`ensure`).
+const AiConsent = (window.AiConsent = (() => {
+  const box = $("#ai-consent");
+  let waiting = null; // the question on screen: its promise, so two askers share one answer
+  const off = () => !settings.guest && ["ask", "no"].includes(settings.aiConsent);
+  function ask() {
+    return (waiting ??= new Promise((resolve) => {
+      let yes = false;
+      // Closed any other way (a sheet swiped down): no answer, nothing is sent, and it is asked again.
+      box.onclose = () => ((waiting = null), resolve(yes));
+      const answer = async (v) => {
+        for (const b of box.querySelectorAll("button")) b.disabled = true;
+        $("#aic-err").textContent = "";
+        try {
+          settings = await window.reader.setSettings({ aiConsent: v });
+        } catch {
+          $("#aic-err").textContent = "Не вдалося зберегти. Спробуйте ще раз.";
+          return;
+        } finally {
+          for (const b of box.querySelectorAll("button")) b.disabled = false;
+        }
+        yes = v === "yes";
+        box.close();
+      };
+      $("#aic-yes").onclick = () => answer("yes");
+      $("#aic-no").onclick = () => answer("no");
+      box.oncancel = (e) => e.preventDefault(); // Esc is not an answer
+      $("#aic-err").textContent = "";
+      box.showModal();
+    }));
+  }
+  return {
+    off,
+    ensure: async () => !off() || ask(),
+    // At the start: an app that never asked marks the account first, so the server waits for the answer too.
+    async start() {
+      if (settings.guest || !(settings.aiConsent === "ask" || (IN_APP && !settings.aiConsent))) return;
+      if (!settings.aiConsent) settings = await window.reader.setSettings({ aiConsent: "ask" }).catch(() => settings);
+      ask();
+    },
+  };
+})());
 $("#btn-search").onclick = () => window.BookSearch?.open();
 
 // On a phone the book scrolls as one continuous column unless page turns were chosen in settings;
@@ -3339,4 +3400,5 @@ window.addEventListener("afterprint", () => {
 settingsReady = loadSettings();
 settingsReady.then(() => {
   if (!settings.hasApiKey) setTimeout(openSettings, 300);
+  AiConsent.start();
 });

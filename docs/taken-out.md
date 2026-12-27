@@ -12,4 +12,5 @@ feature's own file in `docs/` says more.
   claude/project-thread-fnm48i), «Перед главою», «Як читати», «Що ви могли пропустити»; «Розмови»; «Ще почитати»;
   others' passages tinted in the text; minutes and «Цей тиждень», printing, «Дати почитати», OPDS links; the old
   screens (Пошук, Клуб, Бібліотека, the tab bar, the API key field), bottom tabs and the avatar sheet; «Ще читаю»;
-  the home menu's «Позначити прочитаною» / «Зберегти на телефон»; the upload porn check (only «not Russian» stays); swipe-left row actions in «Мої книжки» («намудрили»).
+  the home menu's «Позначити прочитаною» / «Зберегти на телефон»; the upload porn check (only «not Russian» stays); swipe-left row actions in «Мої книжки» («намудрили»);
+  «Формати» in «Мої книгарні», Kobo / Amazon / Google Books links in «Де взяти» (2026-12-27; the site keeps both).

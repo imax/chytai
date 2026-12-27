@@ -9,6 +9,7 @@
 //
 // The morning error review (CLAUDE.md) works them: GET /agent/bugs (open ones, their files at /agent/bugs/<id>/<file>),
 // fixes, then POST /agent/bugs/<id> { status: done | skip | later, note }; done and skip answer Max under his message.
+// Messages from the form on /help join the same queue (`fromSite`, Max 2026-12-27): a stranger's words, not Max's.
 // Files in DATA_DIR/web/bugs/<id>/: gone FILES_DONE_DAYS after a report is closed, FILES_MAX_DAYS after it came in
 // whatever its state; rows ROWS_DAYS.
 const fs = require("fs");
@@ -155,6 +156,18 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
     if (part.error) return telegram.send(`№${no}: текст зберіг, файл ні (${part.error}).`, chat, null, m.message_id);
     return telegram.send(join ? `Додав до №${no}.` : `Записав №${no}. Візьму на ранковому розборі помилок.`, chat, null, m.message_id);
   }
+  // A message from the form at the end of /help (Max 2026-12-27): a report of its own, never joined to another. `who` =
+  // «@nick» or «гість»; the address to answer goes only into Max's letter (server.js), not here.
+  function fromSite(text, who) {
+    prune();
+    const at = new Date().toISOString();
+    const week = weekOf(at);
+    const num = (db.prepare("SELECT MAX(num) n FROM bug_reports WHERE week = ?").get(week)?.n || 0) + 1;
+    const parts = [{ at, kind: "text", text: clip(text, 4000), from: `${clip(who, 100)}, форма на /help` }];
+    const id = Number(db.prepare("INSERT INTO bug_reports (at, last, chat, who, parts, week, num) VALUES (?, ?, '', ?, ?, ?, ?)").run(at, at, clip(who, 120), JSON.stringify(parts), week, num).lastInsertRowid);
+    log(`bugs: #${id} new from /help`);
+    return { id, num };
+  }
   // A voice → its words in the part (tgfeed `transcribe` in the jobs process; two minutes at most).
   async function hear(id, part, duration = 0) {
     if (!transcribe) return { error: "немає розшифровки" };
@@ -201,7 +214,7 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
     if (!STATUS[status]) return { error: `status: ${Object.keys(STATUS).join(" | ")}` };
     note = clip(note, 600);
     db.prepare("UPDATE bug_reports SET status = ?, note = ?, closed = ? WHERE id = ?").run(status, note, status === "new" ? "" : new Date().toISOString(), r.id);
-    if (status === "done" || status === "skip") telegram.send(`№${shown(r)}: ${STATUS[status]}.${note ? ` ${note}` : ""}`, r.chat, null, r.msg);
+    if (status === "done" || status === "skip") telegram.send(`№${shown(r)}: ${STATUS[status]}.${note ? ` ${note}` : ""}`, r.chat || telegram.chat(), null, r.msg);
     return { id: r.id, status, note };
   }
   // /bugs in the chat: the open ones in a line each.
@@ -217,7 +230,7 @@ function create(db, { dir, telegram, transcribe = null, log = console.log } = {}
     return telegram.send(`Відкриті (${l.length}):\n${l.slice(-20).map(line).join("\n")}`, chat);
   }
 
-  return { take, list, open, mark, filePath, command, prune, STATUS };
+  return { take, fromSite, list, open, mark, filePath, command, prune, STATUS };
 }
 
 module.exports = { create, media, origin };

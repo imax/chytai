@@ -136,7 +136,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   «Хочу прочитати» (page `want`, `wantHtml`; Max 2026-12-02: no field, a grey «N книжок» under the title): blocks (`Want.blocks(order, off)`): «Хочу
   прочитати» by place (free, buy, rent, libs; an empty one is left out but libs) and each followed friend's library (key
   `f:<owner>:<library>`: its wanted books, «Усі» opens it), then «Налаштування» (was «Налаштувати пошук»; `sourcesHtml` in `#r-sheet`: the
-  blocks with ≡ to drag and a switch, settings `sources` {order, off}; the shops / libraries / formats pickers; «Згодом:
+  blocks with ≡ to drag and a switch, settings `sources` {order, off}; the shops / libraries pickers; «Згодом:
   Мої кабінети»). A new place or catalog = a block in want.js `BLOCKS` and a row there.
   «Додати книжку» (page `add`, «+»): no search field since 2026-12-09 (`addStartHtml`: file, paper book, «Як це
   працює», «Де ще шукаємо»: Yakaboo, Book.ua, «Вільна полиця · N» unfolding `freeSection`). The catalog is in the
