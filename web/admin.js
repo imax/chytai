@@ -1158,6 +1158,7 @@ function winnersBlock(winners, err) {
 <form method="post" action="/admin/giveaway/${w.id}/remove" id="gw-del-${w.id}" onsubmit="return confirm('Прибрати зі списку переможців?')"></form>
 ${w.sent ? "" : `<form method="post" action="/admin/giveaway/${w.id}/send" class="gw-send"><input name="certificate" placeholder="код або посилання на сертифікат" autocomplete="off" aria-label="Сертифікат"><button class="btn small" formaction="/admin/giveaway/${w.id}/preview" formtarget="_blank">Переглянути</button><button class="btn small primary" onclick="return confirm(this.form.certificate.value.trim() ? 'Надіслати лист на ${esc(w.email.replace(/['\\]/g, ""))}?' : 'Коду немає: у листі буде, що сертифікат прийде окремо. Надіслати?')">Надіслати</button></form>`}</li>`;
   return `<h3 id="winners">Переможці</h3>
+<p class="muted small">Ім'я з'явиться на сторінці розіграшу, щойно лист надіслано.</p>
 ${err ? `<p class="gw-err">${esc(err)}</p>` : ""}
 ${winners.length ? `<ul class="gw-winners">${winners.map(row).join("")}</ul>` : ""}
 <form method="post" action="/admin/giveaway/add" class="gw-send"><input name="who" required placeholder="нікнейм або пошта" autocomplete="off" autocapitalize="off" aria-label="Нікнейм або пошта переможця"><button class="btn small">Додати</button></form>`;

@@ -28,3 +28,5 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   account works too). In a winner's row: the certificate's code or link, «Переглянути», «Надіслати» (once; «прибрати»
   and adding again allows another). The letter is `web/giveaway-mail.md`: paragraph «З кодом:» goes with a certificate,
   «Без коду:» without. The certificate is never stored or logged; the table is left out of the test DB.
+  A winner whose letter is sent stands on /readcember by name with a link to the profile, in place of the card (Max
+  2026-12-27); one with no account is not shown.

@@ -1180,6 +1180,7 @@ a.promo-bar, a.promo-bar:hover { display: block; text-align: center; padding: 9p
 .gw-list li b { font: 600 15px var(--sans); white-space: nowrap; }
 .gw-list li .text-link { grid-column: 2 / 4; font-size: 14px; justify-self: start; }
 .gw-done { margin: 0; font: 600 16px/1.4 var(--sans); color: var(--accent); }
+.gw-won { list-style: none; padding: 0; margin: 0; font-size: 18px; line-height: 2; }
 .gw-admin { margin: 0 0 28px; }
 .gw-admin h2 { font: 400 26px/1.2 var(--serif); margin: 0 0 4px; }
 .gw-admin h3 { font: 600 15px/1.4 var(--sans); margin: 18px 0 8px; }

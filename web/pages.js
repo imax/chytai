@@ -3851,7 +3851,7 @@ ${past}`;
 // максимально»). A guest's card is the sign-in form (its next comes back here); a reader sees the status line and both
 // counts with where to do each. The rules are giveaway.md, folded.
 let giveawayRulesCache = { mtime: 0, html: "" };
-function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }) {
+function giveawayPage({ user, g, st, open, winners = [], stamp = "", google = false, og = "" }) {
   const file = path.join(__dirname, "giveaway.md");
   const mtime = fs.statSync(file).mtimeMs;
   if (mtime !== giveawayRulesCache.mtime) giveawayRulesCache = { mtime, html: marked.parse(fs.readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "")) };
@@ -3867,7 +3867,9 @@ function giveawayPage({ user, g, st, open, stamp = "", google = false, og = "" }
     : st.done
       ? `<p class="gw-done">✓ Ви берете участь у розіграші</p>`
       : `<p class="draw-state">Ви ще не берете участь${lack.length ? `: бракує ${lack.join(" і ")}` : ""}.</p>`;
-  const card = !open
+  const card = winners.length
+    ? `<p class="gw-done">${winners.length === 1 ? "Переможець" : "Переможці"}</p><ul class="gw-won">${winners.map((w) => `<li><a class="text-link" href="${attr(w.href)}">${esc(w.name)}</a></li>`).join("")}</ul>`
+    : !open
     ? `<p class="draw-state">Участь закрита.</p>`
     : st.state === "guest"
       ? `<a class="btn primary" href="/login?next=${encodeURIComponent(back)}" data-ev="gw-join">Взяти участь</a>` // the site's own sign-in page (Max 2026-12-21: no mail form here)

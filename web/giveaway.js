@@ -121,6 +121,11 @@ class Giveaway {
   winners() {
     return this.db.prepare("SELECT id, reader, email, sent FROM giveaway_winners WHERE key = ? ORDER BY id").all(this.g.key).map((w) => ({ ...w, reader: w.reader ? this.auth.reader(w.reader) : null }));
   }
+  // For the page (Max 2026-12-27: names with links to their profiles): only those whose letter is sent, so a wrong pick
+  // on the admin page is never public; a winner with no account has no name to show.
+  announced() {
+    return this.winners().filter((w) => w.sent && w.reader).map((w) => ({ name: w.reader.name, href: `/@${w.reader.username}` }));
+  }
   winner(id) {
     return this.winners().find((w) => w.id === Number(id)) || null;
   }
