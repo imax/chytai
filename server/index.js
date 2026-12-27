@@ -1181,6 +1181,14 @@ app.get("/api/site-admin/day", (req, res) => {
   for (const [acct, list] of Object.entries(d.readBooks || {})) for (const [name, sec] of Object.entries(list)) books.push({ acct, name, title: bookInfo(acct, name).title || "", sec });
   res.json({ day, readSec: d.readSec || {}, explains: d.users || {}, notes, cost: d.cost || 0, ai: d.ai || {}, books, gone: (d.gone || []).map((r) => ({ acct: r.acct, bg: r.bg })), storage: storage.now(DATA_DIR, ["reader.db"]) });
 });
+// Who read 10+ minutes on which days of the last 30 ({ account: [days] }): the star by the name on the site (web/activestar.js).
+app.get("/api/site-admin/active-days", (req, res) => {
+  if (!siteOwnerOk(req)) return res.status(403).json({ error: "key" });
+  const from = statsDay(Date.now() - 30 * 86400000);
+  const days = {};
+  for (const [day, d] of Object.entries(state.stats?.days || {})) if (day >= from) for (const [acct, sec] of Object.entries(d.readSec || {})) if (sec >= 600) (days[acct] ??= []).push(day);
+  res.json({ days });
+});
 // Switch the reader off (or on again) for one account: { id, off: true | false }. Also from the owner's «Адмінка».
 function switchOff(req, res) {
   const id = String(req.body?.id || "");
