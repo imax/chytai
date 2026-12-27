@@ -43,7 +43,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   «Нотатки» (page `notes`, Max 2026-12-21, «не вистачає сторінки зі своїми нотатками»): the same wall as a page of its
   own (`notesPageHtml`, header `.r-head-o`, «Шукати в нотатках» from 13 notes, `qField`), from the «М» sheet's row
   «Нотатки» (`me-notes`, under «Пошук»), the computer's menu (`r-pnav-notes`) and the home block `notes`. Notes only,
-  no explanations (those stay in the book's own «Нотатки»). No notes = a line on how to make one.
+  no explanations (those stay in the book's own «Нотатки»). Each card of the wall has «Копіювати» (`wall-copy`, Max
+  2026-12-27): quote, thought, «— Автор, «Назва», стор. N» (page only for a paper book; renderer.js `copyNote`,
+  `noteCopyText`), so `/api/search/notes` gives whole notes and CSS cuts them on screen. No notes = a line on how to make one.
   The computer (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
   `#r-panel` is a 64 px bar on top by CSS (logo, search, «+ Додати книжку»
   `#r-top-add`, the avatar `.r-pme`); the avatar opens the other rows as a menu (home.js `menu()`, `#shell.menu-open`,

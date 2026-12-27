@@ -1006,12 +1006,17 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-pnb.on { color: var(--r-ink); font-weight: 600; }
 .r-pnb.on .r-cover, .r-pnb-all.on b { outline: 2px solid var(--r-ink); outline-offset: 2px; }
 .r-pnb-all.on b { background: var(--r-ink); color: var(--r-paper); }
-.r-pnote { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-pline); background: none; color: var(--r-ink); text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.r-pnote-w { position: relative; }
+.r-pnote { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-pline); background: none; color: var(--r-ink); text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
 .r-pnote-t { font: 17px/1.45 var(--r-serif); display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
-.r-pnote-c { font: italic 14px/1.4 var(--r-serif); color: var(--r-ink2); }
-.r-pnote-b { display: flex; align-items: center; gap: 8px; font: 13px var(--r-sans); color: var(--r-ink2); min-width: 0; }
+.r-pnote-c { font: italic 14px/1.4 var(--r-serif); color: var(--r-ink2); display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.r-pnote-b { padding-right: 44px; display: flex; align-items: center; gap: 8px; font: 13px var(--r-sans); color: var(--r-ink2); min-width: 0; }
 .r-pnote-b .r-cover { width: 18px; flex: none; border-radius: 1px; box-shadow: none; }
 .r-pnote-b .r-cover-t, .r-pnote-b .r-cover-a { display: none; }
+.r-pnote-copy { position: absolute; right: -10px; bottom: 6px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; border: none; background: none; color: var(--r-ink2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.r-pnote-copy svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.r-pnote-copy.on { color: var(--r-ochre); }
+@media (hover: hover) { .r-pnote-copy:hover { color: var(--r-ochre); } }
 @media (hover: hover) { .r-pnote:hover .r-pnote-b { color: var(--r-ochre); } }
 .r-pspace { flex: 1; }
 .r-pfeedback { padding-top: 16px; border-top: 1px solid var(--r-pline); font-size: 13px; color: var(--r-link); text-decoration: none; }
@@ -1060,7 +1065,6 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 /* «Нотатки» (Max 2026-12-21): the search page's wall as a page; the computer's card the books with notes, a count on each. */
 .r-notesp { max-width: 680px; }
 .r-notesp .r-pnbs { margin: 4px -20px 6px; padding: 6px 20px 4px; }
-.r-notesp .r-pnote { width: 100%; }
 .nv-cov em { position: absolute; right: 6px; bottom: 6px; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--r-ink); color: var(--r-paper); font: 600 12px var(--r-sans); font-style: normal; }
 .nv-cov .r-cover-a { display: none; }
 .nv-covs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }

@@ -2139,7 +2139,7 @@ api.get("/search/notes", (req, res) => {
   for (const [book, list] of Object.entries(allBookItems(req, "notes"))) {
     for (const n of list || []) {
       if (!n?.text) continue;
-      out.push({ kind: "note", book, id: String(n.id || ""), cfi: n.cfi || "", posKey: n.posKey || "", where: n.chapter || "", at: n.createdAt || 0, text: String(n.text).slice(0, 1200), comment: String(n.comment || "").slice(0, 600) });
+      out.push({ kind: "note", book, id: String(n.id || ""), cfi: n.cfi || "", posKey: n.posKey || "", where: n.chapter || "", at: n.createdAt || 0, text: String(n.text).slice(0, NOTE_TEXT_MAX), comment: String(n.comment || "").slice(0, NOTE_TEXT_MAX) }); // whole: the card copies it
     }
   }
   out.sort((x, y) => y.at - x.at);

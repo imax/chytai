@@ -1700,6 +1700,26 @@ function limitCopy(contents) {
   });
 }
 
+// «Копіювати» on a note (Max 2026-12-27): the quote, the reader's thought, then «— Автор, «Назва», стор. N» (a page
+// only where the book has fixed ones: paper). `short` = a publisher's book, the quote as limitCopy gives it. The
+// button (Shelves.COPY) shows a tick for two seconds.
+function noteCopyText({ text, comment, author, title, page, short }) {
+  const quote = String(text || "").trim();
+  const from = [author, title && `«${title}»`, page].filter(Boolean).join(", ");
+  return [short ? quote.slice(0, COPY_MAX) : quote, String(comment || "").trim(), from && `— ${from}`].filter(Boolean).join("\n\n");
+}
+async function copyNote(btn, note) {
+  try {
+    await navigator.clipboard.writeText(noteCopyText(note));
+  } catch {
+    return toast("Не вдалося скопіювати");
+  }
+  const face = (icon, label, on) => ((btn.innerHTML = icon), (btn.title = btn.ariaLabel = label), btn.classList.toggle("on", on));
+  face(window.Shelves.DONE, "Скопійовано", true);
+  clearTimeout(btn.copyTimer);
+  btn.copyTimer = setTimeout(() => face(window.Shelves.COPY, "Копіювати", false), 2000);
+}
+
 // Books never get to run code: drop <script> elements and inline on* handlers before rendering.
 // A book's own code never runs: scripts and event attributes go, and so (security review 2026-11-04) do frames
 // and embeds (an <iframe srcdoc> runs as this page), <meta http-equiv>, and javascript: in any spelling (browsers skip

@@ -498,5 +498,5 @@
     return l?.link || "";
   }
 
-  window.Shelves = { html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, link, COPY, from: () => from };
+  window.Shelves = { html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, link, COPY, DONE, from: () => from };
 })();

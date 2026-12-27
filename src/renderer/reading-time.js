@@ -117,7 +117,7 @@
     const el = e.target.closest?.("[data-action], [data-act], [data-tab], [data-open], [data-hit], [data-page], button[id], a[id], summary[id], label[id]");
     if (!el) return;
     const d = el.dataset;
-    if (el.closest("#r-pfound")) return count("psearch-pick"); // a book or a note found by the panel's search
+    if (el.closest("#r-pfound") && d.act !== "wall-copy") return count("psearch-pick"); // a book or a note found by the panel's search
     count(d.action ? `sel-${d.action}` : d.act ? `act-${d.act}` : d.tab ? `tab-${d.tab}` : d.open != null ? "open-book" : el.id || (d.page ? `page-${d.page}` : ""));
   }, true);
   async function sendUi(keepalive) {
