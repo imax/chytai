@@ -2,7 +2,7 @@
 // Active = did something on the site on at least DAYS different days of the last 30: a book on the shelf added or
 // changed, a topic or an answer in the Club, a comment on a list. Days, not books, so an import counts as one day; only
 // days the reader was here (`visits`), because an import brings its own old «added» dates.
-const DAYS = 3;
+const DAYS = 4; // 3 at first; Max the same day: «може більш жорсткий фільтр»
 const KEEP = 10 * 60 * 1000;
 
 class ActiveStar {
