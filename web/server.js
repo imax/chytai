@@ -1899,7 +1899,7 @@ app.post("/help", (req, res) => {
     if (c.error) return again(400, c.error);
     email = c.email;
   }
-  if (!req.owner && (auth.tooMany(`help-ip:${req.ip}`, 5, 86400000) || auth.tooMany("help-all", 100, 86400000))) return again(429, "На сьогодні досить, дякуємо! Спробуйте завтра.");
+  if (!req.owner && (auth.tooMany(`help-ip:${req.ip}`, 5, 86400000) || auth.tooMany("help-all", 30, 86400000))) return again(429, "На сьогодні досить, дякуємо! Спробуйте завтра.");
   const by = req.user ? `@${req.user.username}` : "гість";
   const { num } = bugs.fromSite(form.text, by);
   admin.event(req, req.user?.id || "", "help", "sent");
