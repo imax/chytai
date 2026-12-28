@@ -2373,7 +2373,7 @@ const readersOf = (id) =>
     .filter((r) => r.reader)
     .map(({ reader, entry }) => ({ name: reader.name, href: reader.href, note: entry.note ? { author: reader.id, who: reader.username, book: entry.via ? entry.via.id : id } : null, entry: named(entry), now: nowIds(reader.id).has(entry.via ? store.canonical(entry.via.id) : store.canonical(id)) }));
 // The book page: notes first, the newest on top (Max 2026-12-24; it was the longest), then ratings from the highest.
-// An entry's `updated` is its last change here, or the day read / added on Goodreads for an import; Books.md rows
+// An entry's `updated` is its last news here (store.js isNews: status, first rating, first review; edits keep it), or the day read / added on Goodreads for an import; Books.md rows
 // have only the year.
 const noteDate = (e) => String(e.updated || e.added || e.year || "");
 const newestNotes = (list) => {

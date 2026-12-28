@@ -456,6 +456,14 @@ function sameAuthor(a, b) {
   return mine.some((m) => theirs.some((t) => m === t || (m.length >= 4 && t.length >= 4 && editDistance(m, t, 2) <= 2)));
 }
 
+// Whether a change of an entry is news with a date of its own in the feed: a new status, the first rating, the first
+// review. Any other edit (paper copy, year, another rating, a reworded note) keeps the date (Max 2026-12-28).
+function isNews(was, e) {
+  if (e.status && e.status !== was.status) return true;
+  if (e.rating != null && was.rating == null) return true;
+  return !!publicNote(e.note || "").trim() && !publicNote(was.note || "").trim();
+}
+
 // Two entries for one work (one saved under an edition id): keep the fuller of each field.
 const RANK = { read: 3, abandoned: 2.5, reading: 2, want: 1, "": 0 };
 function mergeEntries(a, b) {
@@ -3107,7 +3115,8 @@ class Store {
     // and a book added after an import could land under older ones; a reader 2026-12-02, «рандомний порядок за день»).
     const last = Object.values(entries).reduce((m, e) => Math.max(m, e.order ?? -1), -1);
     const cur = entries[id] || { status: "", year: null, rating: null, note: "", copy: "", order: last + 1, added: new Date().toISOString().slice(0, 10) };
-    const next = { ...cur, ...patch, updated: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const next = { ...cur, ...patch, updated: now };
     const thisYear = Number(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" }).slice(0, 4));
     // A book on the shelf («Читаю», «Хочу прочитати») that becomes «Прочитано» was read now, unless a year came with it:
     // one tap on the book page sends only the status (Max 2026-12-25, «куди рік пропав»). A book new to the shelf gets
@@ -3119,10 +3128,11 @@ class Store {
     if (next.status === "read" && cur.status !== "read" && !patch.readOn && String(next.year) === today.slice(0, 4)) next.readOn = today;
     if (!next.kids) delete next.kids;
     if (!next.memo) delete next.memo;
+    if (entries[id] && !isNews(cur, next)) next.updated = cur.updated; // may be empty in rows from before 2026-10-20
     entries[id] = next;
     this.writeEntry(reader, id, next);
-    if (next.rating != null && next.rating !== (cur.rating ?? null)) this.logRating(reader, id, next.rating, next.updated, "site");
-    this.logReview(reader, id, cur.note, next.note, next.updated, "site");
+    if (next.rating != null && next.rating !== (cur.rating ?? null)) this.logRating(reader, id, next.rating, now, "site");
+    this.logReview(reader, id, cur.note, next.note, now, "site");
     return next;
   }
 
