@@ -780,7 +780,7 @@
 
   // Resolves to { data, small } with the marks drawn in, false for «Без позначок», null for «Скасувати»,
   // "retake" for «Перезняти» (after our camera; the sheet stays open for it).
-  function mark(url, retake = false, words = { hint: "Обведіть, що пояснити", go: ["Готово", "Готово"] }) {
+  function mark(url, retake = false, words = { hint: "Обведіть, що пояснити", go: ["Далі", "Далі"], word: true }) {
     return new Promise((resolve) => {
       const d = $("#paper-mark");
       d.dataset.mode = "mark";
@@ -802,6 +802,53 @@
         z.x = Math.min(mx, Math.max(-mx, z.x));
         z.y = Math.min(my, Math.max(-my, z.y));
         pic.style.transform = z.s > 1 ? `translate(${z.x}px, ${z.y}px) scale(${z.s})` : "";
+        tipAt();
+      };
+      // One circled word is explained over the photo at once, as a word selected in an e-book is (Max 2026-12-28);
+      // a longer passage waits for the button. Only a small stroke is asked about, and the model says whether it is a word.
+      const tip = $("#pm-word");
+      let tipBox = null; // the word's stroke, in shares of the photo
+      let asked = 0;
+      const noTip = () => (asked++, (tipBox = null), (tip.hidden = true));
+      noTip();
+      // Under the word, or above it when there is no room.
+      const tipAt = () => {
+        if (!tipBox) return;
+        const r = pic.getBoundingClientRect(), s = stage.getBoundingClientRect();
+        const x = r.left - s.left + ((tipBox.x0 + tipBox.x1) / 2) * r.width - tip.offsetWidth / 2;
+        const top = r.top - s.top + tipBox.y0 * r.height, bottom = r.top - s.top + tipBox.y1 * r.height;
+        const y = bottom + 10 + tip.offsetHeight < s.height ? bottom + 10 : top - 10 - tip.offsetHeight;
+        tip.style.left = `${Math.max(12, Math.min(s.width - tip.offsetWidth - 12, x))}px`;
+        tip.style.top = `${Math.max(4, Math.min(s.height - tip.offsetHeight - 4, y))}px`;
+      };
+      const explainWord = async (stroke) => {
+        const xs = stroke.map((p) => p[0]), ys = stroke.map((p) => p[1]);
+        const b = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+        const W = img.naturalWidth, H = img.naturalHeight, name = book?.path;
+        if (!words.word || !name || !W || b.x1 - b.x0 > 0.4 || b.y1 - b.y0 > 0.08) return;
+        const n = ++asked;
+        // The lines around the word with only this stroke on them: small, so the answer comes in about a second.
+        const w = Math.min(W, Math.max(0.75 * W, 1.6 * (b.x1 - b.x0) * W)), h = Math.min(H, (0.2 + b.y1 - b.y0) * H);
+        const x = Math.min(W - w, Math.max(0, ((b.x0 + b.x1) / 2) * W - w / 2)), y = Math.min(H - h, Math.max(0, ((b.y0 + b.y1) / 2) * H - h / 2));
+        const c = document.createElement("canvas");
+        c.width = Math.round(w);
+        c.height = Math.round(h);
+        const ctx = c.getContext("2d");
+        ctx.translate(-x, -y);
+        ctx.drawImage(img, 0, 0);
+        line(ctx, stroke, W, H);
+        const jpeg = Uint8Array.from(atob(c.toDataURL("image/jpeg", 0.85).split(",")[1]), (ch) => ch.charCodeAt(0));
+        free(c);
+        // No word, no network: nothing is shown, the button is there anyway.
+        const r = await window.reader.paperWord(name, new Blob([jpeg], { type: "image/jpeg" })).catch(() => null);
+        if (n !== asked || !r?.text) return;
+        const word = document.createElement("b");
+        word.textContent = r.word;
+        tip.replaceChildren(word, ` — ${r.text}`);
+        tip.hidden = false;
+        tipBox = b;
+        tipAt();
+        window.ReadingTime?.count("paper-word");
       };
       // To scale `s` from `from`, with the point that was at `m` now at `to` (all from the stage's middle).
       const zoom = (s, from, m, to) => {
@@ -828,16 +875,17 @@
         cv.style.height = `${r.height}px`;
         draw();
       };
-      const draw = (ctx = cv.getContext("2d"), w = cv.width, h = cv.height, onPhoto = false) => {
-        if (!onPhoto) ctx.clearRect(0, 0, w, h);
+      const line = (ctx, s, w, h) => {
         ctx.strokeStyle = "rgba(214, 40, 30, .85)";
         ctx.lineCap = ctx.lineJoin = "round";
-        for (const s of strokes) {
-          ctx.lineWidth = Math.max(3, w / 160) / s.thin;
-          ctx.beginPath();
-          s.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
-          ctx.stroke();
-        }
+        ctx.lineWidth = Math.max(3, w / 160) / s.thin;
+        ctx.beginPath();
+        s.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
+        ctx.stroke();
+      };
+      const draw = (ctx = cv.getContext("2d"), w = cv.width, h = cv.height, onPhoto = false) => {
+        if (!onPhoto) ctx.clearRect(0, 0, w, h);
+        for (const s of strokes) line(ctx, s, w, h);
         // One button: the photo, with or without marks, goes into the question field.
         $("#pm-go").textContent = words.go[strokes.length ? 1 : 0];
         $("#pm-clear").hidden = !strokes.length;
@@ -881,12 +929,14 @@
         if (cur.length === 1) {
           if (cur.far < 6) return;
           strokes.push(cur);
+          noTip();
         }
         cur.push(at(e));
         draw();
       };
       stage.onpointerup = stage.onpointercancel = (e) => {
         if (!ptrs.delete(e.pointerId)) return;
+        if (cur?.length > 1) explainWord(cur);
         cur = null;
         if (pinch && !ptrs.size) {
           pinch = null;
@@ -902,8 +952,9 @@
       };
       // Safari's own pinch would zoom the whole page.
       d.ongesturestart = d.ongesturechange = (e) => e.preventDefault();
-      $("#pm-clear").onclick = () => ((strokes.length = 0), draw());
+      $("#pm-clear").onclick = () => ((strokes.length = 0), noTip(), draw());
       const done = (v) => {
+        noTip();
         removeEventListener("resize", fit);
         d.onclose = null;
         d.close();
@@ -912,6 +963,7 @@
       };
       $("#pm-cancel").onclick = () => {
         if (!retake) return done(null);
+        noTip();
         removeEventListener("resize", fit);
         d.onclose = null;
         resolve("retake");

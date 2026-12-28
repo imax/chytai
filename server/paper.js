@@ -3,6 +3,8 @@
 // a cover becomes a title and author to find in the catalog; a page becomes text to select and explain.
 const Anthropic = require("@anthropic-ai/sdk");
 
+const { tidy: tidyWord, bare } = require("./word");
+
 const NAME = /^paper-[a-f0-9]{10}\.paper$/;
 // Models and effort: 2026-12-25 comparison, docs/reader/paper-books.md. Sonnet 5.6 always thinks a little, so its
 // max_tokens leaves room for that; Sonnet 5.5's thinking is turned off with "between_tools" ("disabled" is a 400).
@@ -30,6 +32,13 @@ Transcribe exactly as printed only the text the marks point to, in reading order
 - Join words hyphenated across line breaks; keep paragraphs, separated by a blank line.
 - If a page number is printed, put it on the first line inside the tags as "PAGE: <number>"; otherwise leave that line out.
 Put the transcription, and nothing else, between <text> and </text>. No comments, no description of the marks. If nothing readable is marked, answer <text></text>.`;
+
+// One marked word, explained over the photo at once, as a selected word is in an e-book (Max 2026-12-28). The model
+// itself tells a word or a name from a passage: 36 of 36 on a bench of six pages, about 1 s.
+const WORD_PROMPT = `This is a piece of a photo of a printed book's page. With a red stroke the reader marked something on it: circled or underlined it. First decide what is marked: the words inside the circle or right above the underline; a word the stroke cuts is marked when most of it is inside.
+- If it is one word, or one name of a few words («Том Соєр»), answer in exactly two lines. Line 1: that word or name exactly as printed (a word hyphenated across lines joined). Line 2: its meaning in this sentence, in Ukrainian: a plain synonym, or at most ten words, in everyday words a 12-year-old knows. For a word that is not Ukrainian, its Ukrainian translation as used here. For a name, who or what it is in a few words: a well-known real person or place as it is known; for a character of the book only what this text itself shows, or just «персонаж книжки»; never guess family ties, ranks or roles.
+- If it is anything more (a phrase, a sentence, several lines), or you can't read it, answer only NONE.
+No notes, no doubts, no preamble, no quotes, no full stop.`;
 
 // Only the page number (2026-11-04: transcribing the whole page for it was slow and its number got lost).
 const PAGENUM_PROMPT = `This is a photo of a printed book, one page or two facing pages, maybe at an angle. Find the printed page number (in a corner, at the top or bottom of the page, in the outer margin or beside the running head; for two pages, the right-hand page's; when only the left-hand page shows its number, as on a page that ends a chapter, that number plus one). Answer with the number only, digits, nothing else. If no page number is visible, answer "none".`;
@@ -83,6 +92,15 @@ async function readPage(apiKey, image, mediaType, marked = false, onPart = null)
     text = text.slice(m[0].length);
   } else if (tagged) page = Number(r.text.match(/^\s*PAGE:\s*(\d{1,5})/m)?.[1] || 0) || null; // the line before the tags
   return { text: text.trim().slice(0, 20000), page, usage: r.usage, model: r.model };
+}
+
+// { word, text } of the one word marked on this piece of a photo, or neither when it is more than a word.
+async function readWord(apiKey, image, mediaType, { title = "", author = "" } = {}) {
+  const book = title ? `\nThe book: «${title}»${author ? `, ${author}` : ""}` : "";
+  const r = await ask(apiKey, COVER_MODEL, WORD_PROMPT + book, image, mediaType, { maxTokens: 300, opts: COVER_OPTS });
+  const [word = "", ...rest] = r.text.split("\n").map((x) => x.trim()).filter(Boolean);
+  const text = rest.length && !/^NONE\b/.test(word) ? bare(tidyWord(rest[0], 200), word) : "";
+  return { ...(text ? { word: word.slice(0, 80), text } : {}), usage: r.usage, model: r.model };
 }
 
 // Sonnet first; when it sees no number, Opus looks again (bot №18, 2026-12-02: three photos of one book in a row
@@ -189,4 +207,4 @@ function listEntry(name, p, u, coverAt = 0) {
   };
 }
 
-module.exports = { NAME, readCover, readTitlePage, readPage, readPageNumber, updateStory, suggest, tidy, stripImages, listEntry };
+module.exports = { NAME, readCover, readTitlePage, readPage, readPageNumber, readWord, updateStory, suggest, tidy, stripImages, listEntry };

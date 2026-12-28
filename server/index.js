@@ -4850,13 +4850,13 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   tellQuotes(req.acct, name);
   res.json({ ok: true });
 });
-// A photo of a cover (?kind=cover), of a page (?kind=page) or of the text marked on it (?kind=marked), JPEG or PNG, read by Claude. The photo is not kept.
+// A photo of a cover (?kind=cover), of a page (?kind=page), of the text marked on it (?kind=marked) or of one marked word (?kind=word&book=<paper book>), JPEG or PNG, read by Claude. The photo is not kept.
 // `stream=1` (a page or a marked text for a note): lines of JSON, { part: the text so far } while it is read, then the
 // whole answer, or { error }.
 api.post("/paper/scan", guestsCannot("Без входу фото не розпізнаються."), aiBudget, express.raw({ type: () => true, limit: "8mb" }), async (req, res) => {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return res.status(500).json({ error: "На сервері не налаштовано ключ Claude API." });
-  const kind = ["page", "marked", "pagenum"].includes(req.query.kind) ? req.query.kind : "cover";
+  const kind = ["page", "marked", "pagenum", "word"].includes(req.query.kind) ? req.query.kind : "cover";
   const type = String(req.headers["content-type"] || "");
   const mediaType = /png/.test(type) ? "image/png" : /webp/.test(type) ? "image/webp" : "image/jpeg";
   if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: "Немає фото." });
@@ -4868,9 +4868,9 @@ api.post("/paper/scan", guestsCannot("Без входу фото не розпі
   const onPart = live && ((part) => part.length > sent.length && line({ part: (sent = part) }));
   try {
     const t0 = Date.now();
-    const r = kind === "pagenum" ? await paper.readPageNumber(apiKey, req.body, mediaType) : kind !== "cover" ? await paper.readPage(apiKey, req.body, mediaType, kind === "marked", onPart || null) : await paper.readCover(apiKey, req.body, mediaType);
+    const r = kind === "word" ? await paper.readWord(apiKey, req.body, mediaType, userState(req.acct).paper?.[String(req.query.book || "")]) : kind === "pagenum" ? await paper.readPageNumber(apiKey, req.body, mediaType) : kind !== "cover" ? await paper.readPage(apiKey, req.body, mediaType, kind === "marked", onPart || null) : await paper.readCover(apiKey, req.body, mediaType);
     const { usage, model, calls, ...out } = r;
-    for (const c of calls || [{ model, usage }]) recordExplain(req, c);
+    for (const c of calls || [{ model, usage }]) recordExplain(req, c, { count: kind !== "word" });
     if (kind === "pagenum") {
       console.log(`paper: page number ${out.page || "none"}, ${calls.length} call(s), ${Date.now() - t0} ms`);
       pagenumSeen(req, out.page, req.body);

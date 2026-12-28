@@ -2303,10 +2303,14 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pm-head { padding-top: calc(env(safe-area-inset-top) + 12px); font-size: 14px; color: #c9c3b6; }
 .pm-head .r-link { outline: none; color: #f2efe8; font-size: 15px; background: none; border: none; cursor: pointer; padding: 6px 0; text-decoration: none; }
 .pm-head #pm-clear[hidden] { visibility: hidden; display: inline; }
-.pm-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; overflow: hidden; touch-action: none; }
+.pm-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; overflow: hidden; touch-action: none; }
 .pm-pic { position: relative; line-height: 0; }
 #pm-img { display: block; max-width: calc(100vw - 24px); max-height: calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #pm-canvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
+/* A circled word's meaning over the photo (paper.js mark), as on the card of a word selected in an e-book. */
+#pm-word { position: absolute; left: 0; top: 0; width: max-content; max-width: min(320px, calc(100% - 24px)); padding: 10px 14px; border-radius: 12px; background: #f7f4ee; color: #1b1a17; font: 400 16px/1.4 var(--m-serif); box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .6); pointer-events: none; }
+#pm-word[hidden], #paper-mark[data-mode="cam"] #pm-word { display: none; }
+#pm-word b { font-weight: 600; }
 .pm-foot { padding-bottom: calc(env(safe-area-inset-bottom) + 14px); justify-content: center; }
 .pm-foot .r-pill-line { color: #f2efe8; border-color: #6b675f; background: none; }
 .pm-foot .r-pill:disabled { opacity: .45; }

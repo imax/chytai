@@ -1707,6 +1707,8 @@
     paperSeen: (name) => api("POST", `/api/paper/${encodeURIComponent(name)}/seen`, {}).catch(() => {}),
     // `learn`: a paper book's name; its page then goes into what the reader has read (a page photo without a question).
     paperScan: async (kind, blob, learn = "") => (await api("POST", `/api/paper/scan?${new URLSearchParams({ kind, ...(learn ? { learn } : {}) })}`, blob)).json(),
+    // One word marked on a photo, a piece of it: { word, text }, or {} when more than a word is marked.
+    paperWord: async (name, blob) => (await api("POST", `/api/paper/scan?${new URLSearchParams({ kind: "word", book: name })}`, blob)).json(),
     // The same for a note: `onPart(text so far)` while the photo is read, then the whole answer.
     paperScanLive: async (kind, blob, onPart) => {
       const res = await api("POST", `/api/paper/scan?${new URLSearchParams({ kind, stream: "1" })}`, blob);
