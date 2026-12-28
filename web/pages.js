@@ -546,11 +546,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     </article>
     ${series(book, inLibrary)}
     ${cycle(book, inLibrary, user)}
-    ${readers.length ? `<section class="block" data-block="readers">
-      ${label("У читачів")}
-      ${rateBars(readers)}
-      ${bookReaders(readers, book, user)}
-    </section>` : ""}
+    ${bookReaders(readers, book, user)}
     ${bookQuote && !ru ? `<section class="block" data-block="quote">${label("Цитата")}<figure class="book-quote"><blockquote>«${esc(nest(bookQuote.text))}»</blockquote>${bookQuote.page ? `<figcaption>стор. ${bookQuote.page}</figcaption>` : ""}</figure></section>` : ""}
     ${moreRead && !ru ? moreBlock(moreRead, readUrl) : ""}
     ${/* No block when the club has no topic about the book (Max 2026-11-27, bot №90). */ ru || !club.length ? "" : `<section class="block" data-block="club">${label("Клуб Chytai")}<div class="club-topics">${club.map((t) => clubRow(t, { book: false })).join("")}</div></section>`}
@@ -778,14 +774,19 @@ function rateBars(readers) {
   const max = Math.max(...by);
   return `<div class="dy-bars rate-bars" role="img" aria-label="${attr(by.map((n, i) => `${i + 1}★: ${n}`).reverse().join(", "))}">${by.map((n, i) => `<span class="dy-bar${n === max ? " cur" : ""}"><em>${n || ""}</em><i style="height:${Math.round((n / max) * 66)}px"></i><small>★ ${i + 1}</small></span>`).join("")}</div>`;
 }
-// The readers under the bars: notes one by one, then everyone else as names in groups by status (Max 2026-12-28).
-const READER_GROUPS = [["read", "Прочитали"], ["reading", "Читають"], ["want", "Хочуть прочитати"], ["abandoned", "Покинули"], ["shelf", "На полиці"]];
-const readerGroup = ({ entry: e, now }) => (e.note ? "" : now ? "reading" : e.status || (e.rating != null ? "read" : "shelf"));
+// «У читачів»: notes one by one, the bars, then names in groups by status; who reads it now or has it with no status
+// stands in no group, and with nothing to show there is no block (Max 2026-12-28).
+const READER_GROUPS = [["read", "Прочитали"], ["want", "Хочуть прочитати"], ["abandoned", "Покинули"]];
+const readerGroup = ({ entry: e, now }) => (e.note ? "" : now ? "reading" : e.status || (e.rating != null ? "read" : ""));
 function bookReaders(list, book, user) {
   const notes = list.filter((r) => r.entry.note);
   const name = ({ name, href, entry: e }) => `<a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? `&nbsp;<span class="muted">★&nbsp;${uk(e.rating)}</span>` : ""}`;
   const groups = READER_GROUPS.map(([k, title]) => [title, list.filter((r) => readerGroup(r) === k)]).filter(([, l]) => l.length);
-  return `<div class="book-readers">${notes.map((r) => review(r, book.id, heart(r.like, user, book.href))).join("")}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}</div>`;
+  const body = `${notes.map((r) => review(r, book.id, heart(r.like, user, book.href))).join("")}${rateBars(list)}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}`;
+  return body && `<section class="block" data-block="readers">
+      ${label("У читачів")}
+      <div class="book-readers">${body}</div>
+    </section>`;
 }
 
 // The book's own actions (Max, 2026-10-30: the «⋯» menu was «unwieldy» on free books and «overwhelming» on the
