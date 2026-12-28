@@ -9,17 +9,19 @@
 //   Ukrainian book (or the Ukrainian translation of a work) → Yakaboo, Книгарня «Є».
 //   A work with no Ukrainian translation, in Latin letters → Google Play (Books API), Amazon.
 // Only books a reader did something with: «Хочу прочитати» first (most wanted first), then the rest of
-// store.withReaders(). $15 a Kyiv day at most (Max 2026-12-19), ~3–4 cents a book.
+// store.withReaders(). $3 a Kyiv day at most (the first pass over 4,500 books went at $15, Max 2026-12-19), ~3 cents a
+// book, nearly all of it the searches ($0.01 each).
 // Kept: meta `direct:links` {work id: {y, e, a, p}} (each [url, format] or Play's [url, format, price]), `direct:tried`
-// {id: [day, found]} (a book with every shop found again after 180 days, else after 30), `direct:day` (the day's
-// spend). The web process reads the map every ten minutes (linkFor, withDirect), like bookflow.js.
+// {id: [day, found, day of the last full search]}: everything is looked for again after 180 days; in between only the
+// shops still missing, by one search each, after 30 days and then every 90. `direct:day` (the day's spend). The web process reads the map every ten minutes (linkFor, withDirect), like bookflow.js.
 const { isRussian } = require("./store");
 
 const MODEL = "claude-haiku-5-5";
-const DAY_USD = 15; // Max 2026-12-19: «15 на день для цієї задачі»
+const DAY_USD = 3; // was 15 for the first pass; Max 2026-12-28: spend less
 const RUN_MS = 20 * 60 * 1000;
 const AGAIN_FOUND = 180;
 const AGAIN_MISSED = 30;
+const AGAIN_MISSED_TWICE = 90;
 const AGAIN_PRICE = 7; // a Yakaboo page's price and stock are read again after a week
 const PRICE_MS = 8 * 60 * 1000; // of a run's 20 minutes, prices first
 const SHOPS = {
@@ -197,9 +199,13 @@ class DirectLinks {
     const s = this.store;
     const ids = this.order();
     const tried = JSON.parse(this.db.get("direct:tried") || "{}");
+    const links = JSON.parse(this.db.get("direct:links") || "{}");
+    const age = (day) => dayNum(now) - dayNum(day);
+    const full = (id) => !tried[id] || age(tried[id][2] || tried[id][0]) >= AGAIN_FOUND;
     const due = (id) => {
-      const t = tried[id];
-      return !t || dayNum(now) - dayNum(t[0]) >= (t[1] === "all" ? AGAIN_FOUND : AGAIN_MISSED);
+      if (full(id)) return true;
+      const [last, found, first = last] = tried[id];
+      return found !== "all" && age(last) >= (first === last ? AGAIN_MISSED : AGAIN_MISSED_TWICE);
     };
     const out = [];
     const seen = new Set();
@@ -208,7 +214,7 @@ class DirectLinks {
       seen.add(b.id);
       if (!due(b.id)) return;
       const isbn = kind === "uk" ? String(b.isbn || (b.editions || []).map((e) => e.isbn).find((x) => /^97[89](617|966)/.test(String(x || ""))) || "").replace(/[^0-9X]/gi, "") : "";
-      out.push({ id: b.id, kind, q: { title: b.title, author: b.author || "", isbn } });
+      out.push({ id: b.id, kind, q: { title: b.title, author: b.author || "", isbn }, ...(full(b.id) ? {} : { have: links[b.id] || {}, first: tried[b.id][2] || tried[b.id][0] }) });
     };
     for (const id of ids) {
       const b = s.book(id);
@@ -365,14 +371,15 @@ class DirectLinks {
   }
 
   // A shop's page for the book: ISBN («Є» finds most by it), then «title» + surname, then the title alone.
-  async shopFor(shop, q, day) {
+  // `once` (a shop that had no page before is asked again): the first of these only.
+  async shopFor(shop, q, day, once = false) {
     const t = plainTitle(q.title);
     const tries = [];
     if (q.isbn && shop !== "y") tries.push(`"${q.isbn}"`);
     tries.push(`"${t}" ${surname(q.author)}`.trim());
     if (q.isbn && shop === "y") tries.push(`"${q.isbn}"`);
     tries.push(`"${t}" ${shop === "a" ? "book" : "книга"}`);
-    for (const query of tries) {
+    for (const query of once ? tries.slice(0, 1) : tries) {
       if (day.usd >= DAY_USD) return null;
       const got = await this.ask(shop, q, query, day);
       if (!got) continue;
@@ -402,21 +409,24 @@ class DirectLinks {
     return { link: v ? [v.saleInfo.buyLink, "e-book", price] : null, isbn };
   }
 
+  // `task.have` = the links kept from the last search: those shops are not asked again.
   async one(task, day) {
     const found = {};
+    const have = task.have || {};
+    const shop = (s, q) => have[s] || this.shopFor(s, q, day, !!task.have);
     if (task.kind === "uk") {
-      for (const s of ["y", "e"]) found[s] = await this.shopFor(s, task.q, day);
+      for (const s of ["y", "e"]) found[s] = await shop(s, task.q);
     } else {
       let q = task.q;
       try {
         const g = await this.play(q);
-        found.p = g.link;
+        found.p = g.link || have.p || null;
         if (g.isbn) q = { ...q, isbn: g.isbn };
       } catch (e) {
         this.err(e);
-        found.p = undefined; // not asked: try Google again next time
+        found.p = have.p; // not asked: try Google again next time
       }
-      found.a = await this.shopFor("a", q, day);
+      found.a = await shop("a", q);
     }
     return found;
   }
@@ -481,7 +491,7 @@ class DirectLinks {
         if (Object.keys(row).length) links[task.id] = row;
         else delete links[task.id];
         const all = Object.values(found).every((v) => v);
-        tried[task.id] = [now, all ? "all" : Object.keys(row).join("")];
+        tried[task.id] = [now, all ? "all" : Object.keys(found).filter((k) => found[k]).join(""), task.first || now];
         day.books++;
         done++;
         this.db.set("direct:links", JSON.stringify(links));
