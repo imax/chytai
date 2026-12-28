@@ -73,7 +73,7 @@ class Megogo {
   linkFor(book) {
     if (!book) return null;
     if (!this.cache || Date.now() - this.cache.at > 10 * 60 * 1000) this.cache = { at: Date.now(), links: JSON.parse(this.db.get("megogo:links") || "null")?.links || {} };
-    const l = this.cache.links[this.store.canonical(book.id)] || this.cache.links[book.id];
+    const l = this.store.rowOf(this.cache.links, book.id);
     return l ? { url: l[0], price: l[1], status: l[2], brand: l[3] || "", date: l[4] || "" } : null;
   }
 

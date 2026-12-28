@@ -27,7 +27,7 @@ class BookFlow {
       const st = JSON.parse(this.db.get("bookflow:links") || "null");
       this.cache = { at: Date.now(), links: st?.links || {}, prices: st?.prices || null };
     }
-    const l = this.cache.links[this.store.canonical(book.id)] || this.cache.links[book.id];
+    const l = this.store.rowOf(this.cache.links, book.id);
     if (!l) return null;
     const p = this.cache.prices || {};
     return { name: "BookFlow", url: l[0], free: !!l[1], once: Number(p.one_time) || 0, month: Number(p.subscription_month) || 0 };

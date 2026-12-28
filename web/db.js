@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS steps (reader TEXT NOT NULL, step TEXT NOT NULL, at T
 CREATE TABLE IF NOT EXISTS job_runs (job TEXT NOT NULL, how TEXT NOT NULL, started TEXT NOT NULL, ms INTEGER NOT NULL, ok INTEGER NOT NULL, note TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS job_runs_started ON job_runs (started);
 CREATE INDEX IF NOT EXISTS job_runs_job ON job_runs (job, started);
--- When a reader set or changed a rating (draw.js, Max 2026-10-28): entries.updated moves on any change.
+-- When a reader set or changed a rating (draw.js, Max 2026-10-28): entries.updated doesn't move on a changed rating.
 CREATE TABLE IF NOT EXISTS rated (reader TEXT NOT NULL, book TEXT NOT NULL, rating REAL NOT NULL, at TEXT NOT NULL, how TEXT NOT NULL);
 -- A shelf brought in one go (an import of 10 books or more): one line «N книжок на полиці» in the /community feed
 -- (Max, 2026-11-02), as the imported entries themselves are dated by when they were read and sit deep in it.

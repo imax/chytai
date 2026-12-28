@@ -28,6 +28,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   The profile /@nick shows the same picture.
 - Shelf quick picks (`.shelf-picks`, app.js `filters.pick`): «4,5+», «Українською», the reader's 3 biggest families;
   rows carry `data-fam` and `data-uk`.
+- `entries.updated` dates an entry in the feed and among a book's reviews: it moves on a new status, the first rating or
+  the first review only (store.js `isNews`); any other edit keeps it.
 - /community feed (social.js `feed({ shelves: true })`): an import of 10+ books is one line «+N книжок на полиці»; a
   reader's rows of one Kyiv day with one status and no note fold into one line with covers (wishes from 2, the rest
   from 3, `dayKey`). Since 2026-12-22 rated rows fold too (Max: @ternovyi's 19 ratings in a night filled five

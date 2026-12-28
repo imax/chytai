@@ -2,8 +2,8 @@
 // поставив оцінку хоча б одній книжці»). Plan: the «Щотижневий розіграш» doc. A week runs Friday 00:00 to
 // Thursday 23:59 Kyiv, so the Friday 9:30 letter can name the winner; the first week starts on START (a
 // Monday) and is shorter. A reader takes part after pressing «Беру участь» (readers.draw, which is also the
-// agreement to the rules) and rating at least one book that week (the `rated` log: entries.updated moves on
-// any change). One chance per person however many books: more chances for more stars would bring stars for
+// agreement to the rules) and rating at least one book that week (the `rated` log: entries.updated is
+// not moved by a changed rating). One chance per person however many books: more chances for more stars would bring stars for
 // unread books. Not counted: the owner, throwaway mail, a second account on the same mailbox (dots and
 // +tags in Gmail), a book the reader typed in by hand that nobody else has. Who wins is picked from the
 // frozen list and a public random number (drand), so anyone can check it; that part comes with the admin tool.

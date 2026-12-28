@@ -456,6 +456,14 @@ function sameAuthor(a, b) {
   return mine.some((m) => theirs.some((t) => m === t || (m.length >= 4 && t.length >= 4 && editDistance(m, t, 2) <= 2)));
 }
 
+// Whether a change of an entry is news with a date of its own in the feed: a new status, the first rating, the first
+// review. Any other edit (paper copy, year, another rating, a reworded note) keeps the date (Max 2026-12-28).
+function isNews(was, e) {
+  if (e.status && e.status !== was.status) return true;
+  if (e.rating != null && was.rating == null) return true;
+  return !!publicNote(e.note || "").trim() && !publicNote(was.note || "").trim();
+}
+
 // Two entries for one work (one saved under an edition id): keep the fuller of each field.
 const RANK = { read: 3, abandoned: 2.5, reading: 2, want: 1, "": 0 };
 function mergeEntries(a, b) {
@@ -1764,16 +1772,28 @@ class Store {
     } catch {
       /* no hand-confirmed matches */
     }
+    const main = new Set(matches.main || []);
     const decided = this.decisions();
     const no = new Set([...matches.different, ...decided.different].map((p) => p.join("|")));
 
     // 1. Shelf items that share an ISBN or an author+title are one work.
     const groups = new Map(); // key -> group (array of {shelf,item})
     const groupOf = new Map(); // item id -> group
+    // A group that joined another leaves its keys behind: they lead to the group it went into. An item already in
+    // the key's group stays there. Without either, an item went to a group of its own that took the work's page and
+    // left its other editions out of it (Клаузевіц «Про війну» without Лабораторія's, 2026-12-28).
+    const movedTo = new Map(); // emptied group -> the group it joined
+    const groupAt = (key) => {
+      let g = groups.get(key);
+      while (movedTo.has(g)) g = movedTo.get(g);
+      return g;
+    };
     const join = (key, si) => {
       const g = groupOf.get(si.item.id);
-      const other = groups.get(key);
-      if (other && g && other !== g) {
+      const other = groupAt(key);
+      if (other && other === g) return;
+      if (other && g) {
+        movedTo.set(g, other);
         for (const m of g) (other.includes(m) || other.push(m), groupOf.set(m.item.id, other));
       } else if (other && !g) (other.push(si), groupOf.set(si.item.id, other));
       else if (!other && g) groups.set(key, g);
@@ -1793,7 +1813,7 @@ class Store {
     for (const si of this.shelfItems.values()) {
       const it = si.item;
       const ik = `isbn:${isbnKey(it.isbn)}`;
-      if (isbnKey(it.isbn).length >= 10 && (!groups.has(ik) || alike(groups.get(ik)[0].item, it))) join(ik, si);
+      if (isbnKey(it.isbn).length >= 10 && (!groups.has(ik) || alike(groupAt(ik)[0].item, it))) join(ik, si);
       if (workTitle(it.title) && norm(it.author)) {
         join(`at:${norm(it.author)}|${workTitle(it.title)}`, si);
         (titled.get(workTitle(it.title)) || titled.set(workTitle(it.title), new Set()).get(workTitle(it.title))).add(norm(it.author));
@@ -1927,7 +1947,7 @@ class Store {
       const build = (vs) => {
         const out = new Set(vs0.filter((v) => !vs.includes(v)).map((v) => v.si));
         const libs = libs0.filter((si) => !out.has(si));
-        const whole = [...(groups.get(key) || []).filter((si) => !vs.some((v) => v.si === si) && !out.has(si)), ...libs.filter((si) => !vs.some((v) => v.si === si))];
+        const whole = [...(groupAt(key) || []).filter((si) => !vs.some((v) => v.si === si) && !out.has(si)), ...libs.filter((si) => !vs.some((v) => v.si === si))];
         const all = [...vs.map((v) => v.si), ...whole];
         if (!vs.length || new Set(all.map((si) => norm(si.item.title))).size < 2) return null;
         if (all.some((si) => genres(si.item).includes("комікси"))) return null;
@@ -2103,13 +2123,32 @@ class Store {
       return null;
     };
 
+    // Among a work's paper editions equally on sale, one printed since 2022 leads (Max 2026-12-28). Most shops give no
+    // year: then it is the year another shop gives the same ISBN, or the ISBN itself (978-617-8… is given out since
+    // 2022). A page Max settled by hand (an edit, a cover, «Лишити цю», «main») keeps its edition.
+    const isbnYear = new Map();
+    for (const { item: it } of this.shelfItems.values()) {
+      const [k, y] = [isbnKey(it.isbn), Number(it.year) || 0];
+      if (k.length >= 10 && y > 1900) isbnYear.set(k, Math.min(isbnYear.get(k) || y, y));
+    }
+    const recent = (si) => {
+      const it = si.item;
+      if (it.format !== "папір" || !it.cover || it.bundle || it.volWork || /(том|випуск)\s*\d/iu.test(it.title) || this.comicLike(si)) return false; // not volumes, not comics
+      const y = Number(it.year) || isbnYear.get(isbnKey(it.isbn)) || 0;
+      return y ? y >= 2022 : String(it.isbn || "").replace(/\D/g, "").startsWith("9786178");
+    };
+    const picked = Object.keys(matches.covers || {}).map((k) => this.db.prepare("SELECT id FROM slugs WHERE slug = ?").get(k)?.id || k);
+    const byHand = new Set([...Object.keys(this.edits()), ...picked, ...decided.same.map(([keep]) => keep)]);
+
     const seen = new Set();
     for (const g of new Set(groupOf.values())) {
       // A group can list an item twice after merges (a stale group joined again); counted twice, the work's
       // own item was hidden as its shelf's second edition and the work left search («Тигролови», 2026-10-28).
       // A new jacket («Керрі + суперобкладинка») is never the work's own page while the plain edition is there.
       const jacket = (it) => (JACKET.test(it.title || "") ? 1 : 0);
-      const sorted = [...new Set(g)].sort((a, b) => (a.item.numDup ? 1 : 0) - (b.item.numDup ? 1 : 0) || (a.item.edition ? 1 : 0) - (b.item.edition ? 1 : 0) || jacket(a.item) - jacket(b.item) || FMT(a.item.format) - FMT(b.item.format) || (PICK[a.item.status] ?? 9) - (PICK[b.item.status] ?? 9) || a.item.id.localeCompare(b.item.id, "en", { numeric: true }));
+      const fresh = new Set(g.length > 1 && !g.some((si) => byHand.has(si.item.id)) ? g.filter(recent) : []);
+      // The edition Max picked (matches.json «main») leads: its cover, text and publisher are the page's.
+      const sorted = [...new Set(g)].sort((a, b) => (main.has(b.item.id) ? 1 : 0) - (main.has(a.item.id) ? 1 : 0) || (a.item.numDup ? 1 : 0) - (b.item.numDup ? 1 : 0) || (a.item.edition ? 1 : 0) - (b.item.edition ? 1 : 0) || jacket(a.item) - jacket(b.item) || FMT(a.item.format) - FMT(b.item.format) || (PICK[a.item.status] ?? 9) - (PICK[b.item.status] ?? 9) || (fresh.has(b) ? 1 : 0) - (fresh.has(a) ? 1 : 0) || a.item.id.localeCompare(b.item.id, "en", { numeric: true }));
       const canonical = g.map((si) => bookOf(si.item)).find(Boolean) || sorted[0].item.id;
       this.editions.set(canonical, sorted);
       const perShelf = new Set();
@@ -2422,6 +2461,13 @@ class Store {
 
   canonical(id) {
     return this.aliases.get(id) || id;
+  }
+
+  // A shop feed's row for a work, from a map by the id that led the page when the feed was read: another edition may
+  // lead it now (matches.json «main», a new edition), and an unchanged feed (304) is not matched again.
+  rowOf(links, id) {
+    const c = this.canonical(id);
+    return links[c] || links[id] || (this.editions.get(c) || []).map((e) => links[e.item.id]).find(Boolean);
   }
 
   // Shelf items worth a card: one per work per shelf.
@@ -3107,7 +3153,8 @@ class Store {
     // and a book added after an import could land under older ones; a reader 2026-12-02, «рандомний порядок за день»).
     const last = Object.values(entries).reduce((m, e) => Math.max(m, e.order ?? -1), -1);
     const cur = entries[id] || { status: "", year: null, rating: null, note: "", copy: "", order: last + 1, added: new Date().toISOString().slice(0, 10) };
-    const next = { ...cur, ...patch, updated: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const next = { ...cur, ...patch, updated: now };
     const thisYear = Number(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" }).slice(0, 4));
     // A book on the shelf («Читаю», «Хочу прочитати») that becomes «Прочитано» was read now, unless a year came with it:
     // one tap on the book page sends only the status (Max 2026-12-25, «куди рік пропав»). A book new to the shelf gets
@@ -3119,10 +3166,11 @@ class Store {
     if (next.status === "read" && cur.status !== "read" && !patch.readOn && String(next.year) === today.slice(0, 4)) next.readOn = today;
     if (!next.kids) delete next.kids;
     if (!next.memo) delete next.memo;
+    if (entries[id] && !isNews(cur, next)) next.updated = cur.updated; // may be empty in rows from before 2026-10-20
     entries[id] = next;
     this.writeEntry(reader, id, next);
-    if (next.rating != null && next.rating !== (cur.rating ?? null)) this.logRating(reader, id, next.rating, next.updated, "site");
-    this.logReview(reader, id, cur.note, next.note, next.updated, "site");
+    if (next.rating != null && next.rating !== (cur.rating ?? null)) this.logRating(reader, id, next.rating, now, "site");
+    this.logReview(reader, id, cur.note, next.note, now, "site");
     return next;
   }
 
