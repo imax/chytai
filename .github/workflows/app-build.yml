@@ -52,8 +52,20 @@ jobs:
           EXPO_ASC_ISSUER_ID: d9a2c344-6f99-434e-bc3e-ac56381bd61d
           EXPO_APPLE_TEAM_ID: QFMJ75865U
           EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
-      # The first Android build makes the signing key on EAS; keep it there, Google Play ties the app to it.
+      # The first Android build makes the signing key on EAS by itself (eas-cli needs no Mac for it since 2026); keep it
+      # there, Google Play ties the app to it (as the upload key; the app's own key is Google's, Play App Signing).
       - if: inputs.platform == 'android'
         run: eas build --platform android --profile preview --non-interactive --no-wait
+      # Waits for the bundle and keeps it with the run («play-bundle»), so it can be checked and uploaded to Play Console.
       - if: inputs.platform == 'android-play'
-        run: eas build --platform android --profile production --non-interactive --no-wait
+        run: |
+          eas build --platform android --profile production --non-interactive --json > build.json
+          url=$(jq -r '.[0].artifacts.applicationArchiveUrl // .[0].artifacts.buildUrl' build.json)
+          jq -r '.[0] | "version \(.appVersion) (\(.appBuildVersion)), \(.status)"' build.json
+          curl -fsSL "$url" -o chytai.aab
+      - if: inputs.platform == 'android-play'
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-bundle
+          path: app/chytai.aab
+          retention-days: 30

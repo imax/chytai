@@ -20,7 +20,7 @@
 
 ## Android
 
-Перший Android-білд створює ключ підпису на EAS, тому його запускають один раз з Mac інтерактивно (`eas build -p android --profile preview`, на питання про keystore відповісти Yes). Далі `app-build.yml` з `platform: android` дає APK за посиланням, `android-play` дає бандл для Google Play.
+Ключ підпису перший Android-білд створює на EAS сам, Mac для цього не потрібен. `app-build.yml` з `platform: android` дає APK за посиланням, `android-play` дає бандл для Google Play: він лежить у самому запуску як артефакт `play-bundle`.
 
 ## Як це налаштовано (зроблено 2026-10-14)
 
