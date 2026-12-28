@@ -833,11 +833,9 @@
         ctx.strokeStyle = "rgba(214, 40, 30, .85)";
         ctx.lineCap = ctx.lineJoin = "round";
         for (const s of strokes) {
-          ctx.lineWidth = Math.max(3, w / 160) / (s.length === 1 ? 2 : s.thin);
+          ctx.lineWidth = Math.max(3, w / 160) / s.thin;
           ctx.beginPath();
-          // A tap: an oval about a word wide around it (a lone point drew nothing, yet the photo went as marked).
-          if (s.length === 1) ctx.ellipse(s[0][0] * w, s[0][1] * h, w * 0.07, w * 0.026, 0, 0, 7);
-          else s.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
+          s.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
           ctx.stroke();
         }
         // One button: the photo, with or without marks, goes into the question field.
@@ -857,7 +855,7 @@
         ptrs.set(e.pointerId, e);
         if (ptrs.size === 2) {
           // The second finger: what the first one drew on its way to the pinch goes, a real stroke stays.
-          if (cur && cur.far < 24) strokes.splice(strokes.indexOf(cur), 1), draw();
+          if (cur?.length > 1 && cur.far < 24) strokes.splice(strokes.indexOf(cur), 1), draw();
           cur = null;
           pinch = { ...two(), from: { ...z } };
           return;
@@ -868,8 +866,6 @@
         cur.thin = Math.min(2, z.s);
         cur.from = [e.clientX, e.clientY];
         cur.far = 0;
-        strokes.push(cur);
-        draw();
       };
       stage.onpointermove = (e) => {
         if (!ptrs.has(e.pointerId)) return;
@@ -881,8 +877,11 @@
         }
         if (!cur) return;
         cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.from[0], e.clientY - cur.from[1]));
-        // A finger never stands quite still: under 6 px it is a tap.
-        if (cur.length === 1 && cur.far < 6) return;
+        // A finger never stands quite still: under 6 px it is a tap, which marks nothing (Max 2026-12-28).
+        if (cur.length === 1) {
+          if (cur.far < 6) return;
+          strokes.push(cur);
+        }
         cur.push(at(e));
         draw();
       };

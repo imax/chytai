@@ -52,7 +52,6 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   shows «Повернути» for 8 s and only then deletes it on the server; saving the same passage meanwhile keeps it
   (`keepNote`). «Копіювати» beside it is `copyNote`, as on the notes wall (home.md).
   Marking a photo (`mark` in paper.js; Max 2026-12-28): two fingers (or the wheel) zoom it up to 5×, one finger always
-  draws; zoomed in, the line is half as thick. A tap (under 6 px) draws a thin oval a word wide, and the prompts
-  (src/ai.js, `MARKED_PROMPT`) take it as the one word at its centre: 4 test photos, Opus and Sonnet named the tapped
-  word each time (now and then with a neighbour, «with Spengler»). The gestures listen on `.pm-stage`, not the canvas:
+  draws; zoomed in, the line is half as thick. A tap (under 6 px) marks
+  nothing: an oval round the tapped word lived for an hour, Max: «Фігня». The gestures listen on `.pm-stage`, not the canvas:
   the second finger may land beside the photo. UI count `paper-zoom`.
