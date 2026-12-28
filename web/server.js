@@ -36,6 +36,7 @@ const { Reviews } = require("./reviews");
 const { Advice } = require("./advice");
 const { Lists, fanBooks } = require("./lists");
 const { ClubMail } = require("./clubmail");
+const { NewsMail } = require("./newsmail");
 const bg = require("./jobs"); // background jobs in their own process (main.js, jobs.js)
 
 const ROOT = path.join(__dirname, "..");
@@ -2824,6 +2825,7 @@ pages.setStats((id) => social.stats(id));
 // 2026-10-20: «Включаємо на всіх»); WEB_DIGEST_TO=owner limits it to the owner again.
 const digest = new Digest({ store, auth, social, lists, club, libraries, events: calForLetter, site: SITE, ownerId: OWNER_ID, to: process.env.WEB_DIGEST_TO === "owner" ? "owner" : "all" });
 // A letter to every reader about a new Club topic once someone answers it (clubmail.js, Max 2026-11-04).
+const newsMail = new NewsMail({ store, auth, digest, site: SITE });
 const clubMail = new ClubMail({ store, auth, club, digest, site: SITE, ownerId: OWNER_ID });
 // Off from 2026-11-10, back since 2026-12-26 (Max).
 bg.every("club-topic-mail", 5 * 60 * 1000, () => clubMail.run(), { db: store.db, first: 3 * 60 * 1000 });
@@ -5442,7 +5444,7 @@ app.post("/api/digest", owner, async (req, res) => {
 const letterPage = (req, res, error = "", values = null) => {
   const w = digest.weekend();
   const weekend = values || (w ? { id: w.book, book: `${SITE}${store.href(w.book)}`, note: w.note, title: store.book(w.book)?.title } : { book: "", note: "" });
-  res.status(error ? 400 : 200).send(pages.letterEditorPage({ user: req.user, editorial: digest.editorial(), weekend, weekends: digest.sentWeekends(), error, sent: digest.sentEditorials(), audiences: AUDIENCES, counts: digest.audienceCounts(), next: nextLetter(), at: sendTime(nextLetter()), saved: !!req.query.saved }));
+  res.status(error ? 400 : 200).send(pages.letterEditorPage({ user: req.user, editorial: digest.editorial(), weekend, weekends: digest.sentWeekends(), error, sent: digest.sentEditorials(), audiences: AUDIENCES, counts: digest.audienceCounts(), next: nextLetter(), at: sendTime(nextLetter()), saved: !!req.query.saved, news: { draft: newsMail.draft(), n: newsMail.recipients().length, sent: newsMail.sent() } }));
 };
 app.get("/admin/digest", owner, (req, res) => letterPage(req, res));
 app.get("/admin/letter", owner, (req, res) => res.redirect(301, "/admin/digest"));
@@ -5451,6 +5453,35 @@ app.post("/admin/digest", owner, (req, res) => {
   const error = digest.setWeekend({ book: String(req.body.book || ""), note: String(req.body.book_note || "") });
   if (error) return letterPage(req, res, error, { book: req.body.book, note: req.body.book_note });
   res.redirect(303, req.body.preview ? "/digest/preview" : "/admin/digest?saved=1");
+});
+// A letter of its own to everyone (newsmail.js, Max 2026-12-28): saved from the same page, sent only from its preview.
+app.post("/admin/news-mail", owner, (req, res) => {
+  newsMail.setDraft({ subject: String(req.body.subject || ""), text: String(req.body.text || "") });
+  res.redirect(303, newsMail.draft() ? "/news-mail/preview" : "/admin/digest#news");
+});
+app.get("/news-mail/preview", owner, (req, res) => {
+  const d = newsMail.draft();
+  if (!d) return res.redirect("/admin/digest#news");
+  const l = newsMail.letter(auth.reader(req.user.id), d);
+  if (req.query.text) return res.type("text").send(`Тема: ${l.subject}\n\n${l.text}`);
+  const n = newsMail.recipients(d.id).length;
+  const btn = (action, label, ask = "") => `<form method="post" action="${action}" style="margin:0"${ask ? ` onsubmit="return confirm('${ask}')"` : ""}><input type="hidden" name="rev" value="${pages.esc(d.rev)}"><button style="border:1px solid #ece8df;background:none;color:#ece8df;border-radius:999px;padding:6px 14px;cursor:pointer">${label}</button></form>`;
+  const bar = `<div style="background:#1b1a17;color:#ece8df;font:14px -apple-system,sans-serif;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span>Тема: <b>${pages.esc(l.subject)}</b></span><span style="flex:1"></span><a href="/admin/digest#news" style="color:#a29d92">змінити текст</a><a href="?text=1" style="color:#a29d92">текстова версія</a>${btn("/api/news-mail/test", "Надіслати собі")}${btn("/api/news-mail/send", `Надіслати всім (${n})`, `Надіслати лист усім? Читачів: ${n}`)}</div>`;
+  res.send(l.html.replace("<body", `${bar}<body`));
+});
+app.post("/api/news-mail/test", owner, async (req, res) => {
+  const me = auth.reader(req.user.id);
+  try {
+    await newsMail.test(me);
+    res.send(pages.messagePage({ title: "Лист надіслано", text: `На ${me.email}`, user: req.user }));
+  } catch (e) {
+    res.status(500).send(pages.messagePage({ title: "Не вдалося надіслати", text: e.message, user: req.user }));
+  }
+});
+app.post("/api/news-mail/send", owner, async (req, res) => {
+  const r = await newsMail.run(String(req.body.rev || ""));
+  const text = r.error || (r.failed ? `Надіслано ${r.n}, не вдалося ${r.failed}. Натисніть «Надіслати всім» ще раз, лист піде лише тим, хто його не отримав.` : `Читачів: ${r.n}`);
+  res.status(r.error ? 409 : 200).send(pages.messagePage({ title: r.error ? "Не надіслано" : r.failed ? "Надіслано не всім" : "Лист надіслано всім", text, user: req.user }));
 });
 // The Kyiv day the next letter goes out (a Friday, unless moved: digest.js MOVED), for the form's «піде …» line (today, until the run has been).
 const nextLetter = () => nextSendDay(new Date(), store.db.get("digest:lastRun"));

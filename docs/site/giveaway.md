@@ -8,6 +8,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   adds nothing). Winners of `GIVEAWAY.past` are out, by mailbox, and stay on the page under the rules. To repeat: a new
   `key`, days and `past` in `GIVEAWAY`, `PROMO.until` and the two leads in pages.js, giveaway.md, the og card's date
   (listimage.js, raise its `v` in server.js). The rest below is about the first one, whose mechanics it shares.
+- The letter to all about the second week: «Окремий лист» on /admin/digest (`web/newsmail.js`, any one-off letter): Max edits
+  the text there (`web/newsmail.md` is only the first draft), looks at /news-mail/preview, sends it to himself, then to
+  everyone with the Friday letter on. Kind `news`; table `news_mail` keeps who got it, so nobody gets it twice.
 - Max 2026-12-14/16, reworked 2026-12-21 under his Threads post («тестовий розіграш»): 3 Yakaboo e-certificates of
   1000 ₴, the draw on Sunday 27.12 at 19:00 Kyiv (`GIVEAWAY.until`: the last day ends then). In: every reader who, from
   1 December, gave a first rating to 5+ books (table `rated`, a book whose FIRST `rated` row falls in the days and is

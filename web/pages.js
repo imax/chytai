@@ -4173,7 +4173,7 @@ function digestPage({ on, action, user }) {
 }
 
 // /admin/letter: Max's own text on top of the next Friday letter (digest.js). He writes it; the page only keeps it.
-function letterEditorPage({ user, editorial: e, weekend = {}, weekends = [], error = "", sent, audiences, counts, next, at = "9:30", saved }) {
+function letterEditorPage({ user, editorial: e, weekend = {}, weekends = [], error = "", sent, audiences, counts, next, at = "9:30", saved, news = null }) {
   const MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
   const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   const iso = (s) => day(new Date(s));
@@ -4195,7 +4195,14 @@ ${pageHead({ kicker: "Дайджест", title: "Твій текст у лист
   <div class="actions"><button class="btn primary">Зберегти</button><button class="btn" name="preview" value="1">Зберегти й подивитись лист</button><span class="grow"></span>${e ? `<span class="muted small">Змінено ${iso(e.updated)}</span>` : ""}</div>
   <p class="muted small">Щоб нічого не додавати до листа, зітри текст і збережи.</p>
 </form>
-${sent.length ? `<section class="form"><h2>Уже надіслані</h2>${sent.map((x) => `<details><summary>${iso(x.sent)}${x.subject ? ` · ${esc(x.subject)}` : ""} · ${x.readers} ${x.readers % 10 === 1 && x.readers % 100 !== 11 ? "читачу" : "читачам"}</summary><p class="muted small" style="white-space:pre-wrap">${esc(x.text)}</p></details>`).join("")}</section>` : ""}`;
+${sent.length ? `<section class="form"><h2>Уже надіслані</h2>${sent.map((x) => `<details><summary>${iso(x.sent)}${x.subject ? ` · ${esc(x.subject)}` : ""} · ${x.readers} ${x.readers % 10 === 1 && x.readers % 100 !== 11 ? "читачу" : "читачам"}</summary><p class="muted small" style="white-space:pre-wrap">${esc(x.text)}</p></details>`).join("")}</section>` : ""}
+${news ? `<form method="post" action="/admin/news-mail" class="form" id="news"><h2>Окремий лист</h2>
+  <p class="muted small">Не чекає п’ятниці. Отримають ті, хто не відписався від дайджесту: ${news.n}. Надіслати можна з перегляду.</p>
+  <label>Тема листа<input type="text" name="subject" value="${attr(news.draft?.subject || "")}" maxlength="120"></label>
+  <label>Текст<textarea name="text" rows="14" placeholder="Абзаци через порожній рядок. Посилання: [текст](https://…), кнопка: окремий абзац «Кнопка: [текст](https://…)»">${esc(news.draft?.text || "")}</textarea></label>
+  <div class="actions"><button class="btn primary">Зберегти й подивитись лист</button></div>
+  ${news.sent.map((x) => `<details><summary>${iso(x.sent)} · ${esc(x.subject)} · ${x.readers}</summary><p class="muted small" style="white-space:pre-wrap">${esc(x.text)}</p></details>`).join("")}
+</form>` : ""}`;
   return layout({ title: "Дайджест · Адмінка", body, user, path: "/admin", noindex: true });
 }
 
