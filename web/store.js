@@ -3276,4 +3276,4 @@ class Store {
   }
 }
 
-module.exports = { otherTitle, wrongGoogle, aiNote, publicNote, publicEntry, DROPPED, fromOpenLibrary, sameCover, sameAuthor, editDistance, OPEN_LIBRARY, mainGenres, isRussian, shopLanguage, langGuess, Store, slugify, soundOf, norm, workName, OWNER };
+module.exports = { otherTitle, wrongGoogle, aiNote, publicNote, publicEntry, DROPPED, fromOpenLibrary, sameCover, sameAuthor, editDistance, OPEN_LIBRARY, mainGenres, ntitle, isRussian, shopLanguage, langGuess, Store, slugify, soundOf, norm, workName, OWNER };

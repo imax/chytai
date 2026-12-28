@@ -4961,9 +4961,12 @@ function parallelFor(book) {
   let a = row && JSON.parse(row.answer);
   if (!a && !aiPasses.get("parallel")?.live()) {
     // The trial's 200 answers are one long JSON: parsed at most once a minute.
-    const st = parallelTrial.until > Date.now() ? null : aiPasses.get("parallel")?.state();
+    const p = aiPasses.get("parallel");
+    const st = parallelTrial.until > Date.now() ? null : p?.state();
     if (st) parallelTrial = { until: Date.now() + 60000, items: new Map(st.items.map((x) => [x.id, x.answer])) };
-    a = ids.map((id) => parallelTrial.items.get(id)).find(Boolean);
+    const id = ids.find((x) => parallelTrial.items.get(x));
+    a = id && parallelTrial.items.get(id);
+    if (a) p.item({ id, b: store.book(id) }, a); // looks its books up again: the matching may have got better since
   }
   if (a?.kind !== "nonfiction") return null;
   const seen = new Set(ids);

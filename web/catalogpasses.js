@@ -3,7 +3,7 @@
 // Haiku's answer next to what the site has, on /admin/ai/<key>; applying comes after Max has looked.
 
 const { AiPass } = require("./aipass");
-const { isRussian, langGuess, norm, mainGenres } = require("./store");
+const { isRussian, langGuess, norm, ntitle, sameAuthor, mainGenres } = require("./store");
 
 const CYR = /[а-яіїєґ]/i;
 const clip = (s, n) => String(s || "").replace(/\s+/g, " ").slice(0, n);
@@ -76,6 +76,28 @@ function passes({ store, social, db, apiKey, log, thumbs = null }) {
       const names = { uk: "українська", ru: "російська", other: "інша", none: "не видно" };
       return { ...book(s.b), thumb: s.b.cover, before: s.b.language || "без мови", after: a ? `${names[a.language]}: ${a.text}` : "", diff: ruCover(a) };
     },
+  };
+
+  // A work of this author whose title goes on after the given one: «Людство» → «Людство. Оптимістична історія», «Outlive» →
+  // «Outlive: The Science & Art…» (the trial of `parallel` missed ~70 such). By the title's first word, 35 thousand titles.
+  let firsts = { of: null, map: null };
+  const longer = (title, author) => {
+    const t = ntitle(title);
+    if (!author || t.length < 4) return null;
+    const { byTitle } = store.workIndex();
+    if (firsts.of !== byTitle) {
+      firsts = { of: byTitle, map: new Map() };
+      for (const k of byTitle.keys()) {
+        const w = k.split(" ")[0];
+        (firsts.map.get(w) || firsts.map.set(w, []).get(w)).push(k);
+      }
+    }
+    for (const k of firsts.map.get(t.split(" ")[0]) || []) {
+      // Not a lone later volume («Дон Кіхот. Книга 2»).
+      const w = k.startsWith(`${t} `) && !/^ (том|книга|частина|vol|volume|book|part) /.test(k.slice(t.length)) && byTitle.get(k).find((x) => x.author && sameAuthor(author, x.author) && !store.book(x.id)?.bundle);
+      if (w) return w.id;
+    }
+    return null;
   };
 
   const defs = [
@@ -472,7 +494,7 @@ For «The Guns of August» (how the First World War began): Rommel's «Infantry 
 Rules.
 - The link must be concrete: a reader who sees both titles understands at once why they stand together. «The same genre», «also about war», «also about habits», «also a business book» is not a link. Not this author's other books, not another edition or a retelling of this book.
 - For a practical book (business, psychology, health, programming) the same holds: the study or the story it rests on, the book that disputes it, the same case told by someone inside it. When there is only «more advice on the same subject», leave the list empty.
-- We show only the books our catalog has: mostly books published in Ukrainian, Ukrainian classics and memoirs, and well-known books in English. So name up to 14, the best first, and include Ukrainian books and books translated into Ukrainian wherever they truly fit. No books by Russian authors. Only real books you are sure of, with the right author.
+- We show only the books our catalog has: mostly books published in Ukrainian, Ukrainian classics and memoirs, and well-known books in English. So name up to 14, the best first, and include Ukrainian books and books translated into Ukrainian wherever they truly fit. No books by Russian authors. Do not reach for the same famous title every time («Thinking, Fast and Slow», «Atomic Habits»): only when it is truly this book's other side. Only real books you are sure of, with the right author.
 - «kind»: «nonfiction» for any non-fiction, memoirs included; «fiction» when the open book is a novel, stories, poetry, a play or a comic: then an empty list; «unknown» when you are not sure which book this is: then an empty list.
 Each book: «ukrainian_title» as published in Ukrainian (empty when you don't know of a translation), «title» in the original language, «author» as on the Ukrainian edition when there is one, else in the original, and «why».
 «why»: one Ukrainian sentence, up to 14 words, on what other side this book shows, so that it makes sense next to the open book: whose eyes, which place, which answer («Східний фронт очима генерала російської кавалерії.», «Той самий голод очима однієї родини.»). Facts you are certain of only. No praise («блискуча», «класика», «must-read»), no «доповнює», «розширює контекст», «допоможе зрозуміти», no retelling of the title, no spoilers. Natural modern Ukrainian, no Russianisms, no English, no long dash.`,
@@ -504,8 +526,9 @@ Each book: «ukrainian_title» as published in Ukrainian (empty when you don't k
         for (const r of a?.books || []) {
           r.id = "";
           for (const title of [r.ukrainian_title, r.title].filter(Boolean)) {
-            const id = store.findWork({ title, author: r.author });
-            const c = id && store.canonical(id);
+            const id = store.findWork({ title, author: r.author }) || longer(title, r.author);
+            let c = id && store.canonical(id);
+            if (c) c = store.canonical(store.ukTwin(c)?.id || c); // the Ukrainian edition when there is one
             if (!c || taken.has(c) || isRussian(store.book(c))) continue;
             r.id = c;
             for (const x of [c, ...store.translationsOf(c).map((t) => store.canonical(t.id))]) taken.add(x);
@@ -517,7 +540,18 @@ Each book: «ukrainian_title» as published in Ukrainian (empty when you don't k
         const after = !a ? "" : a.kind !== "nonfiction" ? (a.kind === "fiction" ? "не нонфік" : "не знає") : [...have.map((r) => `✓ «${store.book(r.id)?.title || r.title}», ${r.author}: ${r.why}`), none.length ? `поза каталогом: ${none.map((r) => `${r.ukrainian_title || r.title} (${r.author})`).join("; ")}` : ""].filter(Boolean).join(" · ") || "нічого";
         return { ...book(s.b), before: "—", after, diff: a?.kind === "nonfiction" && have.length >= 2 };
       },
-      apply: (all) => all.filter((x) => x.item.diff).length, // the page reads the answers itself
+      // The page reads the answers itself. runAll has just looked every named book up again, so one the catalog got since
+      // is kept here too; counts only the changed answers (a count makes the site reload).
+      apply: (all) => {
+        const get = db.prepare("SELECT answer FROM ai_answer WHERE pass = 'parallel' AND id = ?");
+        const put = db.prepare("UPDATE ai_answer SET answer = ? WHERE pass = 'parallel' AND id = ?");
+        let n = 0;
+        for (const { s: sub, answer } of all) {
+          const now = JSON.stringify(answer);
+          if (get.get(sub.id)?.answer !== now) put.run(now, sub.id), n++;
+        }
+        return n;
+      },
     },
   ];
   // Book subjects carry the book itself.
