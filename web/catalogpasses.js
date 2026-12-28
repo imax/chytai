@@ -26,8 +26,9 @@ const { slugify } = require("./store");
 const head = (name) => slugify(String(name || "").trim().split(/\s+/).pop()).replace(/^the-/, "").replace(/h/g, "g").replace(/k/g, "c").slice(0, 2);
 const kin = (a, b) => a.names.some((x) => b.names.some((y) => head(x).length === 2 && head(x) === head(y)));
 
-// A book whose first genre is one of these is non-fiction («війна» holds novels too: the model tells them apart).
-const NONFICTION = new Set(["історія", "суспільство", "біографії", "війна", "наука", "філософія", "психологія", "саморозвиток", "бізнес", "менеджмент", "компанії", "гроші", "розробка", "продукт", "здоров'я", "мистецтво", "подорожі"]);
+// The genres that get «Читати паралельно», by the book's first one (Max 2026-12-28, after the trial over all non-fiction:
+// «Лише історія, війна, суспільство»). «війна» holds novels too: the model tells them apart.
+const PARALLEL_GENRES = new Set(["історія", "війна", "суспільство"]);
 
 function passes({ store, social, db, apiKey, log, thumbs = null }) {
   // Readers' works first: they are what people look at.
@@ -488,7 +489,7 @@ Natural modern Ukrainian, Ukrainian spellings of names and titles (use the Ukrai
       name: "Читати паралельно",
       model: "claude-sonnet-5-6",
       maxTokens: 4096,
-      what: "Книжки про ту саму подію чи тему з іншого боку, до нонфіку на полицях читачів, з тих, що є в каталозі.",
+      what: "Книжки про ту саму подію чи тему з іншого боку, до історії, війни й суспільства на полицях читачів, з тих, що є в каталозі.",
       system: `You choose books for the «Читати паралельно» (read alongside) block on a non-fiction book's page on Chytai, a Ukrainian book site. A reader has this book open. Name the books worth reading next to it because they show THE SAME event, period, person or question from another side: the memoirs of people who were there, on different sides; a diary, letters or reportage of the time; a novel by a witness or about the same event; a history that argues with this one; the original text this book discusses; a book that defends the opposite answer.
 For «The Guns of August» (how the First World War began): Rommel's «Infantry Attacks», Jünger's «Storm of Steel», Mannerheim's memoirs, Remarque, Osyp Turiansky's «Поза межами болю».
 Rules.
@@ -507,13 +508,13 @@ Each book: «ukrainian_title» as published in Ukrainian (empty when you don't k
         required: ["kind", "books"],
         additionalProperties: false,
       },
-      // Readers' non-fiction, the most read first; a translation and its original are one subject.
+      // Readers' books of these genres, the most read first; a translation and its original are one subject.
       candidates: () => {
         const seen = new Set();
         const out = [];
         for (const id of shelved()) {
           const b = store.book(id);
-          if (!b || seen.has(b.id) || isRussian(b) || !NONFICTION.has(mainGenres(b.tags)[0])) continue;
+          if (!b || seen.has(b.id) || isRussian(b) || !PARALLEL_GENRES.has(mainGenres(b.tags)[0])) continue;
           for (const x of [b, ...store.translationsOf(b.id)]) seen.add(store.canonical(x.id));
           out.push({ id: b.id, b, n: store.readersOf(b.id).length });
         }
