@@ -2641,6 +2641,31 @@ app.post("/agent/sens", agentOk, (req, res) => {
   if (req.body?.run || feed) sens.run({ force: true }).catch((e) => console.log(`sens: ${e.message}`));
   res.json({ ok: true, feed: !!sens.feed() });
 });
+// Once (meta `fix:edit-dates-1228` keeps [reader, book, date before, date set], to put back): entries an edit had dated anew
+// get the date of their last news (store.js isNews), read from the logs. An entry changed since is left alone.
+if (process.env.CHYTAI_ROLE !== "jobs" && !store.db.get("fix:edit-dates-1228")) {
+  const done = [];
+  store.db.tx(() => {
+    for (const [book, was, at] of [
+      ["laboratoriya-yak-gitler-ukrav-rozhevogo-krolyka-velyka-vijna-ta-malenka-divchynka-knyga-1", "2026-12-28T14:29:17.275Z", "2026-12-23T18:45:54.291Z"],
+      ["the-caretaker", "2026-11-07T05:57:25.570Z", "2026-11-06T18:54:42.787Z"],
+      ["arkan-vovkiv", "2026-12-21T17:50:43.099Z", "2026-12-15T08:38:08.717Z"],
+      ["how-to-kill-a-language-power-resistance-and-the-race-to-save", "2026-12-26T01:19:19.011Z", "2026-12-16T07:53:55.166Z"],
+      ["zhupanskyi-313632", "2026-12-22T12:14:49.587Z", "2026-12-21T13:33:19.246Z"],
+      ["teneta-viiny", "2026-12-22T12:14:29.648Z", "2026-12-21T17:48:29.634Z"],
+      ["laboratoriya-derzhavets-florentijski-hroniky", "2026-12-23T10:41:31.322Z", "2026-12-22T13:40:39.542Z"],
+      ["nashformat-106083", "2026-12-26T13:15:10.899Z", "2026-12-25T13:29:14.821Z"],
+    ])
+      for (const { reader } of store.db.prepare("SELECT reader FROM entries WHERE book = ? AND updated = ?").all(book, was)) {
+        const e = store.entriesOf(reader)[book];
+        if (!e) continue;
+        e.updated = at;
+        store.writeEntry(reader, book, e);
+        done.push([reader, book, was, at]);
+      }
+    store.db.set("fix:edit-dates-1228", JSON.stringify({ at: new Date().toISOString(), done }));
+  });
+}
 // Per shop: pages in its sitemap, read, with an ISBN, ours; `links` = books that have the row now.
 app.get("/agent/pubshops", agentOk, (req, res) => res.json({ links: JSON.parse(store.db.get("pubshops:links") || "null")?.books || 0, last: JSON.parse(store.db.get("pubshops:last") || "null"), shops: pubshops.status() }));
 // «Чи варто читати?» on book pages (advice.js): Claude, by the reader's own shelf, on a click.
