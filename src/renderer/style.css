@@ -2313,18 +2313,6 @@ button.nx-th { flex-direction: column; gap: 0; }
 #pm-word b { font-weight: 600; }
 #pm-word .dots i { background: #8a857b; }
 #pm-word .dots i:last-child { margin-right: 0; }
-/* The explanation of what is circled, over the lower part of the photo (paper.js mark, flag photo-explain). */
-#pm-ans { position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); max-height: min(56dvh, calc(100dvh - var(--kb, 0px) - 120px)); display: flex; flex-direction: column; margin: 0 auto; max-width: 640px; border-radius: 16px 16px 0 0; background: var(--r-paper); color: var(--r-ink); box-shadow: 0 -10px 30px -8px rgba(0, 0, 0, .6); }
-#pm-ans[hidden], #paper-mark[data-mode="cam"] #pm-ans { display: none; }
-#pm-ans-body { overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px calc(env(safe-area-inset-bottom) + 14px); }
-#pm-ans-body > .answer:first-child { margin-top: 0; }
-#pm-ans-body > .answer:first-child > :first-child { padding-right: 34px; }
-#pm-ans .pp-chat-a { font-size: 16px; }
-#pm-ans .dots i { background: var(--r-ink3); }
-#pm-ans .error { color: var(--r-red); }
-#pm-ans-x { position: absolute; top: 6px; right: 6px; z-index: 1; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: none; border-radius: 50%; background: var(--r-paper); color: var(--r-ink2); cursor: pointer; }
-#pm-ans-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-#paper-mark.answering .pm-foot-mark { visibility: hidden; }
 .pm-foot { padding-bottom: calc(env(safe-area-inset-bottom) + 14px); justify-content: center; }
 .pm-foot .r-pill-line { color: #f2efe8; border-color: #6b675f; background: none; }
 .pm-foot .r-pill:disabled { opacity: .45; }
@@ -2350,6 +2338,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pm-shot { width: 68px; height: 68px; flex: none; border-radius: 50%; border: 4px solid #f2efe8; background: #f2efe8; box-shadow: inset 0 0 0 3px #111; cursor: pointer; padding: 0; }
 .pm-shot:active { transform: scale(.94); }
 #pm-go { min-width: 240px; }
+#pm-ask:not([hidden]) + #pm-go { min-width: 180px; }
+#pm-ask[hidden] { display: none; }
 /* The note form looks like the question field (Max 2026-11-03); «+ Нотатка» opens and closes it. */
 .pp-ask.pp-noteform { margin: 6px 0 14px; }
 .pp-ask.pp-noteform textarea { border: none; outline: none; resize: none; background: transparent; color: var(--r-ink); font: 18px/1.4 var(--r-serif); padding: 0; border-radius: 0; min-height: 84px; field-sizing: content; max-height: 40vh; }

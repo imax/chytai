@@ -14,4 +14,5 @@ feature's own file in `docs/` says more.
   others' passages tinted in the text; minutes and «Цей тиждень», printing, «Дати почитати», OPDS links; the old
   screens (Пошук, Клуб, Бібліотека, the tab bar, the API key field), bottom tabs and the avatar sheet; «Ще читаю»;
   the home menu's «Позначити прочитаною» / «Зберегти на телефон»; the upload porn check (only «not Russian» stays); swipe-left row actions in «Мої книжки» («намудрили»);
-  «Формати» in «Мої книгарні», Kobo / Amazon / Google Books links in «Де взяти» (2026-12-27; the site keeps both).
+  «Формати» in «Мої книгарні», Kobo / Amazon / Google Books links in «Де взяти» (2026-12-27; the site keeps both);
+  a circled passage explained in a sheet right on a paper page's photo (2026-12-28, f0a1148).

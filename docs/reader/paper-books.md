@@ -55,18 +55,16 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   draws; zoomed in, the line is half as thick. A tap (under 6 px) marks
   nothing: an oval round the tapped word lived for an hour, Max: «Фігня». The gestures listen on `.pm-stage`, not the canvas:
   the second finger may land beside the photo. UI count `paper-zoom`.
-  One circled or underlined word (or name) is explained over the photo at once, as in an e-book (Max 2026-12-28;
+  One circled or underlined word, name or phrase of up to four words is explained over the photo at once, as in an e-book (Max 2026-12-28;
   `explainWord` → `POST /api/paper/scan?kind=word&book=`, `readWord` in server/paper.js, Sonnet 5.5 without thinking, ~1 s,
-  about a third of a cent): a stroke under 40% × 8% of the photo goes with the lines around it, and the model answers NONE
+  about a third of a cent): a stroke under 45% × 5.5% of the photo (about a line high) goes with the lines around it, and the model answers NONE
   for more than a word, then the waiting dots go and the button is as before. Not for a note's photo. Each new stroke asks
   about itself alone. UI count `paper-word`.
-  Flag `photo-explain` (Max 2026-12-28, for him first): anything longer than a word is explained on that screen too, a
-  sheet over the lower part of the photo, 0.9 s after the stroke (at once when the model said NONE), with «Уточнити…»;
-  no «Далі» → «Пояснити». It is an ordinary `ask()`, so it is in «Запитання» whatever closes the screen; `here` ties the
-  two. The photo is lifted so that the marks stay visible. A mark before the first word of the answer: both together, the
-  first question is dropped; a later one is a new question. A photo with no marks keeps «Далі» and the question field.
-  Not for a note's photo. UI count `paper-here`.
+  The buttons there (Max 2026-12-28): with marks «Пояснити» closes the photo and the answer is already coming in
+  «Запитання» (`explain` in mark()'s result, `attach`), no form between; «Запитати» beside it takes the photo to the
+  question field; without marks only «Запитати». A long explanation right on the photo (a sheet with «Уточнити…», flag
+  `photo-explain`, f0a1148) lived an hour: see docs/taken-out.md.
   The photo on that screen is up to 2,800 px (`BIG`), so that zoomed text is sharp (Max 2026-12-28); the model still
   gets 1,600. The iPhone's camera is asked for 4032×3024 frames, Android's for 1920×1440 as before (encoding a bigger one
   is slow there). UI count `paper-shot-<long side>` = the frame a phone really gave. The answer comes in tags, all else is dropped: on a ragged circle
-  the model first describes the stroke (Max 2026-12-28 saw that on the card). Bench: 36 of 36 told apart right (six pages; project files, paper-tap/bench-word).
+  the model first describes the stroke (Max 2026-12-28 saw that on the card). Bench: six pages, project files, paper-tap/bench-word.
