@@ -2302,7 +2302,14 @@ button.nx-th { flex-direction: column; gap: 0; }
 .pm-head, .pm-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
 .pm-head { padding-top: calc(env(safe-area-inset-top) + 12px); font-size: 14px; color: #c9c3b6; }
 .pm-head .r-link { outline: none; color: #f2efe8; font-size: 15px; background: none; border: none; cursor: pointer; padding: 6px 0; text-decoration: none; }
-.pm-head #pm-clear[hidden] { visibility: hidden; display: inline; }
+/* «Перезняти», in the middle the hint or, with marks, «Очистити», and × at the right on the camera and the photo alike. */
+.pm-head { display: grid; grid-template-columns: minmax(84px, 1fr) auto minmax(84px, 1fr); }
+#paper-mark[data-mode="cam"] .pm-head { grid-template-columns: 34px 1fr 34px; }
+.pm-head #pm-cancel { justify-self: start; grid-column: 1; }
+.pm-head #pm-hint, .pm-head #pm-clear { grid-column: 2; grid-row: 1; }
+.pm-head #pm-clear[hidden], .pm-head #pm-cancel[hidden], .pm-head:has(#pm-clear:not([hidden])) #pm-hint { display: none; }
+#pm-x { grid-column: 3; grid-row: 1; justify-self: end; width: 44px; height: 44px; margin: -6px -10px -6px 0; display: grid; place-items: center; padding: 0; border: none; background: none; color: #f2efe8; cursor: pointer; }
+#pm-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .pm-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; overflow: hidden; touch-action: none; }
 .pm-pic { position: relative; line-height: 0; }
 #pm-img { display: block; max-width: calc(100vw - 24px); max-height: calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -2330,7 +2337,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 /* A long title (a paper book's full catalog name) stays within three lines next to the cover. */
 .r-now-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 /* Our own camera on the marking sheet (Max: one screen instead of iOS's «Use Photo» and then the marks). */
-#paper-mark[data-mode="cam"] .pm-pic, #paper-mark[data-mode="cam"] .pm-foot-mark, #paper-mark[data-mode="cam"] #pm-clear { display: none; }
+#paper-mark[data-mode="cam"] .pm-pic, #paper-mark[data-mode="cam"] .pm-foot-mark, #paper-mark[data-mode="cam"] #pm-clear, #paper-mark[data-mode="cam"] #pm-cancel { display: none; }
 #paper-mark:not([data-mode="cam"]) #pm-video, #paper-mark:not([data-mode="cam"]) .pm-foot-cam { display: none; }
 #pm-video { display: block; max-width: calc(100vw - 24px); max-height: calc(100dvh - 170px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 4px; background: #000; }
 .pm-foot-cam { justify-content: space-between; }

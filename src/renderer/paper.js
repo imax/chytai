@@ -741,8 +741,8 @@
       d.dataset.mode = "cam";
       $("#pm-shot").hidden = false;
       $("#pm-hint").textContent = hint;
-      $("#pm-cancel").textContent = "Скасувати";
-      $("#pm-cancel").onclick = () => done(null, true);
+      $("#pm-clear").hidden = true; // its place is the hint's
+      $("#pm-x").onclick = () => done(null, true);
       d.onclose = () => done(null);
       $("#pm-lib").onclick = async () => {
         const f = await pickPhoto();
@@ -794,14 +794,16 @@
   // `words.go`: the button without marks and with them. `words.ask`: for a question about the book, not a note: a marked
   // word is explained at once, «Пояснити» explains the marks with no form between (Max 2026-12-28), and «Запитати» beside
   // it takes the photo to the question field.
-  // Resolves to { data, small, marked, explain } with the marks drawn in, false for «Без позначок», null for «Скасувати»,
+  // Resolves to { data, small, marked, explain } with the marks drawn in, false for «Без позначок», null for ×,
   // "retake" for «Перезняти» (after our camera; the sheet stays open for it).
   function mark(url, retake = false, words = { hint: "Обведіть, що пояснити", go: ["Запитати", "Пояснити"], ask: true }) {
     return new Promise((resolve) => {
       const d = $("#paper-mark");
       d.dataset.mode = "mark";
       $("#pm-hint").textContent = words.hint;
-      $("#pm-cancel").textContent = retake ? "Перезняти" : "Скасувати";
+      $("#pm-cancel").hidden = !retake;
+      // × always leaves the photo: after a word's card the only way out was «Перезняти» and then «Скасувати» (Max 2026-12-28).
+      $("#pm-x").onclick = () => done(null);
       const img = $("#pm-img");
       const cv = $("#pm-canvas");
       const pic = img.parentElement;
@@ -986,7 +988,6 @@
         resolve(v);
       };
       $("#pm-cancel").onclick = () => {
-        if (!retake) return done(null);
         noTip();
         removeEventListener("resize", fit);
         d.onclose = null;
