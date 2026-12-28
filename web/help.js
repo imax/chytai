@@ -41,7 +41,7 @@ function writeBlock(user, { stamp = "", sent = false, error = "", form = {} } = 
 const helpPage = ({ user, layout, write }) =>
   layout({
     title: "Довідка",
-    description: "Як користуватися Chytai і Читалкою: паперові книжки, полиця в Claude і ChatGPT, англійські книжки в Libby.",
+    description: "Як користуватися Chytai і Читалкою: паперові книжки, полиця в Claude і ChatGPT, англійські книжки в Libby, правила сайту.",
     user,
     path: "/help",
     canonical: "/help",

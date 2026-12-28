@@ -188,7 +188,7 @@ ${path === "/admin" && user?.owner ? adminNav() : ""}
 ${body}
 ${!user && join && JOIN_PATHS.has(path) ? joinBand(canonical) : ""}
 </main>
-<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/help">Довідка</a><a href="/map">Книжкові проєкти</a><a href="/rules">Правила й приватність</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
+<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/help">Довідка</a><a href="/map">Книжкові проєкти</a><a href="/privacy">Приватність</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
 <script src="${ASSETS.js}"></script>
 </body>
 </html>`;
@@ -3095,7 +3095,7 @@ function signupPage({ next = "", ticket, email, name = "", username = "", error 
     form: `<form method="post" action="/login/signup" class="form" data-username>
   ${hidden("next", next)}${hidden("ticket", ticket)}${errorLine(error)}
   <label>Ваше ім'я<input type="text" name="name" value="${attr(name)}" required autofocus maxlength="60" autocomplete="name" placeholder="Марія Коваль"></label>
-  <label class="agree"><input type="checkbox" name="agree" value="1" required${agree ? " checked" : ""}><span>Я приймаю <a class="text-link" href="/rules" target="_blank">правила сайту</a></span></label>
+  <label class="agree"><input type="checkbox" name="agree" value="1" required${agree ? " checked" : ""}><span>Я приймаю <a class="text-link" href="/help#rules" target="_blank">правила сайту</a></span></label>
   ${username ? `<label>Адреса сторінки<span class="prefix">chytai.org.ua/@<input type="text" name="username" value="${attr(username)}" maxlength="30" autocomplete="username" spellcheck="false" placeholder="maria.koval"></span><span class="hint">Латинські літери, цифри, крапка чи підкреслення. Порожнє поле: складемо з імені.</span></label>` : ""}
   <div class="actions"><button class="btn primary">Продовжити</button></div>
 </form>`,
@@ -3357,31 +3357,8 @@ function macBackPage({ user, link }) {
 }
 
 function privacyPage({ user }) {
-  // «Правила сайту» (Max 2026-12-21): the rules on top, then what we keep. Sign-up asks to agree to this page.
-  return layout({ title: "Правила сайту", user, path: "/rules", canonical: "/rules", description: "Правила Chytai.org.ua: як тут поводитись, що ми зберігаємо про читачів і як усе видалити.", body: `<section class="auth prose"><h1>Правила сайту</h1>
-<p>Chytai.org.ua це проєкт для тих, хто любить читати: полиці, оцінки, списки, події, Клуб і читалка.</p>
-<h2>Акаунт</h2>
-<ul>
-<li>Акаунт безкоштовний. Входите поштою або через Google.</li>
-<li>За те, що пишуть з вашого акаунта, відповідаєте ви.</li>
-<li>Видалити акаунт можна будь-коли в <a class="text-link" href="/settings">налаштуваннях</a>.</li>
-</ul>
-<h2>Що ви пишете</h2>
-<ul>
-<li>Полиця, оцінки, нотатки, списки й відповіді в Клубі видно всім. «Для себе» бачите лише ви.</li>
-<li>Пишіть від себе. Чужий текст цитуйте коротко і з назвою джерела.</li>
-<li>Без образ, цькування, спаму й реклами.</li>
-<li>Записи, що порушують правила, ми прибираємо, а акаунт можемо закрити.</li>
-</ul>
-<h2>Книжки й читалка</h2>
-<ul>
-<li>Книжки, які ви завантажили в читалку, бачите лише ви.</li>
-<li>Завантажуйте лише ті файли, які маєте право читати.</li>
-<li>Пояснення в читалці пише штучний інтелект, і він може помилятися.</li>
-<li>Ціни й наявність беремо з сайтів магазинів, вони можуть змінитися.</li>
-</ul>
-<h2>Зміни</h2>
-<p>Правила можемо оновлювати, про важливе напишемо тут. Питання й скарги: «Написати нам» на сторінці <a href="/help">«Довідка»</a>.</p>
+  // What we keep. The rules people agree to at sign-up are in «Довідка» (help.md, /help#rules; Max 2026-12-28).
+  return layout({ title: "Приватність", user, path: "/privacy", canonical: "/privacy", description: "Приватність на Chytai.org.ua: що ми зберігаємо про читачів, що бачать інші і як усе видалити.", body: `<section class="auth prose"><h1>Приватність</h1>
 <h2>Що ми зберігаємо</h2>
 <p>Рахуємо загальну статистику за день: перегляди, звідки приходять, що шукають та інші дані, які допомагають нам покращити сайт. IP-адрес не зберігаємо, сторонні сервіси аналітики не використовуємо.</p>
 <p>Для зареєстрованих читачів бачимо, які сторінки вони відкривають і що шукають на сайті, щоб його покращувати. Зберігаємо 60 днів.</p>
@@ -3407,7 +3384,7 @@ function privacyPage({ user }) {
 <h2>Хто відповідає</h2>
 <p>Власник сайту і даних — ФОП Іщенко М. Ф. Пишіть на <a class="text-link" href="mailto:ischenko@gmail.com">ischenko@gmail.com</a> — відповімо.</p>
 <p>Якщо ми щось змінимо в цих правилах, оновимо цю сторінку і дату нижче.</p>
-<p><em>Оновлено 21 грудня 2026 року.</em></p>
+<p><em>Оновлено 28 грудня 2026 року.</em></p>
 </section>` });
 }
 

@@ -702,7 +702,7 @@ app.post("/login/code", (req, res) => {
   res.send(pages.signupPage({ next, ticket: r.ticket, email, name: "", username: "" }));
 });
 // The last step for a new reader, from its own screen (signupPage).
-// The box «Я приймаю правила сайту» (/rules) has to be ticked (Max 2026-12-21).
+// The box «Я приймаю правила сайту» (/help#rules) has to be ticked (Max 2026-12-21).
 app.post("/login/signup", (req, res) => {
   if (!req.body.agree) {
     const t = auth.ticketData(req.body.ticket);
@@ -1877,9 +1877,10 @@ app.post("/api/readers-gone", (req, res) => {
   res.json({ gone: ids.filter((id) => !auth.reader(id)) });
 });
 
-app.get("/rules", (req, res) => res.send(pages.privacyPage({ user: req.user })));
-// The rules page was «Приватність» at /privacy until 2026-12-21: old links land on the same text.
-app.get("/privacy", (req, res) => res.redirect(301, "/rules"));
+app.get("/privacy", (req, res) => res.send(pages.privacyPage({ user: req.user })));
+// 21–28.12.2026 the page was /rules and /privacy a 301 there, which browsers keep for good: a plain /privacy here would
+// send them round in a circle, so the way back has a slash (another address to the browser, the same page to us).
+app.get("/rules", (req, res) => res.redirect(302, "/privacy/"));
 const helpPage = (req, write = {}) => require("./help").helpPage({ user: req.user, layout: pages.layout, write: { stamp: auth.formStamp(), ...write } });
 app.get("/help", (req, res) => res.send(helpPage(req, { sent: req.query.sent === "1" })));
 // «Написати нам» at the page's end (Max 2026-12-27, in place of the mail link): a plain form, no script. The words go
@@ -4851,7 +4852,7 @@ app.get("/sitemap.xml", (req, res) => {
   if (Date.now() - sitemap.at > 3600 * 1000) {
     const t0 = Date.now();
     const origin = `https://${DOMAIN || req.get("host")}`;
-    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/map", "/libraries", "/help", "/rules", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
+    const urls = ["/", "/community", "/publishers", "/updates", "/market", "/map", "/libraries", "/help", "/privacy", "/tekst", ...require("./tekst").load().map((t) => `/tekst/${t.slug}`)];
     for (const shelf of store.shelves) if (!shelf.draft && !shelf.joinOnly) urls.push(`/publishers/${encodeURIComponent(shelf.id)}`);
     const ru = new Set();
     // Only books a reader said something about (store.withReaders, Max 2026-12-01): the rest stay on the site, noindex.
