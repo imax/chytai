@@ -524,7 +524,6 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
   // «Дочитали 12, покинули 3» was here until 2026-10-26 (Max: «Оцінка і є оцінка»).
   const bits = [s.avg != null ? `${stars(s.avg, { num: false })} <b>${uk(s.avg.toFixed(1))}</b> від ${count(s.rated, "читача", "читачів", "читачів")}` : "", s.want ? `${s.want} ${plural(s.want, "хоче", "хочуть", "хочуть")} прочитати` : ""].filter(Boolean);
   const score = bits.length ? `<p class="score">${bits.join(" · ")}</p>` : "";
-  const [first, ...rest] = readers;
   const body = `
 <div class="split">
   <div>
@@ -547,10 +546,10 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     </article>
     ${series(book, inLibrary)}
     ${cycle(book, inLibrary, user)}
-    ${first ? `<section class="block" data-block="readers">
+    ${readers.length ? `<section class="block" data-block="readers">
       ${label("У читачів")}
-      ${first.entry.note ? `${quote(first, book.id)}${heart(first.like, user, book.href)}` : ""}
-      ${otherReaders(first.entry.note ? rest : readers, book, user)}
+      ${rateBars(readers)}
+      ${bookReaders(readers, book, user)}
     </section>` : ""}
     ${bookQuote && !ru ? `<section class="block" data-block="quote">${label("Цитата")}<figure class="book-quote"><blockquote>«${esc(nest(bookQuote.text))}»</blockquote>${bookQuote.page ? `<figcaption>стор. ${bookQuote.page}</figcaption>` : ""}</figure></section>` : ""}
     ${moreRead && !ru ? moreBlock(moreRead, readUrl) : ""}
@@ -762,27 +761,31 @@ function twins(book, list = book.twins || book.translations || []) {
 
 // A long note is folded (Max 2026-12-24: «щоб ці простині не так виглядали»); app.js shows the button where text is cut.
 const NOTE_MORE = `<button class="text-link small note-more" data-note-more hidden>Читати далі</button>`;
-// The newest note as the big quote:«— Макс І, прочитано у 2026, на папері».
-function quote({ name, href, entry: e, now }, id) {
-  const long = stripMd(e.note).length > 280;
-  const what = [now ? "читає зараз" : "", e.status && !now ? VERB[e.status] + (e.status === "read" && e.year ? ` у ${e.year}` : "") : "", e.copy ? (COPY[e.copy] || "").toLowerCase() : "", e.kids ? "для дітей" : "", e.via ? `як «${e.via.title}»` : ""].filter(Boolean).join(", ");
-  return `<blockquote class="big-quote${long ? " long" : ""}" data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
-<p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>`;
+const readerWhat = ({ entry: e, now }) => [now ? "читає зараз" : "", e.status && !now ? VERB[e.status] + (e.status === "read" && e.year ? ` у ${e.year}` : "") : "", e.copy ? (COPY[e.copy] || "").toLowerCase() : "", e.kids ? "для дітей" : "", e.via ? `як «${e.via.title}»` : ""].filter(Boolean).join(", ");
+// A reader's note, all of them in one look: the text, under it «— Макс І ★★★★★ 5, прочитано у 2026, на папері».
+function review(r, id, like = "") {
+  const { name, href, entry: e } = r;
+  const what = readerWhat(r);
+  return `<div class="review"><blockquote data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
+<p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>${like}</div>`;
 }
-// The other readers: a note keeps its own row, everyone else is a name in a group by status (Max 2026-12-28).
-const READER_GROUPS = [["read", "Прочитали"], ["reading", "Читають"], ["want", "Хочуть прочитати"], ["abandoned", "Покинули"]];
-const readerGroup = ({ entry: e, now }) => (e.note ? "" : now ? "reading" : e.status || (e.rating != null ? "read" : ""));
-function otherReaders(list, book, user) {
-  if (!list.length) return "";
-  const rows = list.filter((r) => !READER_GROUPS.some(([k]) => k === readerGroup(r)));
-  const name = ({ name, href, entry: e }) => `<a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` <span class="muted">★&nbsp;${uk(e.rating)}</span>` : ""}`;
+// How the ratings spread, bars like the diary's week; a half counts as the star above (4,5 → 5).
+const RATE_BARS_FROM = 5;
+function rateBars(readers) {
+  const rated = readers.filter((r) => r.entry.rating != null);
+  if (rated.length < RATE_BARS_FROM) return "";
+  const by = [1, 2, 3, 4, 5].map((k) => rated.filter((r) => Math.min(5, Math.max(1, Math.round(r.entry.rating))) === k).length);
+  const max = Math.max(...by);
+  return `<div class="dy-bars rate-bars" role="img" aria-label="${attr(by.map((n, i) => `${i + 1}★: ${n}`).reverse().join(", "))}">${by.map((n, i) => `<span class="dy-bar${n === max ? " cur" : ""}"><em>${n || ""}</em><i style="height:${Math.round((n / max) * 66)}px"></i><small>★ ${i + 1}</small></span>`).join("")}</div>`;
+}
+// The readers under the bars: notes one by one, then everyone else as names in groups by status (Max 2026-12-28).
+const READER_GROUPS = [["read", "Прочитали"], ["reading", "Читають"], ["want", "Хочуть прочитати"], ["abandoned", "Покинули"], ["shelf", "На полиці"]];
+const readerGroup = ({ entry: e, now }) => (e.note ? "" : now ? "reading" : e.status || (e.rating != null ? "read" : "shelf"));
+function bookReaders(list, book, user) {
+  const notes = list.filter((r) => r.entry.note);
+  const name = ({ name, href, entry: e }) => `<a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? `&nbsp;<span class="muted">★&nbsp;${uk(e.rating)}</span>` : ""}`;
   const groups = READER_GROUPS.map(([k, title]) => [title, list.filter((r) => readerGroup(r) === k)]).filter(([, l]) => l.length);
-  return `<div class="others">${rows.map((r) => readerLine(r, book.id, heart(r.like, user, book.href))).join("")}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}</div>`;
-}
-// A reader's own row: name, what they did, their note (the whole of it: the page folds it).
-function readerLine({ name, href, entry: e, now }, id, like = "") {
-  const what = [now ? "читає зараз" : "", e.status && !now ? VERB[e.status] + (e.status === "read" && e.year ? ` у ${e.year}` : "") : "", e.copy ? (COPY[e.copy] || "").toLowerCase() : "", e.kids ? "для дітей" : "", e.via ? `як «${e.via.title}»` : ""].filter(Boolean).join(" · ");
-  return `<div class="reader-line"><a href="${attr(href)}"><b>${esc(name)}</b></a><span>${e.rating != null ? `${stars(e.rating)} ` : ""}<span class="muted">${esc(what)}</span>${e.note ? `<div class="note" data-note>${mdHtml(titleLinks(e.note, e.via ? e.via.id : id))}</div>${NOTE_MORE}${like}` : ""}</span></div>`;
+  return `<div class="book-readers">${notes.map((r) => review(r, book.id, heart(r.like, user, book.href))).join("")}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}</div>`;
 }
 
 // The book's own actions (Max, 2026-10-30: the «⋯» menu was «unwieldy» on free books and «overwhelming» on the

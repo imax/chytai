@@ -360,15 +360,19 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .places-form .lib-list { max-height: 360px; overflow-y: auto; }
 .row .yours { margin: 6px 0 0; }
 .row .yours b a { color: var(--ink); text-decoration: none; }
-.big-quote { font: 28px/1.3 var(--serif); }
-.big-quote.long { font-size: 21px; line-height: 1.45; }
-.big-quote p + p { margin-top: 0.6em; }
-.big-quote a { text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 4px; }
-.big-quote { overflow-wrap: anywhere; }
-.big-quote[data-note]:not(.open) { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+/* «У читачів» on a book page: bars of the ratings (as the diary's week), notes in one look, names by status. */
+.rate-bars { height: 104px; max-width: 340px; margin: 0; }
+.rate-bars .dy-bar i { min-height: 2px; }
+.rate-bars + .book-readers { margin-top: 18px; border-top: 1px solid var(--rule); }
+.review { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.block > .label + .book-readers > .review:first-child { padding-top: 0; }
+.review blockquote { font: 17px/1.55 var(--serif); overflow-wrap: anywhere; }
+.review blockquote:not(.open) { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.review p + p { margin-top: 0.6em; }
+.review blockquote a { text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 3px; }
+.review .said { margin-top: 8px; }
 .note-more { display: block; margin-top: 8px; }
 .note-more[hidden] { display: none; }
-.big-quote ~ .said { margin-top: 14px; }
 /* The heart under a reader's note; a finger's height, pulled in so that the row stays as tight. */
 .like { margin: 4px 0 -8px; font: 14px var(--sans); color: var(--muted); }
 .like > * { vertical-align: middle; }
@@ -378,12 +382,9 @@ p.like:not(:has(a)) { display: flex; align-items: center; gap: 6px; min-height: 
 .like a:hover, .like button:hover, .like [aria-pressed="true"] { color: var(--accent); }
 .like [aria-pressed="true"] svg { fill: currentColor; }
 .others { margin-top: 18px; border-top: 1px solid var(--rule); }
-.reader-line { display: flex; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
-.reader-line > a { min-width: 90px; }
-.reader-line b, .reader-group b { font-weight: 500; }
-.reader-group { display: flex; gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.65; }
-.reader-group > :first-child { flex: none; width: 120px; }
-.reader-group > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.reader-group b { font-weight: 500; }
+.reader-group { padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.65; }
+.reader-group > span { display: block; overflow-wrap: anywhere; }
 .writing { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .writing > a { font: 400 17px/1.35 var(--serif); text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 3px; }
 .writing > a:hover { text-decoration-color: currentColor; }
@@ -396,10 +397,6 @@ p.like:not(:has(a)) { display: flex; align-items: center; gap: 6px; min-height: 
 .reviews-admin .flash { margin-top: 16px; padding: 10px 14px; border-left: 2px solid var(--accent); }
 .writing-tools form { display: inline; }
 .more-writings summary { padding: 12px 0; font-size: 14px; color: var(--muted); cursor: pointer; }
-.reader-line .note { font-size: 16px; margin-top: 4px; -webkit-line-clamp: 4; }
-.reader-line .note.open { display: block; }
-.reader-line .note { overflow-wrap: anywhere; }
-.reader-line .note p + p { margin-top: 0.6em; }
 .about p { font-size: 16px; line-height: 1.65; color: var(--text); }
 .about p + p { margin-top: 0.75em; }
 .about + .small { margin-top: 10px; }
@@ -587,7 +584,6 @@ dialog .form { margin-top: 18px; }
   .book-top { flex-direction: column; gap: 24px; }
   .book-top .cover.xl { width: 150px; }
   .book-main h1 { font-size: 34px; }
-  .big-quote { font-size: 22px; }
   .book-quote blockquote { font-size: 19px; }
   .row { gap: 16px; }
   .row h3 { font-size: 18px; }
@@ -603,9 +599,6 @@ dialog .form { margin-top: 18px; }
   .note { font-size: 16px; }
   .shelf-tools input { font-size: 17px; }
   .form .two, .form .three { flex-direction: column; }
-  .reader-line { flex-direction: column; gap: 4px; }
-  .reader-group { flex-direction: column; gap: 2px; }
-  .reader-group > :first-child { width: auto; }
 }
 .more { margin-top: 24px; }
 .search-box.big input::-webkit-search-cancel-button { display: none; }
