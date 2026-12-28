@@ -2325,6 +2325,23 @@ function dropAccount(id) {
   shelfKept.delete(id);
 }
 
+// «Поскаржитися» under an answer from Claude (the Android app: Google Play's AI-Generated Content policy): the passage
+// and the answer go to Max as a letter and to his Telegram. Nothing is stored here. Ten a day from one account.
+let aiReports = { day: "", by: new Map() };
+api.post("/ai-report", guestsCannot("Спершу увійдіть."), (req, res) => {
+  const b = req.body || {};
+  const cut = (v, n) => String(v || "").trim().slice(0, n);
+  const answer = cut(b.answer, 1500);
+  if (!answer) return res.status(400).json({ error: "Немає відповіді." });
+  const day = new Date().toISOString().slice(0, 10);
+  if (aiReports.day !== day) aiReports = { day, by: new Map() };
+  const n = (aiReports.by.get(req.acct) || 0) + 1;
+  aiReports.by.set(req.acct, n);
+  const parts = [["Уривок", cut(b.quote, 500)], ["Питання", cut(b.question, 400)], ["Відповідь", answer]];
+  if (n <= 10) alertOwner(`Скарга на відповідь Claude: ${shelfWho(req.acct)}`, parts.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n\n"));
+  res.json({ ok: true });
+});
+
 // «Видалити акаунт» in the settings (App Store wants it inside the app, 5.1.1(v)): the site deletes the account (shelf,
 // lists, the Club), then the reader drops its own data at once and signs the device out.
 api.post("/account/delete", guestsCannot("Без входу акаунта немає."), async (req, res) => {

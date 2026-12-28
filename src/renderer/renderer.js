@@ -527,6 +527,40 @@ const AiConsent = (window.AiConsent = (() => {
     },
   };
 })());
+
+// «Поскаржитися» under an answer from Claude: Google Play wants such a report inside the app (AI-Generated Content
+// policy), so only the Android app has it. A second tap sends the passage, the questions and the answers to Max
+// (POST /api/ai-report). One listener for both kinds of cards: an e-book's (.card) and a paper book's (.pp-chat).
+const ANDROID_APP = IN_APP && /Android/.test(navigator.userAgent);
+function aiReportButton(cls) {
+  return ANDROID_APP ? `<button type="button" class="${cls} ai-report">Поскаржитися</button>` : "";
+}
+if (ANDROID_APP) document.addEventListener("click", async (e) => {
+  const btn = e.target.closest?.(".ai-report");
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (!btn.dataset.sure) {
+    btn.dataset.sure = "1";
+    btn.textContent = "Надіслати скаргу?";
+    return;
+  }
+  const card = btn.closest(".card, .pp-chat");
+  const text = (sel) => [...card.querySelectorAll(sel)].map((el) => el.innerText.trim()).filter(Boolean).join("\n\n");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/ai-report", {
+      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quote: text(".quote, .pp-chat-q"), question: text(".question, .pp-chat-fq"), answer: text(".answer") }),
+    });
+    if (!res.ok) throw new Error();
+    btn.textContent = "Скаргу надіслано";
+  } catch {
+    btn.disabled = false;
+    toast("Не вдалося надіслати. Спробуйте ще раз.");
+  }
+}, true);
+
 $("#btn-search").onclick = () => window.BookSearch?.open();
 
 // On a phone the book scrolls as one continuous column unless page turns were chosen in settings;
@@ -2279,7 +2313,7 @@ function makeConv({ cfiRange, context, mode, sid: keptId }) {
         <button class="link retry hidden">Ще раз</button>
       </span>
     </div>
-    <div class="c-acts"><span class="where"></span><button type="button" class="link c-note hidden">В нотатки</button><button type="button" class="link c-other hidden"></button><button type="button" class="link forget hidden">Видалити</button></div>
+    <div class="c-acts"><span class="where"></span><button type="button" class="link c-note hidden">В нотатки</button><button type="button" class="link c-other hidden"></button><button type="button" class="link forget hidden">Видалити</button>${aiReportButton("link")}</div>
     <form class="followup"><input type="text" placeholder="Уточнити…" enterkeyhint="send" /><button type="submit" class="ask" aria-label="Запитати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>`;
   card.querySelector(".quote").textContent = quote.length > 280 ? quote.slice(0, 280) + "…" : quote;
   if (!quote) card.classList.add("c-book"); // a question about the book, no passage

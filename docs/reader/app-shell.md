@@ -39,3 +39,13 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   - The reviewer signs in with a fixed code: the site's secret `REVIEW_LOGIN="address:six digits"`, only an address on a
     test domain (auth.js `reviewCode`); no secret, no such account.
   - The shell shows no service lines: updates come silently, page errors go only to `/api/client-error`.
+
+- Google Play (2026-12-28, the company's account «Djinni.co», package `com.maxua.chytai`):
+  - The bundle: Actions → App build → `android-play`; EAS makes and keeps the upload key, the `.aab` is the run's
+    artifact `play-bundle`. The test APK (`android-test`) has another key: it is removed by hand before the store's app.
+  - «Поскаржитися» under an answer from Claude, on an e-book's card and a paper book's question (AI-Generated Content
+    policy: a report inside the app). Only in the Android app (`ANDROID_APP`, renderer.js `aiReportButton`); a second
+    tap sends it, `POST /api/ai-report` → `alertOwner`: Max's mail and Telegram.
+  - The account deletion address for the store's form: https://chytai.org.ua/privacy#delete.
+  - `READ_MEDIA_IMAGES` (expo-screen-capture brings it, only for screenshot events we don't use) is blocked in
+    app.json: Google asks for a declaration from every app that has it.
