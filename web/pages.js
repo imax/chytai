@@ -321,7 +321,17 @@ function moreBlock(m, readUrl = "") {
 // «Читати паралельно» on a non-fiction book's page (Max 2026-12-28): the same event or question from another side, one
 // line on why each is here; in place of «Також сподобалось» (parallel.js, the pass `parallel`).
 const parallelBlock = (list) =>
-  `<section class="block" data-block="parallel">${label("Читати паралельно")}<div class="minis par">${list.map(({ book, why }) => `<a class="mini" href="${attr(book.href)}">${cover(book, "sm")}<span><b>${esc(book.title)}</b>${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}<span class="why">${esc(why)}</span></span></a>`).join("")}</div></section>`;
+  `<section class="block" id="parallel" data-block="parallel">${label("Читати паралельно")}<div class="minis par">${list.map(({ book, why }) => `<a class="mini" href="${attr(book.href)}">${cover(book, "sm")}<span><b>${esc(book.title)}</b>${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}<span class="why">${esc(why)}</span></span></a>`).join("")}</div></section>`;
+
+// The «Читати паралельно» sets a book stands in (parallel.js within), as rows of «У списках»: a set is named by the book
+// it was made for, then what else is there.
+const inParallelBlock = (list) =>
+  `<section class="block" data-block="in-parallel">${label("У добірках")}<div class="lists">${list
+    .map(({ book, with: more }) => {
+      const href = `${attr(book.href)}#parallel`;
+      return `<div class="litem"><a href="${href}" tabindex="-1"><span class="stack">${[book, ...more].map((b) => cover(b, "md")).join("")}</span></a><span><a href="${href}"><b>${esc(book.title)}</b></a><span class="m">Читати паралельно: ${esc(more.map((b) => `«${nest(b.title.split(/[:.] /)[0])}»`).join(", "))}</span></span></div>`;
+    })
+    .join("")}</div></section>`;
 
 // A reader's registration month: «з жовтня 2026» (Max, 2026-10-24).
 const joined = (iso) => {
@@ -515,7 +525,7 @@ function authorBlock(a) {
 </section>`;
 }
 
-function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = null, sluhay = null, bookflow = null,inGenre = null, fresh = null, pick = null, awards = [], authorInfo = null, lists = [], myLists = null, book, entry, now = false, user, shelf, inLibrary = new Map(), readers = [], also = [], alsoTitle = "Також сподобалось", writings = [], reviewError = "", editionError = "", ukAsk = null, readUrl = "", freeRead = false, freeFile = false, advice = null, overview = null, overviewVote = null, bookQuote = null, moreRead = null, parallel = null, event = null, publisher = null, quiz = null }) {
+function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = null, sluhay = null, bookflow = null,inGenre = null, fresh = null, pick = null, awards = [], authorInfo = null, lists = [], myLists = null, book, entry, now = false, user, shelf, inLibrary = new Map(), readers = [], also = [], alsoTitle = "Також сподобалось", writings = [], reviewError = "", editionError = "", ukAsk = null, readUrl = "", freeRead = false, freeFile = false, advice = null, overview = null, overviewVote = null, bookQuote = null, moreRead = null, parallel = null, inParallel = null, event = null, publisher = null, quiz = null }) {
   const s = statsOf(book.id);
   // A book in Russian stays on its reader's shelf, and its page shows no «Про книжку» and no side blocks
   // (Max 2026-10-23): nothing that would lead people to it or on from it.
@@ -565,6 +575,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     </section>` : ""}
     ${ru ? "" : aboutBlock(book, shelf, ukAsk, editionError)}
     ${ru ? "" : reviewsBlock(book, overview, user, overviewVote)}
+    ${inParallel && !ru ? inParallelBlock(inParallel) : ""}
     ${authorBlock(authorInfo)}
   </div>
   <aside>

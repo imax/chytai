@@ -106,6 +106,6 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   сподобалось» / «Схожі книжки»: the same event or question from another side, one line on why each book is here. Sonnet
   names up to 14 from what it knows, only those `findWork` finds in the catalog stay; `web/parallel.js` shows two to
   six. Flag `parallel` (Max only) until he switches it on for everyone; the pass reruns every 6 h for new books.
-  A book without a set of its own that stands in others' (a novel, a memoir) shows one of them under the same heading: the
-  book the set was made for first, then the rest; the set is the one whose books it meets most often elsewhere. There
-  «Також сподобалось» stays. No Claude call for it.
+  A book without a set of its own that stands in others' (a novel, a memoir) lists those sets as «У списках» does, under
+  «Що кажуть про книжку» («У добірках»): up to six, the title of the book the set was made for, a stack of covers and three
+  more titles; a tap goes to that book's block (`#parallel`). «Також сподобалось» stays there. No Claude call for it.

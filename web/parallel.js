@@ -1,16 +1,14 @@
 // «Читати паралельно» on a book's page (Max 2026-12-28): the answers of the pass `parallel` (catalogpasses.js), kept in
 // table ai_answer. Two ways a page gets the block:
 // - its own set: a non-fiction book the pass was asked about, two to six books of the catalog, each with its line;
-// - the set it stands in: a book named in others' sets (a novel, a memoir) shows one of them, the book the set was made
-//   for first, then the rest with their lines (Max, same day, on «Точка нуль» from «Моя війна»: «ти не дізнаєшся про
-//   інші книжки, які були в тому блоці»). Of several sets, the one whose books it meets most often elsewhere too.
+// - the sets it stands in (`within`): a book named in others' sets, a novel or a memoir as often as not, lists the books
+//   those sets were made for, lower on the page (Max, same day, on «Точка нуль»: whoever comes to it first should learn of
+//   the sets, but «Читати паралельно» fits only the non-fiction book the set was made for). Closest sets first.
 const { isRussian } = require("./store");
 
 const MOST = 6; // books in a block
 const LEAST = 2;
 const TTL = 10 * 60 * 1000; // the index over all sets (some 300 answers) is made again at most this often
-const WEAK = -2; // a set where the book stands fourth or lower and shares nothing else with it is no reason for a block
-const MAIN = "Решту підібрано до цієї книжки.";
 
 class Parallel {
   constructor(store) {
@@ -57,26 +55,30 @@ class Parallel {
 
   forBook(id) {
     const k = this.key(id);
-    const { sets, inSets } = this.sets();
-    const own = sets.get(k);
-    if (own) return this.books(JSON.parse(own.answer), k);
-    let best = null;
-    for (const [main, place] of inSets.get(k) || []) {
-      const { all } = sets.get(main);
-      let shared = 0; // how often this book and the set's others meet in other sets
-      for (const [other, s] of sets) if (other !== main && s.all.has(k)) for (const x of all) if (x !== k && s.all.has(x)) shared++;
-      const score = shared - place;
-      if (score > WEAK && (!best || score > best.score)) best = { main, score };
-    }
-    if (!best) return null;
-    const { id: mainId, answer } = sets.get(best.main);
-    const rest = (this.books(JSON.parse(answer), best.main) || []).filter((x) => x.k !== k);
-    const book = this.store.ukTwin(mainId) || this.store.book(this.store.canonical(mainId));
-    return book && rest.length ? [{ book, why: MAIN }, ...rest].slice(0, MOST) : null;
+    const own = this.sets().sets.get(k);
+    return own ? this.books(JSON.parse(own.answer), k) : null;
   }
 
-  own(id) {
-    return this.sets().sets.has(this.key(id));
+  // The sets this book stands in, without a set of its own: [{ book: the one the set is for, with: the set's other books }], or
+  // null. Closest first: where this book stands high and meets the set's other books in other sets as well.
+  within(id) {
+    const k = this.key(id);
+    const { sets, inSets } = this.sets();
+    if (sets.has(k) || !inSets.has(k)) return null;
+    const mine = inSets.get(k);
+    const out = [];
+    for (const [main, place] of mine) {
+      const { id: mainId, all, answer } = sets.get(main);
+      let shared = 0;
+      for (const [other] of mine) if (other !== main) for (const x of all) if (x !== k && sets.get(other).all.has(x)) shared++;
+      const book = this.store.ukTwin(mainId) || this.store.book(this.store.canonical(mainId));
+      if (book) out.push({ book, score: shared - place, answer, main });
+    }
+    const list = out
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MOST)
+      .map(({ book, answer, main }) => ({ book, with: (this.books(JSON.parse(answer), main) || []).filter((x) => x.k !== k).slice(0, 3).map((x) => x.book) }));
+    return list.length ? list : null;
   }
 }
 
