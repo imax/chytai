@@ -25,7 +25,7 @@ Answer with the text only, no comments.`;
 
 // The text the reader marked on the photo (Max, 2026-11-04: circle it and it becomes a note).
 const MARKED_PROMPT = `This is a photo of a page of a printed book. The reader marked part of it with red strokes: circled, underlined, bracketed or crossed along the margin.
-Transcribe exactly as printed only the text the marks point to, in reading order, keeping its language and spelling. A circle takes what is inside it; an underline the underlined words (the whole sentence if most of it is underlined); a mark in the margin the lines beside it.
+Transcribe exactly as printed only the text the marks point to, in reading order, keeping its language and spelling. A circle takes what is inside it; an underline the underlined words (the whole sentence if most of it is underlined); a mark in the margin the lines beside it; a small flat oval over a word (a tap) that one whole word.
 - Start at the beginning of a sentence: when the first marked line starts with the end of a sentence begun before the marks, leave that piece out and start with the next sentence.
 - Join words hyphenated across line breaks; keep paragraphs, separated by a blank line.
 - If a page number is printed, put it on the first line inside the tags as "PAGE: <number>"; otherwise leave that line out.

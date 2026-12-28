@@ -788,9 +788,39 @@
       $("#pm-cancel").textContent = retake ? "Перезняти" : "Скасувати";
       const img = $("#pm-img");
       const cv = $("#pm-canvas");
+      const pic = img.parentElement;
+      const stage = pic.parentElement;
       const strokes = [];
       let cur = null;
+      // Zoom (Max 2026-12-28: a passage was hard to circle, the lines are ~14 px on a phone): two fingers or the wheel,
+      // as on a book's pictures (pictures.js); one finger always draws.
+      const z = { s: 1, x: 0, y: 0 };
+      const ptrs = new Map();
+      let pinch = null;
+      const place = () => {
+        const mx = Math.max(0, (pic.offsetWidth * z.s - stage.clientWidth) / 2), my = Math.max(0, (pic.offsetHeight * z.s - stage.clientHeight) / 2);
+        z.x = Math.min(mx, Math.max(-mx, z.x));
+        z.y = Math.min(my, Math.max(-my, z.y));
+        pic.style.transform = z.s > 1 ? `translate(${z.x}px, ${z.y}px) scale(${z.s})` : "";
+      };
+      // To scale `s` from `from`, with the point that was at `m` now at `to` (all from the stage's middle).
+      const zoom = (s, from, m, to) => {
+        z.s = Math.min(5, Math.max(1, s));
+        z.x = to[0] - ((m[0] - from.x) * z.s) / from.s;
+        z.y = to[1] - ((m[1] - from.y) * z.s) / from.s;
+        place();
+      };
+      const centre = (e) => {
+        const r = stage.getBoundingClientRect();
+        return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2];
+      };
+      const two = () => {
+        const [a, b] = [...ptrs.values()].map(centre);
+        return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+      };
       const fit = () => {
+        Object.assign(z, { s: 1, x: 0, y: 0 });
+        place();
         const r = img.getBoundingClientRect();
         cv.width = Math.round(r.width * devicePixelRatio);
         cv.height = Math.round(r.height * devicePixelRatio);
@@ -801,11 +831,13 @@
       const draw = (ctx = cv.getContext("2d"), w = cv.width, h = cv.height, onPhoto = false) => {
         if (!onPhoto) ctx.clearRect(0, 0, w, h);
         ctx.strokeStyle = "rgba(214, 40, 30, .85)";
-        ctx.lineWidth = Math.max(3, w / 160);
         ctx.lineCap = ctx.lineJoin = "round";
         for (const s of strokes) {
+          ctx.lineWidth = Math.max(3, w / 160) / (s.length === 1 ? 2 : s.thin);
           ctx.beginPath();
-          s.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
+          // A tap: an oval about a word wide around it (a lone point drew nothing, yet the photo went as marked).
+          if (s.length === 1) ctx.ellipse(s[0][0] * w, s[0][1] * h, w * 0.07, w * 0.026, 0, 0, 7);
+          else s.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
           ctx.stroke();
         }
         // One button: the photo, with or without marks, goes into the question field.
@@ -816,15 +848,61 @@
         const r = cv.getBoundingClientRect();
         return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
       };
-      cv.onpointerdown = (e) => {
+      // On the whole stage: a pinch's second finger may land beside a small photo.
+      stage.onpointerdown = (e) => {
+        if (d.dataset.mode !== "mark") return;
         e.preventDefault();
-        cv.setPointerCapture(e.pointerId);
+        if (e.button > 0 || ptrs.size > 1) return;
+        stage.setPointerCapture(e.pointerId);
+        ptrs.set(e.pointerId, e);
+        if (ptrs.size === 2) {
+          // The second finger: what the first one drew on its way to the pinch goes, a real stroke stays.
+          if (cur && cur.far < 24) strokes.splice(strokes.indexOf(cur), 1), draw();
+          cur = null;
+          pinch = { ...two(), from: { ...z } };
+          return;
+        }
+        if (e.target !== cv) return;
         cur = [at(e)];
+        // Zoomed in, a thinner line, so that it doesn't cover the words.
+        cur.thin = Math.min(2, z.s);
+        cur.from = [e.clientX, e.clientY];
+        cur.far = 0;
         strokes.push(cur);
         draw();
       };
-      cv.onpointermove = (e) => cur && (cur.push(at(e)), draw());
-      cv.onpointerup = cv.onpointercancel = () => (cur = null);
+      stage.onpointermove = (e) => {
+        if (!ptrs.has(e.pointerId)) return;
+        ptrs.set(e.pointerId, e);
+        if (pinch) {
+          if (ptrs.size < 2) return; // one finger of the pinch is up: nothing till the other is too
+          const t = two();
+          return zoom((pinch.from.s * t.d) / pinch.d, pinch.from, pinch.m, t.m);
+        }
+        if (!cur) return;
+        cur.far = Math.max(cur.far, Math.hypot(e.clientX - cur.from[0], e.clientY - cur.from[1]));
+        // A finger never stands quite still: under 6 px it is a tap.
+        if (cur.length === 1 && cur.far < 6) return;
+        cur.push(at(e));
+        draw();
+      };
+      stage.onpointerup = stage.onpointercancel = (e) => {
+        if (!ptrs.delete(e.pointerId)) return;
+        cur = null;
+        if (pinch && !ptrs.size) {
+          pinch = null;
+          window.ReadingTime?.count("paper-zoom");
+        }
+      };
+      stage.onwheel = (e) => {
+        if (d.dataset.mode !== "mark") return;
+        e.preventDefault();
+        if (cur) return;
+        const m = centre(e);
+        zoom(z.s * Math.exp(-e.deltaY / (e.ctrlKey ? 100 : 400)), { ...z }, m, m);
+      };
+      // Safari's own pinch would zoom the whole page.
+      d.ongesturestart = d.ongesturechange = (e) => e.preventDefault();
       $("#pm-clear").onclick = () => ((strokes.length = 0), draw());
       const done = (v) => {
         removeEventListener("resize", fit);
