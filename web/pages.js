@@ -765,33 +765,20 @@ function review(r, id, like = "") {
   return `<div class="review"><blockquote data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
 <p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>${like}</div>`;
 }
-// How the ratings spread, bars like the diary's week; a half counts as the star above (4,5 → 5).
-const RATE_BARS_FROM = 5;
-function rateBars(readers) {
-  const rated = readers.filter((r) => r.entry.rating != null);
-  if (rated.length < RATE_BARS_FROM) return "";
-  const by = [1, 2, 3, 4, 5].map((k) => rated.filter((r) => Math.min(5, Math.max(1, Math.round(r.entry.rating))) === k).length);
-  const max = Math.max(...by);
-  const words = attr(by.map((n, i) => (n ? `★ ${i + 1}: ${n}` : "")).filter(Boolean).reverse().join(", "));
-  return `<span class="rate-bars" role="img" aria-label="${words}" title="${words}"><small>1</small>${by.map((n) => `<i${n === max ? ` class="top"` : ""} style="height:${Math.round((n / max) * 20)}px"></i>`).join("")}<small>5</small></span>`;
-}
-// «Відгуки»: notes one by one, then the names: who rated it (small bars of all the ratings in that heading), who read
-// it without a rating, who wants to. Who reads it now or has it with no status is not named; without notes the first
-// group's name is the block's heading, and with nothing to show there is no block (Max 2026-12-28).
+// «Відгуки», the same heading on every book: notes one by one, then the names: who rated it, who read it without a
+// rating, who wants to. Who reads it now or has it with no status is not named, and with nothing to show there is no
+// block (Max 2026-12-28).
 function bookReaders(list, book, user) {
   const notes = list.filter((r) => r.entry.note);
   const name = ({ name, href, entry: e }) => `<a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? `&nbsp;<span class="muted">★&nbsp;${uk(e.rating)}</span>` : ""}`;
   const others = list.filter((r) => !r.entry.note);
   const unrated = (status) => others.filter((r) => r.entry.rating == null && !r.now && r.entry.status === status);
   const rated = others.filter((r) => r.entry.rating != null);
-  const bars = rateBars(list);
-  const groups = [["Оцінки читачів", rated, bars], [rated.length ? "Прочитали без оцінки" : "Прочитали", unrated("read"), ""], ["Хочуть прочитати", unrated("want"), ""]].filter(([, l, b]) => l.length || b);
+  const groups = [["Оцінили", rated], [rated.length ? "Прочитали без оцінки" : "Прочитали", unrated("read")], ["Хочуть прочитати", unrated("want")]].filter(([, l]) => l.length);
   if (!notes.length && !groups.length) return "";
-  const names = (l) => (l.length ? `<span>${l.map(name).join(", ")}</span>` : "");
-  const head = notes.length ? label("Відгуки") : `<div class="label"><h2>${groups[0][0]}</h2>${groups[0][2]}</div>`;
   return `<section class="block" data-block="readers">
-      ${head}
-      <div class="book-readers">${notes.map((r) => review(r, book.id, heart(r.like, user, book.href))).join("")}${groups.map(([title, l, b], i) => `<div class="reader-group">${!notes.length && !i ? "" : `<span class="muted">${title}${b}</span>`}${names(l)}</div>`).join("")}</div>
+      ${label("Відгуки")}
+      <div class="book-readers">${notes.map((r) => review(r, book.id, heart(r.like, user, book.href))).join("")}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}</div>
     </section>`;
 }
 
