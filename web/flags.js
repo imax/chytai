@@ -14,6 +14,7 @@ const LABEL = { off: "вимкнено", owner: "лише Макс", test: "Ма
 
 // The flags the code knows about, with a few words for /admin. A new flag is added here.
 const KNOWN = {
+  "photo-explain": "Паперова: пояснення обведеного прямо на фото",
   parallel: "«Читати паралельно» на сторінці нонфіку",
 };
 

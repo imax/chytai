@@ -601,12 +601,23 @@
       const big = ownShots.has(file) ? file : await shrink(file, BIG);
       small = shrink(big);
       thumb = URL.createObjectURL(big);
-      marked = await mark(thumb, cam, words);
+      const pic = small;
+      let pageP = null; // the photo's page number, asked once however many marks are explained on it
+      marked = await mark(thumb, cam, words, () => (pageP ??= photoPage(pic)));
       if (marked !== "retake") break;
       URL.revokeObjectURL(thumb);
     }
     if (marked === null) return URL.revokeObjectURL(thumb), null;
     return { small: await small, thumb, marked };
+  }
+
+  // The page number on a photo, read quietly while the question is on its way; 0 when there is none.
+  async function photoPage(pic) {
+    const b = book;
+    const r = await window.reader.paperScan("pagenum", await pic).catch(() => ({}));
+    if (!r.page || !same(b)) return 0;
+    seenPage(r.page);
+    return r.page;
   }
 
   async function attach() {
@@ -624,13 +635,13 @@
       // The page number still comes from the photo, quietly.
       const ph = photo;
       // Kept as a promise too: «Пояснити» pressed before the number is in gets it later (ask).
-      ph.pageP = window.reader.paperScan("pagenum", small).then((r) => {
-        if (!r.page || !same(b)) return 0;
-        ph.page = r.page;
-        seenPage(r.page);
-        if (photo === ph) redraw();
-        return r.page;
-      }).catch(() => 0);
+      ph.pageP = photoPage(small).then((page) => {
+        if (page && same(b)) {
+          ph.page = page;
+          if (photo === ph) redraw();
+        }
+        return page;
+      });
       return;
     }
     scan = { busy: true, thumb };
@@ -788,7 +799,7 @@
 
   // Resolves to { data, small } with the marks drawn in, false for «Без позначок», null for «Скасувати»,
   // "retake" for «Перезняти» (after our camera; the sheet stays open for it).
-  function mark(url, retake = false, words = { hint: "Обведіть, що пояснити", go: ["Далі", "Далі"], word: true }) {
+  function mark(url, retake = false, words = { hint: "Обведіть, що пояснити", go: ["Далі", "Далі"], word: true }, pageOf = null) {
     return new Promise((resolve) => {
       const d = $("#paper-mark");
       d.dataset.mode = "mark";
@@ -805,11 +816,12 @@
       const z = { s: 1, x: 0, y: 0 };
       const ptrs = new Map();
       let pinch = null;
+      let lift = 0; // how far up the photo is moved, so that the explanation doesn't cover the marks
       const place = () => {
         const mx = Math.max(0, (pic.offsetWidth * z.s - stage.clientWidth) / 2), my = Math.max(0, (pic.offsetHeight * z.s - stage.clientHeight) / 2);
         z.x = Math.min(mx, Math.max(-mx, z.x));
         z.y = Math.min(my, Math.max(-my, z.y));
-        pic.style.transform = z.s > 1 ? `translate(${z.x}px, ${z.y}px) scale(${z.s})` : "";
+        pic.style.transform = z.s > 1 || lift ? `translate(${z.x}px, ${z.y + lift}px) scale(${z.s})` : "";
         tipAt();
       };
       // One circled word is explained over the photo at once, as a word selected in an e-book is (Max 2026-12-28);
@@ -833,8 +845,8 @@
         const xs = stroke.map((p) => p[0]), ys = stroke.map((p) => p[1]);
         const b = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
         const W = img.naturalWidth, H = img.naturalHeight, name = book?.path;
-        if (!words.word || !name || !W || b.x1 - b.x0 > 0.4 || b.y1 - b.y0 > 0.08) return;
-        const n = ++asked;
+        if (!words.word || !name || !W || b.x1 - b.x0 > 0.4 || b.y1 - b.y0 > 0.08) return "long";
+        const n = asked;
         // The lines around the word with only this stroke on them: small, so the answer comes in about a second.
         const w = Math.min(W, Math.max(0.75 * W, 1.6 * (b.x1 - b.x0) * W)), h = Math.min(H, (0.2 + b.y1 - b.y0) * H);
         const x = Math.min(W - w, Math.max(0, ((b.x0 + b.x1) / 2) * W - w / 2)), y = Math.min(H - h, Math.max(0, ((b.y0 + b.y1) / 2) * H - h / 2));
@@ -856,13 +868,94 @@
         tipAt();
         const r = await window.reader.paperWord(name, new Blob([jpeg], { type: "image/jpeg" })).catch(() => null);
         if (n !== asked) return;
-        if (!r?.text) return noTip();
+        if (!r?.text) return noTip(), r ? "none" : "";
         const word = document.createElement("b");
         word.textContent = r.word;
         tip.replaceChildren(word, ` — ${r.text}`);
         tipAt();
+        buttons();
         window.ReadingTime?.count("paper-word");
       };
+      // Anything longer is explained right here too, over the lower part of the photo, without «Далі» and «Пояснити»
+      // (Max 2026-12-28; flag photo-explain). It is an ordinary question of the book (ask), so it is in «Запитання»
+      // whenever this screen is closed.
+      const inPlace = !!pageOf && !!words.word && !!settings.flags?.includes("photo-explain");
+      const sheet = $("#pm-ans"), sheetBody = $("#pm-ans-body");
+      let conv = null;
+      let timer = 0;
+      const buttons = () => {
+        $("#pm-go").textContent = inPlace && strokes.length ? (tipBox ? "Пояснити докладніше" : "Пояснити") : words.go[strokes.length ? 1 : 0];
+        $("#pm-clear").textContent = conv ? "Готово" : "Очистити";
+        $("#pm-clear").hidden = !strokes.length && !conv;
+        $("#pm-cancel").style.visibility = conv && !retake ? "hidden" : "";
+        d.classList.toggle("answering", !!conv);
+      };
+      const hideSheet = () => {
+        clearTimeout(timer);
+        conv = here = null;
+        sheet.hidden = true;
+        lift = 0;
+        place();
+        buttons();
+      };
+      const marksBox = () => {
+        const p = strokes.flat();
+        return { y0: Math.min(...p.map((q) => q[1])), y1: Math.max(...p.map((q) => q[1])) };
+      };
+      const liftUp = () => {
+        lift = 0;
+        place();
+        if (!conv || !strokes.length) return;
+        const r = pic.getBoundingClientRect(), s = stage.getBoundingClientRect(), b = marksBox();
+        const top = r.top + b.y0 * r.height, bottom = r.top + b.y1 * r.height;
+        lift = Math.min(0, Math.max(innerHeight * 0.44 - 16 - bottom, s.top + 8 - top));
+        place();
+      };
+      const drawSheet = (textOnly = false) => {
+        const live = sheetBody.querySelector(".pp-live");
+        if (textOnly && live) return void (live.innerHTML = md(shortQuotes(conv.text)));
+        const { id, turns } = conv.chat;
+        const fq = (q) => `<div class="pp-chat-fq">${esc(q)}</div>`;
+        sheetBody.innerHTML = turns.map((t, i) => `${i ? fq(t.q) : ""}<div class="pp-chat-a answer">${md(shortQuotes(t.a))}</div>`).join("")
+          + (conv.busy || conv.error ? `${turns.length ? fq(conv.q) : ""}<div class="pp-chat-a answer pp-live">${conv.error ? `<div class="error">${esc(conv.error)} <button type="button" class="r-link pp-retry">Спробувати ще раз</button></div>` : conv.text ? md(shortQuotes(conv.text)) : `<span class="dots"><i></i><i></i><i></i></span>`}</div>`
+            : `<form class="pp-fq" data-pp-fq="${esc(id)}"><input type="text" autocomplete="off" enterkeyhint="send" placeholder="Уточнити…" /><button type="submit" aria-label="Надіслати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>`);
+        // A follow-up starts at its question; the first answer is read from its top while it comes.
+        if (conv.busy && turns.length) sheetBody.scrollTop = [...sheetBody.querySelectorAll(".pp-chat-fq")].pop().offsetTop - 12;
+      };
+      const explainHere = () => {
+        clearTimeout(timer);
+        // Still drawing or pinching: the next mark may belong to this one.
+        if (cur || ptrs.size) return void (timer = setTimeout(explainHere, 500));
+        if (conv || !strokes.length || !d.open) return;
+        noTip();
+        const p = picture();
+        conv = ask({ image: p.data, img: p.small, marked: true, page: book.page, pageP: pageOf() });
+        here = { conv, draw: drawSheet };
+        window.ReadingTime?.count("paper-here");
+        drawSheet();
+        sheet.hidden = false;
+        sheetBody.scrollTop = 0;
+        liftUp();
+        buttons();
+      };
+      const stroked = async (s) => {
+        noTip();
+        clearTimeout(timer);
+        if (conv) {
+          // Another mark before the first word of the answer: both are asked about together. Later it is a new question.
+          if (conv.busy && !conv.text && !conv.chat.turns.length) drop(conv);
+          else strokes.splice(0, strokes.length, s);
+          hideSheet();
+          draw();
+        }
+        const r = await explainWord(s);
+        if (!inPlace || !strokes.includes(s) || conv) return;
+        if (r === "none") explainHere();
+        // A moment for a second mark.
+        else if (r === "long" && strokes[strokes.length - 1] === s) timer = setTimeout(explainHere, 900);
+      };
+      $("#pm-ans-x").onclick = () => ((strokes.length = 0), hideSheet(), draw());
+      sheetBody.onclick = (e) => e.target.closest(".pp-retry") && conv && !conv.busy && turn(conv, conv.q || null);
       // To scale `s` from `from`, with the point that was at `m` now at `to` (all from the stage's middle).
       const zoom = (s, from, m, to) => {
         z.s = Math.min(5, Math.max(1, s));
@@ -872,7 +965,7 @@
       };
       const centre = (e) => {
         const r = stage.getBoundingClientRect();
-        return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2];
+        return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2 - lift];
       };
       const two = () => {
         const [a, b] = [...ptrs.values()].map(centre);
@@ -887,6 +980,7 @@
         cv.style.width = `${r.width}px`;
         cv.style.height = `${r.height}px`;
         draw();
+        if (conv) liftUp();
       };
       const line = (ctx, s, w, h) => {
         ctx.strokeStyle = "rgba(214, 40, 30, .85)";
@@ -900,8 +994,7 @@
         if (!onPhoto) ctx.clearRect(0, 0, w, h);
         for (const s of strokes) line(ctx, s, w, h);
         // One button: the photo, with or without marks, goes into the question field.
-        $("#pm-go").textContent = words.go[strokes.length ? 1 : 0];
-        $("#pm-clear").hidden = !strokes.length;
+        if (!onPhoto) buttons();
       };
       const at = (e) => {
         const r = cv.getBoundingClientRect();
@@ -916,7 +1009,10 @@
         ptrs.set(e.pointerId, e);
         if (ptrs.size === 2) {
           // The second finger: what the first one drew on its way to the pinch goes, a real stroke stays.
-          if (cur?.length > 1 && cur.far < 24) strokes.splice(strokes.indexOf(cur), 1), draw();
+          if (cur?.length > 1) {
+            if (cur.far < 24) strokes.splice(strokes.indexOf(cur), 1), (tip.hidden = !tipBox), draw();
+            else stroked(cur);
+          }
           cur = null;
           pinch = { ...two(), from: { ...z } };
           return;
@@ -942,15 +1038,16 @@
         if (cur.length === 1) {
           if (cur.far < 6) return;
           strokes.push(cur);
-          noTip();
+          tip.hidden = true;
         }
         cur.push(at(e));
         draw();
       };
       stage.onpointerup = stage.onpointercancel = (e) => {
         if (!ptrs.delete(e.pointerId)) return;
-        if (cur?.length > 1) explainWord(cur);
+        const s = cur;
         cur = null;
+        if (s?.length > 1) stroked(s);
         if (pinch && !ptrs.size) {
           pinch = null;
           window.ReadingTime?.count("paper-zoom");
@@ -965,36 +1062,28 @@
       };
       // Safari's own pinch would zoom the whole page.
       d.ongesturestart = d.ongesturechange = (e) => e.preventDefault();
-      $("#pm-clear").onclick = () => ((strokes.length = 0), noTip(), draw());
-      const done = (v) => {
+      $("#pm-clear").onclick = () => (conv ? done(null) : (clearTimeout(timer), (strokes.length = 0), noTip(), draw()));
+      const over = () => {
         noTip();
+        if (conv) $(".pp-chats")?.scrollIntoView({ block: "start" });
+        hideSheet();
         removeEventListener("resize", fit);
         d.onclose = null;
+      };
+      const done = (v) => {
+        over();
         d.close();
         img.removeAttribute("src"); // the decoded photo goes too
         resolve(v);
       };
       $("#pm-cancel").onclick = () => {
         if (!retake) return done(null);
-        noTip();
-        removeEventListener("resize", fit);
-        d.onclose = null;
+        over();
         resolve("retake");
       };
-      d.onclose = () => resolve(null);
-      let busy = false;
-      $("#pm-go").onclick = async () => {
-        if (busy) return;
-        busy = true;
-        // The photo may not be decoded yet (a tap right after «Перезняти»): drawn now it was a 0×0 canvas and
-        // «drawImage … width or height of 0» (bot №12, 2026-12-02). Wait for it; a photo that never comes = say so.
-        if (!img.naturalWidth) await img.decode().catch(() => {});
-        if (!img.naturalWidth || !img.naturalHeight) {
-          busy = false;
-          $("#pm-hint").textContent = "Фото не відкрилося"; // a notice would sit under this dialog
-          return;
-        }
-        // The photo with the marks on it, as the model sees it, and a small copy for the list.
+      d.onclose = () => (over(), resolve(null));
+      // The photo with the marks on it, as the model sees it, and a small copy for the list.
+      const picture = () => {
         const c = document.createElement("canvas");
         const fitK = Math.min(1, SMALL / Math.max(img.naturalWidth, img.naturalHeight));
         c.width = Math.round(img.naturalWidth * fitK);
@@ -1009,14 +1098,30 @@
         t.height = Math.round(c.height * k);
         t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
         const small = t.toDataURL("image/jpeg", 0.7);
-        free(c, t, cv);
+        free(c, t);
+        return { data, small };
+      };
+      let busy = false;
+      $("#pm-go").onclick = async () => {
+        if (busy) return;
+        if (inPlace && strokes.length) return explainHere();
+        busy = true;
+        // The photo may not be decoded yet (a tap right after «Перезняти»): drawn now it was a 0×0 canvas and
+        // «drawImage … width or height of 0» (bot №12, 2026-12-02). Wait for it; a photo that never comes = say so.
+        if (!img.naturalWidth) await img.decode().catch(() => {});
+        if (!img.naturalWidth || !img.naturalHeight) {
+          busy = false;
+          $("#pm-hint").textContent = "Фото не відкрилося"; // a notice would sit under this dialog
+          return;
+        }
+        const { data, small } = picture();
+        free(cv);
         done({ data, small, marked: strokes.length > 0 });
       };
       img.onload = () => fit();
       img.src = url;
       addEventListener("resize", fit);
-      $("#pm-clear").hidden = true;
-      $("#pm-go").textContent = words.go[0];
+      hideSheet();
       if (!d.open) d.showModal();
       if (img.complete && img.naturalWidth) fit();
     });
@@ -1248,6 +1353,15 @@
     }
     turn(conv, question || null);
     $(".pp-chats")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return conv;
+  }
+  let here = null; // the answer shown over a photo (mark): { conv, draw }
+  // A question let go before its answer began.
+  function drop(c) {
+    lives.delete(c.chat.id);
+    chats = chats.filter((x) => x !== c.chat);
+    window.reader.abort(c.reqId);
+    redraw();
   }
 
   function turn(c, question) {
@@ -1258,6 +1372,7 @@
     const request = c.chat.messages ? { messages: [...c.chat.messages, { role: "user", content: question }] } : { context: { ...c.context, question: question || undefined } };
     c.reqId = `${c.chat.id}-${Date.now()}`;
     redraw();
+    if (here?.conv === c) here.draw();
     window.reader.explain(c.reqId, request);
   }
 
@@ -1271,6 +1386,7 @@
       c.text += ev.text;
       const el = same(c.book) && document.querySelector(`[data-chat="${c.chat.id}"] .pp-live`);
       if (el) el.innerHTML = md(shortQuotes(c.text));
+      if (here?.conv === c) here.draw(true);
       return;
     }
     c.busy = false;
@@ -1293,6 +1409,7 @@
       c.error = ev.message || "Не вдалося отримати відповідь.";
     }
     if (same(c.book)) redraw();
+    if (here?.conv === c) here.draw();
   });
 
   // «Читаю зараз» on the site: while the page is open and in use, a ping a minute; the server counts the minutes.
