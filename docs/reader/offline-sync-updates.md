@@ -29,7 +29,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   start, so each resize or reopen moved the place (bot №6, 2026-12-15). The line at the top also stays put when a chapter above it changes
   height (renderer.js `noteAnchor` at every scroll, `keepAnchor` on a view's `resized`): epub.js corrects only for a
   chapter it prepends, so one scrolled past and laid out again taller threw the reader back (bot №13/15, 2026-12-19,
-  99% → 92%). Try: a content hook that makes a chapter taller on its next render, then scroll back up into it. A new per-book key goes into posAt's rename / delete lists too.
+  99% → 92%). Try: a content hook that makes a chapter taller on its next render, then scroll back up into it.
+  A chapter scrolled past keeps its empty box (`keepAbove`: epub.js's `erase` above is off) and, shown again, its height
+  till its fonts are in (`view.tall`): epub.js removed the boxes and set scrollTop back, which an iPhone page gliding
+  after a flick ignores, so the text leapt ahead by a front page's height (bot №29, 2026-12-27). Any correction by scrollTop is
+  lost while the page glides, so prefer nothing changing height above. Try: ignore scrollTop writes on the container
+  while a script scrolls it, and look for text moving more than the scroll. A new per-book key goes into posAt's rename / delete lists too.
 
 - Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
   takes over by itself when the page is hidden; while it waits (`body.update-ready`), Мої книжки shows a filled «● Є нова

@@ -1500,14 +1500,18 @@ function bookYearLine(book) {
   const uk = /[а-яіїєґ]/i.test(book.title || "") || book.language === "українська";
   const id = store.canonical(book.id);
   const raw = [store.shelfItems?.get(id), ...(store.editions?.get(id) || [])].filter((r) => r?.item);
+  // «672 стор.» on the reader's card (bot №27, 2026-12-27): a shop's edition of this very book first, a translation's
+  // own `pages` may be its original's; audio left out.
+  const pagesOf = (r) => ((n) => (Number.isInteger(n) && n > 0 && n < 10000 ? n : 0))(Number(r.item.pages));
+  const shopPages = raw.filter((r) => !/аудіо/i.test(r.item.format || "")).map(pagesOf).find(Boolean) || null;
   const named = raw.find((r) => String(r.item.translator || "").trim());
   const translation = uk && (!!named || latin(book.altTitle) || !!book.origTitle || (book.twins || []).some((t) => latin(store.book(t.id)?.title)));
-  if (!translation) return { year: book.published || null };
+  if (!translation) return { year: book.published || null, pages: Number(book.pages) || shopPages };
   const turn = (n) => (/^[А-ЯІЇЄҐ][^\s,]+ [А-ЯІЇЄҐ][^\s,]+$/.test(n) ? n.split(" ").reverse().join(" ") : n);
   const tr = named ? String(named.item.translator).trim().split(/\s*,\s*/).map((n) => ((named.shelf?.id || named.shelf) === "ksd" ? turn(n) : n)).join(", ") : "";
   const yearOf = (r) => ((y) => (y >= 1800 && y <= new Date().getFullYear() + 1 ? y : 0))(Number(String(r.item.year || "").slice(0, 4)));
   const year = (named && yearOf(named)) || Math.max(0, ...raw.filter((r) => !/аудіо/i.test(r.item.format || "")).map(yearOf)) || null;
-  return { year, ...(tr ? { translator: tr } : {}) };
+  return { year, pages: shopPages || Number(book.pages) || null, ...(tr ? { translator: tr } : {}) };
 }
 
 // How many books are on the reader's shelf here: the reader's empty start screen names them (2026-12-27: a reader

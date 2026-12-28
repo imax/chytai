@@ -750,12 +750,28 @@ async function openEpub(payload, { posKey, source }) {
     if (view && !view.unloads) {
       const destroy = view.destroy.bind(view);
       view.destroy = () => {
+        const shown = view.displayed;
+        if (view._height) view.tall = view._height;
         destroy();
-        section?.unload?.();
+        // Called for every chapter off screen after each scroll; one let go already stays as it is.
+        if (shown) section?.unload?.();
       };
+      // Shown again, a chapter is a third shorter for a frame or more, until its fonts are in: its box keeps the height
+      // it had, else the text around it moved (and the box, now off screen, was dropped and shown over and over).
+      const reframe = view.reframe.bind(view);
+      view.reframe = (w, h) => reframe(w, Math.max(h || 0, view.tall || 0) || h);
       view.unloads = true;
       view.on("resized", () => keepAnchor(r));
     }
+    if (view?.tall) {
+      const { contents } = view;
+      setTimeout(() => {
+        if (rendition !== r || !view.displayed || view.contents !== contents) return;
+        view.tall = 0;
+        view.expand();
+      }, 1500);
+    }
+    keepAbove(r.manager);
     // The line at the top stays put when a chapter above changes height (keepAnchor).
     const box = r.manager?.container;
     if (box && !box.anchors) (box.anchors = true), box.addEventListener("scroll", () => noteAnchor(r), { passive: true });
@@ -950,6 +966,18 @@ function holdPlace(r, target, current) {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+}
+
+// Scroll mode: a chapter scrolled past keeps its empty box above the reader. epub.js took all but the last of them away
+// 250 ms later and set scrollTop back by their height; on the iPhone a page still gliding after a flick ignores that
+// scrollTop, so the text leapt ahead by the box's height (Max 2026-12-27, bot №29: «Animal Farm», 559 px, a front
+// page gone 500 px into Chapter I). The boxes hold no frame and no text; the next jump clears them. Scrolling back up
+// also needs no correction now: the boxes are there at their height.
+function keepAbove(m) {
+  if (!m?.erase || m.keepsAbove) return;
+  const erase = m.erase.bind(m);
+  m.erase = (view, above) => (above ? undefined : erase(view));
+  m.keepsAbove = true;
 }
 
 // Scroll mode: the line at the screen's top stays put when a chapter changes height. epub.js keeps the place only for a

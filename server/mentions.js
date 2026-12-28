@@ -257,7 +257,7 @@ class Mentions {
         if (book) break;
       }
       const o = this.cat[k]?.o; // the original, found once (origin): kept while the catalog still lacks the book
-      this.cat[k] = { at: Date.now(), book: book ? { href: book.href, title: book.title, author: book.author || "", year: book.year || null, cover: book.cover || "" } : null, ...(!book && o !== undefined ? { o } : {}) };
+      this.cat[k] = { at: Date.now(), book: book ? { href: book.href, title: book.title, author: book.author || "", year: book.year || null, pages: book.pages || null, cover: book.cover || "" } : null, ...(!book && o !== undefined ? { o } : {}) };
       this.saveCat();
       return this.cat[k].book;
     })().finally(() => this.asking.delete(k));
@@ -346,7 +346,7 @@ class Mentions {
   // every reader's card of that title shows it from now on.
   remember(title, author, book) {
     if (!book?.href) return;
-    this.cat[keyOf(title, author)] = { at: Date.now(), book: { href: book.href, title: book.title || title, author: book.author || "", year: book.year || null, cover: book.cover || "" } };
+    this.cat[keyOf(title, author)] = { at: Date.now(), book: { href: book.href, title: book.title || title, author: book.author || "", year: book.year || null, pages: book.pages || null, cover: book.cover || "" } };
     this.saveCat();
   }
   // A title the catalog has only in another language or under another name (Max 2026-12-08, bot №4: «Прихід Третього
@@ -380,7 +380,7 @@ class Mentions {
     for (const x of names) {
       const r = await this.find(x.title.slice(0, 100)).catch(() => null);
       const b = (r?.books || []).slice(0, 5).find((b) => /[а-яіїєґ]/i.test(b.title || "") && authorFits(b.author, sn));
-      if (b) return { href: b.href, title: b.title, author: b.author || "", year: b.year || null, cover: b.cover || "" };
+      if (b) return { href: b.href, title: b.title, author: b.author || "", year: b.year || null, pages: b.pages || null, cover: b.cover || "" };
     }
     return null;
   }
