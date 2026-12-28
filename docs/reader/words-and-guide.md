@@ -74,3 +74,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   their notes and «Пояснення слів» chapters and their own covers («Відкрита книга» design); `source` in shelf.json =
   the work's page. «Сватання на Гончарівці» has Kvitka's Russian stage directions: Max chose to translate them (his lines
   stay), `tr` = `scripts/wsbook-tr/<name>.json` {source: translation}, applied per paragraph, a note on the title page.
+- A shelf book with `"from": "YYYY-MM-DD"` in free/shelf.json stays hidden until that Kyiv day (`notYet`, server/index.js), its file on
+  the volume too. The site's web/seed/free.json has no such date: add the book there on the day itself. A text still protected in the
+  US goes only on the reader's volume (`DATA_DIR/free`), never in this public repo; its line and cover are in the repo. Authors free
+  from 2027-01-01 (Підмогильний, Плужник, Куліш, Довженко): texts from Вікіджерела and osvita.ua (`source`).
