@@ -22,7 +22,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   a place sent 2 min+ late that is older than another device's is dropped); `GET /api/position?path`, `/api/book`'s
   `X-Book-Position-From`. Opening at another device's newer place says «Продовжуєте з iPhone: стор. N.» and «← Назад»
   goes to this device's own (kv `here` / `hereAt`; renderer.js `placeFromOther`). A book opened from the device's copy
-  because the server slept, or left open while the app was away 15 s+, asks `laterPlace` (web-bridge.js) and moves
+  because the server was slow (`SLOW_BOOK`, 1.2 s), or left open while the app was away 15 s+, asks `laterPlace` (web-bridge.js) and moves
   only if the reader is still on that page; meanwhile its place is held (`holding`), not sent. Taps `place-other`,
   `place-back`. Scroll mode keeps the first line on screen even when the top cuts it (renderer.js `topCfi`, caret at the
   top; also the anchor of a resize): epub.js's own start skipped it, and a line ending its paragraph gave the paragraph's
@@ -57,3 +57,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (`readerCover` in web/server.js), never a shop's original: dozens of full-size pictures left Android's WebView
   unpainted (bot №62). A new route that sends covers to the reader uses it. «Згадані книжки»' matches kept before 2026-11-27 with an original
   go out without it and are found again (`mentions.known`, bot №16: the page went black on Android).
+
+- Notes and paper-book answers draw from the device at once (2026-12-28, «до 10 секунд»): `reader.notesKept(path)` /
+  `paperChatsKept(name)` (kv `notes:<path>`, `view:/api/paper/<name>/chats`) first, then the server's list, joined by
+  renderer.js `withNewer` (what was added or deleted on the page meanwhile stays so); drawn again only when it differs.
+  An e-book's kept explanations (`chatsList`) still come from the server only. Another account on the device: both
+  copies go (`forget`). Try: Playwright `route("**/api/**")` with a 4 s delay, the second opening.
+- The reader's machine is always on since 2026-12-28 (fly.toml `min_machines_running = 1`): asleep, it took 4–6 s to wake.

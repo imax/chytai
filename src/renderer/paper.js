@@ -274,8 +274,20 @@
     loading = true;
     const slow = setTimeout(() => loading && book?.path === b.path && showNotice(LOADING, true), 300);
     let n, c;
+    let keptN = [];
+    let keptC = [];
     try {
-      [n, c] = await Promise.all([window.reader.notesList(b.path).catch(() => null), window.reader.paperChats(b.path).catch(() => null)]);
+      const asked = Promise.all([window.reader.notesList(b.path).catch(() => null), window.reader.paperChats(b.path).catch(() => null)]);
+      // The device's copies at once (2026-12-28), the server's lists when they come.
+      const kept = await Promise.all([window.reader.notesKept(b.path).catch(() => null), window.reader.paperChatsKept(b.path).catch(() => null)]);
+      if (book?.path === b.path && kept[0] && kept[1]) {
+        [keptN, keptC] = kept;
+        notes = withNewer(keptN.filter((x) => !droppedNotes.has(x.id)), notes, []);
+        chats = withNewer(keptC, chats, []);
+        loading = false;
+        window.Shell.rerender();
+      }
+      [n, c] = await asked;
     } finally {
       clearTimeout(slow);
       const box = document.getElementById("notice");
@@ -283,9 +295,11 @@
       if (box?.querySelector(".notice-text")?.textContent === LOADING) box.classList.add("hidden");
     }
     if (book?.path !== b.path) return;
-    if (n) notes = n.filter((x) => !droppedNotes.has(x.id));
-    if (c) chats = c;
-    window.Shell.rerender();
+    const was = JSON.stringify([notes, chats]);
+    if (n) notes = withNewer(n.filter((x) => !droppedNotes.has(x.id)), notes, keptN);
+    // A question being answered right now stays the page's own.
+    if (c) chats = withNewer(c.map((x) => (lives.has(x.id) && chats.find((y) => y.id === x.id)) || x), chats, keptC);
+    if (!keptC.length && !keptN.length || JSON.stringify([notes, chats]) !== was) window.Shell.rerender();
     loadIdeas(b);
     // «Згадані книжки»: titles in explanations kept before the links (mentions.js).
     if (c?.length) window.Mentions?.loadPaper(b.path, () => book?.path === b.path && window.Shell.rerender());

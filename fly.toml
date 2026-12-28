@@ -18,9 +18,11 @@ primary_region = "fra"
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "stop"    # nothing runs while nobody reads; the first request wakes it in a few seconds
+  # Always on (2026-12-28): it slept after a few idle minutes, some ten times an hour and a half, and whoever came next
+  # waited 4-6 s for a book or its notes. It ran 20 h of 24 anyway (the site's jobs woke it), so this costs cents.
+  auto_stop_machines = "off"
   auto_start_machines = true
-  min_machines_running = 0
+  min_machines_running = 1
 
 [[vm]]
   size = "shared-cpu-1x"

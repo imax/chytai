@@ -211,6 +211,7 @@
   // the request carries on in the background and the copy is refreshed when it answers.
   // Once one request has not answered (the page is offline), the next ones wait only a moment.
   const SLOW = 3000;
+  const SLOW_BOOK = 1200; // a book kept here opens sooner: its newer place from another device still comes (laterPlace)
   function inTime(promise, ms = offline ? 500 : SLOW) {
     let timer;
     const late = new Promise((_, reject) => (timer = setTimeout(() => (setOffline(true, true), reject(new TypeError("slow"))), ms)));
@@ -341,7 +342,7 @@
   // time and device (PUT /api/position `at`, `dev`; X-Book-Position-From, GET /api/position), and a book goes to the
   // newest place by itself, with «Продовжуєте з iPhone» and the usual «← Назад» to this device's place (renderer.js
   // `placeFromOther`). Two cases opened at the old place before: a book opened from the device's copy when the
-  // server woke too slowly (SLOW; the reader's machine sleeps and takes 5–9 s), and a book left open while the app
+  // server answered too slowly (SLOW_BOOK), and a book left open while the app
   // was away. Both ask the place afterwards (`laterPlace`); while it is asked, the place opened at is not sent
   // (`holding`), else it would overwrite the newer one before the answer came.
   const DEV = (() => {
@@ -502,7 +503,7 @@
   async function forget() {
     views = {};
     const keys = (await idb("kv", "readonly", (st) => st.getAllKeys()).catch(() => [])) || [];
-    for (const k of keys) if (String(k).startsWith("view:")) await idb("kv", "readwrite", (st) => st.delete(k)).catch(() => {});
+    for (const k of keys) if (/^(view|notes):/.test(String(k))) await idb("kv", "readwrite", (st) => st.delete(k)).catch(() => {});
     await kvSet("views", {});
     const [qk, qi] = await Promise.all([idb("queue", "readonly", (st) => st.getAllKeys()), idb("queue", "readonly", (st) => st.getAll())]).catch(() => [[], []]);
     for (const [i, it] of (qi || []).entries()) if (it.type === "call") await idb("queue", "readwrite", (st) => st.delete(qk[i])).catch(() => {});
@@ -563,6 +564,7 @@
     viewChain = step.catch(() => {});
     return step.catch(() => undefined);
   }
+  const paperChatsUrl = (name) => `/api/paper/${encodeURIComponent(name)}/chats`;
   let queuedSaid = false;
   window.addEventListener("online", () => (queuedSaid = false));
   // A change: sent now, or (no connection, or older changes still waiting) kept in the queue. apply(answer) puts it
@@ -1014,7 +1016,7 @@
     asked.catch(() => {});
     try {
       // Without a copy the server gets longer to start answering (the download itself is not timed).
-      const res = await inTime(asked, saved ? undefined : 15000).catch((err) => (err.message === "slow" && abort.abort(), Promise.reject(err)));
+      const res = await inTime(asked, saved ? (offline ? 500 : SLOW_BOOK) : 15000).catch((err) => (err.message === "slow" && abort.abort(), Promise.reject(err)));
       const position = decodeURIComponent(res.headers.get("X-Book-Position") || "") || null;
       const reflowPosition = decodeURIComponent(res.headers.get("X-Book-Reflow-Position") || "") || null;
       // A publisher's book: read chapter by chapter from the server, never kept on the device.
@@ -1045,7 +1047,7 @@
       if (!saved) return emit("book:error", "Немає з'єднання, а цієї книжки ще немає на пристрої. Книжка зберігається на пристрій, коли її відкривають онлайн.");
       const positions = (await localSettings())?.positions || {};
       payload = { path: name, name, data: saved.data, position: positions[name] || null, reflowPosition: positions[`${name}#reflow`] || null };
-      // The server did not answer in time (asleep) or at all: its place may still be newer, ask on.
+      // The server did not answer in time or at all: its place may still be newer, ask on.
       holding.add(name);
       patchLocalSettings({ lastBook: name });
       emit("book:open", payload);
@@ -1561,6 +1563,10 @@
     chatSave: (bookPath, chat) => api("PUT", `/api/chats/${encodeURIComponent(chat.id)}`, { ...chat, path: bookPath }),
     chatDelete: (bookPath, id) => api("DELETE", `/api/chats/${encodeURIComponent(id)}?path=${encodeURIComponent(bookPath)}`),
     chatsClear: (bookPath) => api("DELETE", `/api/chats?path=${encodeURIComponent(bookPath)}`),
+    // The device's copies, to draw at once while the server's list is on its way (2026-12-28: a book's notes waited
+    // for the server each time); null = none here.
+    notesKept: async (bookPath) => (cachedSettings?.guest ? null : (await kvGet(`notes:${bookPath}`)) || null),
+    paperChatsKept: async (name) => (cachedSettings?.guest ? null : (await kvGet(`view:${paperChatsUrl(name)}`))?.chats || null),
     notesList: async (bookPath) => {
       try {
         await sync();
@@ -1683,9 +1689,16 @@
         throw err;
       }
     },
-    paperChats: async (name) => (await (await api("GET", `/api/paper/${encodeURIComponent(name)}/chats`)).json()).chats,
+    paperChats: async (name) => {
+      const data = await ok(api("GET", paperChatsUrl(name)));
+      keepView(paperChatsUrl(name), data).catch(() => {});
+      return data.chats;
+    },
     paperChatSave: (name, chat) => api("PUT", `/api/paper/${encodeURIComponent(name)}/chats/${encodeURIComponent(chat.id)}`, chat),
-    paperChatDelete: (name, id) => api("DELETE", `/api/paper/${encodeURIComponent(name)}/chats/${encodeURIComponent(id)}`),
+    paperChatDelete: (name, id) => {
+      editView(paperChatsUrl(name), (d) => void (d.chats = d.chats.filter((c) => c.id !== id)));
+      return api("DELETE", `${paperChatsUrl(name)}/${encodeURIComponent(id)}`);
+    },
     paperTidy: async (name, text) => (await (await api("POST", `/api/paper/${encodeURIComponent(name)}/tidy`, { text })).json()).text || text,
     tidy: async (title, author, text) => (await (await api("POST", "/api/tidy", { title, author, text })).json()).text || text,
     // One selected word's meaning in a second (server/word.js): { text } or { error }.

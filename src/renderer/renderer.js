@@ -745,7 +745,8 @@ async function openEpub(payload, { posKey, source }) {
   };
   followFontLoad(rendition);
   rendition.hooks.content.register(styleContents);
-  rendition.hooks.content.register((contents) => window.Mentions?.mark(contents));
+  // void: it gives back the chapter's request, and epub.js held its «rendered» (the notes' marks) until that was answered.
+  rendition.hooks.content.register((contents) => void window.Mentions?.mark(contents));
   rendition.hooks.content.register((contents) => window.Pics?.mark(contents));
   rendition.hooks.content.register(askBlocks);
   window.Gloss?.load(payload.path);
@@ -3023,15 +3024,38 @@ async function loadNotes() {
   notes = [];
   renderNotes();
   if (!path) return;
+  // The device's copy at once, the server's list when it comes.
+  const asked = notesStore.notesList(path);
+  asked.catch(() => {});
+  const kept = (await notesStore.notesKept?.(path).catch(() => null)) || [];
+  if (current?.path !== path) return;
+  if (kept.length) {
+    notes = withNewer(kept.filter((n) => !droppedNotes.has(n.id)), notes, []);
+    renderNotes();
+    notes.forEach(markNote);
+  }
   try {
-    const list = await notesStore.notesList(path);
+    const list = await asked;
     if (current?.path !== path) return;
-    notes = list.filter((n) => !droppedNotes.has(n.id));
+    const was = notes;
+    notes = withNewer(list.filter((n) => !droppedNotes.has(n.id)), was, kept.filter((n) => !droppedNotes.has(n.id)));
+    if (kept.length && JSON.stringify(notes) === JSON.stringify(was)) return;
+    const have = new Set(was.map((n) => n.cfi));
+    const now = new Set(notes.map((n) => n.cfi));
+    was.filter((n) => !now.has(n.cfi)).forEach(unmarkNote);
+    renderNotes();
+    notes.filter((n) => !have.has(n.cfi)).forEach(markNote);
   } catch (err) {
     console.warn("could not load notes", err);
+    if (!kept.length) renderNotes();
   }
-  renderNotes();
-  notes.forEach(markNote);
+}
+// The server's list with what the reader did on the page while it was on its way: `kept` is the copy the page began
+// with, `now` what it shows (one added is not in the copy, one deleted is only there).
+function withNewer(list, now, kept) {
+  const ids = (l) => new Set(l.map((x) => x.id));
+  const [inList, inNow, inKept] = [ids(list), ids(now), ids(kept)];
+  return [...list.filter((x) => inNow.has(x.id) || !inKept.has(x.id)), ...now.filter((x) => !inList.has(x.id) && !inKept.has(x.id))];
 }
 
 // Notes taken in one view of a PDF (as a book, or the original pages) only point into that view.
