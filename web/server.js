@@ -2402,8 +2402,11 @@ const club = new Club(store, (id) => pub(auth.reader(id)), lists);
 // Hearts under readers' notes (notelikes.js).
 const { NoteLikes } = require("./notelikes");
 const noteLikes = new NoteLikes(store);
+// Hidden for now (Max 2026-12-28: «щось воно мені не подобається»); the code and the likes given stay.
+const SHOW_LIKES = false;
 // A book page's readers with `like` on those with a note: { n, mine, own, who, book }.
 const withLikes = (req, rows) => {
+  if (!SHOW_LIKES) return rows;
   const likes = noteLikes.of(rows.map((r) => r.note).filter(Boolean), req.user?.id);
   return rows.map((r) => (r.note ? { ...r, like: { ...likes(r.note.author, r.note.book), own: r.note.author === req.user?.id, who: r.note.who, book: r.note.book } } : r));
 };
