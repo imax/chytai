@@ -58,5 +58,5 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   One circled or underlined word (or name) is explained over the photo at once, as in an e-book (Max 2026-12-28;
   `explainWord` → `POST /api/paper/scan?kind=word&book=`, `readWord` in server/paper.js, Sonnet 5.5 without thinking, ~1 s,
   about a third of a cent): a stroke under 40% × 8% of the photo goes with the lines around it, and the model answers NONE
-  for more than a word, then nothing shows and the button is as before. Not for a note's photo. Each new stroke asks
+  for more than a word, then the waiting dots go and the button is as before. Not for a note's photo. Each new stroke asks
   about itself alone. UI count `paper-word`. Bench: 36 of 36 told apart right (six pages; project files, paper-tap/bench-word).

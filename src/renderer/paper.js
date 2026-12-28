@@ -839,14 +839,17 @@
         line(ctx, stroke, W, H);
         const jpeg = Uint8Array.from(atob(c.toDataURL("image/jpeg", 0.85).split(",")[1]), (ch) => ch.charCodeAt(0));
         free(c);
-        // No word, no network: nothing is shown, the button is there anyway.
+        // The dots of an answer on its way (Max 2026-12-28). No word, no network: they go, the button is there anyway.
+        tip.innerHTML = `<span class="dots"><i></i><i></i><i></i></span>`;
+        tip.hidden = false;
+        tipBox = b;
+        tipAt();
         const r = await window.reader.paperWord(name, new Blob([jpeg], { type: "image/jpeg" })).catch(() => null);
-        if (n !== asked || !r?.text) return;
+        if (n !== asked) return;
+        if (!r?.text) return noTip();
         const word = document.createElement("b");
         word.textContent = r.word;
         tip.replaceChildren(word, ` — ${r.text}`);
-        tip.hidden = false;
-        tipBox = b;
         tipAt();
         window.ReadingTime?.count("paper-word");
       };

@@ -2311,6 +2311,8 @@ button.nx-th { flex-direction: column; gap: 0; }
 #pm-word { position: absolute; left: 0; top: 0; width: max-content; max-width: min(320px, calc(100% - 24px)); padding: 10px 14px; border-radius: 12px; background: #f7f4ee; color: #1b1a17; font: 400 16px/1.4 var(--m-serif); box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .6); pointer-events: none; }
 #pm-word[hidden], #paper-mark[data-mode="cam"] #pm-word { display: none; }
 #pm-word b { font-weight: 600; }
+#pm-word .dots i { background: #8a857b; }
+#pm-word .dots i:last-child { margin-right: 0; }
 .pm-foot { padding-bottom: calc(env(safe-area-inset-bottom) + 14px); justify-content: center; }
 .pm-foot .r-pill-line { color: #f2efe8; border-color: #6b675f; background: none; }
 .pm-foot .r-pill:disabled { opacity: .45; }
