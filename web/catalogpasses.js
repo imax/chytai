@@ -3,7 +3,7 @@
 // Haiku's answer next to what the site has, on /admin/ai/<key>; applying comes after Max has looked.
 
 const { AiPass } = require("./aipass");
-const { isRussian, langGuess, norm } = require("./store");
+const { isRussian, langGuess, norm, mainGenres } = require("./store");
 
 const CYR = /[а-яіїєґ]/i;
 const clip = (s, n) => String(s || "").replace(/\s+/g, " ").slice(0, n);
@@ -25,6 +25,9 @@ const about = (b, n = 400) =>
 const { slugify } = require("./store");
 const head = (name) => slugify(String(name || "").trim().split(/\s+/).pop()).replace(/^the-/, "").replace(/h/g, "g").replace(/k/g, "c").slice(0, 2);
 const kin = (a, b) => a.names.some((x) => b.names.some((y) => head(x).length === 2 && head(x) === head(y)));
+
+// A book whose first genre is one of these is non-fiction («війна» holds novels too: the model tells them apart).
+const NONFICTION = new Set(["історія", "суспільство", "біографії", "війна", "наука", "філософія", "психологія", "саморозвиток", "бізнес", "менеджмент", "компанії", "гроші", "розробка", "продукт", "здоров'я", "мистецтво", "подорожі"]);
 
 function passes({ store, social, db, apiKey, log, thumbs = null }) {
   // Readers' works first: they are what people look at.
@@ -454,6 +457,67 @@ Natural modern Ukrainian, Ukrainian spellings of names and titles (use the Ukrai
       },
       // The author page reads ai_answer itself (server.js authorStart), so applying only counts the blocks.
       apply: (all) => all.filter((x) => x.answer?.known === "yes" && x.answer.picks?.some((p) => p.id)).length,
+    },
+    {
+      // Max 2026-12-28, after a Threads comment (the memoirs of several sides of one war read at once): «місце для discovery
+      // книжок … теми або що читати паралельно», «це ж для нонфік». The books come from the model's memory, only those the
+      // catalog has stay (findWork, title and author); the page shows them from two up (server.js parallelFor).
+      key: "parallel",
+      name: "Читати паралельно",
+      model: "claude-sonnet-5-6",
+      maxTokens: 4096,
+      what: "Книжки про ту саму подію чи тему з іншого боку, до нонфіку на полицях читачів, з тих, що є в каталозі.",
+      system: `You choose books for the «Читати паралельно» (read alongside) block on a non-fiction book's page on Chytai, a Ukrainian book site. A reader has this book open. Name the books worth reading next to it because they show THE SAME event, period, person or question from another side: the memoirs of people who were there, on different sides; a diary, letters or reportage of the time; a novel by a witness or about the same event; a history that argues with this one; the original text this book discusses; a book that defends the opposite answer.
+For «The Guns of August» (how the First World War began): Rommel's «Infantry Attacks», Jünger's «Storm of Steel», Mannerheim's memoirs, Remarque, Osyp Turiansky's «Поза межами болю».
+Rules.
+- The link must be concrete: a reader who sees both titles understands at once why they stand together. «The same genre», «also about war», «also about habits», «also a business book» is not a link. Not this author's other books, not another edition or a retelling of this book.
+- For a practical book (business, psychology, health, programming) the same holds: the study or the story it rests on, the book that disputes it, the same case told by someone inside it. When there is only «more advice on the same subject», leave the list empty.
+- We show only the books our catalog has: mostly books published in Ukrainian, Ukrainian classics and memoirs, and well-known books in English. So name up to 14, the best first, and include Ukrainian books and books translated into Ukrainian wherever they truly fit. No books by Russian authors. Only real books you are sure of, with the right author.
+- «kind»: «nonfiction» for any non-fiction, memoirs included; «fiction» when the open book is a novel, stories, poetry, a play or a comic: then an empty list; «unknown» when you are not sure which book this is: then an empty list.
+Each book: «ukrainian_title» as published in Ukrainian (empty when you don't know of a translation), «title» in the original language, «author» as on the Ukrainian edition when there is one, else in the original, and «why».
+«why»: one Ukrainian sentence, up to 14 words, on what other side this book shows, so that it makes sense next to the open book: whose eyes, which place, which answer («Східний фронт очима генерала російської кавалерії.», «Той самий голод очима однієї родини.»). Facts you are certain of only. No praise («блискуча», «класика», «must-read»), no «доповнює», «розширює контекст», «допоможе зрозуміти», no retelling of the title, no spoilers. Natural modern Ukrainian, no Russianisms, no English, no long dash.`,
+      schema: {
+        type: "object",
+        properties: {
+          kind: { type: "string", enum: ["nonfiction", "fiction", "unknown"] },
+          books: { type: "array", items: { type: "object", properties: { ukrainian_title: { type: "string" }, title: { type: "string" }, author: { type: "string" }, why: { type: "string" } }, required: ["ukrainian_title", "title", "author", "why"], additionalProperties: false } },
+        },
+        required: ["kind", "books"],
+        additionalProperties: false,
+      },
+      // Readers' non-fiction, the most read first; a translation and its original are one subject.
+      candidates: () => {
+        const seen = new Set();
+        const out = [];
+        for (const id of shelved()) {
+          const b = store.book(id);
+          if (!b || seen.has(b.id) || isRussian(b) || !NONFICTION.has(mainGenres(b.tags)[0])) continue;
+          for (const x of [b, ...store.translationsOf(b.id)]) seen.add(store.canonical(x.id));
+          out.push({ id: b.id, b, n: store.readersOf(b.id).length });
+        }
+        return out.sort((x, y) => y.n - x.n);
+      },
+      facts: (s) => about(s.b, 500),
+      item: (s, a) => {
+        // Our book's id goes into the answer, for the page (server.js parallelFor). One edition of a work, never the book itself.
+        const taken = new Set([s.b.id, ...store.translationsOf(s.b.id).map((t) => t.id)].map((id) => store.canonical(id)));
+        for (const r of a?.books || []) {
+          r.id = "";
+          for (const title of [r.ukrainian_title, r.title].filter(Boolean)) {
+            const id = store.findWork({ title, author: r.author });
+            const c = id && store.canonical(id);
+            if (!c || taken.has(c) || isRussian(store.book(c))) continue;
+            r.id = c;
+            for (const x of [c, ...store.translationsOf(c).map((t) => store.canonical(t.id))]) taken.add(x);
+            break;
+          }
+        }
+        const have = (a?.books || []).filter((r) => r.id);
+        const none = (a?.books || []).filter((r) => !r.id);
+        const after = !a ? "" : a.kind !== "nonfiction" ? (a.kind === "fiction" ? "не нонфік" : "не знає") : [...have.map((r) => `✓ «${store.book(r.id)?.title || r.title}», ${r.author}: ${r.why}`), none.length ? `поза каталогом: ${none.map((r) => `${r.ukrainian_title || r.title} (${r.author})`).join("; ")}` : ""].filter(Boolean).join(" · ") || "нічого";
+        return { ...book(s.b), before: "—", after, diff: a?.kind === "nonfiction" && have.length >= 2 };
+      },
+      apply: (all) => all.filter((x) => x.item.diff).length, // the page reads the answers itself
     },
   ];
   // Book subjects carry the book itself.

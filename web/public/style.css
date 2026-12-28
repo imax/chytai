@@ -259,6 +259,11 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .mini:has(.xs) b { font-size: 14px; }
 /* «Ще почитати» in a book page's main column: the same minis, two or three to a row. */
 .minis.near { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; margin-bottom: 12px; }
+/* «Читати паралельно»: a book and, under its author, the line on why it stands here. */
+.minis.par { display: grid; gap: 22px 32px; }
+.par .mini > span:last-child { padding-top: 0; }
+.par .why { display: block; font: 400 16px/1.45 var(--serif); margin-top: 6px; }
+@media (min-width: 760px) { .minis.par { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 760px) { .minis.near { grid-template-columns: 1fr 1fr 1fr; } }
 
 /* ---- the activity feed ---- */

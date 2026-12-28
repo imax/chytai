@@ -4950,6 +4950,33 @@ function discovery(req, book, also = []) {
 }
 // Off for now (Max, 2026-10-23: «Решту поки ні»): authorAbout() asks Wikidata, so it is not even called.
 const SHOW_AUTHOR_ABOUT = false;
+// «Читати паралельно» (Max 2026-12-28): the answer of the pass `parallel` (catalogpasses.js) for this book or its
+// translation / original, from ai_answer once applied, until then the trial's. Up to six of its books that the catalog
+// still has, [{ book, why }], or null with fewer than two.
+let parallelTrial = { until: 0, items: new Map() };
+function parallelFor(book) {
+  const ids = [...new Set([book.id, ...store.translationsOf(book.id).map((t) => t.id)].map((id) => store.canonical(id)))];
+  const get = store.db.prepare("SELECT answer FROM ai_answer WHERE pass = 'parallel' AND id = ?");
+  const row = ids.map((id) => get.get(id)).find(Boolean);
+  let a = row && JSON.parse(row.answer);
+  if (!a && !aiPasses.get("parallel")?.live()) {
+    // The trial's 200 answers are one long JSON: parsed at most once a minute.
+    const st = parallelTrial.until > Date.now() ? null : aiPasses.get("parallel")?.state();
+    if (st) parallelTrial = { until: Date.now() + 60000, items: new Map(st.items.map((x) => [x.id, x.answer])) };
+    a = ids.map((id) => parallelTrial.items.get(id)).find(Boolean);
+  }
+  if (a?.kind !== "nonfiction") return null;
+  const seen = new Set(ids);
+  const list = [];
+  for (const r of a.books) {
+    const b = r.id && store.book(store.canonical(r.id));
+    if (!b || seen.has(b.id) || isRussian(b)) continue;
+    seen.add(b.id);
+    list.push({ book: b, why: r.why });
+    if (list.length === 6) break;
+  }
+  return list.length >= 2 ? list : null;
+}
 // «Ще почитати» from the reader's explanations on a book page: hidden for now (Max 2026-12-02, «щось не подобається
 // мені. Будемо Читалку спочатку»); the reader still posts it to reader_more.
 const SHOW_MORE_READ = false;
@@ -5007,10 +5034,11 @@ app.get("/book/:id", (req, res) => {
   if (!book) return res.status(404).send(pages.messagePage({ title: "Немає такої книжки", text: "", user: req.user }));
   const file = readerFileFor(req.user?.id, book);
   const free = !file && freeFileFor(book);
-  const alsoBooks = alsoFor(req, book.id);
+  const parallel = flags.on("parallel", req.user) ? parallelFor(book) : null;
+  const alsoBooks = parallel ? { also: [] } : alsoFor(req, book.id);
   const myLists = req.user ? lists.of(req.user.id).map((l) => ({ id: l.id, title: l.title, count: l.count, has: lists.has(l.id, book.id) })) : null;
   const thin = !store.withReaders().has(store.canonical(book.id));
-  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, publisher: ((p) => (p?.shelf && !req.owner && isDraft(p.shelf.id) ? null : p))(store.publisherOf(book)), inLibrary: inLibraryMap(req), readers: withLikes(req, newestNotes(readersOf(book.id))), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), moreRead: SHOW_MORE_READ ? moreRead(book) : null, event: bookEvent(book), quiz: quizLink(req, "book", book.id) }));
+  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, parallel ? parallel.map((x) => x.book) : alsoBooks.also), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, publisher: ((p) => (p?.shelf && !req.owner && isDraft(p.shelf.id) ? null : p))(store.publisherOf(book)), inLibrary: inLibraryMap(req), readers: withLikes(req, newestNotes(readersOf(book.id))), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), moreRead: SHOW_MORE_READ ? moreRead(book) : null, parallel, event: bookEvent(book), quiz: quizLink(req, "book", book.id) }));
 });
 
 // A translation and its original in one list are one card (Max, 2026-10-25: two rows «трохи плутає»; 2026-10-26: the same

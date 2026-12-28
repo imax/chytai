@@ -318,6 +318,11 @@ function moreBlock(m, readUrl = "") {
   return `<section class="block" data-block="more-read">${label("Ще почитати", "з пояснень у Читалці Chytai")}<div class="minis near">${m.books.map((b) => mini(b)).join("")}</div>${rest ? `<p class="small muted">${rest} · <a href="${attr(readUrl || READER)}">у Читалці</a></p>` : ""}</section>`;
 }
 
+// «Читати паралельно» on a non-fiction book's page (Max 2026-12-28): the same event or question from another side, one
+// line on why each is here; in place of «Також сподобалось» (server.js parallelFor, the pass `parallel`).
+const parallelBlock = (list) =>
+  `<section class="block" data-block="parallel">${label("Читати паралельно")}<div class="minis par">${list.map(({ book, why }) => `<a class="mini" href="${attr(book.href)}">${cover(book, "sm")}<span><b>${esc(book.title)}</b>${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}<span class="why">${esc(why)}</span></span></a>`).join("")}</div></section>`;
+
 // A reader's registration month: «з жовтня 2026» (Max, 2026-10-24).
 const joined = (iso) => {
   const d = new Date(iso || "");
@@ -510,7 +515,7 @@ function authorBlock(a) {
 </section>`;
 }
 
-function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = null, sluhay = null, bookflow = null,inGenre = null, fresh = null, pick = null, awards = [], authorInfo = null, lists = [], myLists = null, book, entry, now = false, user, shelf, inLibrary = new Map(), readers = [], also = [], alsoTitle = "Також сподобалось", writings = [], reviewError = "", editionError = "", ukAsk = null, readUrl = "", freeRead = false, freeFile = false, advice = null, overview = null, overviewVote = null, bookQuote = null, moreRead = null, event = null, publisher = null, quiz = null }) {
+function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = null, sluhay = null, bookflow = null,inGenre = null, fresh = null, pick = null, awards = [], authorInfo = null, lists = [], myLists = null, book, entry, now = false, user, shelf, inLibrary = new Map(), readers = [], also = [], alsoTitle = "Також сподобалось", writings = [], reviewError = "", editionError = "", ukAsk = null, readUrl = "", freeRead = false, freeFile = false, advice = null, overview = null, overviewVote = null, bookQuote = null, moreRead = null, parallel = null, event = null, publisher = null, quiz = null }) {
   const s = statsOf(book.id);
   // A book in Russian stays on its reader's shelf, and its page shows no «Про книжку» and no side blocks
   // (Max 2026-10-23): nothing that would lead people to it or on from it.
@@ -547,6 +552,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     ${series(book, inLibrary)}
     ${cycle(book, inLibrary, user)}
     ${bookReaders(readers, book, user)}
+    ${parallel && !ru ? parallelBlock(parallel) : ""}
     ${bookQuote && !ru ? `<section class="block" data-block="quote">${label("Цитата")}<figure class="book-quote"><blockquote>«${esc(nest(bookQuote.text))}»</blockquote>${bookQuote.page ? `<figcaption>стор. ${bookQuote.page}</figcaption>` : ""}</figure></section>` : ""}
     ${moreRead && !ru ? moreBlock(moreRead, readUrl) : ""}
     ${/* No block when the club has no topic about the book (Max 2026-11-27, bot №90). */ ru || !club.length ? "" : `<section class="block" data-block="club">${label("Клуб Chytai")}<div class="club-topics">${club.map((t) => clubRow(t, { book: false })).join("")}</div></section>`}

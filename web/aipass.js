@@ -10,7 +10,7 @@ const Anthropic = require("@anthropic-ai/sdk");
 const MODEL = "claude-haiku-5-5";
 const PRICE = { input: 0.1 / 1e6, output: 0.5 / 1e6, cacheRead: 0.01 / 1e6, cacheWrite: 0.125 / 1e6 }; // $ per token, Haiku 5.5
 // A pass that writes for readers (author notes) may ask Sonnet instead: def.model, priced here.
-const PRICES = { [MODEL]: PRICE, "claude-sonnet-5-5": { input: 2 / 1e6, output: 10 / 1e6, cacheRead: 0.1 / 1e6, cacheWrite: 2.5 / 1e6 } };
+const PRICES = { [MODEL]: PRICE, "claude-sonnet-5-6": { input: 2 / 1e6, output: 10 / 1e6, cacheRead: 0.1 / 1e6, cacheWrite: 2.5 / 1e6 }, "claude-sonnet-5-5": { input: 2 / 1e6, output: 10 / 1e6, cacheRead: 0.1 / 1e6, cacheWrite: 2.5 / 1e6 } };
 const costOf = (u, model = MODEL) => {
   const p = PRICES[model] || PRICE;
   return (u.input_tokens || 0) * p.input + (u.cache_read_input_tokens || 0) * p.cacheRead + (u.cache_creation_input_tokens || 0) * p.cacheWrite + (u.output_tokens || 0) * p.output;
