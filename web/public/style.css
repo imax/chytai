@@ -360,11 +360,14 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .places-form .lib-list { max-height: 360px; overflow-y: auto; }
 .row .yours { margin: 6px 0 0; }
 .row .yours b a { color: var(--ink); text-decoration: none; }
-/* «У читачів» on a book page: bars of the ratings (as the diary's week), notes in one look, names by status. */
-.rate-bars { height: 104px; max-width: 340px; margin: 16px 0 0; }
-.rate-bars .dy-bar i { min-height: 2px; }
-.rate-bars + .reader-group { margin-top: 16px; border-top: 1px solid var(--rule); }
-.book-readers > .rate-bars:first-child { margin-top: 0; }
+/* «Відгуки» on a book page: notes in one look, names by status, small bars of the ratings in their heading. */
+.rate-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 20px; margin-left: 12px; vertical-align: baseline; }
+.rate-bars i { width: 12px; min-height: 2px; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--accent) 45%, var(--paper)); }
+.rate-bars i.top { background: var(--accent); }
+.rate-bars small { font: 11px/1 var(--sans); color: var(--muted); }
+.rate-bars small:first-child { margin-right: 3px; }
+.rate-bars small:last-child { margin-left: 3px; }
+.label > .rate-bars { margin: 0 auto 0 0; }
 .review { padding: 16px 0; border-bottom: 1px solid var(--rule); }
 .book-readers > .review:first-child, .book-readers > .reader-group:first-child { padding-top: 0; }
 .review blockquote { font: 17px/1.55 var(--serif); overflow-wrap: anywhere; }
