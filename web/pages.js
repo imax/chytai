@@ -319,7 +319,7 @@ function moreBlock(m, readUrl = "") {
 }
 
 // «Читати паралельно» on a non-fiction book's page (Max 2026-12-28): the same event or question from another side, one
-// line on why each is here; in place of «Також сподобалось» (server.js parallelFor, the pass `parallel`).
+// line on why each is here; in place of «Також сподобалось» (parallel.js, the pass `parallel`).
 const parallelBlock = (list) =>
   `<section class="block" data-block="parallel">${label("Читати паралельно")}<div class="minis par">${list.map(({ book, why }) => `<a class="mini" href="${attr(book.href)}">${cover(book, "sm")}<span><b>${esc(book.title)}</b>${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}<span class="why">${esc(why)}</span></span></a>`).join("")}</div></section>`;
 

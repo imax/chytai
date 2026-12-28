@@ -484,7 +484,7 @@ Natural modern Ukrainian, Ukrainian spellings of names and titles (use the Ukrai
     {
       // Max 2026-12-28, after a Threads comment (the memoirs of several sides of one war read at once): «місце для discovery
       // книжок … теми або що читати паралельно», «це ж для нонфік». The books come from the model's memory, only those the
-      // catalog has stay (findWork, title and author); the page shows them from two up (server.js parallelFor).
+      // catalog has stay (findWork, title and author); the page shows them from two up (parallel.js).
       key: "parallel",
       name: "Читати паралельно",
       model: "claude-sonnet-5-6",
@@ -522,7 +522,7 @@ Each book: «ukrainian_title» as published in Ukrainian (empty when you don't k
       },
       facts: (s) => about(s.b, 500),
       item: (s, a) => {
-        // Our book's id goes into the answer, for the page (server.js parallelFor). One edition of a work, never the book itself.
+        // Our book's id goes into the answer, for the page (parallel.js). One edition of a work, never the book itself.
         const taken = new Set([s.b.id, ...store.translationsOf(s.b.id).map((t) => t.id)].map((id) => store.canonical(id)));
         for (const r of a?.books || []) {
           r.id = "";
