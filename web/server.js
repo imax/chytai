@@ -4815,7 +4815,7 @@ app.post("/api/search/open", (req, res) => {
 // Taps and script errors from app.js (sendBeacon), for /admin/traffic and /admin/speed: counts only (admin.tap).
 app.post("/api/tap", (req, res) => {
   const b = req.body || {};
-  admin.tap(req, req.user?.id, { path: b.path, block: b.block, target: b.target, pos: b.pos });
+  admin.tap(req, req.user?.id, { path: b.path, block: b.block, target: b.target, pos: b.pos, visit: cookies(req).chytai_here, pid: b.pid, to: b.to });
   res.status(204).end();
 });
 // A page opened, and later how long it was on screen (app.js): admin.opened, guests' views and visits' paths.
@@ -4833,7 +4833,7 @@ app.post("/api/seen", (req, res) => {
     if (guestSample.length > 400) guestSample.shift();
   }
   if (robotBeacon(b) && !req.user) return res.status(204).end();
-  admin.opened(req, req.user?.id, { visit: cookies(req).chytai_here, path: b.path, pid: b.pid, sec: b.sec, depth: b.depth, phone: b.phone === "1" });
+  admin.opened(req, req.user?.id, { visit: cookies(req).chytai_here, path: b.path, pid: b.pid, sec: b.sec, depth: b.depth, phone: b.phone === "1", blocks: b.blocks });
   res.status(204).end();
 });
 app.post("/api/js-error", (req, res) => {

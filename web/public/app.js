@@ -16,13 +16,19 @@
       navigator.sendBeacon?.("/api/speed", new Blob([JSON.stringify({ load: nav.loadEventEnd || nav.domContentLoadedEventEnd, first: fcp?.startTime, phone, tz, lang: navigator.language || "" })], { type: "application/json" }));
     } catch {}
   }, 0));
+  // The blocks of a page with no data-block of their own, by what draws them: a block has the same name for «seen»
+  // (below) and for a tap (the end of this file). See docs/ops/analytics.md.
+  const PARTS = { "#rows": "rows", ".shelf-picks": "shelf-picks", ".top-lists": "top-lists", ".tabs": "tabs", ".people": "people", ".feed": "feed", ".lgrid": "list-cards", ".pubs": "pubs", ".lib-list": "libraries", ".club-topics": "club-topics", ".pj-grp": "map-group", ".cal-tools": "cal-tools", ".gw-card": "giveaway", ".ask-form": "ask-form", ".ask-others": "ask-others", ".rate": "rate", ".page-head": "page-head" };
+  const partSel = ["[data-block]", ...Object.keys(PARTS)].join(",");
+  const partName = (el) => el.dataset.block || PARTS[Object.keys(PARTS).find((s) => el.matches(s))];
+  window.chytaiPage = { pid: "", partSel, partName };
   // A page opened, for /admin (Max, 2026-11-16: «аналітика по продукту»): the page says so itself, so a robot that
   // runs no script is not counted as a guest; then, when it is hidden or left, how many seconds it was on screen and
   // how far down it was read. The server keeps the visit's pages in order (admin.opened), no address, no person.
   (() => {
     if (/^\/(admin|agent)(\/|$)/.test(location.pathname)) return;
     const phone = matchMedia("(pointer: coarse)").matches && innerWidth < 900;
-    let pid, shown, sec, depth, busy = false;
+    let pid, shown, sec, depth, busy = false, pause = 0, seen = new Set(), unsent = [];
     const send = (data) => {
       try {
         navigator.sendBeacon?.("/api/seen", new URLSearchParams({ path: location.pathname, pid, ...data }));
@@ -33,8 +39,24 @@
       const h = document.documentElement.scrollHeight;
       depth = Math.max(depth, h ? Math.min(100, Math.round((100 * (scrollY + innerHeight)) / h)) : 100);
     };
+    // The blocks really looked at (Max 2026-12-28: «які блоки не працюють»): once the scrolling has stopped, each block
+    // with half of it, or a third of the screen of a long one, in view. Sent with the page's seconds, no request of its own.
+    const look = () => {
+      if (document.hidden) return;
+      for (const el of document.querySelectorAll(partSel)) {
+        const name = partName(el);
+        if (seen.has(name)) continue;
+        const r = el.getBoundingClientRect();
+        const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+        if (r.height && r.width && h >= Math.min(r.height / 2, innerHeight / 3)) seen.add(name), unsent.push(name);
+      }
+    };
+    const paused = () => (clearTimeout(pause), (pause = setTimeout(look, 400)));
     const open = () => {
-      pid = Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+      pid = window.chytaiPage.pid = Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+      seen = new Set();
+      unsent = [];
+      paused();
       shown = document.hidden ? 0 : Date.now();
       sec = 0;
       depth = 0;
@@ -49,11 +71,13 @@
     };
     const report = () => {
       if (shown) (sec += (Date.now() - shown) / 1000), (shown = 0);
-      send({ sec: String(Math.round(sec)), depth: String(depth) });
+      send({ sec: String(Math.round(sec)), depth: String(depth), ...(unsent.length ? { blocks: unsent.splice(0).join(",") } : {}) });
     };
     open();
+    addEventListener("scroll", paused, { passive: true });
+    addEventListener("load", paused);
     addEventListener("scroll", () => busy || ((busy = true), requestAnimationFrame(measure)), { passive: true });
-    document.addEventListener("visibilitychange", () => (document.hidden ? report() : (shown = shown || Date.now())));
+    document.addEventListener("visibilitychange", () => (document.hidden ? report() : ((shown = shown || Date.now()), paused())));
     addEventListener("pagehide", () => document.hidden || report());
     // A link followed: reported before the next page starts (a beacon sent while leaving is sometimes lost).
     document.addEventListener("click", (e) => {
@@ -962,7 +986,8 @@ document.addEventListener("keydown", (e) => {
 });
 // Taps for /admin/traffic «Що натискають» (Max, 2026-10-29: «норм інструментацію … щоб мати дані для продуктових
 // рішень»): the kind of page, the block the tap was in (data-block), what it led to and, for a book in a row, its
-// place there. The server only counts them per day (admin.tap): no id, no address beyond the kind of page.
+// place there. The server counts them per day and keeps each for 90 days with the page and where it led (admin.tap,
+// docs/ops/analytics.md).
 (() => {
   const send = (url, data) => {
     try {
@@ -1002,21 +1027,42 @@ document.addEventListener("keydown", (e) => {
     if (/\/api\/now\//.test(a)) return "now";
     return `form:${clean(a.split("/").filter(Boolean).slice(0, 2).join("-"))}`;
   };
+  // Where a tap led: an address without its query, the site's own or another's; for a button, the form it sends.
+  const led = (el) => {
+    try {
+      const raw = el.tagName === "A" ? el.href : (el.form || el.closest("form"))?.getAttribute("action");
+      if (!raw) return el.id ? `#${el.id}` : el.classList[0] ? `.${el.classList[0]}` : ""; // a button of the page's script
+      const u = new URL(raw, location.href);
+      return /^https?:$/.test(u.protocol) ? (u.origin === location.origin ? "" : u.hostname.replace(/^www\./, "")) + u.pathname : "";
+    } catch {
+      return "";
+    }
+  };
+  // A place with no name: the class of what holds it, «~class», so a new block shows up in the numbers by itself.
+  const near = (el) => {
+    for (let e = el.parentElement; e && !e.matches("main, body"); e = e.parentElement) {
+      if (e.matches("article, li, tr, td, p, span, h1, h2, h3, b, a, .acts, .actions, .label, .aside, .head-act, .split")) continue;
+      const c = clean(e.classList[0]);
+      if (c) return `~${c}`;
+    }
+    return "-";
+  };
   const bucket = (i) => (i < 4 ? String(i) : i <= 6 ? "4-6" : i <= 10 ? "7-10" : "11+");
   document.addEventListener("click", (e) => {
     const el = e.target.closest("a[href], button, summary, [data-ev]");
     if (!el || el.closest("[data-no-tap]")) return;
     const what = target(el);
     if (!what) return;
-    const box = el.closest("[data-block]");
-    const block = box ? box.dataset.block : el.closest("header") ? "header" : el.closest("footer") ? "footer" : "-";
+    const { partSel, partName, pid } = window.chytaiPage;
+    const box = el.closest(partSel);
+    const block = box ? partName(box) : el.closest("header") ? "header" : el.closest("footer") ? "footer" : near(el);
     let pos = "";
     if (what === "book" && box) {
       const hrefs = [...new Set([...box.querySelectorAll('a[href^="/book/"]')].map((a) => a.getAttribute("href")))];
       const i = hrefs.indexOf(el.getAttribute("href"));
       if (i >= 0) pos = bucket(i + 1);
     }
-    send("/api/tap", { block, target: what, pos });
+    send("/api/tap", { block, target: what, pos, pid, to: led(el) });
   }, true);
   // Script errors, a few per page, for /admin/speed: nobody writes in about a button that quietly does nothing.
   let errors = 0;

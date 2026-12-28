@@ -75,6 +75,8 @@ curl -s https://app.chytai.org.ua/agent/sql -H "$H" -H 'content-type: applicatio
 - SQL is SELECT / WITH / EXPLAIN only, on a read-only connection in a worker: 5 s, 500 rows, one at a time, 300 a day
   per app. E-mails and secret-looking values come back masked. Never print the token.
 - Errors, analytics, the reader's own stats, unloaded pages, jobs that reload the site: `docs/ops/production.md`.
+- Max asks how readers use the site (top features, blocks or pages that don't work, where they go): he asks here, not in
+  the admin (Max 2026-12-28); the ready queries are in `docs/ops/analytics.md`.
   Claude spend, prompt caching and model quirks: `docs/ops/ai.md`. Telegram bot and reports: `docs/ops/telegram.md`.
   Backups: `docs/ops/backups.md` (a failure goes to Max's Telegram at once; `/agent/health` → `backups`).
 - Fly itself, same token: `https://api.fly.io/graphql` (machines, releases),
@@ -200,7 +202,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 Find a feature by its code file too: each docs file names the files it covers in its title or first lines
 (`grep -l <file> docs/*/*.md`).
 
-Operations: `docs/ops/production.md`, `ai.md`, `deploys.md`, `backups.md`, `telegram.md`. Keys: `docs/api-keys.md`.
+Operations: `docs/ops/production.md`, `analytics.md`, `ai.md`, `deploys.md`, `backups.md`, `telegram.md`. Keys: `docs/api-keys.md`.
 
 Site (`docs/site/`): `homepage.md`, `search.md` (ranking, «Може, ви шукали», Google's index), `ask.md` (/ask),
 `quiz.md`, `calendar.md` (/calendar, Telegram channels, YouScan, event sources), `diary.md` (/diary), `giveaway.md`

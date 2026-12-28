@@ -62,6 +62,12 @@ CREATE TABLE IF NOT EXISTS speed (day TEXT NOT NULL, kind TEXT NOT NULL, n INTEG
 CREATE TABLE IF NOT EXISTS reader_log (at TEXT NOT NULL, reader TEXT NOT NULL, kind TEXT NOT NULL, what TEXT NOT NULL, extra TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS reader_log_at ON reader_log (at);
 CREATE TABLE IF NOT EXISTS taps (day TEXT NOT NULL, page TEXT NOT NULL, block TEXT NOT NULL, target TEXT NOT NULL, pos TEXT NOT NULL, guest INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, page, block, target, pos, guest));
+-- Every tap by itself for 90 days (Max 2026-12-28, docs/ops/analytics.md): the page, the block, where it led; visit + pid = its page_views row.
+CREATE TABLE IF NOT EXISTS clicks (day TEXT NOT NULL, at TEXT NOT NULL, visit TEXT NOT NULL, pid TEXT NOT NULL, guest INTEGER NOT NULL, page TEXT NOT NULL, path TEXT NOT NULL, block TEXT NOT NULL, target TEXT NOT NULL, dest TEXT NOT NULL DEFAULT '', pos TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS clicks_day ON clicks (day);
+CREATE INDEX IF NOT EXISTS clicks_visit ON clicks (visit);
+-- On how many opened pages a block was really seen, per day (admin.blocksSeen).
+CREATE TABLE IF NOT EXISTS block_views (day TEXT NOT NULL, page TEXT NOT NULL, block TEXT NOT NULL, guest INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, page, block, guest));
 CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, name TEXT NOT NULL, prop TEXT NOT NULL, guest INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, name, prop, guest));
 CREATE TABLE IF NOT EXISTS search_log (day TEXT NOT NULL, q TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, q));
 CREATE TABLE IF NOT EXISTS guest_steps (day TEXT NOT NULL, step TEXT NOT NULL, search INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, step, search));
@@ -100,6 +106,8 @@ function open(dataDir) {
   db.exec(SCHEMA);
   // A reader's file's language and whether its title is only the file's name (readerbooks.js, 2026-11-10).
   if (!db.prepare("PRAGMA table_info(reader_files)").all().some((c) => c.name === "lang")) db.exec("ALTER TABLE reader_files ADD COLUMN lang TEXT NOT NULL DEFAULT ''; ALTER TABLE reader_files ADD COLUMN from_name INTEGER NOT NULL DEFAULT 0");
+  // The blocks seen on an opened page, «,acts,where,» (Max 2026-12-28).
+  if (!db.prepare("PRAGMA table_info(page_views)").all().some((c) => c.name === "blocks")) db.exec("ALTER TABLE page_views ADD COLUMN blocks TEXT NOT NULL DEFAULT ''");
   // Searches that led somewhere (Max, 2026-11-16: «аналітика по продукту»): how many times a result was opened, and the
   // sum of the places opened (their mean shows how far down people had to look).
   if (!db.prepare("PRAGMA table_info(search_log)").all().some((c) => c.name === "clicks")) db.exec("ALTER TABLE search_log ADD COLUMN clicks INTEGER NOT NULL DEFAULT 0; ALTER TABLE search_log ADD COLUMN pos INTEGER NOT NULL DEFAULT 0");

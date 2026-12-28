@@ -9,10 +9,11 @@ if (params.get("theme")) document.documentElement.dataset.theme = params.get("th
 
 // First-party counts as app.js sends them (/api/seen, /api/tap): the page opened, how long, how far; and what was tapped.
 const beacon = (url, data) => { try { navigator.sendBeacon?.(url, new URLSearchParams({ path: location.pathname, ...data })); } catch {} };
-const tap = (target) => beacon("/api/tap", { block: "tekst", target });
+let pid = "";
+const tap = (target) => beacon("/api/tap", { block: "tekst", target, pid });
 (() => {
   const phone = matchMedia("(pointer: coarse)").matches && innerWidth < 900;
-  const pid = Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+  pid = Math.random().toString(36).slice(2, 10).padEnd(8, "0");
   let shown = document.hidden ? 0 : Date.now(), sec = 0, depth = 0;
   let tz = "";
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}

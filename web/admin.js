@@ -20,6 +20,8 @@ const DAY = 86400 * 1000;
 const crypto = require("crypto");
 const VISIT = /^[0-9a-f]{12}$/; // a visit's number in the chytai_here cookie (admin.arrive)
 const PATHS_KEEP = 30; // days of page_views
+const CLICKS_KEEP = 90; // days of clicks
+const BLOCK = /^~?[a-z0-9-]{1,30}$/; // a block's name, «~class» when it has none of its own
 const BARE = 8; // guest pages without our cookies from one address in ten minutes, beyond which it is a robot
 const pad = (n) => String(n).padStart(2, "0");
 // YYYY-MM-DD of a moment, in the process's time zone.
@@ -299,7 +301,7 @@ class Admin {
   // visit came from (on its first page), seconds the page was on screen and how far down it was read (%).
   // The visit is a random number in the chytai_here cookie, new after 30 minutes away; no address, no person
   // for guests. Kept PATHS_KEEP days.
-  opened(req, readerId, { visit, path, pid, sec, depth, phone }) {
+  opened(req, readerId, { visit, path, pid, sec, depth, phone, blocks }) {
     if (!this.counted(req, readerId) || !VISIT.test(visit || "") || !/^[a-z0-9]{6,12}$/.test(pid || "")) return;
     path = String(path || "");
     if (!path.startsWith("/") || /^\/(admin|api|agent)(\/|$)/.test(path)) return;
@@ -308,6 +310,7 @@ class Admin {
         const s = Math.max(0, Math.min(3600, Math.round(Number(sec) || 0)));
         const d = Math.max(0, Math.min(100, Math.round(Number(depth) || 0)));
         this.db.prepare("UPDATE page_views SET sec = max(sec, ?), depth = max(depth, ?) WHERE visit = ? AND pid = ?").run(s, d, visit, pid);
+        if (blocks) this.blocksSeen(readerId, visit, pid, blocks);
         return;
       }
       const day = today();
@@ -335,6 +338,18 @@ class Admin {
     } catch (e) {
       console.error("admin seen failed:", e.message);
     }
+  }
+
+  // The blocks really seen on a page (app.js `look`), each once a page: kept with the page, and counted per day.
+  blocksSeen(readerId, visit, pid, blocks) {
+    const row = this.db.prepare("SELECT rowid AS id, day, path, blocks FROM page_views WHERE visit = ? AND pid = ?").get(visit, pid);
+    if (!row) return;
+    const had = new Set(row.blocks.split(",").filter(Boolean));
+    const fresh = [...new Set(String(blocks).slice(0, 2000).split(","))].filter((b) => BLOCK.test(b) && !had.has(b)).slice(0, Math.max(0, 60 - had.size));
+    if (!fresh.length) return;
+    this.db.prepare("UPDATE page_views SET blocks = ? WHERE rowid = ?").run(`,${[...had, ...fresh].join(",")},`, row.id);
+    const add = this.db.prepare("INSERT INTO block_views (day, page, block, guest, n) VALUES (?, ?, ?, ?, 1) ON CONFLICT (day, page, block, guest) DO UPDATE SET n = n + 1");
+    for (const b of fresh) add.run(row.day, sectionOf(row.path), b, readerId ? 0 : 1);
   }
 
   // Guests' visits of the last `days` days by their pages (page_views), for /admin/traffic «Куди йдуть гості»:
@@ -521,19 +536,35 @@ class Admin {
   }
   // A tap on a link or a button (Max, 2026-10-29: «норм інструментацію … щоб мати дані для продуктових рішень»),
   // sent by app.js: the kind of page (SECTIONS), the block it sat in (data-block), what it led to and, for a
-  // book in a row, its place there. Counted per day, guests apart from readers; no id, no address, no query.
-  tap(req, readerId, { path, block, target, pos }) {
+  // book in a row, its place there. Counted per day (`taps`), guests apart from readers; and by itself in `clicks`
+  // with the page's address and where it led (Max 2026-12-28), when its page is in page_views (so no robots).
+  tap(req, readerId, { path, block, target, pos, visit, pid, to }) {
     if (!this.counted(req, readerId)) return;
     const page = sectionOf(String(path || "/").slice(0, 200));
-    block = /^[a-z0-9-]{1,30}$/.test(block || "") ? block : "-";
+    block = BLOCK.test(block || "") ? block : "-";
     target = String(target || "").toLowerCase().slice(0, 60);
     if (!/^[a-z0-9][a-z0-9:._\-]*$/.test(target)) return;
     pos = ["1", "2", "3", "4-6", "7-10", "11+"].includes(pos) ? pos : "";
     try {
       if (/^(out:|go:|reader-app)/.test(target)) this.log(readerId, "tap", target, block);
       this.db.prepare(`INSERT INTO taps (day, page, block, target, pos, guest, n) VALUES (?, ?, ?, ?, ?, ?, 1) ON CONFLICT (day, page, block, target, pos, guest) DO UPDATE SET n = n + 1`).run(today(), page, block, target, pos, readerId ? 0 : 1);
+      if (VISIT.test(visit || "") && /^[a-z0-9]{6,12}$/.test(pid || "")) this.click(readerId, { visit, pid, page, block, target, pos, to });
     } catch (e) {
       console.error("admin tap failed:", e.message);
+    }
+  }
+  click(readerId, { visit, pid, page, block, target, pos, to }) {
+    const at = this.db.prepare("SELECT path FROM page_views WHERE visit = ? AND pid = ?").get(visit, pid);
+    if (!at || this.db.prepare("SELECT count(*) AS n FROM clicks WHERE visit = ?").get(visit).n >= 500) return;
+    let dest = String(to || "").slice(0, 300);
+    try {
+      dest = decodeURIComponent(dest);
+    } catch {}
+    const day = today();
+    this.db.prepare("INSERT INTO clicks (day, at, visit, pid, guest, page, path, block, target, dest, pos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(day, new Date().toISOString(), visit, pid, readerId ? 0 : 1, page, at.path, block, target, clean(dest, 160), pos);
+    if (this.clicksDay !== day) {
+      this.clicksDay = day;
+      this.db.prepare("DELETE FROM clicks WHERE day < ?").run(dayOf(new Date(Date.now() - CLICKS_KEEP * DAY)));
     }
   }
   // Something that is not a tap: a step of signing in, a page not found, a script error in the browser.
@@ -1037,7 +1068,7 @@ ${rows ? `<div class="tbl"><table class="refs">
 // «Що роблять гості»: of the guests who came in 28 days, how many went on to a second page, tapped «Хочу прочитати»
 // (and so the sign-in page), signed up, opened a free book or took its EPUB. From search and AI chats, and the rest.
 // Names for /admin/traffic «Що натискають»: the blocks (data-block in pages.js) and what a tap led to (app.js).
-const BLOCK_NAMES = { diary: "Щоденник: записати", "diary-days": "Щоденник: тиждень і дні", "diary-others": "Щоденник: що читають інші", "profile-diary": "Полиця: щоденник", acts: "Кнопки книжки", where: "Де взяти", twins: "Інші мови", series: "Серія", readers: "Відгуки", lists: "У списках", about: "Про книжку", reviews: "Відгуки в інтернеті", advice: "Чи варто читати", "author-about": "Про автора", also: "Також сподобалось", "in-genre": "Ще в жанрі", fresh: "Нове", pick: "Книжка навмання", kicker: "Жанр", byline: "Автор, рік", search: "Результати пошуку", picks: "Читачі радять", "for-you": "Для вас", finish: "Дочитують до кінця", reading: "Читають зараз", ua: "Українські автори", short: "Коротке", wanted: "Найбільше хочуть", free: "Безкоштовно", editorials: "Добірки", genres: "Жанри", chips: "Фільтри", header: "Шапка", join: "Смуга «Доєднатися»", footer: "Низ сторінки", "-": "Решта сторінки" };
+const BLOCK_NAMES = { parallel: "Читати паралельно", "in-parallel": "У добірках", rows: "Книжки на полиці", "shelf-picks": "Фільтри полиці", "top-lists": "Списки над полицею", tabs: "Вкладки", people: "Читачі", feed: "Стрічка", "list-cards": "Картки списків", pubs: "Видавництва", "club-topics": "Теми клубу", "map-group": "Розділ мапи", rate: "Оцінка", "page-head": "Верх сторінки", diary: "Щоденник: записати", "diary-days": "Щоденник: тиждень і дні", "diary-others": "Щоденник: що читають інші", "profile-diary": "Полиця: щоденник", acts: "Кнопки книжки", where: "Де взяти", twins: "Інші мови", series: "Серія", readers: "Відгуки", lists: "У списках", about: "Про книжку", reviews: "Відгуки в інтернеті", advice: "Чи варто читати", "author-about": "Про автора", also: "Також сподобалось", "in-genre": "Ще в жанрі", fresh: "Нове", pick: "Книжка навмання", kicker: "Жанр", byline: "Автор, рік", search: "Результати пошуку", picks: "Читачі радять", "for-you": "Для вас", finish: "Дочитують до кінця", reading: "Читають зараз", ua: "Українські автори", short: "Коротке", wanted: "Найбільше хочуть", free: "Безкоштовно", editorials: "Добірки", genres: "Жанри", chips: "Фільтри", header: "Шапка", join: "Смуга «Доєднатися»", footer: "Низ сторінки", "-": "Решта сторінки" };
 const TARGET_NAMES = { "dy-put": "записав", "dy-put-guest": "записав (гість)", "dy-edit": "змінив запис", "dy-del": "видалив запис", "dy-pick": "обкладинка", "dy-find": "книжка з пошуку", "dy-title": "«як назву»", "dy-row": "рядок дня", "dy-login": "увійти", "dy-undo": "скасувати", book: "книжка", author: "автор", genre: "жанр", list: "список", lists: "списки", reader: "читач", publishers: "видавництво", search: "пошук", home: "головна", want: "«Хочу прочитати»", read: "«Прочитано»", reading: "«Читаю»", now: "«Читаю зараз»", kids: "дитяча полиця", remove: "прибрати з полиці", stars: "оцінка зірками", menu: "меню ⋯", open: "розгорнути", button: "кнопка", login: "увійти / доєднатися", "guest:want": "«Хочу прочитати» гостем → вхід", "guest:read": "«Прочитано» гостем → вхід", "guest:now": "«Читаю зараз» гостем → вхід", "guest:kids": "дитяча полиця гостем → вхід", "go:read": "читати безкоштовно", "go:epub": "завантажити EPUB", "reader-app": "Читалка", me: "своя полиця", add: "додати книжки", community: "спільнота", updates: "що нового", privacy: "приватність", mail: "написати нам" };
 const targetName = (t) => TARGET_NAMES[t] || (t.startsWith("out:") ? `↗ ${t.slice(4)}` : t.startsWith("form:") ? `форма ${t.slice(5)}` : t);
 // «Що натискають»: per part of the site, what was tapped and where, with taps per 100 page views; the search
