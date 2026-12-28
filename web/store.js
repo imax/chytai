@@ -2123,14 +2123,32 @@ class Store {
       return null;
     };
 
+    // Among a work's paper editions equally on sale, one printed since 2022 leads (Max 2026-12-28). Most shops give no
+    // year: then it is the year another shop gives the same ISBN, or the ISBN itself (978-617-8… is given out since
+    // 2022). A page Max settled by hand (an edit, a cover, «Лишити цю», «main») keeps its edition.
+    const isbnYear = new Map();
+    for (const { item: it } of this.shelfItems.values()) {
+      const [k, y] = [isbnKey(it.isbn), Number(it.year) || 0];
+      if (k.length >= 10 && y > 1900) isbnYear.set(k, Math.min(isbnYear.get(k) || y, y));
+    }
+    const recent = (si) => {
+      const it = si.item;
+      if (it.format !== "папір" || !it.cover || it.bundle || it.volWork || /(том|випуск)\s*\d/iu.test(it.title) || this.comicLike(si)) return false; // not volumes, not comics
+      const y = Number(it.year) || isbnYear.get(isbnKey(it.isbn)) || 0;
+      return y ? y >= 2022 : String(it.isbn || "").replace(/\D/g, "").startsWith("9786178");
+    };
+    const picked = Object.keys(matches.covers || {}).map((k) => this.db.prepare("SELECT id FROM slugs WHERE slug = ?").get(k)?.id || k);
+    const byHand = new Set([...Object.keys(this.edits()), ...picked, ...decided.same.map(([keep]) => keep)]);
+
     const seen = new Set();
     for (const g of new Set(groupOf.values())) {
       // A group can list an item twice after merges (a stale group joined again); counted twice, the work's
       // own item was hidden as its shelf's second edition and the work left search («Тигролови», 2026-10-28).
       // A new jacket («Керрі + суперобкладинка») is never the work's own page while the plain edition is there.
       const jacket = (it) => (JACKET.test(it.title || "") ? 1 : 0);
+      const fresh = new Set(g.length > 1 && !g.some((si) => byHand.has(si.item.id)) ? g.filter(recent) : []);
       // The edition Max picked (matches.json «main») leads: its cover, text and publisher are the page's.
-      const sorted = [...new Set(g)].sort((a, b) => (main.has(b.item.id) ? 1 : 0) - (main.has(a.item.id) ? 1 : 0) || (a.item.numDup ? 1 : 0) - (b.item.numDup ? 1 : 0) || (a.item.edition ? 1 : 0) - (b.item.edition ? 1 : 0) || jacket(a.item) - jacket(b.item) || FMT(a.item.format) - FMT(b.item.format) || (PICK[a.item.status] ?? 9) - (PICK[b.item.status] ?? 9) || a.item.id.localeCompare(b.item.id, "en", { numeric: true }));
+      const sorted = [...new Set(g)].sort((a, b) => (main.has(b.item.id) ? 1 : 0) - (main.has(a.item.id) ? 1 : 0) || (a.item.numDup ? 1 : 0) - (b.item.numDup ? 1 : 0) || (a.item.edition ? 1 : 0) - (b.item.edition ? 1 : 0) || jacket(a.item) - jacket(b.item) || FMT(a.item.format) - FMT(b.item.format) || (PICK[a.item.status] ?? 9) - (PICK[b.item.status] ?? 9) || (fresh.has(b) ? 1 : 0) - (fresh.has(a) ? 1 : 0) || a.item.id.localeCompare(b.item.id, "en", { numeric: true }));
       const canonical = g.map((si) => bookOf(si.item)).find(Boolean) || sorted[0].item.id;
       this.editions.set(canonical, sorted);
       const perShelf = new Set();

@@ -56,6 +56,11 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   For shops whose pages our server can't read
   (Yakaboo and «Є» answer 403), where «Додати» with a link fails.
   Yakaboo's pictures answer our server 403 too: put the cover in `book-covers/` and `covers` (next line).
+- Which edition leads a page (cover, text, publisher; `sorted` in `store.linkEditions`): print, then on sale, then one
+  printed since 2022 (Max 2026-12-28), then the id. The year is the item's, else another shop's for the same ISBN, else
+  ISBN 978-617-8… counts as new; no year at all = not known new. Never volumes or comics; a page settled by hand (an
+  edit, `covers`, «Лишити цю», `main`) keeps its edition; a page that is a reader's own book keeps that book's cover.
+  A shop feed's row is found through `store.rowOf`, whichever edition leads now.
 - A better edition should lead a page that has several (its cover, text, publisher): `matches.json` `main` `[item id]`
   (Max 2026-12-28: Лабораторія's «Про війну» over Фоліо's). A reader's own book with that title still holds the page.
 - A cover picked by hand: `matches.json` `covers` `{slug: url}` (`store.pickCovers`, wins over the catalogs'). A picture
