@@ -17,6 +17,11 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the last good copy, else `KNOWN_CLIENTS`, stands in; a failed fetch is tried again after a minute. Log line
   «mcp: client metadata <url>: …»; a new big chat whose document fails goes into `KNOWN_CLIENTS`.
 
+- «Хочу прочитати» added again (Max 2026-12-28): a book already wanted goes to the top of the list, on the site and in the
+  reader (`store.bumpWant`: `entries.bumped` = the day, plus the last `ord`; `added` and `updated` stay, so no feed line).
+  From add_books (`moved_to_top`), update_book, `/api/entry`, `/do/want`, `/api/reader-wantit`, `/api/reader-wantnew`
+  (not /add: its «вже на полиці» line can't be ticked); a book that returns to «Хочу» from another status too (`setEntry`). Editing a note moves nothing.
+
 - A note is the reader's own words (Max 2026-11-30): a chat's label («Recommended by AI», «Порада від ШІ») is never
   saved by the MCP tools and never shown to others (`store.aiNote`, in `publicNote`); the 15 saved before went once
   (meta `fix:ai-notes`). Wished books of one day fold into one feed line, series volumes too (social.js `dayKey`).

@@ -132,6 +132,8 @@ function open(dataDir) {
   // «Для себе» (Max 2026-12-08): the reader's private note on a book (why they want it: «хочу переклад»), seen only by
   // them; never in the feed, on the shelf for others or on the book page (store.publicEntry drops it).
   if (!db.prepare("PRAGMA table_info(entries)").all().some((c) => c.name === "memo")) db.exec("ALTER TABLE entries ADD COLUMN memo TEXT NOT NULL DEFAULT ''");
+  // The day a wanted book was put on «Хочу прочитати» again (Max 2026-12-28): it goes back to the top (store.bumpWant).
+  if (!db.prepare("PRAGMA table_info(entries)").all().some((c) => c.name === "bumped")) db.exec("ALTER TABLE entries ADD COLUMN bumped TEXT");
   // When a book was read, as a day (Max 2026-11-24, «Статистика» by months): from Goodreads' Date Read and from the
   // moment a book becomes «Прочитано». Rows before it take the day the entry last changed when its year agrees (an
   // import's `updated` is the Date Read; a book marked on the site mostly changed when it was marked).

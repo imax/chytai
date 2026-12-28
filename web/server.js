@@ -1654,7 +1654,10 @@ app.post("/api/reader-wantit", (req, res) => {
     if (e?.status === "want") store.removeEntry(id, bookId);
     return res.json({ ok: true, status: e?.status === "want" ? "" : e?.status || "" });
   }
-  if (e?.status) return res.json({ ok: true, status: e.status });
+  if (e?.status) {
+    store.bumpWant(id, bookId);
+    return res.json({ ok: true, status: e.status });
+  }
   store.setEntry(id, bookId, { status: "want" });
   res.json({ ok: true, status: "want" });
 });
@@ -1681,6 +1684,7 @@ app.post("/api/reader-wantnew", async (req, res) => {
     bookId = store.canonical(bookId);
     const e = store.entry(id, bookId);
     if (!e?.status) store.setEntry(id, bookId, { status: "want" });
+    else store.bumpWant(id, bookId);
     const b = store.book(bookId) || {};
     const href = `${SITE}${store.href(bookId)}`;
     res.json({ ok: true, status: e?.status || "want", href, book: { href, title: b.title || title, author: b.author || author, year: b.published || null, cover: readerCover(b.cover) } });
@@ -5299,6 +5303,8 @@ app.post("/api/entry/:id", signed, (req, res) => {
   if (readNow && !("year" in patch) && !had?.year && (!had || (patch.rating != null && had.rating == null))) patch.year = kyivYear();
   const e = store.setEntry(req.user.id, req.params.id, patch);
   if (!e) return res.status(404).send("Немає такої книжки");
+  // «Хочу прочитати» tapped again on a wanted book: on top of the list. The edit form sends its other fields too: no move.
+  if (patch.status === "want" && had?.status === "want" && !["note", "rating", "year"].some((k) => k in b)) store.bumpWant(req.user.id, req.params.id);
   // «Уся серія»: the same on every volume (the note stays here); volumes we only knew of get a book and
   // their details. No overview for each of them: one book's worth of AI, not eight.
   if (b.series === "1") {
@@ -5394,7 +5400,7 @@ app.get("/do/:what/:id", signed, (req, res) => {
       auth.setNow(req.user.id, { books: [{ id, since: new Date().toISOString().slice(0, 10) }, ...nowOf(req.user.id).books] });
     }
     if (what === "want") advice.want(id);
-  }
+  } else if (what === "want") store.bumpWant(req.user.id, id); // only its place in the list
   res.redirect(safeNext(req.query.next) || store.href(id));
 });
 

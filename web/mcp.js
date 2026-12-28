@@ -271,7 +271,7 @@ class Mcp {
       {
         name: "add_books",
         title: "Додати книжки",
-        description: `Add books to the reader's shelf, one or many (up to ${BOOKS_A_CALL} per call). Give each book an id from search_books, or a title and author: we look it up in the catalog. A book we cannot find comes back as not_found with candidates; call again with the right id, or with create_if_missing: true when the book is really missing from the catalog. A book already on the shelf is left as it is (use update_book to change it), except that a private_note given for it is added to the one it has. Give the reader shelf_url from the answer, so they can see the books there.`,
+        description: `Add books to the reader's shelf, one or many (up to ${BOOKS_A_CALL} per call). Give each book an id from search_books, or a title and author: we look it up in the catalog. A book we cannot find comes back as not_found with candidates; call again with the right id, or with create_if_missing: true when the book is really missing from the catalog. A book already on the shelf is left as it is (use update_book to change it), except that a private_note given for it is added to the one it has, and a book already on «Хочу прочитати» (want) added there again moves to the top of that list. Give the reader shelf_url from the answer, so they can see the books there.`,
         inputSchema: {
           type: "object",
           properties: {
@@ -382,7 +382,8 @@ class Mcp {
         const memo = cleanMemo(x.private_note);
         const had = this.store.entry(reader.id, id).memo || "";
         if (memo && !had.includes(memo)) this.store.setEntry(reader.id, id, { memo: (had ? `${had}\n${memo}` : memo).slice(0, 2000) });
-        results.push({ ...out, result: "already_on_shelf", ...(memo ? { private_note_saved: true } : {}), book: this.bookOut(this.store.book(id), reader.id, { full: !!memo }) });
+        const top = status === "want" && this.store.bumpWant(reader.id, id);
+        results.push({ ...out, result: "already_on_shelf", ...(top ? { moved_to_top: true } : {}), ...(memo ? { private_note_saved: true } : {}), book: this.bookOut(this.store.book(id), reader.id, { full: !!memo }) });
         continue;
       }
       if (!id && !x.create_if_missing) {
@@ -459,6 +460,8 @@ class Mcp {
     }
     const was = this.store.entry(reader.id, bookId)?.status;
     if (Object.keys(patch).length && !this.store.setEntry(reader.id, bookId, patch)) throw new Error("the shelf was not changed");
+    // Only «want» said again, with nothing else edited: put on the list once more.
+    if (status === "want" && was === "want" && Object.keys(patch).every((k) => ["status", "kids", "memo"].includes(k))) this.store.bumpWant(reader.id, bookId);
     // A book the chat moves to «Читаю» is the one the reader just started, so it goes on «Читаю зараз» too,
     // unless the chat says now: false. Chats keep setting only the status (Max 2026-10-27, and again 2026-11-02
     // with «Берлінський щоденник»: «Додай як читаю зараз», and it landed on «Читаю» only).

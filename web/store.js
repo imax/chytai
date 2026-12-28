@@ -2490,7 +2490,7 @@ class Store {
       }
       this.lib.books[r.id] = JSON.parse(r.data);
     }
-    for (const r of db.prepare("SELECT * FROM entries").all()) this.entriesOf(r.reader)[r.book] = { status: r.status, year: r.year, rating: r.rating, note: r.note, ...(r.memo ? { memo: r.memo } : {}), copy: r.copy, order: r.ord, ...(r.added ? { added: r.added } : {}), ...(r.updated ? { updated: r.updated } : {}), ...(r.read_on ? { readOn: r.read_on } : {}), ...(r.kids ? { kids: true } : {}) };
+    for (const r of db.prepare("SELECT * FROM entries").all()) this.entriesOf(r.reader)[r.book] = { status: r.status, year: r.year, rating: r.rating, note: r.note, ...(r.memo ? { memo: r.memo } : {}), copy: r.copy, order: r.ord, ...(r.added ? { added: r.added } : {}), ...(r.updated ? { updated: r.updated } : {}), ...(r.bumped ? { bumped: r.bumped } : {}), ...(r.read_on ? { readOn: r.read_on } : {}), ...(r.kids ? { kids: true } : {}) };
     for (const r of db.prepare("SELECT reader, shelf FROM subscriptions").all()) this.subscriptions(r.reader).push(r.shelf);
   }
 
@@ -2521,8 +2521,8 @@ class Store {
     // The day it was read holds only while the book is read in that year (a year changed by hand drops it).
     if (e.readOn && !(e.status === "read" && e.year && e.readOn.startsWith(`${e.year}-`))) delete e.readOn;
     this.db
-      .prepare("INSERT INTO entries (reader, book, status, rating, year, note, copy, ord, added, updated, kids, read_on, memo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (reader, book) DO UPDATE SET status = excluded.status, rating = excluded.rating, year = excluded.year, note = excluded.note, memo = excluded.memo, copy = excluded.copy, ord = excluded.ord, added = excluded.added, updated = excluded.updated, kids = excluded.kids, read_on = excluded.read_on")
-      .run(reader, id, e.status || "", e.rating ?? null, e.year ?? null, e.note || "", e.copy || "", e.order ?? null, e.added || null, e.updated || null, e.kids ? 1 : 0, e.readOn || null, e.memo || "");
+      .prepare("INSERT INTO entries (reader, book, status, rating, year, note, copy, ord, added, updated, kids, read_on, memo, bumped) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (reader, book) DO UPDATE SET status = excluded.status, rating = excluded.rating, year = excluded.year, note = excluded.note, memo = excluded.memo, copy = excluded.copy, ord = excluded.ord, added = excluded.added, updated = excluded.updated, kids = excluded.kids, read_on = excluded.read_on, bumped = excluded.bumped")
+      .run(reader, id, e.status || "", e.rating ?? null, e.year ?? null, e.note || "", e.copy || "", e.order ?? null, e.added || null, e.updated || null, e.kids ? 1 : 0, e.readOn || null, e.memo || "", e.bumped || null);
   }
 
   // A book another process made (the site, while this is the jobs process): read its row.
@@ -3164,6 +3164,8 @@ class Store {
     // Just marked «Прочитано» this year: today is the day it was read («Статистика» by months).
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
     if (next.status === "read" && cur.status !== "read" && !patch.readOn && String(next.year) === today.slice(0, 4)) next.readOn = today;
+    // Back on «Хочу прочитати» from another status: on top of the list, as a book just added (see bumpWant).
+    if (entries[id] && next.status === "want" && cur.status !== "want") Object.assign(next, { bumped: now.slice(0, 10), order: last + 1 });
     if (!next.kids) delete next.kids;
     if (!next.memo) delete next.memo;
     if (entries[id] && !isNews(cur, next)) next.updated = cur.updated; // may be empty in rows from before 2026-10-20
@@ -3172,6 +3174,19 @@ class Store {
     if (next.rating != null && next.rating !== (cur.rating ?? null)) this.logRating(reader, id, next.rating, now, "site");
     this.logReview(reader, id, cur.note, next.note, now, "site");
     return next;
+  }
+
+  // A wanted book put on «Хочу прочитати» once more goes back to the top of the list (Max 2026-12-28). Only its place
+  // changes: `added` and `updated` stay, so it is no news in the feed.
+  bumpWant(reader, id) {
+    id = this.canonical(id);
+    const entries = this.entriesOf(reader);
+    const e = entries[id];
+    if (e?.status !== "want" || e.kids) return false;
+    const last = Object.values(entries).reduce((m, x) => Math.max(m, x.order ?? -1), -1);
+    entries[id] = { ...e, bumped: new Date().toISOString().slice(0, 10), order: last + 1 };
+    this.writeEntry(reader, id, entries[id]);
+    return true;
   }
 
   // The weekly draw counts ratings set that week (draw.js); imports count too, they are the reader's own history.
@@ -3206,14 +3221,16 @@ class Store {
   // an import's books (a reader: «бачити, яка книга остання»); within a year the order is the import's, by date read.
   // Within a year the books with a day read (`readOn`) come first, the last read on top (Max 2026-12-19: a book
   // added in October and finished in December sat under books finished before it), a book being read by the day it was marked; the rest keep the order above.
+  // A wanted book added again (`bumped`) counts as added that day.
   library(reader) {
+    const since = (e) => (e.status === "want" && e.bumped) || e.added || "";
     // Started today = on top beside today's finished ones, not below by the old import order (Max 2026-12-26).
     const day = (e) => e.readOn || (e.status === "reading" && e.year != null && (e.updated || "").slice(0, 10)) || "";
     const rank = (a, b) =>
       day(b).localeCompare(day(a)) ||
-      (!a.added || !b.added
-        ? (a.added ? 0 : 1) - (b.added ? 0 : 1) || (a.order ?? 0) - (b.order ?? 0)
-        : (a.year == null ? b.added.localeCompare(a.added) : 0) || (b.order ?? 0) - (a.order ?? 0) || (b.updated || "").localeCompare(a.updated || ""));
+      (!since(a) || !since(b)
+        ? (since(a) ? 0 : 1) - (since(b) ? 0 : 1) || (a.order ?? 0) - (b.order ?? 0)
+        : (a.year == null ? since(b).localeCompare(since(a)) : 0) || (b.order ?? 0) - (a.order ?? 0) || (b.updated || "").localeCompare(a.updated || ""));
     return Object.entries(reader ? this.entriesOf(reader) : {})
       .map(([id, e]) => ({ id, ...e, book: this.book(id) }))
       .filter((r) => r.book)
