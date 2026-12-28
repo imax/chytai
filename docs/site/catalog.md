@@ -10,6 +10,11 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   added at all until its real cover comes (Max: «може тоді не додавати такі?», some due «липень 2027»). A new
   shop's stand-in goes into that regex.
 
+## Board games (`catalogs.isBoardGame`)
+
+- A shop item called «Настільна гра …» is left out when the shelves are loaded (Max 2026-12-28: MEGOGO's game after
+  «Колонія» joined the novel and gave it its box as the cover, and its description).
+
 ## The publisher over a book's title (`store.publisherOf`)
 
 - A book page names the publisher, never a format's shop (Max 2026-12-06: Абук, Book.ua sell what others publish): a

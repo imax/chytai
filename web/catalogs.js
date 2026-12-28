@@ -301,6 +301,9 @@ const isPromo = (title) => /безкоштовн\S*\s+фрагмент|\((озн
 const LANG_AID =
   /розмовник|\d[\d\s]*(тис\.?\s*)?(слів|термінів)|слів і (вислов|вираз)|(-україн\S*|україн\S*-\S+|англ\S*|німец\S*|польськ\S*|франц\S*|італ\S*)\s+(\S+\s+)?словник|словник\S*[- ]довідник|(орфографічн|орфоепічн|правописн|пунктуаційн|паронім|омонім|синонім|фразеологічн|тематичн|астрономічн|професійної)\S*\s+(\S+\s+)?словник|словник (паронім|омонім|синонім|професій)|словникові диктанти|English Vocabulary/iu;
 const isLangAid = (title) => LANG_AID.test(String(title || ""));
+// A board game made after a book (Max 2026-12-28: «Настільна гра «Нові Темні Віки. Колонія»» joined the novel and gave
+// it its box as the cover and its text as «Про книжку»). Left out when the shelves are loaded, like a promo.
+const isBoardGame = (title) => /^\s*настільна гра(?![\p{L}])/iu.test(String(title || ""));
 // A shop's set of several books («Комплект книг «Хроніки Дюни» / Дюна — 8 книг»), not a book to read (Max, 2026-11-04:
 // «ми ж не магазин… це стосується конкретної книжки, а не подарункових бандлів»). Left out when the shelves are loaded.
 // The word stands anywhere: «Відьмак. Комплект з 3 томів», «Нордичний комплект. …» («комплектування» is another word).
@@ -1412,4 +1415,4 @@ function publisherName(n) {
   return typeof n === "string" && /^\s*(?:видавництво\s+)?«?навчальна\s+книга»?\s*[-–—]?\s*«?богдан»?\s*$/iu.test(n) ? "Богдан" : n;
 }
 
-module.exports = { publisherName, placeholderCover, bookuaSearch, bookuaFiles, fileFormats, isPromo, isLangAid, isBundle, isAdult, bookuaTiles, bookuaProducts, SOURCES, fetchSource, buildShelves, refresh, volumeOf, ent, about, pageProducts, ldBookPage };
+module.exports = { publisherName, placeholderCover, bookuaSearch, bookuaFiles, fileFormats, isPromo, isLangAid, isBoardGame, isBundle, isAdult, bookuaTiles, bookuaProducts, SOURCES, fetchSource, buildShelves, refresh, volumeOf, ent, about, pageProducts, ldBookPage };
