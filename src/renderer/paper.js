@@ -70,6 +70,9 @@
   }
   // iOS keeps a canvas's pixels until it is collected; a zero size lets them go now.
   const free = (...cs) => cs.forEach((c) => c && (c.width = c.height = 0));
+  // A canvas as a JPEG blob. Not `toBlob`: Chromium encodes there only while the page is idle, and with the camera on it
+  // seldom is, so on Android the shot froze on screen for up to 10 s (Roman and Max 2026-12-28). `toDataURL` encodes at once.
+  const jpeg = async (c) => (await fetch(c.toDataURL("image/jpeg", 0.85))).blob();
   // A phone's photo is several megabytes; 1600 pixels on the long side is plenty to read a page.
   async function shrink(file, max = SMALL) {
     try {
@@ -82,7 +85,7 @@
       // A 12-megapixel photo is ~48 MB decoded; an iPhone's page is killed for memory if a few of them wait for
       // the garbage collector (Max 2026-11-04, «сторінку вивантажено»). Freed at once, and the canvas with it.
       img.close();
-      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+      const blob = await jpeg(c);
       free(c);
       return blob;
     } catch {
@@ -721,15 +724,28 @@
       };
       // At the size shrink() would make, once: a full frame encoded, decoded and encoded again kept the screen black
       // for 5–7 s on an Android phone (bug report №11, 2026-11-20). The frame stays on screen meanwhile.
-      $("#pm-shot").onclick = () => {
-        if (!v.videoWidth || over) return;
+      let shooting = false;
+      $("#pm-shot").onclick = async () => {
+        if (over || shooting) return;
+        shooting = true;
+        // Pressed before the camera has a picture: the first one is taken, the press isn't lost.
+        if (!v.videoWidth) await new Promise((r) => v.addEventListener("loadeddata", r, { once: true }));
+        if (over) return;
+        const t0 = performance.now();
         v.pause();
         const k = Math.min(1, SMALL / Math.max(v.videoWidth, v.videoHeight));
         const c = document.createElement("canvas");
         c.width = Math.round(v.videoWidth * k);
         c.height = Math.round(v.videoHeight * k);
         c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-        c.toBlob((blob) => (free(c), blob ? (ownShots.add(blob), done(blob)) : v.play().catch(() => {})), "image/jpeg", 0.85);
+        const blob = await jpeg(c).catch(() => null);
+        free(c);
+        shooting = false;
+        if (!blob?.size) return void v.play().catch(() => {});
+        // Still slow on some phone: into the error list, so it is known without a reader writing about it.
+        if (performance.now() - t0 > 3000) window.reportError?.(new Error("Slow camera shot: over 3 s"));
+        ownShots.add(blob);
+        done(blob);
       };
       if (!d.open) d.showModal();
       navigator.mediaDevices

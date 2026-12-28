@@ -19,6 +19,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (`updateStory`) stay on Sonnet 5.5, the question to ask and dictation on Haiku. A 1200 px photo is no quicker than 1600.
   A photo for a note fills the field as it is read (`/api/paper/scan?stream=1`, lines of JSON `{part}`, bridge
   `paperScanLive`); the field is read-only and «Зберегти» off meanwhile; cut off half way, the note's text is as it was.
+  A canvas becomes a photo through `jpeg()` (paper.js), never `toBlob`: Chromium runs that only in idle time, and on
+  Android the camera's screen hung for up to 10 s after the shutter (2026-12-28; Chromium with a slowed, busy page:
+  1.3–2 s against 0.3–0.5 s). A shot that still takes over 3 s is in the error list as «Slow camera shot».
   A photo's page number: Sonnet, then Opus when it sees none (`readPageNumber`, bot №18); the reader's log says
   «paper: page number N|none, calls, ms»; a photo question doesn't wait for it (Max 2026-12-25: it goes at once with `pageOld`, the photo shows the number; the card's «стор.» comes when it is read). Misses are tracked (bot №24): stats day
   `pagenum` {n, none} and the last 40 missed photos for 30 days in `DATA_DIR/pagenum-miss`; `GET
