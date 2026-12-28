@@ -125,8 +125,6 @@ class ClubMail {
     if (!force && (h < HOURS[0] || h >= HOURS[1])) return "не та година";
     // Fridays belong to the weekly letter alone (Max, 2026-11-09): the topic waits for Saturday.
     if (!force && isSendDay(now.toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" }))) return "день дайджесту: лише він";
-    // Nor Sundays (Max, 2026-12-27: «Давай неділю не слати»): the topic waits for Monday.
-    if (!force && now.toLocaleDateString("en-US", { timeZone: "Europe/Kyiv", weekday: "short" }) === "Sun") return "неділя: завтра";
     const last = db.prepare("SELECT MAX(sent) AS s FROM club_announce WHERE sent IS NOT NULL AND sent <> 'before'").get().s;
     if (!force && last && now - Date.parse(last) < GAP) return "сьогодні вже був лист";
     for (const q of db.prepare("SELECT topic FROM club_announce WHERE sent IS NULL ORDER BY queued").all()) {
