@@ -102,7 +102,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - «З чого почати» on author pages is the pass `author-start`; `server.js authorStart()` reads it.
   A pick names one edition; `authorStart` widens it to the original and its translations (`p.ids`), so hiding or
   re-pairing an edition doesn't drop the book from the block.
-- `parallel` (Max 2026-12-28): «Читати паралельно» on the page of a non-fiction book whose first genre is історія, війна or суспільство (`PARALLEL_GENRES`), under «Відгуки» and in place of «Також
+- `parallel` (Max 2026-12-28): «Читати паралельно» on the page of a non-fiction book whose first genre is історія, війна or суспільство (`PARALLEL_GENRES`), under «Що кажуть про книжку» and in place of «Також
   сподобалось» / «Схожі книжки»: the same event or question from another side, one line on why each book is here. Sonnet
   names up to 14 from what it knows, only those `findWork` finds in the catalog stay; `web/parallel.js` shows two to
   six. For everyone since 2026-12-28; the pass reruns every 6 h for new books.

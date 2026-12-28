@@ -562,7 +562,6 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     ${series(book, inLibrary)}
     ${cycle(book, inLibrary, user)}
     ${bookReaders(readers, book, user)}
-    ${parallel && !ru ? parallelBlock(parallel) : ""}
     ${bookQuote && !ru ? `<section class="block" data-block="quote">${label("Цитата")}<figure class="book-quote"><blockquote>«${esc(nest(bookQuote.text))}»</blockquote>${bookQuote.page ? `<figcaption>стор. ${bookQuote.page}</figcaption>` : ""}</figure></section>` : ""}
     ${moreRead && !ru ? moreBlock(moreRead, readUrl) : ""}
     ${/* No block when the club has no topic about the book (Max 2026-11-27, bot №90). */ ru || !club.length ? "" : `<section class="block" data-block="club">${label("Клуб Chytai")}<div class="club-topics">${club.map((t) => clubRow(t, { book: false })).join("")}</div></section>`}
@@ -575,7 +574,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     </section>` : ""}
     ${ru ? "" : aboutBlock(book, shelf, ukAsk, editionError)}
     ${ru ? "" : reviewsBlock(book, overview, user, overviewVote)}
-    ${inParallel && !ru ? inParallelBlock(inParallel) : ""}
+    ${ru ? "" : parallel ? parallelBlock(parallel) : inParallel ? inParallelBlock(inParallel) : ""}
     ${authorBlock(authorInfo)}
   </div>
   <aside>
