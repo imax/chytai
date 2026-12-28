@@ -380,7 +380,10 @@ p.like:not(:has(a)) { display: flex; align-items: center; gap: 6px; min-height: 
 .others { margin-top: 18px; border-top: 1px solid var(--rule); }
 .reader-line { display: flex; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .reader-line > a { min-width: 90px; }
-.reader-line b { font-weight: 500; }
+.reader-line b, .reader-group b { font-weight: 500; }
+.reader-group { display: flex; gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.65; }
+.reader-group > :first-child { flex: none; width: 120px; }
+.reader-group > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .writing { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .writing > a { font: 400 17px/1.35 var(--serif); text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 3px; }
 .writing > a:hover { text-decoration-color: currentColor; }
@@ -601,6 +604,8 @@ dialog .form { margin-top: 18px; }
   .shelf-tools input { font-size: 17px; }
   .form .two, .form .three { flex-direction: column; }
   .reader-line { flex-direction: column; gap: 4px; }
+  .reader-group { flex-direction: column; gap: 2px; }
+  .reader-group > :first-child { width: auto; }
 }
 .more { margin-top: 24px; }
 .search-box.big input::-webkit-search-cancel-button { display: none; }

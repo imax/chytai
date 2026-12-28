@@ -550,7 +550,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     ${first ? `<section class="block" data-block="readers">
       ${label("У читачів")}
       ${first.entry.note ? `${quote(first, book.id)}${heart(first.like, user, book.href)}` : ""}
-      ${(first.entry.note ? rest : readers).length ? `<div class="others">${(first.entry.note ? rest : readers).map((r) => readerLine(r, book.id, heart(r.like, user, book.href))).join("")}</div>` : ""}
+      ${otherReaders(first.entry.note ? rest : readers, book, user)}
     </section>` : ""}
     ${bookQuote && !ru ? `<section class="block" data-block="quote">${label("Цитата")}<figure class="book-quote"><blockquote>«${esc(nest(bookQuote.text))}»</blockquote>${bookQuote.page ? `<figcaption>стор. ${bookQuote.page}</figcaption>` : ""}</figure></section>` : ""}
     ${moreRead && !ru ? moreBlock(moreRead, readUrl) : ""}
@@ -769,7 +769,17 @@ function quote({ name, href, entry: e, now }, id) {
   return `<blockquote class="big-quote${long ? " long" : ""}" data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
 <p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>`;
 }
-// Every other reader: name, what they did, their note if any (the whole of it: the page folds it).
+// The other readers: a note keeps its own row, everyone else is a name in a group by status (Max 2026-12-28).
+const READER_GROUPS = [["read", "Прочитали"], ["reading", "Читають"], ["want", "Хочуть прочитати"], ["abandoned", "Покинули"]];
+const readerGroup = ({ entry: e, now }) => (e.note ? "" : now ? "reading" : e.status || (e.rating != null ? "read" : ""));
+function otherReaders(list, book, user) {
+  if (!list.length) return "";
+  const rows = list.filter((r) => !READER_GROUPS.some(([k]) => k === readerGroup(r)));
+  const name = ({ name, href, entry: e }) => `<a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` <span class="muted">★&nbsp;${uk(e.rating)}</span>` : ""}`;
+  const groups = READER_GROUPS.map(([k, title]) => [title, list.filter((r) => readerGroup(r) === k)]).filter(([, l]) => l.length);
+  return `<div class="others">${rows.map((r) => readerLine(r, book.id, heart(r.like, user, book.href))).join("")}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}</div>`;
+}
+// A reader's own row: name, what they did, their note (the whole of it: the page folds it).
 function readerLine({ name, href, entry: e, now }, id, like = "") {
   const what = [now ? "читає зараз" : "", e.status && !now ? VERB[e.status] + (e.status === "read" && e.year ? ` у ${e.year}` : "") : "", e.copy ? (COPY[e.copy] || "").toLowerCase() : "", e.kids ? "для дітей" : "", e.via ? `як «${e.via.title}»` : ""].filter(Boolean).join(" · ");
   return `<div class="reader-line"><a href="${attr(href)}"><b>${esc(name)}</b></a><span>${e.rating != null ? `${stars(e.rating)} ` : ""}<span class="muted">${esc(what)}</span>${e.note ? `<div class="note" data-note>${mdHtml(titleLinks(e.note, e.via ? e.via.id : id))}</div>${NOTE_MORE}${like}` : ""}</span></div>`;
