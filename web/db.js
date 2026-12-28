@@ -78,6 +78,8 @@ CREATE TABLE IF NOT EXISTS rated (reader TEXT NOT NULL, book TEXT NOT NULL, rati
 -- (Max, 2026-11-02), as the imported entries themselves are dated by when they were read and sit deep in it.
 CREATE TABLE IF NOT EXISTS shelf_imports (reader TEXT NOT NULL, at TEXT NOT NULL, n INTEGER NOT NULL, source TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS rated_at ON rated (at);
+-- When a book got a review it didn't have (the giveaway counts new reviews, Max 2026-12-28); an edit of one adds nothing.
+CREATE TABLE IF NOT EXISTS reviewed (reader TEXT NOT NULL, book TEXT NOT NULL, at TEXT NOT NULL, how TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS draws (week TEXT PRIMARY KEY, data TEXT NOT NULL);
 -- Who pressed «Беру участь» in a one-off giveaway (giveaway.js; the New Year one of 2026-12, Max 2026-12-14).
 CREATE TABLE IF NOT EXISTS giveaway (key TEXT NOT NULL, reader TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (key, reader));

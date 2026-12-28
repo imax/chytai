@@ -1,10 +1,11 @@
-// A one-off giveaway (Max 2026-12-14; 2026-12-21, under his Threads post: a test one, 3 certificates, the draw on Sunday
-// 27.12 at 19:00, no opt-in). Every reader who, from 1 December until the draw, gave a first rating to at least 5
-// books (the `rated` log; imports count, they are the reader's own history) is in. A diary entry was a condition too
-// until Max dropped it on 2026-12-21 («не будемо ускладнювати людям життя»): needDiary 0 asks the reader nothing, a
-// number brings it back (the reader's items kind `diary`, hand or auto, via /api/site-admin/diary-count). One account a
-// mailbox (draw.js mailbox), no throwaway mail, not the owner. Max draws the winners himself (random numbers) and
-// marks them on /admin/readers, from where their letter goes (giveaway-mail.md, Max 2026-12-27).
+// The giveaway on /readcember. The first (Max 2026-12-14/21, key ny2027): 3 certificates, drawn 27.12. The second (Max
+// 2026-12-28: «повторимо акцію ще на тиждень», key week2027): 28.12-3.01, only the new ratings and reviews of these
+// days. No opt-in: in is every reader with at least needRated books that got their first rating (the `rated` log;
+// imports count, they are the reader's own history) or first review (the `reviewed` log) in the days. needDiary 0 asks
+// for no diary entry (Max 2026-12-21: «не будемо ускладнювати людям життя»), a number brings it back (the reader's items
+// kind `diary`, hand or auto, via /api/site-admin/diary-count). One account a mailbox (draw.js mailbox), no throwaway
+// mail, not the owner, not a winner of the `past` draw. Max draws the winners himself (random numbers) and marks them on
+// /admin/readers, from where their letter goes (giveaway-mail.md, Max 2026-12-27).
 const path = require("path");
 const { mailbox, throwaway, kyivTime } = require("./draw");
 
@@ -12,17 +13,19 @@ const MAIL = path.join(__dirname, "giveaway-mail.md");
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const GIVEAWAY = {
-  key: "ny2027",
+  key: "week2027",
+  past: { key: "ny2027", text: "27 грудня" }, // its winners stay on the page and are out this time (Max 2026-12-28)
   path: "/readcember",
-  from: "2026-12-01", // Kyiv days, both included
-  to: "2026-12-27",
+  from: "2026-12-28", // Kyiv days, both included
+  fromText: "28 грудня",
+  to: "2027-01-03",
   until: "19:00", // the last day ends at the draw
-  drawDay: "2026-12-27",
+  drawDay: "2027-01-03",
   drawTime: "19:00",
-  drawText: "у неділю, 27 грудня, о 19:00",
+  drawText: "у неділю, 3 січня, о 19:00",
   prizes: 3,
-  needRated: 5,
-  needDiary: 0, // Max 2026-12-21: only the ratings
+  needRated: 5, // books with a new rating or review
+  needDiary: 0,
 };
 const nextDay = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 
@@ -41,11 +44,12 @@ class Giveaway {
   get open() {
     return Date.now() < Date.parse(this.end);
   }
-  // Books first rated within the giveaway's days and still rated now, per reader (one reader: that reader only).
+  // Books first rated or first reviewed within the giveaway's days, that rating or review still there, per reader (one
+  // reader: that reader only). A book with both counts once.
   rated(readerId = null) {
-    const rows = this.db
-      .prepare(`SELECT r.reader, r.book, MIN(r.at) AS first FROM rated r JOIN entries e ON e.reader = r.reader AND e.book = r.book AND e.rating IS NOT NULL ${readerId ? "WHERE r.reader = ?" : ""} GROUP BY r.reader, r.book HAVING first >= ? AND first < ?`)
-      .all(...(readerId ? [readerId] : []), this.start, this.end);
+    const firsts = (log, has) => `SELECT r.reader, r.book FROM ${log} r JOIN entries e ON e.reader = r.reader AND e.book = r.book AND ${has} ${readerId ? "WHERE r.reader = ?" : ""} GROUP BY r.reader, r.book HAVING MIN(r.at) >= ? AND MIN(r.at) < ?`;
+    const args = [...(readerId ? [readerId] : []), this.start, this.end];
+    const rows = this.db.prepare(`${firsts("rated", "e.rating IS NOT NULL")} UNION ${firsts("reviewed", "e.note != ''")}`).all(...args, ...args);
     const by = new Map();
     for (const r of rows) {
       if (!this.store.book(r.book)) continue;
@@ -62,15 +66,17 @@ class Giveaway {
     return n;
   }
 
-  // Why a reader can't win, or "": the owner, no mail, a throwaway one, a mailbox an older account already has.
+  // Why a reader can't win, or "": the owner, no mail, a throwaway one, a mailbox an older account already has,
+  // a winner of the past draw.
   outs(ids) {
+    const won = new Set(this.g.past ? this.winners(this.g.past.key).filter((w) => w.sent).map((w) => mailbox(w.reader?.email || w.email)) : []);
     const seen = new Set();
     const out = new Map();
     const rows = ids.map((id) => [id, this.auth.reader(id)]).sort((a, b) => String(a[1]?.created || "").localeCompare(String(b[1]?.created || "")));
     for (const [id] of rows) {
       const r = this.auth.reader(id);
       const box = mailbox(r?.email);
-      const why = !r ? "gone" : id === this.ownerId ? "owner" : !r.email ? "no mail" : throwaway(r.email) ? "throwaway mail" : seen.has(box) ? "same mailbox" : "";
+      const why = !r ? "gone" : id === this.ownerId ? "owner" : !r.email ? "no mail" : throwaway(r.email) ? "throwaway mail" : won.has(box) ? "won" : seen.has(box) ? "same mailbox" : "";
       if (!why) seen.add(box);
       out.set(id, why);
     }
@@ -118,13 +124,13 @@ class Giveaway {
   }
 
   // The winners: [{ id, email, reader | null, sent }]. The address is the one the letter goes to.
-  winners() {
-    return this.db.prepare("SELECT id, reader, email, sent FROM giveaway_winners WHERE key = ? ORDER BY id").all(this.g.key).map((w) => ({ ...w, reader: w.reader ? this.auth.reader(w.reader) : null }));
+  winners(key = this.g.key) {
+    return this.db.prepare("SELECT id, reader, email, sent FROM giveaway_winners WHERE key = ? ORDER BY id").all(key).map((w) => ({ ...w, reader: w.reader ? this.auth.reader(w.reader) : null }));
   }
   // For the page (Max 2026-12-27: names with links to their profiles): only those whose letter is sent, so a wrong pick
   // on the admin page is never public; a winner with no account has no name to show.
-  announced() {
-    return this.winners().filter((w) => w.sent && w.reader).map((w) => ({ name: w.reader.name, href: `/@${w.reader.username}` }));
+  announced(key) {
+    return this.winners(key).filter((w) => w.sent && w.reader).map((w) => ({ name: w.reader.name, href: `/@${w.reader.username}` }));
   }
   winner(id) {
     return this.winners().find((w) => w.id === Number(id)) || null;

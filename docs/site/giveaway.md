@@ -2,6 +2,12 @@
 
 Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature updates this file in the same commit.
 
+- Now, the second one (Max 2026-12-28: «повторимо акцію ще на тиждень»), key `week2027`: 28.12–3.01, 3 certificates, the
+  draw on Sunday 3.01 at 19:00. In: 5+ books that got their first rating or first review in these days (one with both
+  counts once). First reviews are the table `reviewed` (store.logReview, written since the deploy of 2026-12-28; an edit
+  adds nothing). Winners of `GIVEAWAY.past` are out, by mailbox, and stay on the page under the rules. To repeat: a new
+  `key`, days and `past` in `GIVEAWAY`, `PROMO.until` and the two leads in pages.js, giveaway.md, the og card's date
+  (listimage.js, raise its `v` in server.js). The rest below is about the first one, whose mechanics it shares.
 - Max 2026-12-14/16, reworked 2026-12-21 under his Threads post («тестовий розіграш»): 3 Yakaboo e-certificates of
   1000 ₴, the draw on Sunday 27.12 at 19:00 Kyiv (`GIVEAWAY.until`: the last day ends then). In: every reader who, from
   1 December, gave a first rating to 5+ books (table `rated`, a book whose FIRST `rated` row falls in the days and is

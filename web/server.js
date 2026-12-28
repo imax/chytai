@@ -2066,11 +2066,11 @@ function giveawayOg() {
     }
     giveawayOgAt = { at: Date.now(), covers };
   }
-  return giveawayOgAt.covers.length >= 3 ? ogUrl("giveaway", { covers: giveawayOgAt.covers, v: 3 }) : "";
+  return giveawayOgAt.covers.length >= 3 ? ogUrl("giveaway", { covers: giveawayOgAt.covers, v: 4 }) : "";
 }
 app.get(GIVEAWAY.path, async (req, res) => {
   const st = await giveaway.status(req.user);
-  res.send(pages.giveawayPage({ user: req.user, g: GIVEAWAY, st, open: giveaway.open, winners: giveaway.announced(), stamp: auth.formStamp(), google: google.on(req.get("user-agent") || ""), og: giveawayOg() }));
+  res.send(pages.giveawayPage({ user: req.user, g: GIVEAWAY, st, open: giveaway.open, winners: giveaway.announced(), past: GIVEAWAY.past ? giveaway.announced(GIVEAWAY.past.key) : [], stamp: auth.formStamp(), google: google.on(req.get("user-agent") || ""), og: giveawayOg() }));
 });
 // No opt-in since 2026-12-21 (Max: «без галочки»): the old sign-in return address just comes back here.
 app.get(`/do${GIVEAWAY.path}-join`, (req, res) => res.redirect(`${GIVEAWAY.path}#me`));

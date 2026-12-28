@@ -1150,7 +1150,7 @@ const readerRow = (r) => `<tr${r.owner ? ' class="owner"' : ""}>
 const PAGE = 50;
 // The giveaway (giveaway.js, Max 2026-12-14/21, no opt-in): every reader with a rating in its days, both counts, those who met the
 // conditions first; null = the reader didn't answer the diary counts.
-const GW_WHY = { owner: "організатор", "no mail": "без пошти", "throwaway mail": "тимчасова пошта", "same mailbox": "та сама пошта, що в іншого" };
+const GW_WHY = { owner: "організатор", "no mail": "без пошти", "throwaway mail": "тимчасова пошта", "same mailbox": "та сама пошта, що в іншого", won: "переможець 27 грудня" };
 // Max draws by random number himself (2026-12-27): № is the place among those who met the conditions; «Обрати» or the
 // field puts a winner on the list, and each one's letter goes from its row.
 function winnersBlock(winners, err) {
@@ -1169,10 +1169,10 @@ function giveawayBlock(list, g, winners = [], err = "") {
   const won = new Set(winners.map((w) => w.reader?.id).filter(Boolean));
   const cell = (have, need) => (have == null ? `<span class="muted">?</span>` : have >= need ? `${have} ✓` : `${have} з ${need}`);
   return `<section class="gw-admin"><h2>Розіграш</h2>
-<p class="sub">Оцінили з 1 грудня ${list.length} · виконали умови ${done} · <a href="${g.path}">${g.path}</a></p>
+<p class="sub">З новими оцінками чи відгуками від ${g.fromText}: ${list.length} · виконали умови ${done} · <a href="${g.path}">${g.path}</a></p>
 ${winnersBlock(winners, err)}
 ${list.length ? `<details${list.length <= 30 ? " open" : ""}><summary>Читачі</summary><div class="tbl"><table class="readers">
-<thead><tr><th>№</th><th class="who">Читач</th><th>Оцінки</th>${g.needDiary ? "<th>Щоденник</th>" : ""}<th>Умови</th><th></th></tr></thead>
+<thead><tr><th>№</th><th class="who">Читач</th><th>Книжки</th>${g.needDiary ? "<th>Щоденник</th>" : ""}<th>Умови</th><th></th></tr></thead>
 <tbody>${list.map((x, i) => `<tr><td>${x.done ? i + 1 : ""}</td><th class="who"><a href="/@${esc(x.reader.username)}">${esc(x.reader.name)}</a> <span class="muted">@${esc(x.reader.username)}</span></th><td>${cell(x.rated, g.needRated)}</td>${g.needDiary ? `<td>${cell(x.diary, g.needDiary)}</td>` : ""}<td>${x.why ? `<span class="muted">${GW_WHY[x.why] || esc(x.why)}</span>` : x.done ? "так" : "ще ні"}</td><td>${!x.done ? "" : won.has(x.reader.id) ? "переможець" : `<form method="post" action="/admin/giveaway/add"><input type="hidden" name="who" value="@${esc(x.reader.username)}"><button class="text-link">Обрати</button></form>`}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
 </section>`;
 }
