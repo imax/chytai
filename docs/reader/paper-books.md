@@ -60,11 +60,11 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   about a third of a cent): a stroke under 45% × 5.5% of the photo (about a line high) goes with the lines around it, and the model answers NONE
   for more than a word, then the waiting dots go and the button is as before. Not for a note's photo. Each new stroke asks
   about itself alone. UI count `paper-word`.
-  The buttons there (Max 2026-12-28): with marks «Пояснити» closes the photo and the answer is already coming in
-  «Запитання» (`explain` in mark()'s result, `attach`), no form between; «Запитати» beside it takes the photo to the
-  question field; without marks only «Запитати». On top «Перезняти» (our camera only), the hint or, with marks,
-  «Очистити», and × at the right, on the camera too: it always leaves the photo. A long explanation right on the photo (a sheet with «Уточнити…», flag
-  `photo-explain`, f0a1148) lived an hour: see docs/taken-out.md.
+  The buttons there (Max 2026-12-28): one at the bottom, «Пояснити» (the marks, or the whole page without them): the
+  photo closes and the answer is already coming in «Запитання», no form between. A question typed before the photo goes
+  with it, the button is «Запитати» then. On top «Перезняти» (our camera only) and, at the right, «Очистити» with marks,
+  «Закрити» without. A long explanation right on the photo (flag `photo-explain`, f0a1148), «Запитати» that took the photo
+  to the question field and a × lived an hour each: see docs/taken-out.md.
   The photo on that screen is up to 2,800 px (`BIG`), so that zoomed text is sharp (Max 2026-12-28); the model still
   gets 1,600. The iPhone's camera is asked for 4032×3024 frames, Android's for 1920×1440 as before (encoding a bigger one
   is slow there). UI count `paper-shot-<long side>` = the frame a phone really gave. The answer comes in tags, all else is dropped: on a ragged circle

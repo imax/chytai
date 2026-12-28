@@ -21,7 +21,6 @@
   let adding = false; // the «+ Нотатка» form is open
   let editing = null; // the note being edited
   let pageEditing = null; // the note whose page is being changed (a tap on «стор. N», Max 2026-11-15)
-  let photo = null; // { data, small, marked, thumb, page }: the photo attached to the question field, sent with «Пояснити»/«Запитати»
   let noteQuote = false; // the note being written is a quote from the book, not the reader's own thought (Max 2026-11-04)
   let noteDraft = ""; // its text, kept across redraws (an answer streaming in redraws the page)
   let notePage = 0; // the page the text from a photo came from
@@ -253,7 +252,7 @@
 
   function open(b) {
     if (book?.path !== b.path) {
-      scan = photo = null;
+      scan = null;
       showText = adding = false;
       editing = null;
       openChat = null;
@@ -329,10 +328,7 @@
     open(b);
     const draft = $("#pp-q")?.value || "";
     let att = "";
-    if (photo) {
-      att = `<div class="pp-att"><img src="${photo.thumb}" alt="" /><span class="pp-att-t"><b>${photo.marked ? "Обведене на фото" : "Фото сторінки"}</b>${photo.page ? ` · стор. ${photo.page}` : ""}</span>
-        <button type="button" class="pp-x" data-pp="unphoto" aria-label="Прибрати фото">×</button></div>`;
-    } else if (scan) {
+    if (scan) {
       att = `<div class="pp-att">${scan.thumb ? `<img src="${scan.thumb}" alt="" />` : ""}
         <span class="pp-att-t">${scan.busy ? `<span class="spinner"></span>Розпізнаю текст…` : `${scan.page ? `Стор. ${scan.page}` : "Сторінка"} з фото · <button type="button" class="r-link" data-pp="text">${showText ? "Сховати текст" : "Показати текст"}</button>`}</span>
         <button type="button" class="pp-x" data-pp="unattach" aria-label="Прибрати фото">×</button></div>`;
@@ -356,7 +352,7 @@
         <div class="pp-ask-row"><button type="button" class="pp-tool" data-pp="img" title="Фото чи скріншот" aria-label="Фото чи скріншот">${svgCam}</button>
           <button type="button" class="pp-tool${window.Dictation.field() === "pp-q" ? " on" : ""}" data-pp="mic" title="Надиктувати" aria-label="Надиктувати">${svgMic}</button>
           <span class="pp-ask-sp"></span>
-          <button type="button" class="r-pill" data-pp="ask">${photo && !draft.trim() ? "Пояснити" : "Запитати"}</button></div>
+          <button type="button" class="r-pill" data-pp="ask">Запитати</button></div>
       </form>
       ${sortedChats.length ? `<section class="pp-chats"><div class="r-sec-head"><h2>Запитання · ${chats.length}</h2></div>
         ${sortedChats.map((c) => {
@@ -537,12 +533,6 @@
     window.Shell.rerender();
   });
   document.addEventListener("input", (e) => e.target.id === "pp-note" && (noteDraft = e.target.value));
-  // With a photo in the field: «Пояснити» while the field is empty, «Запитати» once there is a question.
-  document.addEventListener("input", (e) => {
-    if (e.target.id !== "pp-q" || !photo) return;
-    const btn = $('[data-pp="ask"]');
-    if (btn) btn.textContent = e.target.value.trim() ? "Запитати" : "Пояснити";
-  });
   // Enter sends the question on a computer; on a phone Enter is a new line and «Запитати» sends.
   document.addEventListener("keydown", (e) => {
     if (e.target.id !== "pp-q" || e.key !== "Enter" || e.shiftKey || matchMedia("(pointer: coarse)").matches) return;
@@ -554,13 +544,6 @@
     window.Dictation.stop();
     const q = $("#pp-q").value.trim();
     if (scan?.busy) return showNotice("Зачекайте, текст з фото ще розпізнається.", false);
-    if (photo) {
-      const p = photo;
-      photo = null;
-      $("#pp-q").value = "";
-      ask({ image: p.data, img: p.small, marked: p.marked, question: q, page: p.page || book.page, pageP: p.page ? null : p.pageP });
-      return URL.revokeObjectURL(p.thumb);
-    }
     // An empty field asks the suggested question from the placeholder.
     if (!q && !scan?.text && !idea) return $("#pp-q").focus();
     const page = scan?.page || book.page || 0;
@@ -609,62 +592,25 @@
     return { small: await small, thumb, marked };
   }
 
+  // The camera beside the question: «Пояснити» on the photo closes it, and the answer is already coming in «Запитання»,
+  // with no form between (Max 2026-12-28). A question typed before the photo goes with it.
   async function attach() {
-    // First the marks: whatever is circled or underlined gets explained at once.
-    const shot = await shoot();
+    const typed = () => $("#pp-q")?.value.trim() || "";
+    const go = typed() ? "Запитати" : "Пояснити";
+    const shot = await shoot({ hint: "Обведіть, що пояснити", go: [go, go], word: true });
     if (!shot) return;
     const { small, thumb, marked } = shot;
+    URL.revokeObjectURL(thumb);
     const b = book;
-    if (marked) {
-      // The page number still comes from the photo, quietly; the question doesn't wait for it (ask).
-      let ph = null;
-      const pageP = window.reader.paperScan("pagenum", small).then((r) => {
-        if (!r.page || !same(b)) return 0;
-        seenPage(r.page);
-        if (ph) ph.page = r.page;
-        if (ph && photo === ph) redraw();
-        return r.page;
-      }).catch(() => 0);
-      // «Пояснити» on the photo: the answer is already coming in «Запитання» when the photo closes.
-      if (marked.explain) {
-        URL.revokeObjectURL(thumb);
-        ask({ image: marked.data, img: marked.small, marked: true, page: book.page, pageP });
-        return;
-      }
-      // «Запитати»: into the field, like a file in a chat (Max): a question or a comment can go with it, or none.
-      if (photo) URL.revokeObjectURL(photo.thumb);
-      photo = ph = { data: marked.data, small: marked.small, marked: marked.marked, thumb, pageP };
-      redraw();
-      $("#pp-q")?.focus({ preventScroll: true });
-      return;
-    }
-    scan = { busy: true, thumb };
-    window.Shell.rerender();
-    // The page number first, quickly, while the whole page is read (Max 2026-11-29, bot report 103: «стор.» under the
-    // title moves on at once, as it did).
-    let quick = 0;
-    window.reader.paperScan("pagenum", small).then((r) => {
-      if (!r.page || !same(b)) return;
-      quick = r.page;
+    // The page number still comes from the photo, quietly; the question doesn't wait for it (ask).
+    const pageP = window.reader.paperScan("pagenum", small).then((r) => {
+      if (!r.page || !same(b)) return 0;
       seenPage(r.page);
-      if (scan?.thumb === thumb && !scan.busy && !scan.page) scan.page = r.page;
-      redraw();
-    }).catch(() => {});
-    try {
-      const r = await window.reader.paperScan("page", small);
-      if (!same(b) || scan?.thumb !== thumb) return;
-      if (!r.text) {
-        scan = null;
-        showNotice("На фото не знайшлося тексту.", false);
-      } else {
-        scan = { ...r, page: r.page || quick || null, thumb };
-        seenPage(r.page);
-      }
-    } catch (err) {
-      if (scan?.thumb === thumb) scan = null;
-      showNotice(offline(err, "розпізнати фото"), false);
-    }
-    window.Shell.rerender();
+      return r.page;
+    }).catch(() => 0);
+    const question = typed();
+    if (question) $("#pp-q").value = "";
+    ask({ image: marked.data, img: marked.small, marked: marked.marked, question, page: book.page, pageP });
   }
 
   // The note's text from a photo (Max, 2026-11-04): what is circled, or the whole page, goes into the «+ Нотатка» form.
@@ -741,8 +687,8 @@
       d.dataset.mode = "cam";
       $("#pm-shot").hidden = false;
       $("#pm-hint").textContent = hint;
-      $("#pm-clear").hidden = true; // its place is the hint's
-      $("#pm-x").onclick = () => done(null, true);
+      $("#pm-clear").textContent = "Закрити";
+      $("#pm-clear").onclick = () => done(null, true);
       d.onclose = () => done(null);
       $("#pm-lib").onclick = async () => {
         const f = await pickPhoto();
@@ -791,19 +737,15 @@
     });
   }
 
-  // `words.go`: the button without marks and with them. `words.ask`: for a question about the book, not a note: a marked
-  // word is explained at once, «Пояснити» explains the marks with no form between (Max 2026-12-28), and «Запитати» beside
-  // it takes the photo to the question field.
-  // Resolves to { data, small, marked, explain } with the marks drawn in, false for «Без позначок», null for ×,
+  // `words.go`: the button without marks and with them; `words.word`: a marked word is explained at once.
+  // Resolves to { data, small, marked } with the marks drawn in, null for «Закрити»,
   // "retake" for «Перезняти» (after our camera; the sheet stays open for it).
-  function mark(url, retake = false, words = { hint: "Обведіть, що пояснити", go: ["Запитати", "Пояснити"], ask: true }) {
+  function mark(url, retake = false, words) {
     return new Promise((resolve) => {
       const d = $("#paper-mark");
       d.dataset.mode = "mark";
       $("#pm-hint").textContent = words.hint;
       $("#pm-cancel").hidden = !retake;
-      // × always leaves the photo: after a word's card the only way out was «Перезняти» and then «Скасувати» (Max 2026-12-28).
-      $("#pm-x").onclick = () => done(null);
       const img = $("#pm-img");
       const cv = $("#pm-canvas");
       const pic = img.parentElement;
@@ -845,7 +787,7 @@
         const xs = stroke.map((p) => p[0]), ys = stroke.map((p) => p[1]);
         const b = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
         const W = img.naturalWidth, H = img.naturalHeight, name = book?.path;
-        if (!words.ask || !name || !W || b.x1 - b.x0 > 0.45 || b.y1 - b.y0 > 0.055) return;
+        if (!words.word || !name || !W || b.x1 - b.x0 > 0.45 || b.y1 - b.y0 > 0.055) return;
         const n = asked;
         // The lines around the word with only this stroke on them: small, so the answer comes in about a second.
         const w = Math.min(W, Math.max(0.75 * W, 1.6 * (b.x1 - b.x0) * W)), h = Math.min(H, (0.2 + b.y1 - b.y0) * H);
@@ -911,9 +853,8 @@
       const draw = (ctx = cv.getContext("2d"), w = cv.width, h = cv.height, onPhoto = false) => {
         if (!onPhoto) ctx.clearRect(0, 0, w, h);
         for (const s of strokes) line(ctx, s, w, h);
-        $("#pm-ask").hidden = !words.ask || !strokes.length;
         $("#pm-go").textContent = words.go[strokes.length ? 1 : 0];
-        $("#pm-clear").hidden = !strokes.length;
+        $("#pm-clear").textContent = strokes.length ? "Очистити" : "Закрити";
       };
       const at = (e) => {
         const r = cv.getBoundingClientRect();
@@ -978,7 +919,8 @@
       };
       // Safari's own pinch would zoom the whole page.
       d.ongesturestart = d.ongesturechange = (e) => e.preventDefault();
-      $("#pm-clear").onclick = () => ((strokes.length = 0), noTip(), draw());
+      // Marks: wipes them and the word's card; none: leaves the photo (Max 2026-12-28).
+      $("#pm-clear").onclick = () => (strokes.length ? ((strokes.length = 0), noTip(), draw()) : done(null));
       const done = (v) => {
         noTip();
         removeEventListener("resize", fit);
@@ -995,7 +937,7 @@
       };
       d.onclose = () => resolve(null);
       let busy = false;
-      const go = async (explain) => {
+      $("#pm-go").onclick = async () => {
         if (busy) return;
         busy = true;
         // The photo may not be decoded yet (a tap right after «Перезняти»): drawn now it was a 0×0 canvas and
@@ -1022,14 +964,12 @@
         t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
         const small = t.toDataURL("image/jpeg", 0.7);
         free(c, t, cv);
-        done({ data, small, marked: strokes.length > 0, explain: explain && strokes.length > 0 });
+        done({ data, small, marked: strokes.length > 0 });
       };
-      $("#pm-go").onclick = () => go(true);
-      $("#pm-ask").onclick = () => go(false);
       img.onload = () => fit();
       img.src = url;
       addEventListener("resize", fit);
-      $("#pm-clear").hidden = $("#pm-ask").hidden = true;
+      $("#pm-clear").textContent = "Закрити";
       $("#pm-go").textContent = words.go[0];
       if (!d.open) d.showModal();
       if (img.complete && img.naturalWidth) fit();
@@ -1160,7 +1100,6 @@
     if (act === "mic") return mic();
     if (act === "mic-note") return mic("pp-note");
     if (act === "img-note") return noteFromPhoto();
-    if (act === "unphoto") return photo && URL.revokeObjectURL(photo.thumb), (photo = null), redraw();
     if (act === "unattach") return (scan = null), (showText = false), window.Shell.rerender();
     if (act === "text") return (showText = !showText), window.Shell.rerender();
     if (act === "page") return pageSheet();
