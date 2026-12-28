@@ -5012,8 +5012,8 @@ app.get("/book/:id", (req, res) => {
   if (!book) return res.status(404).send(pages.messagePage({ title: "Немає такої книжки", text: "", user: req.user }));
   const file = readerFileFor(req.user?.id, book);
   const free = !file && freeFileFor(book);
-  const parallel = flags.on("parallel", req.user) ? parallels.forBook(book.id) : null;
-  const inParallel = !parallel && flags.on("parallel", req.user) ? parallels.within(book.id) : null;
+  const parallel = parallels.forBook(book.id);
+  const inParallel = parallel ? null : parallels.within(book.id);
   const alsoBooks = parallel ? { also: [] } : alsoFor(req, book.id);
   const myLists = req.user ? lists.of(req.user.id).map((l) => ({ id: l.id, title: l.title, count: l.count, has: lists.has(l.id, book.id) })) : null;
   const thin = !store.withReaders().has(store.canonical(book.id));

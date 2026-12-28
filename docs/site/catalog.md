@@ -105,7 +105,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - `parallel` (Max 2026-12-28): «Читати паралельно» on the page of a non-fiction book whose first genre is історія, війна or суспільство (`PARALLEL_GENRES`), under «Відгуки» and in place of «Також
   сподобалось» / «Схожі книжки»: the same event or question from another side, one line on why each book is here. Sonnet
   names up to 14 from what it knows, only those `findWork` finds in the catalog stay; `web/parallel.js` shows two to
-  six. Flag `parallel` (Max only) until he switches it on for everyone; the pass reruns every 6 h for new books.
+  six. For everyone since 2026-12-28; the pass reruns every 6 h for new books.
   A book without a set of its own that stands in others' (a novel, a memoir) lists those sets as «У списках» does, under
   «Що кажуть про книжку» («У добірках»): up to six, the title of the book the set was made for, a stack of covers and three
   more titles; a tap goes to that book's block (`#parallel`). «Також сподобалось» stays there. No Claude call for it.
