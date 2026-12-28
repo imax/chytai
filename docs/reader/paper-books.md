@@ -59,4 +59,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `explainWord` → `POST /api/paper/scan?kind=word&book=`, `readWord` in server/paper.js, Sonnet 5.5 without thinking, ~1 s,
   about a third of a cent): a stroke under 40% × 8% of the photo goes with the lines around it, and the model answers NONE
   for more than a word, then the waiting dots go and the button is as before. Not for a note's photo. Each new stroke asks
-  about itself alone. UI count `paper-word`. Bench: 36 of 36 told apart right (six pages; project files, paper-tap/bench-word).
+  about itself alone. UI count `paper-word`.
+  The photo on that screen is up to 2,800 px (`BIG`), so that zoomed text is sharp (Max 2026-12-28); the model still
+  gets 1,600. The iPhone's camera is asked for 4032×3024 frames, Android's for 1920×1440 as before (encoding a bigger one
+  is slow there). UI count `paper-shot-<long side>` = the frame a phone really gave. The answer comes in tags, all else is dropped: on a ragged circle
+  the model first describes the stroke (Max 2026-12-28 saw that on the card). Bench: 36 of 36 told apart right (six pages; project files, paper-tap/bench-word).

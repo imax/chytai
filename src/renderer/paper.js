@@ -597,14 +597,16 @@
     for (;;) {
       file = cam ? await camera() : await pickPhoto();
       if (!file) return null;
-      small = ownShots.has(file) ? file : await shrink(file);
-      thumb = URL.createObjectURL(small);
+      // The screen gets a sharp photo for the zoom, the model its usual size, made while the reader marks.
+      const big = ownShots.has(file) ? file : await shrink(file, BIG);
+      small = shrink(big);
+      thumb = URL.createObjectURL(big);
       marked = await mark(thumb, cam, words);
       if (marked !== "retake") break;
       URL.revokeObjectURL(thumb);
     }
     if (marked === null) return URL.revokeObjectURL(thumb), null;
-    return { small, thumb, marked };
+    return { small: await small, thumb, marked };
   }
 
   async function attach() {
@@ -706,7 +708,12 @@
   // a File), or null. Where the camera can't be had, the system's photo picker instead.
   const CAM_OK = !!navigator.mediaDevices?.getUserMedia && !OLD_APP;
   const SMALL = 1600; // shrink()'s size
-  const ownShots = new WeakSet(); // pictures our camera made at that size already
+  // What the marks' screen shows: zoomed in, 1600 px was a blur (Max 2026-12-28, an iPhone). The iPhone's camera gives
+  // 12-megapixel frames when asked; on Android the frame stays as it was, a bigger one takes long to encode there.
+  const BIG = 2800;
+  const IOS = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const FRAME = IOS ? { width: { ideal: 4032 }, height: { ideal: 3024 } } : { width: { ideal: 1920 }, height: { ideal: 1440 } };
+  const ownShots = new WeakSet(); // pictures our camera made, no bigger than BIG already
   let stream = null;
   function stopCam() {
     stream?.getTracks().forEach((t) => t.stop());
@@ -736,7 +743,7 @@
         const f = await pickPhoto();
         if (f) done(f);
       };
-      // At the size shrink() would make, once: a full frame encoded, decoded and encoded again kept the screen black
+      // At the size the marks' screen shows, once: a full frame encoded, decoded and encoded again kept the screen black
       // for 5–7 s on an Android phone (bug report №11, 2026-11-20). The frame stays on screen meanwhile.
       let shooting = false;
       $("#pm-shot").onclick = async () => {
@@ -747,7 +754,7 @@
         if (over) return;
         const t0 = performance.now();
         v.pause();
-        const k = Math.min(1, SMALL / Math.max(v.videoWidth, v.videoHeight));
+        const k = Math.min(1, BIG / Math.max(v.videoWidth, v.videoHeight));
         const c = document.createElement("canvas");
         c.width = Math.round(v.videoWidth * k);
         c.height = Math.round(v.videoHeight * k);
@@ -759,11 +766,12 @@
         // Still slow on some phone: into the error list, so it is known without a reader writing about it.
         if (performance.now() - t0 > 3000) window.reportError?.(new Error("Slow camera shot: over 3 s"));
         ownShots.add(blob);
+        window.ReadingTime?.count(`paper-shot-${Math.max(v.videoWidth, v.videoHeight)}`); // which frames phones really give
         done(blob);
       };
       if (!d.open) d.showModal();
       navigator.mediaDevices
-        .getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+        .getUserMedia({ video: { facingMode: { ideal: "environment" }, ...FRAME }, audio: false })
         .then((s) => {
           if (over) return s.getTracks().forEach((t) => t.stop());
           stream = s;
@@ -830,10 +838,12 @@
         // The lines around the word with only this stroke on them: small, so the answer comes in about a second.
         const w = Math.min(W, Math.max(0.75 * W, 1.6 * (b.x1 - b.x0) * W)), h = Math.min(H, (0.2 + b.y1 - b.y0) * H);
         const x = Math.min(W - w, Math.max(0, ((b.x0 + b.x1) / 2) * W - w / 2)), y = Math.min(H - h, Math.max(0, ((b.y0 + b.y1) / 2) * H - h / 2));
+        const k = Math.min(1, 1200 / w);
         const c = document.createElement("canvas");
-        c.width = Math.round(w);
-        c.height = Math.round(h);
+        c.width = Math.round(w * k);
+        c.height = Math.round(h * k);
         const ctx = c.getContext("2d");
+        ctx.scale(k, k);
         ctx.translate(-x, -y);
         ctx.drawImage(img, 0, 0);
         line(ctx, stroke, W, H);
@@ -986,10 +996,11 @@
         }
         // The photo with the marks on it, as the model sees it, and a small copy for the list.
         const c = document.createElement("canvas");
-        c.width = img.naturalWidth;
-        c.height = img.naturalHeight;
+        const fitK = Math.min(1, SMALL / Math.max(img.naturalWidth, img.naturalHeight));
+        c.width = Math.round(img.naturalWidth * fitK);
+        c.height = Math.round(img.naturalHeight * fitK);
         const ctx = c.getContext("2d");
-        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
         draw(ctx, c.width, c.height, true);
         const data = c.toDataURL("image/jpeg", 0.85).split(",")[1];
         const k = 240 / Math.max(c.width, c.height);
