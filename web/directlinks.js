@@ -124,7 +124,7 @@ class DirectLinks {
   linkFor(book) {
     if (!book) return null;
     const l = this.links();
-    return l[this.store.canonical(book.id)] || l[book.id] || null;
+    return this.store.rowOf(l, book.id) || null;
   }
 
   // The book with its direct rows among the shops' (pages.js where): `direct` marks them, `pin` = always shown in its

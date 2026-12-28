@@ -1772,16 +1772,28 @@ class Store {
     } catch {
       /* no hand-confirmed matches */
     }
+    const main = new Set(matches.main || []);
     const decided = this.decisions();
     const no = new Set([...matches.different, ...decided.different].map((p) => p.join("|")));
 
     // 1. Shelf items that share an ISBN or an author+title are one work.
     const groups = new Map(); // key -> group (array of {shelf,item})
     const groupOf = new Map(); // item id -> group
+    // A group that joined another leaves its keys behind: they lead to the group it went into. An item already in
+    // the key's group stays there. Without either, an item went to a group of its own that took the work's page and
+    // left its other editions out of it (Клаузевіц «Про війну» without Лабораторія's, 2026-12-28).
+    const movedTo = new Map(); // emptied group -> the group it joined
+    const groupAt = (key) => {
+      let g = groups.get(key);
+      while (movedTo.has(g)) g = movedTo.get(g);
+      return g;
+    };
     const join = (key, si) => {
       const g = groupOf.get(si.item.id);
-      const other = groups.get(key);
-      if (other && g && other !== g) {
+      const other = groupAt(key);
+      if (other && other === g) return;
+      if (other && g) {
+        movedTo.set(g, other);
         for (const m of g) (other.includes(m) || other.push(m), groupOf.set(m.item.id, other));
       } else if (other && !g) (other.push(si), groupOf.set(si.item.id, other));
       else if (!other && g) groups.set(key, g);
@@ -1801,7 +1813,7 @@ class Store {
     for (const si of this.shelfItems.values()) {
       const it = si.item;
       const ik = `isbn:${isbnKey(it.isbn)}`;
-      if (isbnKey(it.isbn).length >= 10 && (!groups.has(ik) || alike(groups.get(ik)[0].item, it))) join(ik, si);
+      if (isbnKey(it.isbn).length >= 10 && (!groups.has(ik) || alike(groupAt(ik)[0].item, it))) join(ik, si);
       if (workTitle(it.title) && norm(it.author)) {
         join(`at:${norm(it.author)}|${workTitle(it.title)}`, si);
         (titled.get(workTitle(it.title)) || titled.set(workTitle(it.title), new Set()).get(workTitle(it.title))).add(norm(it.author));
@@ -1935,7 +1947,7 @@ class Store {
       const build = (vs) => {
         const out = new Set(vs0.filter((v) => !vs.includes(v)).map((v) => v.si));
         const libs = libs0.filter((si) => !out.has(si));
-        const whole = [...(groups.get(key) || []).filter((si) => !vs.some((v) => v.si === si) && !out.has(si)), ...libs.filter((si) => !vs.some((v) => v.si === si))];
+        const whole = [...(groupAt(key) || []).filter((si) => !vs.some((v) => v.si === si) && !out.has(si)), ...libs.filter((si) => !vs.some((v) => v.si === si))];
         const all = [...vs.map((v) => v.si), ...whole];
         if (!vs.length || new Set(all.map((si) => norm(si.item.title))).size < 2) return null;
         if (all.some((si) => genres(si.item).includes("комікси"))) return null;
@@ -2117,7 +2129,8 @@ class Store {
       // own item was hidden as its shelf's second edition and the work left search («Тигролови», 2026-10-28).
       // A new jacket («Керрі + суперобкладинка») is never the work's own page while the plain edition is there.
       const jacket = (it) => (JACKET.test(it.title || "") ? 1 : 0);
-      const sorted = [...new Set(g)].sort((a, b) => (a.item.numDup ? 1 : 0) - (b.item.numDup ? 1 : 0) || (a.item.edition ? 1 : 0) - (b.item.edition ? 1 : 0) || jacket(a.item) - jacket(b.item) || FMT(a.item.format) - FMT(b.item.format) || (PICK[a.item.status] ?? 9) - (PICK[b.item.status] ?? 9) || a.item.id.localeCompare(b.item.id, "en", { numeric: true }));
+      // The edition Max picked (matches.json «main») leads: its cover, text and publisher are the page's.
+      const sorted = [...new Set(g)].sort((a, b) => (main.has(b.item.id) ? 1 : 0) - (main.has(a.item.id) ? 1 : 0) || (a.item.numDup ? 1 : 0) - (b.item.numDup ? 1 : 0) || (a.item.edition ? 1 : 0) - (b.item.edition ? 1 : 0) || jacket(a.item) - jacket(b.item) || FMT(a.item.format) - FMT(b.item.format) || (PICK[a.item.status] ?? 9) - (PICK[b.item.status] ?? 9) || a.item.id.localeCompare(b.item.id, "en", { numeric: true }));
       const canonical = g.map((si) => bookOf(si.item)).find(Boolean) || sorted[0].item.id;
       this.editions.set(canonical, sorted);
       const perShelf = new Set();
@@ -2430,6 +2443,13 @@ class Store {
 
   canonical(id) {
     return this.aliases.get(id) || id;
+  }
+
+  // A shop feed's row for a work, from a map by the id that led the page when the feed was read: another edition may
+  // lead it now (matches.json «main», a new edition), and an unchanged feed (304) is not matched again.
+  rowOf(links, id) {
+    const c = this.canonical(id);
+    return links[c] || links[id] || (this.editions.get(c) || []).map((e) => links[e.item.id]).find(Boolean);
   }
 
   // Shelf items worth a card: one per work per shelf.

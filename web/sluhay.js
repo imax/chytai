@@ -62,7 +62,7 @@ class Sluhay {
       const st = JSON.parse(this.db.get("sluhay:index") || "null");
       this.cache = { at: Date.now(), links: JSON.parse(this.db.get("sluhay:links") || "null")?.links || {}, books: st?.books || {} };
     }
-    const sid = this.cache.links[this.store.canonical(book.id)] || this.cache.links[book.id];
+    const sid = this.store.rowOf(this.cache.links, book.id);
     const b = sid && this.cache.books[sid];
     return b ? { name: "Слухай", url: b.url, narrator: b.narrator || "", duration: duration(b.secs) } : null;
   }

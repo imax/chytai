@@ -257,7 +257,7 @@ class PubShops {
   rowsFor(book) {
     if (!book) return [];
     if (!this.cache || Date.now() - this.cache.at > 10 * 60 * 1000) this.cache = { at: Date.now(), links: JSON.parse(this.db.get("pubshops:links") || "null")?.links || {} };
-    const list = this.cache.links[this.store.canonical(book.id)] || this.cache.links[book.id] || [];
+    const list = this.store.rowOf(this.cache.links, book.id) || [];
     return list.map(([sid, url, price, status, format, files]) => {
       const shop = this.shops.find((s) => s.id === sid);
       return { id: `pub-${sid}-${url}${format === "e-book" ? "#e" : ""}`, shelf: { id: `pub-${sid}`, name: shop?.name || sid, kind: "publisher" }, links: [{ label: shop?.name || sid, url }], format, price: price ? `${price} ₴` : "", status, own: true, ...(files?.length ? { files } : {}) };

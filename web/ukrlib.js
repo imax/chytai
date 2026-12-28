@@ -73,7 +73,7 @@ class Ukrlib {
   linkFor(book) {
     if (!book) return null;
     if (!this.cache || Date.now() - this.cache.at > 10 * 60 * 1000) this.cache = { at: Date.now(), links: JSON.parse(this.db.get("ukrlib:links") || "null")?.links || {} };
-    const tid = this.cache.links[this.store.canonical(book.id)] || this.cache.links[book.id];
+    const tid = this.store.rowOf(this.cache.links, book.id);
     return tid ? { label: "Укрліб, читати онлайн", url: `${BASE}/books/printit.php?tid=${tid}` } : null;
   }
 

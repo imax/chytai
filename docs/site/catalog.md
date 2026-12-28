@@ -56,6 +56,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   For shops whose pages our server can't read
   (Yakaboo and «Є» answer 403), where «Додати» with a link fails.
   Yakaboo's pictures answer our server 403 too: put the cover in `book-covers/` and `covers` (next line).
+- A better edition should lead a page that has several (its cover, text, publisher): `matches.json` `main` `[item id]`
+  (Max 2026-12-28: Лабораторія's «Про війну» over Фоліо's). A reader's own book with that title still holds the page.
 - A cover picked by hand: `matches.json` `covers` `{slug: url}` (`store.pickCovers`, wins over the catalogs'). A picture
   of our own (one from Max's reader, «Троянки» 2026-12-22) goes in `web/public/book-covers/<slug>.jpg`, url
   `https://chytai.org.ua/book-covers/<slug>.jpg` (thumbs fetch it like any other address).
