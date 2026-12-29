@@ -2423,17 +2423,15 @@ const withCovers = (l) => ({ ...l, covers: lists.covers(l.id) });
 const { Club, mentionsIn, bookTagsIn, REACT_KINDS } = require("./club");
 const club = new Club(store, (id) => pub(auth.reader(id)), lists);
 // «Корисно» under readers' notes (notelikes.js).
-const { NoteLikes } = require("./notelikes");
+const { NoteLikes, leader } = require("./notelikes");
 const noteLikes = new NoteLikes(store);
 // A book page's readers with `like` on those with a note: { n, mine, own, who, book }. The most helpful note goes
-// first with `top` (Max 2026-12-29), once it has 3 votes and more than any other; until then the newest stay on top.
-const TOP_NOTE_VOTES = 3;
+// first with `top` (Max 2026-12-29, `leader`); until there is one the newest stay on top.
 const withLikes = (req, rows) => {
   const likes = noteLikes.of(rows.map((r) => r.note).filter(Boolean), req.user?.id);
   const list = rows.map((r) => (r.note ? { ...r, like: { ...likes(r.note.author, r.note.book), own: r.note.author === req.user?.id, who: r.note.who, book: r.note.book } } : r));
-  const [first, second] = list.filter((r) => r.like).sort((a, b) => b.like.n - a.like.n);
-  if (!second || first.like.n < TOP_NOTE_VOTES || first.like.n === second.like.n) return list;
-  return [{ ...first, top: true }, ...list.filter((r) => r !== first)];
+  const top = leader(list.filter((r) => r.like).map((r) => ({ r, n: r.like.n })))?.r;
+  return top ? [{ ...top, top: true }, ...list.filter((r) => r !== top)] : list;
 };
 const activeStar = new (require("./activestar").ActiveStar)(store.db, () => readerAdmin("/active-days"));
 // ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj): /quiz lists them and takes a topic;
@@ -2853,7 +2851,7 @@ const clubMail = new ClubMail({ store, auth, club, digest, site: SITE, ownerId: 
 // Off from 2026-11-10, back since 2026-12-26 (Max).
 bg.every("club-topic-mail", 5 * 60 * 1000, () => clubMail.run(), { db: store.db, first: 3 * 60 * 1000 });
 if (bg.background) digest.schedule();
-// «Ваш відгук позначили корисним», and the day's limit for letters about a reader's own things (personalmail.js, Max 2026-12-29).
+// «Ваш відгук став найкориснішим», and the day's limit for letters about a reader's own things (personalmail.js, Max 2026-12-29).
 const personalMail = new (require("./personalmail").PersonalMail)({ store, auth, mailLog, noteLikes, digest, site: SITE });
 bg.every("personal-mail", 30 * 60 * 1000, () => personalMail.run(), { db: store.db, first: 6 * 60 * 1000 });
 // «Книжка з вашого «Хочу прочитати» тепер є» (wantmail.js): once a day, a letter of its own (Max, 2026-10-25).

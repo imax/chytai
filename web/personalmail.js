@@ -2,11 +2,12 @@
 // імейлів в день»): a new follower, an answer or a mention in the Club, «Корисно» under a review. Two parts:
 // 1. The day's limit, one for all of them: CAP letters a reader a day (maillog.js). What comes over it is kept in
 //    `held_mails` and goes in one summary, in the evening or the next morning: 5 letters a day at most, nothing lost.
-// 2. «Ваш відгук позначили корисним»: at most one a day, with every new vote in it. A reader's vote for a review is
-//    written about once, ever (`note_like_mails`), and only half an hour after it, so a vote taken back at once brings
-//    none. Names are not told: the site doesn't show who voted either. Not on the weekly letter's day.
+// 2. «Ваш відгук тепер найкорисніший»: not on each vote (Max, the same day), only when a review becomes the most helpful
+//    one on its book's page, and again when it wins the place back from another. Falling to 2 votes and back brings
+//    nothing (`note_tops` keeps the last one written to). Not on the weekly letter's day: it waits.
 const { publicNote } = require("./store");
 const { isSendDay } = require("./digest");
+const { leader, TOP_VOTES } = require("./notelikes");
 const M = require("./mailhtml");
 
 const CAP = 4;
@@ -16,7 +17,6 @@ const EVENING = 19;
 const TO_HOUR = 21;
 const WAIT_MIN = 30;
 const MAX_LINES = 20;
-const MAX_BOOKS = 10;
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS held_mails (id INTEGER PRIMARY KEY, reader TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, href TEXT NOT NULL, day TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS held_mails_reader ON held_mails (reader);
@@ -25,7 +25,6 @@ const SWITCH = { follow: "follow_mail", club: "club_mail", mention: "mention_mai
 const kyiv = (d) => new Date(d.toLocaleString("en-US", { timeZone: "Europe/Kyiv" }));
 const dayKyiv = (d) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
-const forReaders = (n) => `для ${n}\u00a0${n % 10 === 1 && n % 100 !== 11 ? "читача" : "читачів"}`;
 const plain = (s) => String(s || "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`>#]+/g, "").trim();
 const cut = (s, n) => (s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, "") + "…");
 const nest = (t) => String(t || "").replace(/«/g, "„").replace(/»/g, "“");
@@ -90,58 +89,59 @@ class PersonalMail {
     }
   }
 
-  // ---- «Корисно» ----
-  // `items`: [{ book, note, fresh, all }], the reviews with new votes.
-  helpful(reader, items) {
+  // ---- «Найкорисніший відгук» ----
+  helpful(reader, { book, note, n }) {
     const off = `${this.site}/helpful-mail/unsubscribe/${encodeURIComponent(reader.id)}/${this.digest.token(reader.id)}`;
-    const href = (x) => `${x.book.href}#note-${reader.username}`;
-    const one = items.length === 1 && items[0];
-    const shown = items.slice(0, MAX_BOOKS);
-    const says = (x) => (x.fresh === 1 ? "позначили корисним" : `корисний ${forReaders(x.fresh)}`);
-    const subject = one ? `Ваш відгук на «${nest(one.book.title)}» ${says(one)}` : "Ваші відгуки позначили корисними";
-    const total = (x) => (x.all > x.fresh ? `Усього «Корисно»: ${x.all}` : "");
-    const row = (x) => `Корисний ${forReaders(x.fresh)}${x.all > x.fresh ? `, усього ${x.all}` : ""}`;
-    const more = items.length > shown.length ? `І ще ${items.length - shown.length}.` : "";
-    const quote = one && cut(plain(one.note), 300);
-    const text = [
-      `${subject}.`,
-      "",
-      ...(one ? [quote, "", ...(total(one) ? [total(one), ""] : []), `Відгук на сторінці книжки: ${this.site}${href(one)}`] : shown.flatMap((x) => [`${x.book.title}: ${row(x).toLowerCase()}`, `${this.site}${href(x)}`, ""])),
-      ...(more ? [more] : []),
-      "",
-      `Не хочете таких листів: ${off}`,
-    ].join("\n");
+    const href = `${this.site}${book.href}#note-${reader.username}`;
+    const subject = `Ваш відгук на «${nest(book.title)}» тепер найкорисніший`;
+    const why = `${n} ${plural(n, "читач позначив", "читачі позначили", "читачів позначили")} його корисним, тож тепер він перший на сторінці книжки.`;
+    const thanks = "Дякуємо, що допомагаєте Chytai ставати кращим!";
+    const quote = cut(plain(note), 300);
+    const text = [`${subject}.`, "", why, "", quote, "", thanks, "", `Відгук на сторінці книжки: ${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
     const html = M.letter({
       site: this.site,
       title: subject,
       heading: M.esc(subject),
-      body: one ? M.quote(quote) + (total(one) ? M.paras(total(one), { serif: false }) : "") : shown.map((x) => M.book({ ...x.book, href: href(x), note: M.esc(row(x)) }, this.site)).join("") + (more ? M.paras(more, { serif: false }) : ""),
-      button: one ? { text: "Подивитися відгук", href: `${this.site}${href(one)}` } : null,
+      body: M.paras(why, { serif: false }) + M.quote(quote) + M.paras(thanks, { serif: false }),
+      button: { text: "Подивитися відгук", href },
       off: { href: off, text: "Не надсилати таких листів" },
     });
     return this.letter(reader, subject, text, html, "helpful", { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
   }
+  // The books whose most helpful review is a new one. Read from the tables: this runs in the jobs process, whose entries
+  // in memory are as old as its start. A review counts once its three votes have stood for half an hour.
+  newTops(now) {
+    const before = new Date(now.getTime() - WAIT_MIN * 60000).toISOString();
+    const out = new Map();
+    for (const { book } of this.db.prepare("SELECT book FROM note_likes WHERE at <= ? GROUP BY author, book HAVING COUNT(*) >= ?").all(before, TOP_VOTES)) {
+      const ids = [...new Set([book, ...this.store.translationsOf(book).map((t) => t.id)])].sort(); // the page has the translations' reviews too
+      const work = ids[0];
+      if (out.has(work)) continue;
+      const marks = ids.map(() => "?").join(",");
+      const votes = new Map(this.db.prepare(`SELECT author, book, COUNT(*) AS n, SUM(at <= ?) AS settled FROM note_likes WHERE book IN (${marks}) GROUP BY author, book`).all(before, ...ids).map((v) => [`${v.author}|${v.book}`, v]));
+      const notes = this.db
+        .prepare(`SELECT reader, book, note FROM entries WHERE book IN (${marks}) AND note != ''`)
+        .all(...ids)
+        .map((e) => ({ ...e, note: publicNote(e.note), n: 0, settled: 0, ...votes.get(`${e.reader}|${e.book}`) }))
+        .filter((e) => e.note.trim());
+      const top = leader(notes);
+      if (top && top.settled >= TOP_VOTES && this.noteLikes.topOf(work) !== top.reader) out.set(work, { ...top, work });
+    }
+    return [...out.values()];
+  }
   async runHelpful(now) {
-    const by = Map.groupBy(this.noteLikes.unmailed(new Date(now.getTime() - WAIT_MIN * 60000).toISOString()), (v) => v.author);
-    // From the table: this runs in the jobs process, whose entries in memory are as old as its start. A book it doesn't
-    // know yet waits for the next run.
-    const note = (reader, book) => publicNote(this.db.prepare("SELECT note FROM entries WHERE reader = ? AND book = ?").get(reader, book)?.note || "");
-    for (const [id, all] of by) {
-      const r = this.auth.reader(id);
-      const votes = all.filter((v) => this.store.book(v.book));
-      if (!votes.length) continue;
+    for (const x of this.newTops(now)) {
+      const r = this.auth.reader(x.reader);
+      const book = this.store.book(x.book);
+      if (!book) continue; // the jobs process doesn't know it yet
       try {
         if (r?.email && r.helpful_mail !== 0) {
-          if (this.mailLog.today(id, ["helpful"], now) || !this.room(id, now)) continue; // tomorrow, with the votes to come
-          const items = [...Map.groupBy(votes, (v) => v.book)]
-            .map(([book, l]) => ({ book: this.store.book(book), note: note(id, book), fresh: l.length, all: this.noteLikes.of([{ author: id, book }])(id, book).n }))
-            .filter((x) => x.note.trim())
-            .sort((a, b) => b.fresh - a.fresh);
-          if (items.length) await this.send(this.helpful(r, items), "helpful");
+          if (!this.room(r.id, now)) continue; // tomorrow, if it is still the first
+          await this.send(this.helpful(r, { book, note: x.note, n: x.n }), "helpful");
         }
-        this.noteLikes.mailed(votes, now.toISOString());
+        this.noteLikes.setTop(x.work, x.reader, now.toISOString());
       } catch (e) {
-        this.log(`helpful mail to ${id} failed: ${e.message}`);
+        this.log(`helpful mail to ${x.reader} failed: ${e.message}`);
       }
     }
   }
