@@ -3323,3 +3323,13 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
 @media (hover: hover) { .n-ic:hover, .mn-acts .n-ic:hover { color: var(--r-ochre); } }
 .mn-acts .mn-p { white-space: nowrap; }
 .pp-note-m:has(.n-ics) { align-items: center; }
+.pp-note-m [data-pp-edit-note] svg { display: none; }
+/* A phone with a large display size is about 300 px wide: the words and the icons didn't fit one row (Max 2026-12-28,
+   photo), so there «Редагувати» is a pencil beside the other two icons. */
+@media (max-width: 350px) {
+  .pp-note-m:has(.n-ics) { column-gap: 10px; }
+  .pp-note-m [data-pp-edit-note] { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; margin: -6px -10px -6px auto; color: var(--r-ink2); }
+  .pp-note-m [data-pp-edit-note] span { display: none; }
+  .pp-note-m [data-pp-edit-note] svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .pp-note-m [data-pp-edit-note] + .n-ics { margin-left: 0; }
+}
