@@ -306,7 +306,7 @@ class Auth {
   verify(email, code) {
     // A wrong code a day per address at most FAILS_DAY times, whatever new codes were asked for: six digits
     // can't be guessed in that many tries.
-    if (this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000, { add: false })) return { error: "Забагато невдалих спроб. Напишіть нам: ischenko@gmail.com." };
+    if (this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000, { add: false })) return { error: "Забагато невдалих спроб. Напишіть нам: chytai.org.ua/help." };
     const review = this.reviewCode(email);
     if (review) {
       if (String(code).replace(/\D/g, "") !== review) return this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000), { error: "Код не підходить." };

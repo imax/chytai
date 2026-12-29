@@ -36,7 +36,6 @@
   "submit": {
     "production": {
       "ios": {
-        "appleId": "ischenko@gmail.com",
         "ascAppId": "6822684944",
         "ascApiKeyPath": "./AuthKey_8JWQG97Z96.p8",
         "ascApiKeyId": "8JWQG97Z96",

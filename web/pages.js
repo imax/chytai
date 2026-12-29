@@ -2139,7 +2139,7 @@ ${pageHead({ kicker: "Вітрина", title: "Українські видавн
 <section>
   ${label(count(shelves.length, "видавництво", "видавництва", "видавництв"), `<span class="tabs" data-sort-pubs><button type="button" class="tab on" data-v="fresh">за новинками</button><button type="button" class="tab" data-v="name">за назвою</button></span>`)}
   <div class="pubs">${shelves.map(row).join("")}</div>
-  <p class="muted end-note">Видавництво, якого тут немає? <a class="text-link" href="mailto:ischenko@gmail.com">Напишіть нам</a>, під’єднаємо.</p>
+  <p class="muted end-note">Видавництво, якого тут немає? <a class="text-link" href="/help#write">Напишіть нам</a>, під’єднаємо.</p>
 </section>
 ${librariesBlock(libraries)}`;
   return layout({ title: "Видавництва", body, user, path: "/publishers", canonical: "/publishers", description: "Новинки українських видавництв щодня." });
@@ -3063,7 +3063,8 @@ function eventPage({ og = "", e, user, owner = false, books = [], stops = [], re
 // ---- sign in / sign up / settings ----
 
 const hidden = (name, v) => (v ? `<input type="hidden" name="${name}" value="${attr(v)}">` : "");
-const errorLine = (error) => (error ? `<p class="error">${esc(error)}</p>` : "");
+// «chytai.org.ua/help» in an error (auth.js: too many wrong codes; the reader shows it as plain text) is a link here.
+const errorLine = (error) => (error ? `<p class="error">${esc(error).replace("chytai.org.ua/help", `<a href="/help#write">$&</a>`)}</p>` : "");
 function authLayout({ title, lead, form, user = null, path = "/login", before = "" }) {
   return layout({ title, user, path, body: `<section class="auth"><h1>${esc(title)}</h1>${before}${lead ? `<p class="lead">${lead}</p>` : ""}${form}</section>` });
 }
@@ -3403,7 +3404,7 @@ function privacyPage({ user }) {
 <h2>Ваші права</h2>
 <p>За Законом України «Про захист персональних даних» ви маєте право знати, які дані про вас є, виправити їх, заборонити їх обробку або вимагати видалення. Більшість цього можна зробити самостійно в налаштуваннях.</p>
 <h2>Хто відповідає</h2>
-<p>Власник сайту і даних — ФОП Іщенко М. Ф. Пишіть на <a class="text-link" href="mailto:ischenko@gmail.com">ischenko@gmail.com</a> — відповімо.</p>
+<p>Власник сайту і даних — ФОП Іщенко М. Ф. <a class="text-link" href="/help#write">Напишіть нам</a> — відповімо.</p>
 <p>Якщо ми щось змінимо в цих правилах, оновимо цю сторінку і дату нижче.</p>
 <p><em>Оновлено 29 грудня 2026 року.</em></p>
 </section>` });
@@ -3523,7 +3524,7 @@ ${mkBars(m.RUNS, { val: (r) => r.titles, text: (r) => `${mkNum(r.titles)} наз
 
 <section class="block">${label("Джерела")}
 <ul class="mk-src">${m.SOURCES.map((s) => `<li><a class="text-link" href="${attr(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><span class="muted"> ${esc(s.what)}</span></li>`).join("")}</ul>
-<p class="mk-note">Книжкова палата рахує те, що видавці їй надіслали, тож справжній випуск трохи більший. Помітили помилку чи знаєте ще відкриті дані? <a class="text-link" href="mailto:ischenko@gmail.com">Напишіть нам</a>.</p>
+<p class="mk-note">Книжкова палата рахує те, що видавці їй надіслали, тож справжній випуск трохи більший. Помітили помилку чи знаєте ще відкриті дані? <a class="text-link" href="/help#write">Напишіть нам</a>.</p>
 </section>
 </section>`;
   return layout({ title: "Книжковий ринок України", user, path: "/market", canonical: "/market", og, description: "Скільки книжок видають в Україні, що купують і як часто читають: відкриті дані Книжкової палати, Інституту книги й Мінкульту з графіками.", body });
