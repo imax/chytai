@@ -135,6 +135,13 @@ const aiNote = (note) => {
   const t = String(note || "").trim().replace(/[\s.!:;,)]+$/u, "").replace(/^[\s(«"“]+|[»"”]+$/gu, "");
   return !!t && t.length <= 60 && AI_NOTE.test(t);
 };
+// Paragraphs indented with invisible characters (the Braille blank ⠀ and Hangul fillers, a habit from Goodreads and
+// Instagram; Max 2026-12-29): Markdown keeps them as holes in the middle of a line. Such an indent starts a paragraph.
+const BLANKS = "\\u2800\\u3164\\u115f\\u1160\\uffa0";
+const HAS_BLANK = new RegExp(`[${BLANKS}]`);
+const BLANK_INDENT = new RegExp(`\\s*\\n[^\\S\\n]*[${BLANKS}][${BLANKS}\\s]*`, "g");
+const BLANK_RUN = new RegExp(`[^\\S\\n]*[${BLANKS}]+[^\\S\\n]*`, "g");
+const tidyNote = (note) => (typeof note === "string" && HAS_BLANK.test(note) ? note.replace(BLANK_INDENT, "\n\n").replace(BLANK_RUN, " ").trim() : note);
 const publicNote = (note) => {
   if (aiNote(note)) return "";
   if (!note || !/[ыэъё]|[а-я]{3}/i.test(note)) return note || "";
@@ -2490,7 +2497,7 @@ class Store {
       }
       this.lib.books[r.id] = JSON.parse(r.data);
     }
-    for (const r of db.prepare("SELECT * FROM entries").all()) this.entriesOf(r.reader)[r.book] = { status: r.status, year: r.year, rating: r.rating, note: r.note, ...(r.memo ? { memo: r.memo } : {}), copy: r.copy, order: r.ord, ...(r.added ? { added: r.added } : {}), ...(r.updated ? { updated: r.updated } : {}), ...(r.bumped ? { bumped: r.bumped } : {}), ...(r.read_on ? { readOn: r.read_on } : {}), ...(r.kids ? { kids: true } : {}) };
+    for (const r of db.prepare("SELECT * FROM entries").all()) this.entriesOf(r.reader)[r.book] = { status: r.status, year: r.year, rating: r.rating, note: tidyNote(r.note), ...(r.memo ? { memo: r.memo } : {}), copy: r.copy, order: r.ord, ...(r.added ? { added: r.added } : {}), ...(r.updated ? { updated: r.updated } : {}), ...(r.bumped ? { bumped: r.bumped } : {}), ...(r.read_on ? { readOn: r.read_on } : {}), ...(r.kids ? { kids: true } : {}) };
     for (const r of db.prepare("SELECT reader, shelf FROM subscriptions").all()) this.subscriptions(r.reader).push(r.shelf);
   }
 
@@ -3105,7 +3112,7 @@ class Store {
         // An import is history, not news: the entry is dated when the book was read (or added) on Goodreads,
         // so a hundred old books don't fill the feed as «сьогодні» (Max, 2026-10-20). An entry the reader
         // already had keeps its own date.
-        const imported = { status: r.status || "", year: r.year && !this.publishedYear(id, r.year) ? r.year : null, rating: r.rating ?? null, note: r.note || "", ...(r.memo ? { memo: r.memo } : {}), copy: r.copy || "", order: order++, added: r.added || now.slice(0, 10), updated: r.read || r.touched || r.added || now, ...(/^\d{4}-\d\d-\d\d/.test(r.read || "") ? { readOn: r.read.slice(0, 10) } : {}), ...(r.kids ? { kids: true } : {}) };
+        const imported = { status: r.status || "", year: r.year && !this.publishedYear(id, r.year) ? r.year : null, rating: r.rating ?? null, note: tidyNote(r.note) || "", ...(r.memo ? { memo: r.memo } : {}), copy: r.copy || "", order: order++, added: r.added || now.slice(0, 10), updated: r.read || r.touched || r.added || now, ...(/^\d{4}-\d\d-\d\d/.test(r.read || "") ? { readOn: r.read.slice(0, 10) } : {}), ...(r.kids ? { kids: true } : {}) };
         const cur = entries[id];
         entries[id] = cur ? { ...mergeEntries(cur, imported), updated: cur.updated || cur.added || imported.updated } : imported;
         this.writeEntry(reader, id, entries[id]);
@@ -3158,6 +3165,7 @@ class Store {
   setEntry(reader, id, patch) {
     id = this.canonical(id);
     if (!this.book(id)) return null;
+    if (patch.note) patch = { ...patch, note: tidyNote(patch.note) };
     if (patch.year && this.publishedYear(id, patch.year)) patch = { ...patch, year: null };
     const entries = this.entriesOf(reader);
     // A new book goes after every other (not at the count of books: after a removal that gave two books one place,
