@@ -240,7 +240,7 @@ a.tab { text-decoration: none; }
 .outside-row button { all: unset; cursor: pointer; }
 .outside-row h3 button:hover { text-decoration: underline; }
 .row-act:has(.text-link) { align-self: flex-start; }
-.row:target { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--accent) 10%, transparent), transparent); }
+.row:target, .review:target { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--accent) 10%, transparent), transparent); }
 .row.big { padding: 28px 0; gap: 28px; }
 .row.big h3 { font-size: 28px; }
 .row.big .orig { font: 15px var(--serif); color: var(--muted); margin-top: 2px; }
@@ -300,6 +300,10 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .feed-row .who { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; }
 .feed-row .who b { color: var(--ink); font-weight: 500; }
 .feed-row .note { font-size: 15px; margin-top: 6px; -webkit-line-clamp: 2; }
+.feed-row .note { position: relative; }
+.note-go { position: absolute; inset: 0; }
+.feed-row .note a:not(.note-go) { position: relative; z-index: 1; }
+.feed-row .note:has(.note-go:hover) { color: var(--ink); }
 .feed-row.wide { gap: 18px; padding: 18px 0; }
 .feed-row.wide .who { margin: 0 0 4px; }
 .feed-row.wide .title { font: 600 19px/1.3 var(--serif); }
@@ -391,10 +395,10 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .row .yours { margin: 6px 0 0; }
 .row .yours b a { color: var(--ink); text-decoration: none; }
 /* «Відгуки» on a book page: notes in one look, names by status. */
-.review { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.review { scroll-margin-top: 16px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
 .book-readers > .review:first-child, .book-readers > .reader-group:first-child { padding-top: 0; }
 .review blockquote { font: 17px/1.55 var(--serif); overflow-wrap: anywhere; }
-.review blockquote:not(.open) { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.review:not(:target) blockquote:not(.open) { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .review p + p { margin-top: 0.6em; }
 .review blockquote a { text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 3px; }
 .review .said { margin-top: 8px; }

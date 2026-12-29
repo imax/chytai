@@ -964,12 +964,20 @@ document.addEventListener("click", (e) => {
 {
   const notes = [...document.querySelectorAll("[data-note]")];
   const measure = () => {
+    // The one a feed's link leads to (#note-<nick>) comes open.
+    // By the address: `:target` may not be set yet when this first runs.
+    const linked = notes.find((n) => n.parentElement.id && `#${n.parentElement.id}` === location.hash);
+    if (linked) {
+      linked.classList.add("open");
+      linked.nextElementSibling.hidden = true;
+    }
     for (const n of notes) if (!n.classList.contains("open")) n.nextElementSibling.hidden = n.scrollHeight <= n.clientHeight + 2;
   };
   if (notes.length) {
     measure();
     document.fonts?.ready.then(measure);
     addEventListener("resize", measure);
+    addEventListener("hashchange", measure);
     for (const n of notes)
       n.nextElementSibling.addEventListener("click", (e) => {
         n.classList.add("open");

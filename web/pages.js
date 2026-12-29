@@ -402,6 +402,11 @@ function heart(like, user, back) {
   return `<form class="like" method="post" action="/api/note-like/${encodeURIComponent(like.who)}/${encodeURIComponent(like.book)}"><button aria-label="Подобається" title="Подобається" aria-pressed="${like.mine}">${inner}</button></form>`;
 }
 
+// The start of a note in a feed line: a tap anywhere on it opens the whole note on the book page (Max 2026-12-29).
+// The link lies over the text, not around it: a note may have links of its own, they stay above it.
+const noteId = (href) => `note-${href.split("@").pop()}`;
+const feedNote = (reader, e, book) => (e.note ? `<p class="note">${noteOf(e, book.id)}<a class="note-go" data-ev="note" href="${attr(`${book.href}#${noteId(reader.href)}`)}" aria-label="Увесь відгук"></a></p>` : "");
+
 // One line of the activity feed. `wide` is the /community layout (who first, then the book).
 // A line for several volumes of a series (social.feed folds them) is named by the series: «Dungeon Crawler
 // Carl · серія, 8 книг».
@@ -427,7 +432,7 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
   const title = `<a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}${series ? ` <span class="badge">серія · ${books(series.books.length)}</span>` : ""}</a>`;
   return `<article class="feed-row${wide ? " wide" : ""}${e.note ? " noted" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${e.rating ?? ""}">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, wide ? "feed" : "xs")}</a>
-  <div>${wide ? `${who}${title}${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}` : `${title}${who}`}${e.note ? `<p class="note">${noteOf(e, book.id)}</p>` : ""}</div>
+  <div>${wide ? `${who}${title}${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}` : `${title}${who}`}${feedNote(reader, e, book)}</div>
 </article>`;
 }
 const feedList = (items, opts) => (items.length ? `<div class="feed">${items.map((it) => feedRow(it, opts)).join("")}</div>` : `<p class="muted">Поки тихо.</p>`);
@@ -784,7 +789,7 @@ const readerWhat = ({ entry: e, now }) => [now ? "читає зараз" : "", e
 function review(r, id, like = "") {
   const { name, href, entry: e } = r;
   const what = readerWhat(r);
-  return `<div class="review"><blockquote data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
+  return `<div class="review" id="${attr(noteId(href))}"><blockquote data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
 <p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>${like}</div>`;
 }
 // «Відгуки», the same heading on every book: notes one by one, then the names: who rated it, who read it without a
@@ -2166,7 +2171,7 @@ function bookFeedRow(list) {
   const rest = list.length - 2;
   return `<article class="feed-row${e.note ? " noted" : ""}" data-rating="${e.rating ?? ""}">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, "xs")}</a>
-  <div><a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}</a>${list.slice(0, 2).map((r, i) => who(r, i === 0 ? when(r.entry) : "")).join("")}${rest > 0 ? `<span class="who">і ще ${count(rest, "читач", "читачі", "читачів")}</span>` : ""}${e.note ? `<p class="note">${noteOf(e, book.id)}</p>` : ""}</div>
+  <div><a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}</a>${list.slice(0, 2).map((r, i) => who(r, i === 0 ? when(r.entry) : "")).join("")}${rest > 0 ? `<span class="who">і ще ${count(rest, "читач", "читачі", "читачів")}</span>` : ""}${feedNote(list[0].reader, e, book)}</div>
 </article>`;
 }
 
