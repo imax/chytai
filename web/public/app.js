@@ -1064,6 +1064,33 @@ document.addEventListener("keydown", (e) => {
     }
     send("/api/tap", { block, target: what, pos, pid, to: led(el) });
   }, true);
+  // The theme switch in the footer (web/theme.js draws it and sets the page's theme): kept in this browser. A page from
+  // the back button and other open tabs take the new choice too.
+  // Three choices in a circle; the first tap from «як у системі» always shows a change: to the one the system isn't.
+  const themeBtn = document.querySelector("button.theme");
+  const THEME = { "": "як у системі", light: "світла", dark: "темна" };
+  const nextTheme = (now) => {
+    const round = matchMedia("(prefers-color-scheme: dark)").matches ? ["", "light", "dark"] : ["", "dark", "light"];
+    return round[(round.indexOf(now) + 1) % 3];
+  };
+  const theme = () => {
+    const now = window.chytaiTheme?.() || "";
+    if (!themeBtn) return;
+    themeBtn.title = `Тема: ${THEME[now]}`;
+    themeBtn.setAttribute("aria-label", themeBtn.title);
+    themeBtn.dataset.ev = `theme:${nextTheme(now) || "auto"}`; // the tap is counted by what it chooses
+  };
+  themeBtn?.addEventListener("click", () => {
+    try {
+      const next = nextTheme(window.chytaiTheme?.() || "");
+      if (next) localStorage.setItem("chytai-theme", next);
+      else localStorage.removeItem("chytai-theme");
+    } catch {}
+    theme();
+  });
+  theme();
+  addEventListener("pageshow", (e) => e.persisted && theme());
+  addEventListener("storage", (e) => (e.key === "chytai-theme" || e.key === null) && theme());
   // Script errors, a few per page, for /admin/speed: nobody writes in about a button that quietly does nothing.
   let errors = 0;
   addEventListener("error", (e) => {

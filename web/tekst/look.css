@@ -13,7 +13,9 @@
 :root[data-theme="dark"] {
   --paper: #1a1916; --ink: #ece8df; --muted: #a29d92; --text: #d3cec3; --rule: #34312b; --under: #57534a;
   --accent: #7cbc92; --accent-soft: rgba(124, 188, 146, 0.12); --card: #22201c; --shadow: 0, 0, 0; --on-accent: #10140f;
+  color-scheme: dark;
 }
+:root[data-theme="light"] { color-scheme: only light; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--paper); color: var(--ink); }
 body { font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }

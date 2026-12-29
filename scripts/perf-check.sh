@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # The post-release check of https://chytai.org.ua (Max, 2026-10-21, after a release pegged the CPU and the
 # site lay down for an hour): times a fixed set of the main pages, each asked three times with the
-# fastest answer counting (one network hiccup does not trip it), and fails when one does not answer
-# or takes longer than the limit. web.yml runs it after every deploy and rolls back when it fails.
+# fastest answer counting (one network hiccup does not trip it). web.yml runs it after every deploy and rolls back when
+# it fails: only when a page does not answer or takes over DEAD seconds, twice half a minute apart. A page over the limits
+# is a warning on the run and no more (Max 2026-12-29: «спрацьовує перевірка, хоча насправді все нормально»: /community
+# at 0.83 s, just as slow before the release, sent a good one back in the middle of an ad's visitors).
 # The server's own share (its Server-Timing header, network aside) has a tighter limit of its own: a page
 # that got heavier shows here first (Max, 2026-10-25, after the site got fast: «важливо це не втратити»).
 # Usage: scripts/perf-check.sh [limit in seconds, default 1.5] [server limit in seconds, default 0.8]
 set -u
 LIMIT=${1:-1.5}
 APP_LIMIT=${2:-0.8}
+DEAD=5
 SITE=${SITE:-https://chytai.org.ua}
 pages=(
   /                                   # home: recommendations, feed
@@ -45,7 +48,14 @@ measure() {
 over() { awk "BEGIN{exit !(${1% *} > $LIMIT || ${1#* } > $APP_LIMIT)}"; }
 # An author's address follows the spelling most of their books use, so it can change with the data
 # (Стейнбек's moved on 2026-10-22): the author page is the one linked from a book page.
-author=$(curl -s -m 30 "$SITE/book/east-of-eden" | grep -o 'href="/author/[^"]*"' | head -1 | cut -d'"' -f2)
+# Just after a release the site answers curl, a robot to it, 503 «Busy» for up to half a minute: wait it out here, else
+# there is no author, the made-up address is a 404 both times and a good release goes back (2026-12-29, the theme switch).
+author=""
+for _ in $(seq 12); do
+  author=$(curl -s -m 30 "$SITE/book/east-of-eden" | grep -o 'href="/author/[^"]*"' | head -1 | cut -d'"' -f2)
+  [ -n "$author" ] && break
+  sleep 5
+done
 pages+=("${author:-/author/missing-on-book-page}")
 slow=()
 for p in "${pages[@]}"; do
@@ -58,17 +68,25 @@ done
 if [ ${#slow[@]} -gt 0 ]; then
   echo "slow: ${slow[*]}; again in 30 s"
   sleep 30
-  still=()
+  still=() dead=()
   for p in "${slow[@]}"; do
     m=$(measure "$p")
     printf "%-32s %6.2f s, server %5.2f s (again)\n" "$p" ${m% *} ${m#* }
-    over "$m" && still+=("$p (${m% *} s, server ${m#* } s)")
+    if awk "BEGIN{exit !(${m% *} > $DEAD)}"; then dead+=("$p (${m% *} s)")
+    elif over "$m"; then still+=("$p (${m% *} s, server ${m#* } s)"); fi
   done
   if [ ${#still[@]} -gt 0 ]; then
-    msg="Slower than ${LIMIT} s (server ${APP_LIMIT} s) or not answering: ${still[*]}"
-    echo "$msg"
+    msg="Slower than ${LIMIT} s (server ${APP_LIMIT} s), the release stays: ${still[*]}"
+    echo "::warning::$msg"
+    [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+  fi
+  if [ ${#dead[@]} -gt 0 ]; then
+    msg="Not answering in ${DEAD} s: ${dead[*]}"
+    echo "::error::$msg"
     [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$msg" >> "$GITHUB_STEP_SUMMARY"
     exit 1
   fi
+  echo "All pages answer"
+  exit 0
 fi
 echo "All pages under ${LIMIT} s, server under ${APP_LIMIT} s"

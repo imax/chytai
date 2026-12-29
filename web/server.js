@@ -2864,16 +2864,32 @@ function ratedTotals() {
   return ratedKept;
 }
 
+// Everyone's shelf was built again for each visit, ~1 s of the main loop on production with 300 readers (2026-12-29): so
+// a reader's numbers are kept until their entries change (store.readerV) or for five minutes, as social.all() does.
+const shelfKept = new Map(); // reader id -> { v, loadV, at, ids, rated, count, read, thisYear }
+function shelfNumbers(id, year) {
+  const v = store.readerV.get(id) || 0;
+  const had = shelfKept.get(id);
+  if (had && had.v === v && had.loadV === store.loadV && Date.now() - had.at < 5 * 60 * 1000) return had;
+  const rows = othersRows(store.library(id)).filter((x) => !x.kids);
+  const read = rows.filter((r) => r.status === "read");
+  const now = { v, loadV: store.loadV, at: Date.now(), ids: new Set(rows.map((r) => r.id)), rated: rows.some((r) => r.rating != null), count: rows.length, read: read.length, thisYear: read.filter((r) => r.year === year).length };
+  shelfKept.set(id, now);
+  return now;
+}
 function readerList() {
   const year = new Date().getFullYear();
-  return auth
-    .readers()
-    .map((r) => ({ reader: pub(r), rows: othersRows(store.library(r.id)).filter((x) => !x.kids) }))
-    .filter((c) => c.rows.some((r) => r.rating != null)) // no ratings yet: not listed (Max 2026-10-26)
-    .sort((a, b) => b.rows.length - a.rows.length)
-    .map(({ reader, rows }) => {
-      const last = social.feed({ limit: 1, notes: true, books: new Set(rows.map((r) => r.id)) }).find((x) => x.reader.id === reader.id);
-      return { reader, star: activeStar.has(reader.id), now: nowFor(reader.id), count: rows.length, read: rows.filter((r) => r.status === "read").length, thisYear: rows.filter((r) => r.status === "read" && r.year === year).length, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), title: last.book.title } : null };
+  const readers = auth.readers();
+  if (shelfKept.size > readers.length) shelfKept.clear(); // someone deleted their account
+  const notes = social.feed({ limit: Infinity, notes: true }); // all of them, newest first
+  return readers
+    .map((r) => ({ reader: pub(r), shelf: shelfNumbers(r.id, year) }))
+    .filter((c) => c.shelf.rated) // no ratings yet: not listed (Max 2026-10-26)
+    .sort((a, b) => b.shelf.count - a.shelf.count)
+    .map(({ reader, shelf }) => {
+      const newest = notes.find((x) => shelf.ids.has(x.id));
+      const last = newest?.reader.id === reader.id ? newest : null;
+      return { reader, star: activeStar.has(reader.id), now: nowFor(reader.id), count: shelf.count, read: shelf.read, thisYear: shelf.thisYear, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), title: last.book.title } : null };
     });
 }
 

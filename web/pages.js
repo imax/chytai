@@ -6,6 +6,7 @@ const { marked, Marked } = require("marked");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { THEME_BOOT, themeSwitch } = require("./theme");
 // Static files are cached for an hour; their address carries a hash of the content so a deploy reaches
 // browsers at once.
 const asset = (name) => `/${name}?v=${crypto.createHash("sha1").update(fs.readFileSync(path.join(__dirname, "public", name))).digest("hex").slice(0, 8)}`;
@@ -149,6 +150,7 @@ function layout({ title, body, user, path = "", description = "", q = "", home =
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+${THEME_BOOT}
 <title>${esc(title ? (brand ? `${title} · Chytai` : title) : "Chytai · читай більше")}</title>
 ${description ? `<meta name="description" content="${attr(description.slice(0, 200))}">` : ""}
 ${noindex || NOINDEX.has(path) ? `<meta name="robots" content="noindex">` : ""}
@@ -188,7 +190,7 @@ ${path === "/admin" && user?.owner ? adminNav() : ""}
 ${body}
 ${!user && join && JOIN_PATHS.has(path) ? joinBand(canonical) : ""}
 </main>
-<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/help">Довідка</a><a href="/map">Книжкові проєкти</a><a href="/privacy">Приватність</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}</div></footer>
+<footer class="foot"><div class="bar"><span class="motto">Chytai.org.ua: читай більше.</span><a href="/help">Довідка</a><a href="/map">Книжкові проєкти</a><a href="/privacy">Приватність</a>${user?.owner ? `<a href="/admin">Адмінка</a>` : ""}${themeSwitch()}</div></footer>
 <script src="${ASSETS.js}"></script>
 </body>
 </html>`;
