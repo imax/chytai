@@ -210,7 +210,7 @@ Site (`docs/site/`): `homepage.md`, `search.md` (ranking, «Може, ви шу�
 (notes, «Для себе», /mcp), `where-to-get.md` (BookFlow, MEGOGO, Сенс, publishers' shops, direct shop pages, Yakaboo
 and «Є», «Мої книгарні й бібліотеки», formats), `catalog.md` (placeholder covers, publisher, translation pairs,
 volumes, AI passes), `reader-uploads.md`, `tekst.md` (/tekst), `market-and-map.md` (/market, /map), `og-images.md`,
-`threads-posts.md`. Recommendations: `docs/recommendations.md`.
+`threads-posts.md`, `theme.md` (light and dark, the footer switch). Recommendations: `docs/recommendations.md`.
 
 Reader (`docs/reader/`; the look: `docs/reader-design.md`): `home.md` (purpose, panel, layout, home blocks, «Мої
 книжки», folders, «Спільнота»), `library.md` (adding books, covers, «Домашня бібліотека»), `book-text.md` (contents,

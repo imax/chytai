@@ -6,6 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { THEME_BOOT } = require("./theme"); // the theme chosen in the site's footer
 
 const DIR = path.join(__dirname, "tekst");
 const MODEL = "claude-opus-5-5";
@@ -53,6 +54,8 @@ function shell({ title, desc, url, body, script = "" }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+${THEME_BOOT}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}">

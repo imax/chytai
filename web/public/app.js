@@ -1064,6 +1064,23 @@ document.addEventListener("keydown", (e) => {
     }
     send("/api/tap", { block, target: what, pos, pid, to: led(el) });
   }, true);
+  // The theme switch in the footer (web/theme.js draws it and sets the page's theme): kept in this browser. A page from
+  // the back button and other open tabs take the new choice too.
+  const themes = document.querySelectorAll("[data-theme-set]");
+  const theme = () => {
+    const now = window.chytaiTheme?.() || "";
+    themes.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === now)));
+  };
+  themes.forEach((b) => b.addEventListener("click", () => {
+    try {
+      if (b.dataset.themeSet) localStorage.setItem("chytai-theme", b.dataset.themeSet);
+      else localStorage.removeItem("chytai-theme");
+    } catch {}
+    theme();
+  }));
+  theme();
+  addEventListener("pageshow", (e) => e.persisted && theme());
+  addEventListener("storage", (e) => (e.key === "chytai-theme" || e.key === null) && theme());
   // Script errors, a few per page, for /admin/speed: nobody writes in about a button that quietly does nothing.
   let errors = 0;
   addEventListener("error", (e) => {
