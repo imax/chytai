@@ -45,7 +45,14 @@ measure() {
 over() { awk "BEGIN{exit !(${1% *} > $LIMIT || ${1#* } > $APP_LIMIT)}"; }
 # An author's address follows the spelling most of their books use, so it can change with the data
 # (Стейнбек's moved on 2026-10-22): the author page is the one linked from a book page.
-author=$(curl -s -m 30 "$SITE/book/east-of-eden" | grep -o 'href="/author/[^"]*"' | head -1 | cut -d'"' -f2)
+# Just after a release the site answers curl, a robot to it, 503 «Busy» for up to half a minute: wait it out here, else
+# there is no author, the made-up address is a 404 both times and a good release goes back (2026-12-29, the theme switch).
+author=""
+for _ in $(seq 12); do
+  author=$(curl -s -m 30 "$SITE/book/east-of-eden" | grep -o 'href="/author/[^"]*"' | head -1 | cut -d'"' -f2)
+  [ -n "$author" ] && break
+  sleep 5
+done
 pages+=("${author:-/author/missing-on-book-page}")
 slow=()
 for p in "${pages[@]}"; do
