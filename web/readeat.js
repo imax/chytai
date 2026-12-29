@@ -258,11 +258,7 @@ async function enrich(store, { ids, dry = false, max = 200, log = () => {}, fetc
     }
   }
   const found = rows.filter((r) => r.info).length;
-  if (!dry && found) {
-    store._works = null;
-    store.linkEditions?.();
-    store.indexSearch();
-  }
+  if (!dry && found) store.detailsFound(rows.filter((r) => r.info).map((r) => r.book.id));
   const line = `${new Date().toISOString()}: ${dry ? "trial, " : ""}${found} of ${books.length} books found on Readeat in ${Math.round((Date.now() - t0) / 1000)} s${errors.length ? `; errors: ${errors.slice(0, 5).join(", ")}` : ""}`;
   log(`readeat ${line}`);
   if (!dry) store.db.set("readeat:log", line);

@@ -2972,6 +2972,17 @@ class Store {
     return n;
   }
 
+  // Books got details from outside (enrich.js, readeat.js): new ISBNs, titles, covers. Pairing them with the shops'
+  // editions goes over the whole catalog (~5 s on production), and the site stood still that long after every import
+  // and hand-added book (2026-12-29, an ad's morning: 80 s by 11:00). So the web process writes only these books'
+  // search rows (~30 ms); the pairing comes with the new books' queue: the jobs run it and the site reloads.
+  detailsFound(ids) {
+    this._works = null; // new ISBNs: imports and catalog items can find these books now
+    if (process.env.CHYTAI_ROLE === "web") return this.indexBooks(ids);
+    this.linkEditions();
+    this.indexSearch();
+  }
+
   updateBook(id, patch) {
     if ((patch.cover && this.isBlankCover(patch.cover)) || (patch.coverFrom && this.isBlankCover(patch.coverFrom))) patch = { ...patch, cover: "", coverFrom: "", coverKept: "" };
     // The row as it is now: the site and the jobs (jobs.js) are two processes, each with its own copy.

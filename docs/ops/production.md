@@ -79,3 +79,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   changed X; the site reloads», ~10 s of CPU). Data a page reads itself on a timer (`linkFor`'s 10-minute map: sluhay,
   bookflow) takes `run: false`; on 2026-11-18 those two reloaded the site 2–3 times an hour for nothing.
 - /admin/readers shows each reader's mail address under the name, only to the owner, and its search finds by mail too (Max 2026-12-21); /agent/sql still masks addresses.
+- Work over the whole catalog (`store.linkEditions`, `indexSearch`, `linkTranslations`: seconds) never runs in the web
+  process after start: a reader's new book gets its details there (`details()` in server.js) and only its own search row
+  (`store.detailsFound`); pairing with shops' editions waits for the jobs' new books' queue and the reload after it
+  (2026-12-29: 5–6 s of a standing site after every import). The log's sign: «main loop stood still» right after «enrich …».

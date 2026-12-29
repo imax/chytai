@@ -319,7 +319,7 @@ function applyOriginal(book, info, orig) {
 async function enrich(store, { ids, log = () => {}, fetchImpl = fetch, force = false, pause = 1000, max = 300, googleKey = "" } = {}) {
   const books = wanting(store, ids, { google: !!googleKey }).filter((b) => force || Date.now() - Number(store.db.get(`enrich:${GEN}:${b.id}`) || 0) > MONTH).slice(0, max);
   let found = 0;
-  let touched = false;
+  const touched = [];
   let failed = 0;
   let googleFailed = 0;
   const errors = [];
@@ -342,7 +342,7 @@ async function enrich(store, { ids, log = () => {}, fetchImpl = fetch, force = f
         const patch = applyOriginal(b, ukCover ? { ...info, cover: ukCover } : info, orig || {});
         if (Object.keys(patch).length) {
           store.updateBook(b.id, patch);
-          touched = true;
+          touched.push(b.id);
           found++;
         }
         if (pause) await new Promise((r) => setTimeout(r, pause));
@@ -373,7 +373,7 @@ async function enrich(store, { ids, log = () => {}, fetchImpl = fetch, force = f
         }
         if (Object.keys(patch).length) {
           store.updateBook(b.id, patch);
-          touched = true;
+          touched.push(b.id);
           found++;
         }
       }
@@ -386,11 +386,7 @@ async function enrich(store, { ids, log = () => {}, fetchImpl = fetch, force = f
     }
     if (pause) await new Promise((r) => setTimeout(r, pause));
   }
-  if (touched) {
-    store._works = null; // new ISBNs: imports and catalog items can find these books now
-    store.linkEditions?.();
-    store.indexSearch();
-  }
+  if (touched.length) store.detailsFound(touched);
   const own = Object.values(store.lib.books).filter((b) => OWN.has(b.source));
   const line = `${new Date().toISOString()}: ${found} of ${books.length} books got details from Open Library${googleKey ? " and Google Books" : ""}; own books ${own.length}, with cover ${own.filter((b) => b.cover).length}, never asked ${wanting(store, null, { google: !!googleKey }).filter((b) => !store.db.get(`enrich:${GEN}:${b.id}`)).length}${errors.length ? `; errors: ${errors.slice(0, 5).join(", ")}` : ""}`;
   log(`enrich ${line}`);
