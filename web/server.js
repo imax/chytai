@@ -21,6 +21,7 @@ const places = require("./places");
 const wikidata = require("./wikidata");
 const authors = require("./authors");
 const { Social, tagsOf } = require("./social");
+const verbs = require("./verbs"); // «прочитала» / «прочитав» in the form a reader chose
 const goodreads = require("./goodreads");
 const { Digest, AUDIENCES, sendTime, nextSendDay } = require("./digest");
 const { WelcomeMail } = require("./welcome-mail");
@@ -600,7 +601,7 @@ app.get("/icon.png", (req, res) => res.sendFile(path.join(ROOT, "build", "icon.p
 // ---- auth: readers signed in by a code sent to their e-mail (auth.js) ----
 
 // A reader as the pages see them: name, username and the address of their page.
-const pub = (r) => (r ? { id: r.id, name: r.name, username: r.username, href: `/@${r.username}`, owner: r.id === OWNER_ID, email: r.email, noindex: !!r.noindex, originals: !!r.originals, created: r.created || "" } : null);
+const pub = (r) => (r ? { id: r.id, name: r.name, username: r.username, href: `/@${r.username}`, owner: r.id === OWNER_ID, email: r.email, noindex: !!r.noindex, originals: !!r.originals, verbForm: r.verb_form || "", created: r.created || "" } : null);
 function cookies(req) {
   return Object.fromEntries((req.headers.cookie || "").split(";").map((c) => c.trim().split("=")).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join("="))]));
 }
@@ -2119,9 +2120,11 @@ app.post("/settings", signed, (req, res) => {
   const email = req.body.email ? auth.checkEmail(req.body.email) : { email: req.user.email };
   const taken = email.email && auth.byEmail(email.email) && auth.byEmail(email.email).id !== req.user.id;
   const error = name.error || username.error || email.error || (taken ? "Ця пошта вже зайнята іншим читачем." : "");
-  const values = { ...req.user, name: req.body.name, username: req.body.username, email: req.body.email };
+  const verbForm = verbs.form(req.body.verbForm); // «Стать»: only what the reader chose, empty by default
+  const values = { ...req.user, name: req.body.name, username: req.body.username, email: req.body.email, verbForm };
   if (error) return res.status(400).send(pages.settingsPage({ user: req.user, values, error }));
-  auth.updateReader(req.user.id, { name: name.name, username: username.username, email: email.email || null });
+  auth.updateReader(req.user.id, { name: name.name, username: username.username, email: email.email || null, verb_form: verbForm });
+  if (name.name !== req.user.name || username.username !== req.user.username || verbForm !== req.user.verbForm) social.readerChanged(req.user.id);
   res.redirect("/settings?saved=1");
 });
 // The letters' tab: the weekly letter and the «стежить за вами» letter, each on or off.
@@ -3758,17 +3761,18 @@ app.post("/api/lists/comments/:cid/delete", signed, (req, res) => {
 // not a reader who switched these letters off, at most 5 a hour from one reader to another.
 // `before`: the words as they were (an edit), whose readers already got their letter.
 function mentionMails(req, text, { where, href, before = "" }) {
+  const mentioned = verbs.past(req.user, "згада", "згадав(ла)");
   const mailed = new Set();
   const had = new Set(mentionsIn(before));
   for (const u of mentionsIn(text).filter((u) => !had.has(u)).slice(0, 10)) {
     const r = auth.byUsername(u);
     if (!r || r.id === req.user.id || !r.email || r.mention_mail === 0 || auth.tooMany(`mention:${req.user.id}:${r.id}`, 5)) continue;
     const off = `${SITE}/mention-mail/unsubscribe/${encodeURIComponent(r.id)}/${digest.token(r.id)}`;
-    const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) згадав(ла) вас у Клубі Chytai ${where}:`, "", String(text).trim().slice(0, 600), "", `Відповісти: ${SITE}${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
+    const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) ${mentioned} вас у Клубі Chytai ${where}:`, "", String(text).trim().slice(0, 600), "", `Відповісти: ${SITE}${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
     const M = require("./mailhtml");
-    const html = M.letter({ site: SITE, title: "Вас згадали в Клубі Chytai", section: "Клуб", kicker: `<b style="color:#1b1a17;font-weight:500">${M.esc(req.user.name)}</b> згадав(ла) вас ${M.esc(where)}`, body: M.quote(String(text).trim().slice(0, 600)), button: { text: "Відповісти", href: `${SITE}${href}` }, off: { href: off, text: "Не надсилати листів про згадки" } });
+    const html = M.letter({ site: SITE, title: "Вас згадали в Клубі Chytai", section: "Клуб", kicker: `<b style="color:#1b1a17;font-weight:500">${M.esc(req.user.name)}</b> ${mentioned} вас ${M.esc(where)}`, body: M.quote(String(text).trim().slice(0, 600)), button: { text: "Відповісти", href: `${SITE}${href}` }, off: { href: off, text: "Не надсилати листів про згадки" } });
     auth
-      .send(r.email, `${req.user.name} згадав(ла) вас у Клубі Chytai`, require("./admin").mailLinks(body, SITE, "mention"), { kind: "mention", html: require("./admin").mailLinks(html, SITE, "mention", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
+      .send(r.email, `${req.user.name} ${mentioned} вас у Клубі Chytai`, require("./admin").mailLinks(body, SITE, "mention"), { kind: "mention", html: require("./admin").mailLinks(html, SITE, "mention", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
       .then(() => console.log(`mention mail: @${req.user.username} → @${r.username}`))
       .catch((e) => console.log(`mention mail to @${r.username} failed: ${e.message}`));
     mailed.add(r.id);
@@ -4615,7 +4619,23 @@ function nameFit(nq) {
     return fit;
   };
 }
-function searchAll(req, q) {
+// A query that found nothing, asked again in other words (Max 2026-12-29, the log of empty searches): without what
+// isn't the book's name («книга гаррі поттер…», «видавництво …», «… by emily oster», «… книга 1:», «(оригінальна
+// назва …)»), or typed on the wrong keyboard («іещкн» is story, «rfdf» is кава).
+const FILLER = new Set("книга книги книгу книжка книжки книжку роман автор авторка видавництво видавництва читати онлайн скачати безкоштовно купити аудіокнига pdf epub fb2 by book novel".split(" "));
+function plainQuery(q) {
+  const s = String(q).replace(/[([].*$/, " ").replace(/(^|[^\p{L}])(?:книга|том|частина|book|vol\.?)\s*№?\s*\d+(?!\p{L})/giu, "$1 ");
+  const words = normQ(s).split(" ").filter((w) => w && !FILLER.has(w));
+  return words.some((w) => w.length >= 3) ? words.join(" ") : "";
+}
+const KEYS_EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+const KEYS_UK = "йцукенгшщзхїфівапролджєячсмитьбю";
+function otherKeyboard(q) {
+  const s = String(q).toLowerCase();
+  const [from, to] = /[а-яіїєґ]/.test(s) ? [KEYS_UK, KEYS_EN] : [KEYS_EN, KEYS_UK];
+  return [...s].map((c) => (from.includes(c) ? to[from.indexOf(c)] : c)).join("");
+}
+function searchAll(req, q, again = false) {
   if (!q) return {};
   const nq = normQ(q);
   const tag = [...new Set(store.library(OWNER_ID).flatMap((r) => r.book.tags || []))].find((t) => t === nq) || "";
@@ -4698,7 +4718,20 @@ function searchAll(req, q) {
   let near = [];
   let nearAuthors = [];
   let nearShelves = [];
-  if (!hits.length && !authorsFound.length && !readersFound.length && !shelvesFound.length && !listsFound.length && terms.length >= 2) {
+  const nothing = !hits.length && !authorsFound.length && !readersFound.length && !shelvesFound.length && !listsFound.length;
+  if (nothing && !again) {
+    const plain = plainQuery(q);
+    if (plain && plain !== nq) {
+      const r = searchAll(req, plain, true);
+      if (foundCount(r)) return r;
+    }
+    // The other keyboard only when it names something whole: «геката» is no «utrfnf».
+    if (nq.length >= 4) {
+      const r = searchAll(req, otherKeyboard(q), true);
+      if (r.hits?.some((h) => h.whole) || r.authors?.some((a) => a.fit === 2)) return r;
+    }
+  }
+  if (nothing && !again && terms.length >= 2) {
     // A word fewer books have weighs more: «історія українського мистецтва» is about «мистецтва» first (2026-11-16).
     const score = new Map();
     const weight = new Map();
@@ -4770,10 +4803,31 @@ app.get("/api/search", (req, res) => {
   res.set("Cache-Control", "no-store").send(pages.searchResults({ q, user: req.user, ...results }));
 });
 // Books that exist but are not on Chytai, for a search that found none here (pages.outsideResults; Max, 2026-10-30):
-// the known works of our authors (Wikidata), then Google Books and Open Library, five at most, none we have after all.
+// book.ua (the only one that knows new Ukrainian books well, Max 2026-12-29: «я тітуба»), the known works of our authors
+// (Wikidata), then Google Books and Open Library, five at most, none we have after all.
 // No Claude here: a search costs nothing.
+const bookuaSeen = new Map(); // query -> { at, list }, an hour
+async function bookuaFor(q) {
+  const had = bookuaSeen.get(q);
+  if (had && Date.now() - had.at < 3600e3) return had.list;
+  let hits;
+  try {
+    hits = await catalogs.bookuaSearch(q, { timeout: 6000 });
+  } catch (e) {
+    console.error(`search outside: book.ua: ${e.message}`);
+    return [];
+  }
+  const list = hits
+    .filter((h) => /українськ|англійськ/i.test(h.language) && h.format !== "Аудіо")
+    .map((h) => ({ title: h.title.replace(/^«([^»]+)»/, "$1"), author: h.author, cover: /^https:\/\/i\.book\.ua\//.test(h.cover) ? h.cover : "", isbns: h.isbn ? [h.isbn] : [], published: h.year || null, bookua: h.url, language: /українськ/i.test(h.language) ? "українська" : "англійська" }))
+    .filter((b) => !isRussian(b) && !catalogs.isAdult(b));
+  if (bookuaSeen.size > 500) bookuaSeen.clear();
+  bookuaSeen.set(q, { at: Date.now(), list });
+  return list;
+}
 app.get("/api/search/outside", async (req, res) => {
-  const q = String(req.query.q || "").trim().slice(0, 100);
+  const asked = String(req.query.q || "").trim().slice(0, 100);
+  const q = plainQuery(asked) || asked;
   const out = [];
   const seen = new Set();
   const put = (b) => {
@@ -4785,10 +4839,11 @@ app.get("/api/search/outside", async (req, res) => {
     out.push(b);
   };
   if (q.length >= 2) {
-    for (const w of authors.findKnown(store, q)) if (!w.books.length) put({ title: w.uk, author: w.author, href: w.href, published: w.year || null, qid: w.qid, from: "Wikidata" });
-    const [google, ol] = await Promise.all([
-      Promise.race([enrich.searchGoogle(q, process.env.GOOGLE_BOOKS_KEY || ""), new Promise((r) => setTimeout(() => r([]), 6000))]),
-      Promise.race([enrich.searchOpenLibrary(q, { limit: 4 }), new Promise((r) => setTimeout(() => r([]), 6000))]),
+    const late = () => new Promise((r) => setTimeout(() => r([]), 6000));
+    const [bookua, google, ol] = await Promise.all([
+      Promise.race([bookuaFor(q), late()]),
+      Promise.race([enrich.searchGoogle(q, process.env.GOOGLE_BOOKS_KEY || ""), late()]),
+      Promise.race([enrich.searchOpenLibrary(q, { limit: 4 }), late()]),
     ]);
     // Only what the words name (Max 2026-10-30: «метод казана» got a Tatar anthology from Google): every word typed
     // starts a word of the title or the author, give or take a Ukrainian ending; no Russian titles.
@@ -4797,6 +4852,8 @@ app.get("/api/search/outside", async (req, res) => {
       const words = folded(`${b.title} ${b.author}`).split(" ");
       return !/[ыэъё]/i.test(b.title) && terms.every((t) => words.some((w) => w.startsWith(t.length >= 5 ? t.slice(0, t.length - 2) : t)));
     };
+    for (const b of bookua.filter(named)) put({ ...b, from: "book.ua" });
+    for (const w of authors.findKnown(store, q)) if (!w.books.length) put({ title: w.uk, author: w.author, href: w.href, published: w.year || null, qid: w.qid, from: "Wikidata" });
     // Only Ukrainian or English (Max 2026-11-23, bot №43: a German «Call the Midwife» became a book here): Google's
     // edition language; Open Library's work languages, or none given and a Cyrillic title.
     const ukEn = (b) => (b.langs ? b.langs.some((l) => l === "eng" || l === "ukr") || (!b.langs.length && /[а-яіїєґ]/i.test(b.title)) : b.lang === "en" || b.lang === "uk");
@@ -4804,7 +4861,7 @@ app.get("/api/search/outside", async (req, res) => {
     for (const b of ol.filter((b) => named(b) && ukEn(b))) put({ ...b, from: "Open Library" });
   }
   admin.event(req, req.user?.id, "outside", out.length ? "shown" : "none");
-  res.set("Cache-Control", "no-store").send(pages.outsideResults({ q, user: req.user, books: out, after: req.query.after === "1" }));
+  res.set("Cache-Control", "no-store").send(pages.outsideResults({ q: asked, user: req.user, books: out, after: req.query.after === "1" }));
 });
 // A book from outside picked in search (pages.outsideResults): made here (or found, if we have it after all) and opened.
 // Guests too (Max, 2026-10-30: «якщо чувак на неї клікає, то ми автоматично створюємо цю сторінку»), at most ten new
@@ -4829,12 +4886,16 @@ app.post("/api/search/open", (req, res) => {
   if (opened.size > 5000) opened.clear();
   const links = [];
   if (/^https:\/\/(books\.google\.[a-z.]+|play\.google\.com)\//.test(p.google || "")) links.push({ label: "Google Books", url: p.google });
+  // The shop's page and the edition's language come from our own copy of the answer, not from the form.
+  const bookua = p.from === "book.ua" && [...bookuaSeen.values()].flatMap((x) => x.list).find((b) => b.title === book.title && b.author === book.author);
+  if (bookua) links.push({ label: "book.ua", url: bookua.bookua });
   if (/^Q\d+$/.test(p.qid || "")) links.push({ label: "Wikidata", url: `https://www.wikidata.org/wiki/${p.qid}` });
   const made = store.addBook({
     ...book,
-    cover: /^https:\/\/(covers\.openlibrary\.org|books\.google\.[a-z.]+|books\.googleusercontent\.com)\//.test(p.cover || "") ? p.cover : "",
+    cover: /^https:\/\/(covers\.openlibrary\.org|books\.google\.[a-z.]+|books\.googleusercontent\.com|i\.book\.ua)\//.test(p.cover || "") ? p.cover : "",
     links,
     source: "search",
+    ...(bookua ? { language: bookua.language } : {}),
     ...(/^\/works\/OL\w+$/.test(p.ol || "") ? { ol: p.ol } : {}),
     ...(Number(p.published) ? { published: Number(p.published) } : {}),
   });

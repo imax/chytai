@@ -119,7 +119,7 @@ class Auth {
     const r = this.reader(id);
     if (!r) return null;
     const next = { ...r, ...patch };
-    this.db.prepare("UPDATE readers SET email = ?, username = ?, name = ? WHERE id = ?").run(next.email, next.username, next.name, id);
+    this.db.prepare("UPDATE readers SET email = ?, username = ?, name = ?, verb_form = ? WHERE id = ?").run(next.email, next.username, next.name, next.verb_form || "", id);
     return this.reader(id);
   }
   // «Про мене» (about.js).
