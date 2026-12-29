@@ -55,7 +55,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   has a green circle with a star, «Серед найактивніших читачів». Days, not books, so an import doesn't earn it. No
   counter or «ще N днів» anywhere. Not beside ratings (the feed, a book's page), where it would read as one.
 - «Про мене» (`web/about.js`, Max 2026-12-29, after an author signed up): up to 400 characters and links to Threads,
-  Instagram and one more address, under the name on /@nick; written in /settings → «Акаунт» (`#about`), offered on one's
+  Instagram, Telegram, YouTube (a nick or the address, `SOCIAL`) and one more address, under the name on /@nick; written in /settings → «Акаунт» (`#about`), offered on one's
   own shelf while empty, nothing shown to others then. `readers.about` (JSON), goes with the account. Plain text: only the
-  three fields become links (http(s) only, `nofollow ugc`). Others see the words through `store.publicNote`. Max hears
+  link fields become links (http(s) only, `nofollow ugc`). Others see the words through `store.publicNote`. Max hears
   of every change (`notifyOwner`).

@@ -2096,7 +2096,7 @@ app.get("/settings", signed, (req, res) => {
 // «Про мене» on the reader's page (about.js): others see it, so Max hears of every change.
 app.post("/settings/about", signed, (req, res) => {
   const { about: next, error } = about.check(req.body);
-  if (error) return res.status(400).send(pages.settingsPage({ user: req.user, values: { ...req.user }, about: { text: req.body.about, threads: req.body.threads, instagram: req.body.instagram, site: req.body.site }, aboutError: error }));
+  if (error) return res.status(400).send(pages.settingsPage({ user: req.user, values: { ...req.user }, about: { text: req.body.about, threads: req.body.threads, instagram: req.body.instagram, telegram: req.body.telegram, youtube: req.body.youtube, site: req.body.site }, aboutError: error }));
   const was = JSON.stringify(auth.aboutOf(req.user.id));
   if (JSON.stringify(next) !== was) {
     auth.setAbout(req.user.id, next);

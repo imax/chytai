@@ -908,6 +908,7 @@ form.inline button:not(.btn) { background: none; border: 0; padding: 0; cursor: 
 .row.big .twins { margin-top: 10px; }
 
 /* «Читаю зараз»: the reader's status under their name, (2026-10-22). */
+.form#about .two { flex-direction: row; } /* in pairs on a phone too: five fields in a column were long */
 .form#about .two label { min-width: 0; }
 .form#about .two input { width: 100%; }
 /* «Про мене» under the name on /@nick (about.js) */

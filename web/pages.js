@@ -7,7 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { THEME_BOOT, themeSwitch } = require("./theme");
-const { links: aboutLinks, TEXT_MAX: ABOUT_MAX } = require("./about");
+const { links: aboutLinks, TEXT_MAX: ABOUT_MAX, SOCIAL } = require("./about");
 // Static files are cached for an hour; their address carries a hash of the content so a deploy reaches
 // browsers at once.
 const asset = (name) => `/${name}?v=${crypto.createHash("sha1").update(fs.readFileSync(path.join(__dirname, "public", name))).digest("hex").slice(0, 8)}`;
@@ -391,7 +391,7 @@ function nowBlock(now, { own = false } = {}) {
 // «Про мене» under the reader's name (about.js): their words and links; on one's own empty shelf an offer to write.
 function aboutMe(about, { own = false } = {}) {
   const links = aboutLinks(about);
-  if (!about?.text && !links.length) return own ? `<p class="now-empty"><a class="text-link" href="/settings#about">Розкажіть про себе</a> <span class="muted">Кілька слів і посилання на Threads, Instagram чи свій сайт.</span></p>` : "";
+  if (!about?.text && !links.length) return own ? `<p class="now-empty"><a class="text-link" href="/settings#about">Розкажіть про себе</a> <span class="muted">Кілька слів і посилання на Threads, Telegram чи свій сайт.</span></p>` : "";
   const row = [...links.map(([l, href]) => `<a target="_blank" rel="nofollow ugc noopener" href="${attr(href)}">${esc(l)}</a>`), own ? `<a class="text-link small" href="/settings#about">змінити</a>` : ""].filter(Boolean).join("");
   return `<div class="about-me" id="about">${about.text ? `<p>${esc(about.text)}</p>` : ""}${row ? `<p class="about-links">${row}</p>` : ""}</div>`;
 }
@@ -3221,9 +3221,8 @@ function settingsPage({ user, values, about = null, aboutError = "", error = "",
   <h2>Про мене</h2>
   ${errorLine(aboutError)}
   <label>Кілька слів про себе<textarea name="about" rows="4" maxlength="${ABOUT_MAX}">${esc(about?.text || "")}</textarea><span class="hint">Видно всім на вашій сторінці.</span></label>
-  <div class="two"><label>Threads<input type="text" name="threads" value="${attr(about?.threads || "")}" maxlength="200" placeholder="нікнейм" autocapitalize="none" spellcheck="false"></label>
-  <label>Instagram<input type="text" name="instagram" value="${attr(about?.instagram || "")}" maxlength="200" placeholder="нікнейм" autocapitalize="none" spellcheck="false"></label></div>
-  <label>Інше посилання<input type="text" name="site" value="${attr(about?.site || "")}" maxlength="200" placeholder="сайт, Telegram, Facebook" inputmode="url" autocapitalize="none" spellcheck="false"></label>
+  ${[["threads", "instagram"], ["telegram", "youtube"]].map((pair) => `<div class="two">${pair.map((k) => `<label>${SOCIAL[k].name}<input type="text" name="${k}" value="${attr(about?.[k] || "")}" maxlength="200" placeholder="нікнейм" autocapitalize="none" spellcheck="false"></label>`).join("")}</div>`).join("\n  ")}
+  <label>Інше посилання<input type="text" name="site" value="${attr(about?.site || "")}" maxlength="200" placeholder="https://" inputmode="url" autocapitalize="none" spellcheck="false"></label>
   <div class="actions"><button class="btn">Зберегти</button></div>
 </form>
 <section class="form import-box">
