@@ -130,6 +130,10 @@ technical report (`docs/ops/telegram.md`), so post it only after your fixes are 
 2. Each kind: noise (an extension, a network drop, a bot) → widen the filter (`CLIENT_NOISE` in server/index.js) only
    if it repeats; real → reproduce on the test DB / a local reader, fix, prove, push to main like any small fix (not
    during the Friday digest). Big, risky or a product question → leave it for Max, one plain line why.
+   Searches that found nothing (Max 2026-12-29: «давай моніторити лог пошукових запитів, які нічого не знаходять»):
+   `node scripts/search-misses.js 1` prints yesterday's and today's with a verdict. Our search's own fault (a word form,
+   a typo, an extra word) → fix like a bug; a book on book.ua we never offered → find out why; a pattern that needs a new
+   source or a decision → one line to Max. Scanners' strings and books that exist nowhere: skip.
 3. One short Ukrainian line for the technical report, even when there was nothing, at most 200 characters (a longer
    one is refused with 400: write it again shorter). Counts and outcomes only, how you fixed it goes into the commit;
    only what Max must do gets a few words:
