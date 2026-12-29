@@ -28,7 +28,9 @@ Reader design (Max 2026-11-28): read `docs/reader-design.md` before you change h
   files (its `paths`: what the root Dockerfile copies) to the reader. Each has its own dependencies: web/package.json
   (site) and the root package.json (reader); a package goes only into the app that uses it. Only `server/agent.js` and
   `server/aimeter.js` are shared (both deploy). A new file the reader's image needs goes into the Dockerfile and those `paths`. Both run a smoke test first (`scripts/smoke-test.sh`, `scripts/smoke-reader.sh`); the site also runs
-  `scripts/perf-check.sh` after the deploy and goes back to the previous image when a main page got slow.
+  `scripts/perf-check.sh` after the deploy and goes back to the previous image when a main page doesn't answer (over 5 s, twice); a
+  slow page is only a warning on the run (Max 2026-12-29): read it and fix the page. A push is live for good only when the
+  `deploy` job is green, not when the page first shows the change: tell Max «на сайті» after that.
 - A new page or admin tab goes into the smoke test's lists.
 - Don't deploy during the Friday digest (09:30 Kyiv; a week moved to another day is in `MOVED`, web/digest.js: 25.12.2026 goes on Thursday 24.12). Batch small fixes.
 
@@ -144,7 +146,8 @@ technical report (`docs/ops/telegram.md`), so post it only after your fixes are 
 ## Feature flags (`web/flags.js`)
 
 By default a change ships to everyone, with no flag (Max, 2026-11-11: a small project, flags are friction for him).
-A flag only when Max asks for one, or when the change could break what readers use now. Then it goes live set to
+A flag only when Max asks for one (2026-12-29: «ми їми не користуємось, тільки якщо я попрошу»); a risky change is
+asked about first, not hidden behind a flag. Then it goes live set to
 `owner` (Max only) or `test` (Max and the test accounts), and Max switches it to everyone on `/admin/jobs` (block
 «Прапорці»), with no deploy.
 
