@@ -52,6 +52,11 @@ class Social {
     const c = this[key];
     return c && c.v === this.store.entriesV && Date.now() - c.at < 5 * 60 * 1000 ? c.value : null;
   }
+  // A reader changed their name or verb form in /settings: their lines are made again now, not in five minutes.
+  readerChanged(rid) {
+    this._rows?.v.delete(rid);
+    this.store.entriesV++;
+  }
   keep(key, value) {
     this[key] = { v: this.store.entriesV, at: Date.now(), value };
     return value;

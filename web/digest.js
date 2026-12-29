@@ -18,6 +18,7 @@ const crypto = require("crypto");
 const { marked } = require("marked");
 const pages = require("./pages");
 const { isRussian } = require("./store");
+const { past } = require("./verbs");
 const { shortWhen } = require("./calendar");
 
 const DAY = 86400000;
@@ -80,9 +81,9 @@ function weekFrom(now) {
   const early = MOVED[friday] ? Math.max(0, Date.parse(friday) - Date.parse(MOVED[friday])) : 0;
   return new Date(now - 7 * DAY - early);
 }
-// What a reader did, as the site's feed says it (no guessing the reader's gender from the name).
+// What a reader did, as the site's feed says it: in the form the reader chose in /settings, else neutral (verbs.js).
 // «читає зараз», as the feed says it since 2026-10-22.
-const did = (status) => ({ read: "прочитано", reading: "читає зараз", want: "хоче прочитати" }[status] || "оцінка");
+const did = (status, reader) => ({ read: past(reader, "прочита", "прочитано"), reading: "читає зараз", want: "хоче прочитати" }[status] || past(reader, "оціни", "оцінка"));
 
 class Digest {
   constructor({ store, auth, social, lists = null, club = null, events = null, libraries, site, log = console.log, to = "owner", ownerId = "owner" }) {
@@ -326,7 +327,7 @@ class Digest {
     const short = (t) => (t.length > 48 ? `${t.slice(0, 45).replace(/[\s:,.—-]+$/, "")}…` : t); // long titles, in the subject only
     if (d.feed.length) {
       const f = d.feed[0];
-      bits.push(`${f.reader.name.split(/\s+/)[0]}: «${f.book.title}» ${did(f.entry.status)}`);
+      bits.push(`${f.reader.name.split(/\s+/)[0]}: «${f.book.title}» ${did(f.entry.status, f.reader)}`);
     }
     if (d.news.length) {
       const by = new Map();
@@ -370,9 +371,9 @@ class Digest {
 
     if (d.feed.length) {
       html.push(label("Читачі, за якими ви стежите", ["стрічка", `${site}/community`]));
-      html.push(table(d.feed.map((x) => row(x.book, `<a href="${attr(url(x.reader.href))}" style="color:#1b1a17;text-decoration:none">${b(x.reader.name)}</a> ${did(x.entry.status)}${stars(x.entry.rating)}`, x.entry.note ? pages.inline(x.entry.note) : ""))));
+      html.push(table(d.feed.map((x) => row(x.book, `<a href="${attr(url(x.reader.href))}" style="color:#1b1a17;text-decoration:none">${b(x.reader.name)}</a> ${did(x.entry.status, x.reader)}${stars(x.entry.rating)}`, x.entry.note ? pages.inline(x.entry.note) : ""))));
       if (d.feedMore > 0) html.push(muted(`і ще ${count(d.feedMore, "запис", "записи", "записів")} у <a href="${site}/community" style="color:#6b675f">стрічці</a>`));
-      text.push("ЧИТАЧІ, ЗА ЯКИМИ ВИ СТЕЖИТЕ", ...d.feed.map((x) => `• ${x.book.title} — ${x.reader.name} ${did(x.entry.status)}${x.entry.rating != null ? ` ${uk(x.entry.rating)}/5` : ""}${x.entry.note ? `\n  ${x.entry.note.replace(/\s+/g, " ").slice(0, 300)}` : ""}\n  ${url(x.book.href)}`), ...(d.feedMore > 0 ? [`  …і ще ${d.feedMore}: ${site}/community`] : []), "");
+      text.push("ЧИТАЧІ, ЗА ЯКИМИ ВИ СТЕЖИТЕ", ...d.feed.map((x) => `• ${x.book.title} — ${x.reader.name} ${did(x.entry.status, x.reader)}${x.entry.rating != null ? ` ${uk(x.entry.rating)}/5` : ""}${x.entry.note ? `\n  ${x.entry.note.replace(/\s+/g, " ").slice(0, 300)}` : ""}\n  ${url(x.book.href)}`), ...(d.feedMore > 0 ? [`  …і ще ${d.feedMore}: ${site}/community`] : []), "");
     }
     if (d.news.length) {
       html.push(label("Нове у видавництвах", ["усі полиці", `${site}/publishers`]));

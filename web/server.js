@@ -20,6 +20,7 @@ const places = require("./places");
 const wikidata = require("./wikidata");
 const authors = require("./authors");
 const { Social, tagsOf } = require("./social");
+const verbs = require("./verbs"); // «прочитала» / «прочитав» in the form a reader chose
 const goodreads = require("./goodreads");
 const { Digest, AUDIENCES, sendTime, nextSendDay } = require("./digest");
 const { WelcomeMail } = require("./welcome-mail");
@@ -599,7 +600,7 @@ app.get("/icon.png", (req, res) => res.sendFile(path.join(ROOT, "build", "icon.p
 // ---- auth: readers signed in by a code sent to their e-mail (auth.js) ----
 
 // A reader as the pages see them: name, username and the address of their page.
-const pub = (r) => (r ? { id: r.id, name: r.name, username: r.username, href: `/@${r.username}`, owner: r.id === OWNER_ID, email: r.email, noindex: !!r.noindex, originals: !!r.originals, created: r.created || "" } : null);
+const pub = (r) => (r ? { id: r.id, name: r.name, username: r.username, href: `/@${r.username}`, owner: r.id === OWNER_ID, email: r.email, noindex: !!r.noindex, originals: !!r.originals, verbForm: r.verb_form || "", created: r.created || "" } : null);
 function cookies(req) {
   return Object.fromEntries((req.headers.cookie || "").split(";").map((c) => c.trim().split("=")).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join("="))]));
 }
@@ -2107,9 +2108,11 @@ app.post("/settings", signed, (req, res) => {
   const email = req.body.email ? auth.checkEmail(req.body.email) : { email: req.user.email };
   const taken = email.email && auth.byEmail(email.email) && auth.byEmail(email.email).id !== req.user.id;
   const error = name.error || username.error || email.error || (taken ? "Ця пошта вже зайнята іншим читачем." : "");
-  const values = { ...req.user, name: req.body.name, username: req.body.username, email: req.body.email };
+  const verbForm = verbs.form(req.body.verbForm); // «Стать»: only what the reader chose, empty by default
+  const values = { ...req.user, name: req.body.name, username: req.body.username, email: req.body.email, verbForm };
   if (error) return res.status(400).send(pages.settingsPage({ user: req.user, values, error }));
-  auth.updateReader(req.user.id, { name: name.name, username: username.username, email: email.email || null });
+  auth.updateReader(req.user.id, { name: name.name, username: username.username, email: email.email || null, verb_form: verbForm });
+  if (name.name !== req.user.name || username.username !== req.user.username || verbForm !== req.user.verbForm) social.readerChanged(req.user.id);
   res.redirect("/settings?saved=1");
 });
 // The letters' tab: the weekly letter and the «стежить за вами» letter, each on or off.
@@ -3742,17 +3745,18 @@ app.post("/api/lists/comments/:cid/delete", signed, (req, res) => {
 // not a reader who switched these letters off, at most 5 a hour from one reader to another.
 // `before`: the words as they were (an edit), whose readers already got their letter.
 function mentionMails(req, text, { where, href, before = "" }) {
+  const mentioned = verbs.past(req.user, "згада", "згадав(ла)");
   const mailed = new Set();
   const had = new Set(mentionsIn(before));
   for (const u of mentionsIn(text).filter((u) => !had.has(u)).slice(0, 10)) {
     const r = auth.byUsername(u);
     if (!r || r.id === req.user.id || !r.email || r.mention_mail === 0 || auth.tooMany(`mention:${req.user.id}:${r.id}`, 5)) continue;
     const off = `${SITE}/mention-mail/unsubscribe/${encodeURIComponent(r.id)}/${digest.token(r.id)}`;
-    const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) згадав(ла) вас у Клубі Chytai ${where}:`, "", String(text).trim().slice(0, 600), "", `Відповісти: ${SITE}${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
+    const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) ${mentioned} вас у Клубі Chytai ${where}:`, "", String(text).trim().slice(0, 600), "", `Відповісти: ${SITE}${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
     const M = require("./mailhtml");
-    const html = M.letter({ site: SITE, title: "Вас згадали в Клубі Chytai", section: "Клуб", kicker: `<b style="color:#1b1a17;font-weight:500">${M.esc(req.user.name)}</b> згадав(ла) вас ${M.esc(where)}`, body: M.quote(String(text).trim().slice(0, 600)), button: { text: "Відповісти", href: `${SITE}${href}` }, off: { href: off, text: "Не надсилати листів про згадки" } });
+    const html = M.letter({ site: SITE, title: "Вас згадали в Клубі Chytai", section: "Клуб", kicker: `<b style="color:#1b1a17;font-weight:500">${M.esc(req.user.name)}</b> ${mentioned} вас ${M.esc(where)}`, body: M.quote(String(text).trim().slice(0, 600)), button: { text: "Відповісти", href: `${SITE}${href}` }, off: { href: off, text: "Не надсилати листів про згадки" } });
     auth
-      .send(r.email, `${req.user.name} згадав(ла) вас у Клубі Chytai`, require("./admin").mailLinks(body, SITE, "mention"), { kind: "mention", html: require("./admin").mailLinks(html, SITE, "mention", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
+      .send(r.email, `${req.user.name} ${mentioned} вас у Клубі Chytai`, require("./admin").mailLinks(body, SITE, "mention"), { kind: "mention", html: require("./admin").mailLinks(html, SITE, "mention", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
       .then(() => console.log(`mention mail: @${req.user.username} → @${r.username}`))
       .catch((e) => console.log(`mention mail to @${r.username} failed: ${e.message}`));
     mailed.add(r.id);
