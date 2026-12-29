@@ -9,7 +9,7 @@ name: App update (over the air)
 on:
   push:
     branches: [main]
-    paths: ["app/**", "!app/README.md"]
+    paths: ["app/**", "!app/README.md", "!app/eas.json"]
   workflow_dispatch:
 
 concurrency: app-update
