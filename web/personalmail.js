@@ -25,6 +25,7 @@ const SWITCH = { follow: "follow_mail", club: "club_mail", mention: "mention_mai
 const kyiv = (d) => new Date(d.toLocaleString("en-US", { timeZone: "Europe/Kyiv" }));
 const dayKyiv = (d) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+const WORDS = ["", "Один", "Два", "Три", "Чотири", "Пʼять", "Шість", "Сім", "Вісім", "Девʼять", "Десять"];
 const plain = (s) => String(s || "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`>#]+/g, "").trim();
 const cut = (s, n) => (s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, "") + "…");
 const nest = (t) => String(t || "").replace(/«/g, "„").replace(/»/g, "“");
@@ -94,7 +95,7 @@ class PersonalMail {
     const off = `${this.site}/helpful-mail/unsubscribe/${encodeURIComponent(reader.id)}/${this.digest.token(reader.id)}`;
     const href = `${this.site}${book.href}#note-${reader.username}`;
     const subject = `Ваш відгук на «${nest(book.title)}» тепер найкорисніший`;
-    const why = `${n} ${plural(n, "читач позначив", "читачі позначили", "читачів позначили")} його корисним, тож тепер він перший на сторінці книжки.`;
+    const why = `${WORDS[n] || n} ${plural(n, "читач позначив", "читачі позначили", "читачів позначили")} його корисним, тож тепер він перший на сторінці книжки.`;
     const thanks = "Дякуємо, що допомагаєте Chytai ставати кращим!";
     const quote = cut(plain(note), 300);
     const text = [`${subject}.`, "", why, "", quote, "", thanks, "", `Відгук на сторінці книжки: ${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
@@ -102,7 +103,7 @@ class PersonalMail {
       site: this.site,
       title: subject,
       heading: M.esc(subject),
-      body: M.paras(why, { serif: false }) + M.quote(quote) + M.paras(thanks, { serif: false }),
+      body: M.paras(why, { serif: false }).replace("сторінці книжки", `<a href="${M.esc(href)}" style="color:#1b1a17">сторінці книжки</a>`) + M.quote(quote) + M.paras(thanks, { serif: false }),
       button: { text: "Подивитися відгук", href },
       off: { href: off, text: "Не надсилати таких листів" },
     });
