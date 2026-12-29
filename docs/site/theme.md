@@ -1,6 +1,7 @@
 # The site's theme (web/theme.js)
 
-- «Тема: Як у системі · Світла · Темна» in every page's footer (`themeSwitch`), guests too (Max 2026-12-29). The choice
+- One icon in every page's footer row (`themeSwitch`), guests too (Max 2026-12-29: «просто іконкою»): a tap goes round
+  light, dark and the system's (half a circle); from the system's the first tap picks the theme it isn't. The choice
   lives in the browser only (localStorage `chytai-theme`: `light` | `dark`, nothing = the system's), per device, and is
   not tied to the reader's own setting (another domain).
 - `THEME_BOOT` stands in `<head>` before the styles and sets `html[data-theme]`, so there is no flash. app.js handles the

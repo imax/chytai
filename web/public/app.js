@@ -1066,18 +1066,28 @@ document.addEventListener("keydown", (e) => {
   }, true);
   // The theme switch in the footer (web/theme.js draws it and sets the page's theme): kept in this browser. A page from
   // the back button and other open tabs take the new choice too.
-  const themes = document.querySelectorAll("[data-theme-set]");
+  // Three choices in a circle; the first tap from «як у системі» always shows a change: to the one the system isn't.
+  const themeBtn = document.querySelector("button.theme");
+  const THEME = { "": "як у системі", light: "світла", dark: "темна" };
+  const nextTheme = (now) => {
+    const round = matchMedia("(prefers-color-scheme: dark)").matches ? ["", "light", "dark"] : ["", "dark", "light"];
+    return round[(round.indexOf(now) + 1) % 3];
+  };
   const theme = () => {
     const now = window.chytaiTheme?.() || "";
-    themes.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === now)));
+    if (!themeBtn) return;
+    themeBtn.title = `Тема: ${THEME[now]}`;
+    themeBtn.setAttribute("aria-label", themeBtn.title);
+    themeBtn.dataset.ev = `theme:${nextTheme(now) || "auto"}`; // the tap is counted by what it chooses
   };
-  themes.forEach((b) => b.addEventListener("click", () => {
+  themeBtn?.addEventListener("click", () => {
     try {
-      if (b.dataset.themeSet) localStorage.setItem("chytai-theme", b.dataset.themeSet);
+      const next = nextTheme(window.chytaiTheme?.() || "");
+      if (next) localStorage.setItem("chytai-theme", next);
       else localStorage.removeItem("chytai-theme");
     } catch {}
     theme();
-  }));
+  });
   theme();
   addEventListener("pageshow", (e) => e.persisted && theme());
   addEventListener("storage", (e) => (e.key === "chytai-theme" || e.key === null) && theme());

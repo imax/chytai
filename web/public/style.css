@@ -91,11 +91,11 @@ main.home { padding-top: 56px; }
 .foot { border-top: 1px solid var(--ink); }
 .foot .bar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; padding-top: 18px; padding-bottom: 36px; font-size: 13px; color: var(--muted); }
 .foot .motto { font: 14px var(--serif); color: var(--ink); }
-.theme { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin-left: auto; }
-.theme button { background: none; border: 0; padding: 10px 0; margin: -10px 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 4px; }
-.theme button:hover { color: var(--accent); }
-.theme button[aria-pressed="true"] { color: var(--ink); font-weight: 500; text-decoration: none; cursor: default; }
-@media (max-width: 760px) { .theme { flex-basis: 100%; margin: 6px 0 0; } }
+.theme { align-self: center; width: 40px; height: 40px; margin: -10px; padding: 10px; background: none; border: 0; cursor: pointer; }
+.theme:hover { color: var(--accent); }
+.theme svg { display: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.theme .fill { fill: currentColor; stroke: none; }
+:root:not([data-theme]) .theme .t-auto, :root[data-theme="light"] .theme .t-light, :root[data-theme="dark"] .theme .t-dark { display: block; }
 .foot a { text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 4px; }
 
 /* ---- type ---- */
