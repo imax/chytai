@@ -3247,6 +3247,7 @@ function mailSettingsPage({ user, values, saved = false, calSubs = [] }) {
   ${sw("club_mail", "Відповіді в темах Клубу", "Лист на кожну відповідь у темах, які ви почали або де відповідали.")}
   ${sw("mention_mail", "Вас згадали в Клубі", "Лист, коли хтось напише @${esc(user.username)} у темі чи коментарі.")}
   ${sw("want_mail", "Книжка з «Хочу прочитати» тепер є", "Лист, коли книжка зі списку зʼявилась у продажу, українською чи безкоштовно в Читалці.")}
+  ${values.tips_mail === undefined ? "" : sw("tips_mail", "Поради новачкам", "До трьох листів за перші два тижні: що вміє Chytai.")}
   <div class="actions"><button class="btn primary">Зберегти</button></div>
 </form>
 <section class="form import-box">
@@ -4180,6 +4181,13 @@ function wantMailPage({ on, action, user }) {
 <form method="post" action="${attr(action)}"><input type="hidden" name="page" value="1"><button class="btn">${on ? "Вимкнути" : "Увімкнути знову"}</button></form>
 </section>` });
 }
+function tipMailPage({ on, action, user }) {
+  const title = on ? "Поради знову приходитимуть" : "Порад більше не буде";
+  return layout({ title, user, body: `<section class="auth prose"><h1>${title}</h1>
+<p>${on ? "До трьох листів за перші два тижні: що вміє Chytai." : "Решта листів приходитиме, як і раніше."}</p>
+<form method="post" action="${attr(action)}"><input type="hidden" name="page" value="1"><button class="btn">${on ? "Вимкнути" : "Увімкнути знову"}</button></form>
+</section>` });
+}
 function digestPage({ on, action, user }) {
   const title = on ? "Листи знову приходять" : "Листів більше не буде";
   return layout({ title, user, body: `<section class="auth prose"><h1>${title}</h1>
@@ -5073,6 +5081,6 @@ module.exports = {
   outsideResults,
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
   layout, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
-  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
+  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, wantMailPage, tipMailPage, importPage, importPreviewPage, importDonePage,
   GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
 };

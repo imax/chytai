@@ -17,6 +17,10 @@ const KEEP_DAYS = 90;
 const KINDS = [
   ["welcome", "Вітальний"],
   ["newbie", "Новачку, 2-й день"],
+  ["tip-shelf", "Порада, 2-й день: полиця"],
+  ["tip-chats", "Порада, 5-й день: Claude і ChatGPT"],
+  ["tip-places", "Порада, 7-й день: «Де взяти»"],
+  ["tips", "Поради новачкам вимкнули"],
   ["digest", "П'ятничний дайджест"],
   ["news", "Окремий лист усім"],
   ["calremind", "Подія завтра"],
@@ -34,7 +38,7 @@ const KINDS = [
 ];
 const NAMES = Object.fromEntries(KINDS);
 // Letters nobody asked for at that moment: at most CAP of them a reader a day, and none but the digest on Fridays.
-const OPTIONAL = ["digest", "news", "want", "club-topic", "newbie", "calwatch"];
+const OPTIONAL = ["digest", "news", "want", "club-topic", "newbie", "calwatch", "tip-shelf", "tip-chats", "tip-places"];
 const CAP = 2;
 
 class MailLog {

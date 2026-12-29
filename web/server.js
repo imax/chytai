@@ -2127,7 +2127,7 @@ app.post("/settings/places", signed, (req, res) => {
   res.redirect(back || "/settings/places?saved=1");
 });
 app.get("/settings/mail", signed, (req, res) => {
-  res.send(pages.mailSettingsPage({ user: req.user, values: { digest: digest.enabled(req.user.id), follow_mail: auth.followMailEnabled(req.user.id), mention_mail: auth.mentionMailEnabled(req.user.id), club_mail: auth.clubMailEnabled(req.user.id), topic_mail: clubMail.enabled(req.user.id), want_mail: wantMail.enabled(req.user.id) }, saved: !!req.query.saved, calSubs: calendar.subs(req.user.id).map((f) => ({ name: subName(f), href: calHref(f) })) }));
+  res.send(pages.mailSettingsPage({ user: req.user, values: { digest: digest.enabled(req.user.id), follow_mail: auth.followMailEnabled(req.user.id), mention_mail: auth.mentionMailEnabled(req.user.id), club_mail: auth.clubMailEnabled(req.user.id), topic_mail: clubMail.enabled(req.user.id), want_mail: wantMail.enabled(req.user.id), ...(tipMail.current(auth.reader(req.user.id)) && { tips_mail: tipMail.enabled(req.user.id) }) }, saved: !!req.query.saved, calSubs: calendar.subs(req.user.id).map((f) => ({ name: subName(f), href: calHref(f) })) }));
 });
 app.post("/settings/mail", signed, (req, res) => {
   const r = req.user, b = req.body;
@@ -2140,6 +2140,11 @@ app.post("/settings/mail", signed, (req, res) => {
   auth.setClubMail(req.user.id, !!req.body.club_mail);
   clubMail.setEnabled(req.user.id, !!req.body.topic_mail);
   wantMail.setEnabled(req.user.id, !!req.body.want_mail);
+  // Only a reader in their first days sees this switch.
+  if (tipMail.current(auth.reader(r.id))) {
+    mailLog.switched("tips", r.id, tipMail.enabled(r.id), !!b.tips_mail);
+    tipMail.setEnabled(r.id, !!b.tips_mail);
+  }
   res.redirect("/settings/mail?saved=1");
 });
 // «Вийти на всіх пристроях» (security review 2026-11-04, Max OK): every session here ends, this one too, and the
@@ -2837,6 +2842,9 @@ if (bg.background) digest.schedule();
 // «Книжка з вашого «Хочу прочитати» тепер є» (wantmail.js): once a day, a letter of its own (Max, 2026-10-25).
 const wantMail = new (require("./wantmail").WantMail)({ store, auth, digest, site: SITE, ownerId: OWNER_ID, to: process.env.WEB_WANTMAIL_TO === "owner" ? "owner" : "all" });
 if (bg.background) wantMail.schedule();
+// The newcomer's three letters after the welcome one (tipmail.js, Max 2026-12-29); off until he switches them on.
+const tipMail = new (require("./tipmail").TipMail)({ store, auth, digest, site: SITE, ownerId: OWNER_ID });
+if (bg.background) tipMail.schedule();
 // Publishers' reading reports (reports.js, Max 2026-10-30): a letter with CSV on the 1st, 10:00 Kyiv, for last month.
 const reports = new (require("./reports").Reports)({ db: store.db, auth, ownerEmail: () => process.env.WEB_NOTIFY_EMAIL || auth.reader(OWNER_ID)?.email || "" });
 // The monthly letters are off (Max, 2026-11-04: «воно не пішло»); the reading counts still gather.
@@ -3470,6 +3478,17 @@ const wantMailSwitch = (req, res, on) => {
 app.get("/want-mail/unsubscribe/:id/:token", (req, res) => wantMailSwitch(req, res, false));
 app.post("/want-mail/unsubscribe/:id/:token", (req, res) => wantMailSwitch(req, res, false));
 app.post("/want-mail/resubscribe/:id/:token", (req, res) => wantMailSwitch(req, res, true));
+const tipMailSwitch = (req, res, on) => {
+  const reader = auth.reader(req.params.id);
+  if (!reader || !digest.check(reader.id, req.params.token)) return res.status(404).send(pages.messagePage({ title: "Посилання не підходить", text: "Вимкнути листи можна в налаштуваннях.", user: req.user }));
+  mailLog.switched("tips", reader.id, tipMail.enabled(reader.id), on);
+  tipMail.setEnabled(reader.id, on);
+  if (req.method === "POST" && !req.body.page) return res.type("text").send("OK");
+  res.send(pages.tipMailPage({ on, action: `/tip-mail/${on ? "unsubscribe" : "resubscribe"}/${encodeURIComponent(reader.id)}/${req.params.token}`, user: req.user }));
+};
+app.get("/tip-mail/unsubscribe/:id/:token", (req, res) => tipMailSwitch(req, res, false));
+app.post("/tip-mail/unsubscribe/:id/:token", (req, res) => tipMailSwitch(req, res, false));
+app.post("/tip-mail/resubscribe/:id/:token", (req, res) => tipMailSwitch(req, res, true));
 // The owner's look at it: what a reader would get now (?reader=<username>), and the last run.
 app.get("/want-mail/preview", owner, (req, res) => {
   const reader = req.query.reader ? auth.byUsername(req.query.reader) : auth.reader(req.user.id);
@@ -5503,6 +5522,32 @@ app.get("/newbie-mail/preview", owner, (req, res) => {
   if (!l) return res.type("text").send("Замало книжок для листа.");
   res.send(req.query.text ? `<pre>${pages.esc(l.text)}</pre>` : l.html);
 });
+// The three letters for newcomers (tipmail.js): ?letter=shelf|chats|places, mail one to oneself, switch all on or off.
+app.get("/tip-mail/preview", owner, (req, res) => {
+  const { LETTERS } = require("./tipmail");
+  const x = LETTERS.find((l) => l.key === req.query.letter) || LETTERS[0];
+  const l = tipMail.render(auth.reader(req.user.id), x.key);
+  if (req.query.text) return res.type("text").send(`Тема: ${l.subject}\n\n${l.text}`);
+  const btn = (action, label, ask = "") => `<form method="post" action="${action}" style="margin:0"${ask ? ` onsubmit="return confirm('${ask}')"` : ""}><button style="border:1px solid #ece8df;background:none;color:#ece8df;border-radius:999px;padding:6px 14px;cursor:pointer">${label}</button></form>`;
+  const tabs = LETTERS.map((t) => (t === x ? `<b>День ${t.day}</b>` : `<a href="?letter=${t.key}" style="color:#a29d92">День ${t.day}</a>`)).join(" ");
+  const bar = `<div style="background:#1b1a17;color:#ece8df;font:14px -apple-system,sans-serif;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">${tabs}<span>Тема: <b>${pages.esc(l.subject)}</b></span><span style="color:#a29d92">кому: ${x.who}</span><span style="flex:1"></span><a href="?letter=${x.key}&text=1" style="color:#a29d92">текстова версія</a>${btn(`/api/tip-mail/test/${x.key}`, "Надіслати собі")}${tipMail.since ? btn("/api/tip-mail/off", "Вимкнути") : btn("/api/tip-mail/on", "Увімкнути", "Надсилати ці три листи всім, хто зареєструється відтепер?")}</div>`;
+  res.send(l.html.replace("<body", `${bar}<body`));
+});
+app.post("/api/tip-mail/test/:letter", owner, async (req, res) => {
+  const me = auth.reader(req.user.id);
+  if (!require("./tipmail").LETTERS.some((l) => l.key === req.params.letter)) return res.status(404).send("Немає такого листа");
+  try {
+    await tipMail.test(me, req.params.letter);
+    res.send(pages.messagePage({ title: "Лист надіслано", text: `На ${me.email}`, user: req.user }));
+  } catch (e) {
+    res.status(500).send(pages.messagePage({ title: "Не вдалося надіслати", text: e.message, user: req.user }));
+  }
+});
+for (const on of [true, false])
+  app.post(`/api/tip-mail/${on ? "on" : "off"}`, owner, (req, res) => {
+    tipMail.setOn(on);
+    res.redirect(303, "/tip-mail/preview");
+  });
 app.get("/welcome-mail/preview", owner, (req, res) => {
   const reader = req.query.reader ? auth.byUsername(req.query.reader) : auth.reader(req.user.id);
   if (!reader) return res.status(404).send("Немає такого читача");
