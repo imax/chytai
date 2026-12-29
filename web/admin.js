@@ -1596,7 +1596,7 @@ function activityPage({ user, rows, readers, books, names, who = null, guests = 
     }
     if (a === "now" && b) return { html: `«Читаю зараз»: ${book(b)}` };
     if (a === "follow" && b) return { html: `натиснув «Стежити» на полиці ${someone(b)}` };
-    if (a === "note-like" && b && c) return { html: `натиснув сердечко під відгуком ${someone(b)} на ${book(c)}` };
+    if (a === "note-like" && b && c) return { html: `натиснув «Корисно» під відгуком ${someone(b)} на ${book(c)}` };
     if (a === "club" && !b) {
       const t = names.topicBy(r.reader, r.at);
       return { html: `<b>створив тему</b>${t ? ` ${q(t.title, t.href)}` : " в Клубі"}` };

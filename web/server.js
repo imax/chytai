@@ -2405,16 +2405,18 @@ const withCovers = (l) => ({ ...l, covers: lists.covers(l.id) });
 // «Клуб Chytai» (club.js): the forum at /club; the comments under lists are part of it.
 const { Club, mentionsIn, bookTagsIn, REACT_KINDS } = require("./club");
 const club = new Club(store, (id) => pub(auth.reader(id)), lists);
-// Hearts under readers' notes (notelikes.js).
+// «Корисно» under readers' notes (notelikes.js).
 const { NoteLikes } = require("./notelikes");
 const noteLikes = new NoteLikes(store);
-// Hidden for now (Max 2026-12-28: «щось воно мені не подобається»); the code and the likes given stay.
-const SHOW_LIKES = false;
-// A book page's readers with `like` on those with a note: { n, mine, own, who, book }.
+// A book page's readers with `like` on those with a note: { n, mine, own, who, book }. The most helpful note goes
+// first with `top` (Max 2026-12-29), once it has 3 votes and more than any other; until then the newest stay on top.
+const TOP_NOTE_VOTES = 3;
 const withLikes = (req, rows) => {
-  if (!SHOW_LIKES) return rows;
   const likes = noteLikes.of(rows.map((r) => r.note).filter(Boolean), req.user?.id);
-  return rows.map((r) => (r.note ? { ...r, like: { ...likes(r.note.author, r.note.book), own: r.note.author === req.user?.id, who: r.note.who, book: r.note.book } } : r));
+  const list = rows.map((r) => (r.note ? { ...r, like: { ...likes(r.note.author, r.note.book), own: r.note.author === req.user?.id, who: r.note.who, book: r.note.book } } : r));
+  const [first, second] = list.filter((r) => r.like).sort((a, b) => b.like.n - a.like.n);
+  if (!second || first.like.n < TOP_NOTE_VOTES || first.like.n === second.like.n) return list;
+  return [{ ...first, top: true }, ...list.filter((r) => r !== first)];
 };
 const activeStar = new (require("./activestar").ActiveStar)(store.db, () => readerAdmin("/active-days"));
 // ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj): /quiz lists them and takes a topic;
@@ -3422,7 +3424,7 @@ app.get("/community", (req, res) => {
   res.send(pages.readersPage({ user: req.user, club: club.mark(req.user?.id, club.index(20).rest.slice(0, 3)), feed: social.feed({ limit: 40, shelves: true }), readers, followed: followed(req), totals: { readers: ratedTotals().readers, rated: ratedTotals().books, notes: all.filter((x) => x.entry.note).length } }));
 });
 
-// A heart under a reader's note: put or taken back; JSON for the page's script, a redirect without it.
+// «Корисно» under a reader's note: put or taken back; JSON for the page's script, a redirect without it.
 app.post("/api/note-like/:username/:id", (req, res) => {
   const id = store.resolve(req.params.id);
   const back = id ? store.href(id) : "/community";
