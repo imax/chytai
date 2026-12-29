@@ -30,6 +30,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   case by word stems (`linkForms`: «На схід від Едема», Max 2026-12-15; two words only in quotes); a one-word title at
   a sentence's start never («Звичайна історія …» is no book). Try a change on all production notes before a push.
 
+- Invisible indents (Braille blank ⠀, Hangul fillers) in a note become paragraphs (`tidyNote` in store.js): on load, on
+  save and on import; rows in the database are not rewritten until the reader edits them.
 - No reviews in Russian (Max 2026-11-23): others see a reader's note through `store.publicNote` / `publicEntry`
   (Russian paragraphs out; a Russian note keeps only its Ukrainian or English ones); the writer sees it whole on their
   own shelf. A new place that shows someone's note to others goes through it.
