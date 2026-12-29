@@ -19,7 +19,7 @@ const abs = (u) => (u && u.startsWith("/") ? ORIGIN + u : u);
 // search results (an endless set of addresses). Public pages name their canonical address instead.
 const NOINDEX = new Set(["/search", "/login", "/settings", "/welcome", "/me", "/admin", "/import"]);
 
-const { past } = require("./verbs"); // «прочитала» / «прочитав» in the form a reader chose
+const { past: verbPast } = require("./verbs"); // «прочитала» / «прочитав» in the form a reader chose
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // A title already in «» inside our «…» takes „…“ (Max, 2026-11-15: «Чорт»» on /ask).
 const nest = (t) => String(t ?? "").trim().replace(/^[«"“„](.*)[»"”“]$/s, "$1").replace(/«/g, "„").replace(/»/g, "“");
@@ -361,8 +361,8 @@ function when(e) {
 }
 // What the reader did, for the feed: «оцінка ★★★★», «читає», «хоче прочитати».
 // «Читає» alone read like a habit; the feed says «читає зараз» (Max, 2026-10-22).
-// «прочитала ★» / «прочитав»: only in the form the reader chose in /settings (verbs.js), else neutral.
-const did = (e, reader) => (e.rating != null ? `${past(reader, "оціни", "оцінка")} ${stars(e.rating, { num: false })}` : e.status === "reading" ? "читає зараз" : e.status === "read" ? past(reader, "прочита", VERB.read) : esc(VERB[e.status] || ""));
+// One rating is «оцінка ★★★★» for everyone (Max 2026-12-29); «прочитала» / «прочитав» only in the form the reader chose in /settings (verbs.js), else neutral.
+const did = (e, reader) => (e.rating != null ? `оцінка ${stars(e.rating, { num: false })}` : e.status === "reading" ? "читає зараз" : e.status === "read" ? verbPast(reader, "прочита", VERB.read) : esc(VERB[e.status] || ""));
 
 // ---- «Читаю зараз» ----
 // A reader's status (Max, 2026-10-22): the book they have in hand, under their name. Set by hand, so it
@@ -417,8 +417,8 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
   const tab = shelf && ["read", "reading", "want"].includes(shelf.status) ? `${reader.href}?shelf=${shelf.status}` : reader.href;
   // All of them 4 or more: «19 книжок з оцінкою 4+» (Max 2026-12-22), else «оцінено 19 книжок».
   const high = shelf?.rated && shelf.low >= 4;
-  const rated = past(reader, "оціни", "");
-  const verb = shelf && (shelf.rated ? rated || "оцінено" : shelf.status === "reading" ? "читає зараз" : shelf.status === "read" ? past(reader, "прочита", VERB.read) : VERB[shelf.status] || past(reader, "дода", ""));
+  const rated = verbPast(reader, "оціни", "");
+  const verb = shelf && (shelf.rated ? rated || "оцінено" : shelf.status === "reading" ? "читає зараз" : shelf.status === "read" ? verbPast(reader, "прочита", VERB.read) : VERB[shelf.status] || verbPast(reader, "дода", ""));
   if (shelf) return `<article class="feed-row shelf-row${wide ? " wide" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${shelf.best ?? ""}">
   <div><span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${high ? (rated ? `${rated} <a href="${attr(tab)}">${booksAcc(shelf.n)}</a> на 4+` : `<a href="${attr(tab)}">${books(shelf.n)}</a> з оцінкою 4+`) : verb ? `${esc(verb)} <a href="${attr(tab)}">${booksAcc(shelf.n)}</a>` :`<a href="${attr(reader.href)}">+${books(shelf.n)}</a> на полиці`}${t ? ` · ${esc(t)}` : ""}</span>
   <p class="shelf-covers">${shelf.books.map((b) => `<a href="${attr(b.href)}" title="${attr(b.title)}">${cover(b, "feed")}</a>`).join("")}${shelf.n > shelf.books.length ? `<a class="cover feed shelf-more" href="${attr(tab)}" aria-label="Уся полиця"><span>+${shelf.n - shelf.books.length}</span><span>→</span></a>` : ""}</p></div>
@@ -3001,7 +3001,7 @@ function eventPage({ og = "", e, user, owner = false, books = [], stops = [], re
   const goingLine = going && !past ? `<p class="small ev-going">${tomorrowOrLater ? (remindOff ? `Нагадування вимкнені. <form method="post" action="/calendar/remind-on" class="inline"><input type="hidden" name="back" value="${attr(C.eventPath(e))}"><button class="text-link">Увімкнути</button></form> · ` : "Нагадаємо листом за день. ") : ""}У календар: ${calLinks}</p>` : "";
   const others = goingCount - (going ? 1 : 0);
   const hide = user && (owner || e.by === user.id) ? `<form method="post" action="/calendar/${attr(encodeURIComponent(e.id))}/hide" class="inline"><button class="text-link small muted">сховати</button></form>` : "";
-  const by = e.byReader ? `${past(e.byReader, "Дода", "Додав(ла)")} <a class="text-link" href="${attr(e.byReader.href)}">${esc(e.byReader.name)}</a>` : "";
+  const by = e.byReader ? `${verbPast(e.byReader, "Дода", "Додав(ла)")} <a class="text-link" href="${attr(e.byReader.href)}">${esc(e.byReader.name)}</a>` : "";
   const foot = [by, hide].filter(Boolean).join(" · ");
   const tour = stops.length > 1 ? `<section class="block" data-block="ev-stops">${label("Усі зустрічі")}<div class="cal-lns">${stops.map((s) => `<div class="ev-stop${s.id === e.id ? " on" : ""}"><b>${esc(C.shortWhen(s))}${s.time ? `, ${esc(s.time)}` : ""}</b> ${s.id === e.id ? `<span>${[s.city, s.place].filter(Boolean).map(esc).join(" · ")}</span>` : `<a href="${attr(C.eventPath(s))}">${[s.city, s.place].filter(Boolean).map(esc).join(" · ")}</a>`}</div>`).join("")}</div></section>` : "";
   const bookRows = books.length

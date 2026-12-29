@@ -41,8 +41,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `ratedTotals()` in server.js, kept 10 minutes. The same line beside «Читачі радять» on the homepage lived one day
   (2026-12-22–23, Max: «цієї статистики достатньо на сторінці ком'юніті»).
 - The feed's verbs (`web/verbs.js`, Max 2026-12-29): a reader picks «Стать» in /settings (`readers.verb_form`: `f`, `m` or
-  empty, the default) and their lines say «прочитала», «оцінила ★★★★★», «оцінила 19 книжок на 4+», «додала 190 книжок»
-  (or «прочитав»…); empty = the neutral wording above. Never guessed, not shown on its own. Also in the Friday letter's lines
+  empty, the default) and their lines say «прочитала», «оцінила 19 книжок на 4+», «додала 190 книжок»
+  (or «прочитав»…); one rating stays «оцінка ★★★★★» for everyone (Max); empty = the neutral wording above. Never guessed, not
+  shown on its own. No letter speaks to its reader in a gendered form (checked 2026-12-29). Also in the Friday letter's lines
   of followed readers, the Club's mention letter («згадала вас») and an event's «Додала …». A changed name or form is in
   the feed at once (`social.readerChanged`). Admin and the letters to Max stay neutral.
 - /community «Схожий смак» (readers with most read books in common) was taken out on 2026-12-07 (Max: «давай цей блок
