@@ -1,12 +1,15 @@
-// «Про мене» on a reader's page /@nick (Max 2026-12-29): a few words and links to Threads, Instagram and one more place.
-// Kept in readers.about as JSON { text, threads, instagram, site }, so it goes with the account. Plain text: an address
-// typed in the words stays words, only the three link fields become links, and only to http(s).
+// «Про мене» on a reader's page /@nick (Max 2026-12-29): a few words and links to Threads, Instagram, Telegram, YouTube and one more
+// place. Kept in readers.about as JSON { text, threads, instagram, telegram, youtube, site }, so it goes with the account. Plain text: an address
+// typed in the words stays words, only the link fields become links, and only to http(s).
 const { domainToUnicode } = require("url");
 const TEXT_MAX = 400;
 const NICK = /^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/i;
 const SOCIAL = {
   threads: { name: "Threads", hosts: ["threads.com", "threads.net"], href: (n) => `https://www.threads.com/@${n}` },
   instagram: { name: "Instagram", hosts: ["instagram.com"], href: (n) => `https://www.instagram.com/${n}/` },
+  telegram: { name: "Telegram", hosts: ["t.me", "telegram.me"], nick: /^[a-z][a-z0-9_]{3,31}$/i, href: (n) => `https://t.me/${n}` },
+  // A handle may be in any alphabet; an older channel has only an address, kept as «channel/UC…», «c/name», «user/name».
+  youtube: { name: "YouTube", hosts: ["youtube.com"], nick: /^[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}._·-]{1,28}[\p{L}\p{N}\p{M}])$/u, href: (n) => `https://www.youtube.com/${n.includes("/") ? n : `@${encodeURIComponent(n)}`}` },
 };
 
 function toUrl(v) {
@@ -22,14 +25,24 @@ function toUrl(v) {
 function nickOf(kind, v) {
   const s = String(v || "").trim();
   if (!s) return "";
-  if (s.includes("/")) {
-    const u = toUrl(s);
-    if (!u || !SOCIAL[kind].hosts.includes(u.hostname.replace(/^(www|m)\./, ""))) return null;
-    const n = u.pathname.split("/")[1]?.replace(/^@/, "") || "";
-    return NICK.test(n) ? n : null;
+  const { hosts, nick = NICK } = SOCIAL[kind];
+  const ok = (n) => (nick.test(n) ? n : null);
+  // «t.me/nick», «https://…», and an old YouTube channel as it is kept («channel/UC…»)
+  const old = kind === "youtube" && s.match(/^(?:.*youtube\.com\/)?((?:channel|c|user)\/[\w.-]{1,60})\/?(?:[?#].*)?$/i);
+  if (old && (s.startsWith(old[1]) || hosts.includes(toUrl(s)?.hostname.replace(/^(www|m)\./, "")))) return old[1];
+  if (!s.includes("/")) return ok(s.replace(/^@/, ""));
+  const u = toUrl(s);
+  if (!u || !hosts.includes(u.hostname.replace(/^(www|m)\./, ""))) return null;
+  let parts;
+  try {
+    parts = u.pathname.split("/").slice(1).map(decodeURIComponent);
+  } catch {
+    return null;
   }
-  const n = s.replace(/^@/, "");
-  return NICK.test(n) ? n : null;
+  if (kind === "telegram" && parts[0] === "s") parts.shift(); // t.me/s/<channel>, its page in a browser
+  // youtube.com/watch is a video, not a channel
+  if (kind === "youtube" && !parts[0].startsWith("@")) return null;
+  return ok(parts[0].replace(/^@/, ""));
 }
 // What the form sent → { about } to keep (null when all is empty) or { error }.
 function check(body = {}) {
@@ -38,12 +51,12 @@ function check(body = {}) {
   const about = { text };
   for (const kind of Object.keys(SOCIAL)) {
     const n = nickOf(kind, body[kind]);
-    if (n == null) return { error: `${SOCIAL[kind].name}: впишіть нікнейм або адресу профілю.` };
+    if (n == null) return { error: `${SOCIAL[kind].name}: впишіть нікнейм або адресу ${kind === "youtube" ? "каналу" : "профілю"}.` };
     about[kind] = n;
   }
   const site = String(body.site || "").trim();
   const u = site && toUrl(site);
-  if (site && (!u || u.href.length > 200)) return { error: "Інше посилання: схоже, це не адреса сторінки." };
+  if (site && (!u || u.href.length > 200)) return { error: "Інше посилання: впишіть повну адресу, наприклад https://mysite.com.ua." };
   about.site = u ? u.href : "";
   return { about: Object.values(about).some(Boolean) ? about : null };
 }
@@ -54,7 +67,7 @@ const parse = (json) => {
     return null;
   }
 };
-// [[label, href]] for the page: «Threads», «Instagram», «t.me/nick».
+// [[label, href]] for the page: «Threads», «Telegram», «mysite.com.ua».
 function links(about) {
   if (!about) return [];
   const out = Object.entries(SOCIAL).filter(([k]) => about[k]).map(([k, s]) => [s.name, s.href(about[k])]);
@@ -66,4 +79,4 @@ function links(about) {
   }
   return out;
 }
-module.exports = { check, parse, links, TEXT_MAX };
+module.exports = { check, parse, links, TEXT_MAX, SOCIAL };

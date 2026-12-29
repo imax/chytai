@@ -137,7 +137,7 @@ function open(dataDir) {
   if (!db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "draw")) db.exec("ALTER TABLE readers ADD COLUMN draw TEXT");
   // Gender guessed from the name (04.11) is gone: Max 2026-11-05 found hidden tracking creepy; the data is deleted.
   if (db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "gender")) db.exec("ALTER TABLE readers DROP COLUMN gender; ALTER TABLE readers DROP COLUMN gender_set");
-  // «Про мене» on /@nick (about.js, Max 2026-12-29): JSON { text, threads, instagram, site }, null when empty.
+  // «Про мене» on /@nick (about.js, Max 2026-12-29): JSON { text, threads, instagram, telegram, youtube, site }, null when empty.
   if (!db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "about")) db.exec("ALTER TABLE readers ADD COLUMN about TEXT");
   // «Дитяча полиця» (Max, 2026-10-23): a book the reader keeps for their children, out of their own taste.
   if (!db.prepare("PRAGMA table_info(entries)").all().some((c) => c.name === "kids")) db.exec("ALTER TABLE entries ADD COLUMN kids INTEGER NOT NULL DEFAULT 0");
