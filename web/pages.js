@@ -3272,6 +3272,7 @@ function mailSettingsPage({ user, values, saved = false, calSubs = [] }) {
   ${sw("digest", "Пʼятничний дайджест", "Новинки на сайті, полиці та видавництва, на які ви підписані.")}
   ${calSubs.length ? `<p class="muted small">У ньому й книжкові події: ${calSubs.map((s) => `<a class="text-link" href="${attr(s.href)}">${esc(s.name)}</a>`).join(" · ")}. Відписатися можна на сторінці подій.</p>` : ""}
   ${sw("follow_mail", "Новий читач стежить за вами", "Лист, коли хтось уперше почне стежити за вашою полицею.")}
+  ${sw("helpful_mail", "Ваш відгук корисний", "Лист, коли читачі позначають ваш відгук корисним. Не частіше ніж раз на день.")}
   ${sw("topic_mail", "Нові теми в Клубі", "Лист, коли в Клубі зʼявляється нова тема з відповідями. Не частіше ніж раз на день.")}
   ${sw("club_mail", "Відповіді в темах Клубу", "Лист на кожну відповідь у темах, які ви почали або де відповідали.")}
   ${sw("mention_mail", "Вас згадали в Клубі", "Лист, коли хтось напише @${esc(user.username)} у темі чи коментарі.")}
@@ -4202,6 +4203,13 @@ function followMailPage({ on, action, user }) {
 <form method="post" action="${attr(action)}"><input type="hidden" name="page" value="1"><button class="btn">${on ? "Вимкнути" : "Увімкнути знову"}</button></form>
 </section>` });
 }
+function helpfulMailPage({ on, action, user }) {
+  const title = on ? "Листи знову приходять" : "Листів більше не буде";
+  return layout({ title, user, body: `<section class="auth prose"><h1>${title}</h1>
+<p>${on ? "Коли читачі позначать ваш відгук корисним, ви знову отримаєте лист." : "Листів про корисні відгуки більше не буде. Позначки під відгуками лишаються."}</p>
+<form method="post" action="${attr(action)}"><input type="hidden" name="page" value="1"><button class="btn">${on ? "Вимкнути" : "Увімкнути знову"}</button></form>
+</section>` });
+}
 function wantMailPage({ on, action, user }) {
   const title = on ? "Листи знову приходять" : "Листів більше не буде";
   return layout({ title, user, body: `<section class="auth prose"><h1>${title}</h1>
@@ -5102,6 +5110,6 @@ module.exports = {
   outsideResults,
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
   layout, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
-  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
+  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, helpfulMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
   GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
 };

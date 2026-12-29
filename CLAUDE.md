@@ -228,7 +228,7 @@ Operations: `docs/ops/production.md`, `analytics.md`, `ai.md`, `deploys.md`, `ba
 Site (`docs/site/`): `homepage.md`, `search.md` (ranking, «Може, ви шукали», Google's index), `ask.md` (/ask),
 `quiz.md`, `calendar.md` (/calendar, Telegram channels, YouScan, event sources), `diary.md` (/diary), `giveaway.md`
 (/readcember), `lists.md` (editorial lists, «Мої фаворити»), `profile-stats.md` (/@nick/stats), `notes-and-mcp.md`
-(notes, «Для себе», /mcp), `where-to-get.md` (BookFlow, MEGOGO, Сенс, publishers' shops, direct shop pages, Yakaboo
+(notes, «Для себе», /mcp), `letters.md` (follower, Club and «Корисно» letters, their daily limit), `where-to-get.md` (BookFlow, MEGOGO, Сенс, publishers' shops, direct shop pages, Yakaboo
 and «Є», «Мої книгарні й бібліотеки», formats), `catalog.md` (placeholder covers, publisher, translation pairs,
 volumes, AI passes), `reader-uploads.md`, `tekst.md` (/tekst), `market-and-map.md` (/market, /map), `og-images.md`,
 `threads-posts.md`, `theme.md` (light and dark, the footer switch). Recommendations: `docs/recommendations.md`.

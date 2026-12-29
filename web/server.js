@@ -2142,12 +2142,12 @@ app.post("/settings/places", signed, (req, res) => {
   res.redirect(back || "/settings/places?saved=1");
 });
 app.get("/settings/mail", signed, (req, res) => {
-  res.send(pages.mailSettingsPage({ user: req.user, values: { digest: digest.enabled(req.user.id), follow_mail: auth.followMailEnabled(req.user.id), mention_mail: auth.mentionMailEnabled(req.user.id), club_mail: auth.clubMailEnabled(req.user.id), topic_mail: clubMail.enabled(req.user.id), want_mail: wantMail.enabled(req.user.id) }, saved: !!req.query.saved, calSubs: calendar.subs(req.user.id).map((f) => ({ name: subName(f), href: calHref(f) })) }));
+  res.send(pages.mailSettingsPage({ user: req.user, values: { digest: digest.enabled(req.user.id), follow_mail: auth.followMailEnabled(req.user.id), mention_mail: auth.mentionMailEnabled(req.user.id), club_mail: auth.clubMailEnabled(req.user.id), topic_mail: clubMail.enabled(req.user.id), want_mail: wantMail.enabled(req.user.id), helpful_mail: personalMail.enabled(req.user.id) }, saved: !!req.query.saved, calSubs: calendar.subs(req.user.id).map((f) => ({ name: subName(f), href: calHref(f) })) }));
 });
 app.post("/settings/mail", signed, (req, res) => {
   const r = req.user, b = req.body;
-  const was = { digest: digest.enabled(r.id), follow: auth.followMailEnabled(r.id), mention: auth.mentionMailEnabled(r.id), club: auth.clubMailEnabled(r.id), "club-topic": clubMail.enabled(r.id), want: wantMail.enabled(r.id) };
-  const now = { digest: !!b.digest, follow: !!b.follow_mail, mention: !!b.mention_mail, club: !!b.club_mail, "club-topic": !!b.topic_mail, want: !!b.want_mail };
+  const was = { digest: digest.enabled(r.id), follow: auth.followMailEnabled(r.id), mention: auth.mentionMailEnabled(r.id), club: auth.clubMailEnabled(r.id), "club-topic": clubMail.enabled(r.id), want: wantMail.enabled(r.id), helpful: personalMail.enabled(r.id) };
+  const now = { digest: !!b.digest, follow: !!b.follow_mail, mention: !!b.mention_mail, club: !!b.club_mail, "club-topic": !!b.topic_mail, want: !!b.want_mail, helpful: !!b.helpful_mail };
   for (const k of Object.keys(was)) mailLog.switched(k, r.id, was[k], now[k]);
   digest.setEnabled(req.user.id, !!req.body.digest);
   auth.setFollowMail(req.user.id, !!req.body.follow_mail);
@@ -2155,6 +2155,7 @@ app.post("/settings/mail", signed, (req, res) => {
   auth.setClubMail(req.user.id, !!req.body.club_mail);
   clubMail.setEnabled(req.user.id, !!req.body.topic_mail);
   wantMail.setEnabled(req.user.id, !!req.body.want_mail);
+  personalMail.setEnabled(req.user.id, !!req.body.helpful_mail);
   res.redirect("/settings/mail?saved=1");
 });
 // «Вийти на всіх пристроях» (security review 2026-11-04, Max OK): every session here ends, this one too, and the
@@ -2175,6 +2176,7 @@ function deleteAccount(id, { fromReader = false } = {}) {
   lists.forgetReader(id);
   club.forgetReader(id);
   noteLikes.forgetReader(id);
+  personalMail.forgetReader(id);
   mcp.forgetReader(id);
   places.remove(store.db, id);
   if (!fromReader) readerSignOut(id);
@@ -2851,6 +2853,9 @@ const clubMail = new ClubMail({ store, auth, club, digest, site: SITE, ownerId: 
 // Off from 2026-11-10, back since 2026-12-26 (Max).
 bg.every("club-topic-mail", 5 * 60 * 1000, () => clubMail.run(), { db: store.db, first: 3 * 60 * 1000 });
 if (bg.background) digest.schedule();
+// «Ваш відгук позначили корисним», and the day's limit for letters about a reader's own things (personalmail.js, Max 2026-12-29).
+const personalMail = new (require("./personalmail").PersonalMail)({ store, auth, mailLog, noteLikes, digest, site: SITE });
+bg.every("personal-mail", 30 * 60 * 1000, () => personalMail.run(), { db: store.db, first: 6 * 60 * 1000 });
 // «Книжка з вашого «Хочу прочитати» тепер є» (wantmail.js): once a day, a letter of its own (Max, 2026-10-25).
 const wantMail = new (require("./wantmail").WantMail)({ store, auth, digest, site: SITE, ownerId: OWNER_ID, to: process.env.WEB_WANTMAIL_TO === "owner" ? "owner" : "all" });
 if (bg.background) wantMail.schedule();
@@ -3468,6 +3473,7 @@ app.post("/api/follow/:username", signed, (req, res) => {
 async function followMail(follower, target) {
   const off = `${SITE}/follow-mail/unsubscribe/${encodeURIComponent(target.id)}/${digest.token(target.id)}`;
   const subject = `${follower.name} тепер стежить за вашою полицею`;
+  if (personalMail.hold(target, "follow", subject, follower.href)) return;
   const text = [
     `${follower.name} (chytai.org.ua/@${follower.username}) тепер стежить за вашою полицею на Chytai: ваші оцінки й нотатки будуть у них першими в стрічці.`,
     ``,
@@ -3492,6 +3498,17 @@ const followMailSwitch = (req, res, on) => {
 app.get("/follow-mail/unsubscribe/:id/:token", (req, res) => followMailSwitch(req, res, false));
 app.post("/follow-mail/unsubscribe/:id/:token", (req, res) => followMailSwitch(req, res, false));
 app.post("/follow-mail/resubscribe/:id/:token", (req, res) => followMailSwitch(req, res, true));
+const helpfulMailSwitch = (req, res, on) => {
+  const reader = auth.reader(req.params.id);
+  if (!reader || !digest.check(reader.id, req.params.token)) return res.status(404).send(pages.messagePage({ title: "Посилання не підходить", text: "Вимкнути листи можна в налаштуваннях.", user: req.user }));
+  mailLog.switched("helpful", reader.id, personalMail.enabled(reader.id), on);
+  personalMail.setEnabled(reader.id, on);
+  if (req.method === "POST" && !req.body.page) return res.type("text").send("OK");
+  res.send(pages.helpfulMailPage({ on, action: `/helpful-mail/${on ? "unsubscribe" : "resubscribe"}/${encodeURIComponent(reader.id)}/${req.params.token}`, user: req.user }));
+};
+app.get("/helpful-mail/unsubscribe/:id/:token", (req, res) => helpfulMailSwitch(req, res, false));
+app.post("/helpful-mail/unsubscribe/:id/:token", (req, res) => helpfulMailSwitch(req, res, false));
+app.post("/helpful-mail/resubscribe/:id/:token", (req, res) => helpfulMailSwitch(req, res, true));
 const wantMailSwitch = (req, res, on) => {
   const reader = auth.reader(req.params.id);
   if (!reader || !digest.check(reader.id, req.params.token)) return res.status(404).send(pages.messagePage({ title: "Посилання не підходить", text: "Вимкнути листи можна в налаштуваннях.", user: req.user }));
@@ -3759,7 +3776,9 @@ app.post("/api/lists/comments/:cid/delete", signed, (req, res) => {
 // ---- «Клуб Chytai» (club.js): /club, its topics and replies ----
 // «@username» in a Club text mails that reader (Max, 2026-11-01: «тегаєш Марінку, і їй приходить імейл»): not oneself,
 // not a reader who switched these letters off, at most 5 a hour from one reader to another.
+// Over the day's limit a letter waits for the summary (personalmail.js), here and in replyMails.
 // `before`: the words as they were (an edit), whose readers already got their letter.
+const oneLine = (text) => ((s) => (s.length > 200 ? s.slice(0, 200).replace(/\s+\S*$/, "") + "…" : s))(String(text).replace(/\s+/g, " ").trim());
 function mentionMails(req, text, { where, href, before = "" }) {
   const mentioned = verbs.past(req.user, "згада", "згадав(ла)");
   const mailed = new Set();
@@ -3767,6 +3786,8 @@ function mentionMails(req, text, { where, href, before = "" }) {
   for (const u of mentionsIn(text).filter((u) => !had.has(u)).slice(0, 10)) {
     const r = auth.byUsername(u);
     if (!r || r.id === req.user.id || !r.email || r.mention_mail === 0 || auth.tooMany(`mention:${req.user.id}:${r.id}`, 5)) continue;
+    mailed.add(r.id);
+    if (personalMail.hold(r, "mention", `${req.user.name} ${mentioned} вас ${where}: ${oneLine(text)}`, href)) continue;
     const off = `${SITE}/mention-mail/unsubscribe/${encodeURIComponent(r.id)}/${digest.token(r.id)}`;
     const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) ${mentioned} вас у Клубі Chytai ${where}:`, "", String(text).trim().slice(0, 600), "", `Відповісти: ${SITE}${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
     const M = require("./mailhtml");
@@ -3775,7 +3796,6 @@ function mentionMails(req, text, { where, href, before = "" }) {
       .send(r.email, `${req.user.name} ${mentioned} вас у Клубі Chytai`, require("./admin").mailLinks(body, SITE, "mention"), { kind: "mention", html: require("./admin").mailLinks(html, SITE, "mention", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
       .then(() => console.log(`mention mail: @${req.user.username} → @${r.username}`))
       .catch((e) => console.log(`mention mail to @${r.username} failed: ${e.message}`));
-    mailed.add(r.id);
   }
   return mailed;
 }
@@ -3786,6 +3806,8 @@ function replyMails(req, t, postId, text, skip = new Set()) {
   for (const id of club.watchers(t.id)) {
     const r = auth.reader(id);
     if (!r || r.id === req.user.id || skip.has(r.id) || !r.email || r.club_mail === 0) continue;
+    mailed.add(r.id);
+    if (personalMail.hold(r, "club", `${req.user.name} у темі «${t.title}»: ${oneLine(text)}`, `${t.href}#p-${postId}`)) continue;
     const off = `${SITE}/club-mail/unwatch/${encodeURIComponent(t.id)}/${encodeURIComponent(r.id)}/${digest.token(r.id)}`;
     const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) у темі «${t.title}»:`, "", String(text).trim().slice(0, 1500), "", `Відповісти: ${SITE}${t.href}#p-${postId}`, "", `Не стежити за цією темою: ${off}`, `Усі листи Клубу: ${SITE}/settings/mail`].join("\n");
     const M = require("./mailhtml");
@@ -3794,7 +3816,6 @@ function replyMails(req, t, postId, text, skip = new Set()) {
       .send(r.email, `Клуб Chytai: ${t.title}`, require("./admin").mailLinks(body, SITE, "club"), { kind: "club", html: require("./admin").mailLinks(html, SITE, "club", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
       .then(() => console.log(`club mail: «${t.title}» → @${r.username}`))
       .catch((e) => console.log(`club mail to @${r.username} failed: ${e.message}`));
-    mailed.add(r.id);
   }
   return mailed;
 }

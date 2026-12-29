@@ -26,6 +26,8 @@ const KINDS = [
   ["club", "Відповідь у темі Клубу"],
   ["mention", "Згадка в Клубі"],
   ["follow", "Хтось стежить"],
+  ["helpful", "Відгук корисний"],
+  ["summary", "Решта новин за день"],
   ["chat", "Чат"],
   ["code", "Код входу"],
   ["giveaway", "Переможцю розіграшу"],
@@ -69,6 +71,10 @@ class MailLog {
   room(reader, now = new Date()) {
     const n = this.db.prepare(`SELECT COUNT(*) AS n FROM mail_log WHERE reader = ? AND day = ? AND kind IN (${OPTIONAL.map(() => "?").join(",")})`).get(reader, dayOf(now), ...OPTIONAL).n;
     return n < CAP;
+  }
+  // Letters of these kinds the reader got today (personalmail.js).
+  today(reader, kinds, now = new Date()) {
+    return this.db.prepare(`SELECT COUNT(*) AS n FROM mail_log WHERE reader = ? AND day = ? AND kind IN (${kinds.map(() => "?").join(",")})`).get(reader, dayOf(now), ...kinds).n;
   }
   // The «Листи» block's rows for the last `days` days: sent, readers, came back to the site, switched off.
   stats(days = 7, now = new Date()) {
