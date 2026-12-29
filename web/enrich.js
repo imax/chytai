@@ -441,6 +441,7 @@ async function searchOpenLibrary(q, { fetchImpl = fetch, limit = 6 } = {}) {
 // Books by a reader's search words in Google Books (Max, 2026-10-30: a search that found nothing on Chytai shows the
 // books that exist elsewhere). Google knows Ukrainian books Open Library doesn't. Kept an hour; a failure gives nothing.
 // Russian editions are left out (our search rejects them too).
+let googleDown = 0;
 async function searchGoogle(q, key, { fetchImpl = fetchV6, limit = 5 } = {}) {
   q = String(q || "").trim().slice(0, 100);
   if (q.length < 2 || !key) return [];
@@ -464,7 +465,9 @@ async function searchGoogle(q, key, { fetchImpl = fetchV6, limit = 5 } = {}) {
       list.push({ title: [v.title, v.subtitle].filter(Boolean).join(": ").slice(0, 200), author, cover: thumb ? thumb.replace(/^http:/, "https:").replace(/&edge=curl/, "") : "", isbns: cleanIsbns((v.industryIdentifiers || []).map((i) => i.identifier)), published: year > 1400 ? year : null, language: GLANG[v.language] || "", lang: v.language || "", google: (v.canonicalVolumeLink || v.infoLink || "").replace(/^http:/, "https:") });
       if (list.length >= limit) break;
     }
-  } catch {
+  } catch (e) {
+    // Said once an hour: with the daily quota spent Google was silent here and nothing told us (2026-12-29).
+    if (Date.now() - googleDown > 3600e3) (googleDown = Date.now()), console.error(`google books search: ${String(e.message).replaceAll(key, "…")}`);
     return [];
   }
   if (found.size > 500) found.clear();

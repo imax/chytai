@@ -4583,7 +4583,23 @@ function nameFit(nq) {
     return fit;
   };
 }
-function searchAll(req, q) {
+// A query that found nothing, asked again in other words (Max 2026-12-29, the log of empty searches): without what
+// isn't the book's name («книга гаррі поттер…», «видавництво …», «… by emily oster», «… книга 1:», «(оригінальна
+// назва …)»), or typed on the wrong keyboard («іещкн» is story, «rfdf» is кава).
+const FILLER = new Set("книга книги книгу книжка книжки книжку роман автор авторка видавництво видавництва читати онлайн скачати безкоштовно купити аудіокнига pdf epub fb2 by book novel".split(" "));
+function plainQuery(q) {
+  const s = String(q).replace(/[([].*$/, " ").replace(/(^|[^\p{L}])(?:книга|том|частина|book|vol\.?)\s*№?\s*\d+(?!\p{L})/giu, "$1 ");
+  const words = normQ(s).split(" ").filter((w) => w && !FILLER.has(w));
+  return words.some((w) => w.length >= 3) ? words.join(" ") : "";
+}
+const KEYS_EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+const KEYS_UK = "йцукенгшщзхїфівапролджєячсмитьбю";
+function otherKeyboard(q) {
+  const s = String(q).toLowerCase();
+  const [from, to] = /[а-яіїєґ]/.test(s) ? [KEYS_UK, KEYS_EN] : [KEYS_EN, KEYS_UK];
+  return [...s].map((c) => (from.includes(c) ? to[from.indexOf(c)] : c)).join("");
+}
+function searchAll(req, q, again = false) {
   if (!q) return {};
   const nq = normQ(q);
   const tag = [...new Set(store.library(OWNER_ID).flatMap((r) => r.book.tags || []))].find((t) => t === nq) || "";
@@ -4666,7 +4682,20 @@ function searchAll(req, q) {
   let near = [];
   let nearAuthors = [];
   let nearShelves = [];
-  if (!hits.length && !authorsFound.length && !readersFound.length && !shelvesFound.length && !listsFound.length && terms.length >= 2) {
+  const nothing = !hits.length && !authorsFound.length && !readersFound.length && !shelvesFound.length && !listsFound.length;
+  if (nothing && !again) {
+    const plain = plainQuery(q);
+    if (plain && plain !== nq) {
+      const r = searchAll(req, plain, true);
+      if (foundCount(r)) return r;
+    }
+    // The other keyboard only when it names something whole: «геката» is no «utrfnf».
+    if (nq.length >= 4) {
+      const r = searchAll(req, otherKeyboard(q), true);
+      if (r.hits?.some((h) => h.whole) || r.authors?.some((a) => a.fit === 2)) return r;
+    }
+  }
+  if (nothing && !again && terms.length >= 2) {
     // A word fewer books have weighs more: «історія українського мистецтва» is about «мистецтва» first (2026-11-16).
     const score = new Map();
     const weight = new Map();
@@ -4738,10 +4767,31 @@ app.get("/api/search", (req, res) => {
   res.set("Cache-Control", "no-store").send(pages.searchResults({ q, user: req.user, ...results }));
 });
 // Books that exist but are not on Chytai, for a search that found none here (pages.outsideResults; Max, 2026-10-30):
-// the known works of our authors (Wikidata), then Google Books and Open Library, five at most, none we have after all.
+// book.ua (the only one that knows new Ukrainian books well, Max 2026-12-29: «я тітуба»), the known works of our authors
+// (Wikidata), then Google Books and Open Library, five at most, none we have after all.
 // No Claude here: a search costs nothing.
+const bookuaSeen = new Map(); // query -> { at, list }, an hour
+async function bookuaFor(q) {
+  const had = bookuaSeen.get(q);
+  if (had && Date.now() - had.at < 3600e3) return had.list;
+  let hits;
+  try {
+    hits = await catalogs.bookuaSearch(q, { timeout: 6000 });
+  } catch (e) {
+    console.error(`search outside: book.ua: ${e.message}`);
+    return [];
+  }
+  const list = hits
+    .filter((h) => /українськ|англійськ/i.test(h.language) && h.format !== "Аудіо")
+    .map((h) => ({ title: h.title.replace(/^«([^»]+)»/, "$1"), author: h.author, cover: /^https:\/\/i\.book\.ua\//.test(h.cover) ? h.cover : "", isbns: h.isbn ? [h.isbn] : [], published: h.year || null, bookua: h.url, language: /українськ/i.test(h.language) ? "українська" : "англійська" }))
+    .filter((b) => !isRussian(b) && !catalogs.isAdult(b));
+  if (bookuaSeen.size > 500) bookuaSeen.clear();
+  bookuaSeen.set(q, { at: Date.now(), list });
+  return list;
+}
 app.get("/api/search/outside", async (req, res) => {
-  const q = String(req.query.q || "").trim().slice(0, 100);
+  const asked = String(req.query.q || "").trim().slice(0, 100);
+  const q = plainQuery(asked) || asked;
   const out = [];
   const seen = new Set();
   const put = (b) => {
@@ -4753,10 +4803,11 @@ app.get("/api/search/outside", async (req, res) => {
     out.push(b);
   };
   if (q.length >= 2) {
-    for (const w of authors.findKnown(store, q)) if (!w.books.length) put({ title: w.uk, author: w.author, href: w.href, published: w.year || null, qid: w.qid, from: "Wikidata" });
-    const [google, ol] = await Promise.all([
-      Promise.race([enrich.searchGoogle(q, process.env.GOOGLE_BOOKS_KEY || ""), new Promise((r) => setTimeout(() => r([]), 6000))]),
-      Promise.race([enrich.searchOpenLibrary(q, { limit: 4 }), new Promise((r) => setTimeout(() => r([]), 6000))]),
+    const late = () => new Promise((r) => setTimeout(() => r([]), 6000));
+    const [bookua, google, ol] = await Promise.all([
+      Promise.race([bookuaFor(q), late()]),
+      Promise.race([enrich.searchGoogle(q, process.env.GOOGLE_BOOKS_KEY || ""), late()]),
+      Promise.race([enrich.searchOpenLibrary(q, { limit: 4 }), late()]),
     ]);
     // Only what the words name (Max 2026-10-30: «метод казана» got a Tatar anthology from Google): every word typed
     // starts a word of the title or the author, give or take a Ukrainian ending; no Russian titles.
@@ -4765,6 +4816,8 @@ app.get("/api/search/outside", async (req, res) => {
       const words = folded(`${b.title} ${b.author}`).split(" ");
       return !/[ыэъё]/i.test(b.title) && terms.every((t) => words.some((w) => w.startsWith(t.length >= 5 ? t.slice(0, t.length - 2) : t)));
     };
+    for (const b of bookua.filter(named)) put({ ...b, from: "book.ua" });
+    for (const w of authors.findKnown(store, q)) if (!w.books.length) put({ title: w.uk, author: w.author, href: w.href, published: w.year || null, qid: w.qid, from: "Wikidata" });
     // Only Ukrainian or English (Max 2026-11-23, bot №43: a German «Call the Midwife» became a book here): Google's
     // edition language; Open Library's work languages, or none given and a Cyrillic title.
     const ukEn = (b) => (b.langs ? b.langs.some((l) => l === "eng" || l === "ukr") || (!b.langs.length && /[а-яіїєґ]/i.test(b.title)) : b.lang === "en" || b.lang === "uk");
@@ -4772,7 +4825,7 @@ app.get("/api/search/outside", async (req, res) => {
     for (const b of ol.filter((b) => named(b) && ukEn(b))) put({ ...b, from: "Open Library" });
   }
   admin.event(req, req.user?.id, "outside", out.length ? "shown" : "none");
-  res.set("Cache-Control", "no-store").send(pages.outsideResults({ q, user: req.user, books: out, after: req.query.after === "1" }));
+  res.set("Cache-Control", "no-store").send(pages.outsideResults({ q: asked, user: req.user, books: out, after: req.query.after === "1" }));
 });
 // A book from outside picked in search (pages.outsideResults): made here (or found, if we have it after all) and opened.
 // Guests too (Max, 2026-10-30: «якщо чувак на неї клікає, то ми автоматично створюємо цю сторінку»), at most ten new
@@ -4797,12 +4850,16 @@ app.post("/api/search/open", (req, res) => {
   if (opened.size > 5000) opened.clear();
   const links = [];
   if (/^https:\/\/(books\.google\.[a-z.]+|play\.google\.com)\//.test(p.google || "")) links.push({ label: "Google Books", url: p.google });
+  // The shop's page and the edition's language come from our own copy of the answer, not from the form.
+  const bookua = p.from === "book.ua" && [...bookuaSeen.values()].flatMap((x) => x.list).find((b) => b.title === book.title && b.author === book.author);
+  if (bookua) links.push({ label: "book.ua", url: bookua.bookua });
   if (/^Q\d+$/.test(p.qid || "")) links.push({ label: "Wikidata", url: `https://www.wikidata.org/wiki/${p.qid}` });
   const made = store.addBook({
     ...book,
-    cover: /^https:\/\/(covers\.openlibrary\.org|books\.google\.[a-z.]+|books\.googleusercontent\.com)\//.test(p.cover || "") ? p.cover : "",
+    cover: /^https:\/\/(covers\.openlibrary\.org|books\.google\.[a-z.]+|books\.googleusercontent\.com|i\.book\.ua)\//.test(p.cover || "") ? p.cover : "",
     links,
     source: "search",
+    ...(bookua ? { language: bookua.language } : {}),
     ...(/^\/works\/OL\w+$/.test(p.ol || "") ? { ol: p.ol } : {}),
     ...(Number(p.published) ? { published: Number(p.published) } : {}),
   });

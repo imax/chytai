@@ -38,6 +38,10 @@ class NewBooks {
   async run() {
     if (this.running || this.busy()) return null;
     const db = this.db;
+    // Books whose checks Anthropic refused for the month's spend limit are asked again an hour later (2026-12-29: 420
+    // books of an ad's morning went through with every check failed, and nothing would have come back to them).
+    const hour = 3600 * 1000;
+    db.prepare("UPDATE book_queue SET done = NULL WHERE done >= ? AND done < ? AND steps LIKE '%usage limits%'").run(new Date(Date.now() - 7 * 24 * hour).toISOString(), new Date(Date.now() - hour).toISOString());
     const today = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
     const done = db.prepare("SELECT count(*) AS n FROM book_queue WHERE done >= ?").get(today).n;
     if (done >= DAILY) return null;
