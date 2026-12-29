@@ -480,9 +480,9 @@
     });
     ta.addEventListener("blur", () => setTimeout(close, 150));
   }
-  // The heart under a reader's note: sent in the background; without an answer the form goes the plain way.
+  // «Корисно» under a reader's note: sent in the background; without an answer the form goes the plain way.
   document.addEventListener("submit", async (e) => {
-    const f = e.target.closest("form.like");
+    const f = e.target.closest("form.helpful-form");
     if (!f) return;
     e.preventDefault();
     const b = f.querySelector("button");
@@ -493,7 +493,7 @@
     if (r?.out) return f.submit();
     if (!r) return;
     b.setAttribute("aria-pressed", String(r.mine));
-    b.querySelector("span").textContent = r.n || "";
+    b.querySelector("[data-n]").textContent = r.n ? ` · ${r.n}` : "";
   });
   // Reactions under a Club answer: sent in the background, the row redrawn from the answer.
   document.addEventListener("submit", async (e) => {

@@ -397,17 +397,23 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .review blockquote:not(.open) { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .review p + p { margin-top: 0.6em; }
 .review blockquote a { text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 3px; }
-.review .said { margin-top: 8px; }
 .note-more { display: block; margin-top: 8px; }
 .note-more[hidden] { display: none; }
-/* The heart under a reader's note; a finger's height, pulled in so that the row stays as tight. */
-.like { margin: 4px 0 -8px; font: 14px var(--sans); color: var(--muted); }
-.like > * { vertical-align: middle; }
-.like a, .like button { display: inline-flex; align-items: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
-p.like:not(:has(a)) { display: flex; align-items: center; gap: 6px; min-height: 40px; }
-.like svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
-.like a:hover, .like button:hover, .like [aria-pressed="true"] { color: var(--accent); }
-.like [aria-pressed="true"] svg { fill: currentColor; }
+/* The author's line with «Корисно» at its end; on a phone the line stands in two rows beside the button. */
+.review-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.review .review-foot .said { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.top-note { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; font-size: 13.5px; font-weight: 600; color: var(--accent); }
+.top-note svg, .helpful svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.helpful { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: none; min-height: 36px; font-size: 13.5px; white-space: nowrap; }
+.btn.helpful { padding: 0 16px; border-color: var(--muted); }
+.btn.helpful:hover { background: transparent; border-color: var(--accent); color: var(--accent); }
+.btn.helpful[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.helpful.own { color: var(--muted); }
+@media (max-width: 640px) {
+  .btn.helpful { min-height: 44px; }
+  .review-foot .wide { display: none; }
+  .review-foot .what { display: block; }
+}
 .others { margin-top: 18px; border-top: 1px solid var(--rule); }
 .reader-group b { font-weight: 500; }
 .reader-group { padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.65; }

@@ -1,6 +1,6 @@
-// Hearts under readers' notes (Max, 2026-12-27: «можливість оцінювати відгуки … щоб в перспективі показувати most
-// liked»): one a reader, no dislikes, never one's own note, no letters about them. A note is an entry's, so a like
-// is kept by its author and book; `at` is there for a «most liked» of a week or a month later.
+// «Корисно» under readers' notes (Max, 2026-12-29, hearts before that): one a reader, no «не корисно», never one's own
+// note, no letters about them. The most helpful note goes first on the book page (withLikes in server.js). A note is an entry's, so a like
+// is kept by its author and book; `at` is there for a «most helpful» of a week or a month later.
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS note_likes (author TEXT NOT NULL, book TEXT NOT NULL, reader TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (author, book, reader));
 CREATE INDEX IF NOT EXISTS note_likes_reader ON note_likes (reader);

@@ -395,16 +395,16 @@ function aboutMe(about, { own = false } = {}) {
 // One short line for lists of readers (/community): «зараз читає Цирцея, The Road».
 const nowLine = (now) => (now?.books.length ? `<p class="now-line"><span class="muted">зараз читає</span> ${now.books.map(({ book }) => `<a href="${attr(book.href)}">${esc(book.title)}</a>`).join(", ")}</p>` : "");
 
-// The heart under a reader's note, only on the book page, where the note can be read whole, never under an excerpt in
-// a feed (notelikes.js; Max 2026-12-27): «♡», then «♥ 3». A guest's leads to the
-// sign-in; under one's own note only the number, when there is one. Works without the script; app.js sends it in the background.
-const HEART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.3-8.5 11.3z"/></svg>`;
-function heart(like, user, back) {
+// «Корисно» in the author's line of a reader's note, only on the book page, where the note can be read whole
+// (notelikes.js; Max 2026-12-29, variant А): the number after the first vote. A guest's leads to the sign-in; one's own
+// note shows only the number. Works without the script; app.js sends it in the background.
+const THUMB = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V20M7 10.5l4.2-7a2.3 2.3 0 0 1 2.3 2.7l-.6 3.3h5.6a2 2 0 0 1 2 2.4l-1.3 6.5a2 2 0 0 1-2 1.6H7M7 10.5H3.5V20H7"/></svg>`;
+function helpful(like, user, back) {
   if (!like) return "";
-  const inner = `${HEART}<span>${like.n || ""}</span>`;
-  if (like.own) return like.n ? `<p class="like" title="Подобається читачам">${inner}</p>` : "";
-  if (!user) return `<p class="like"><a rel="nofollow" href="/login?next=${encodeURIComponent(back)}" aria-label="Подобається" title="Подобається">${inner}</a></p>`;
-  return `<form class="like" method="post" action="/api/note-like/${encodeURIComponent(like.who)}/${encodeURIComponent(like.book)}"><button aria-label="Подобається" title="Подобається" aria-pressed="${like.mine}">${inner}</button></form>`;
+  const inner = `${THUMB}<span>Корисно<span data-n>${like.n ? ` · ${like.n}` : ""}</span></span>`;
+  if (like.own) return like.n ? `<span class="helpful own">${inner}</span>` : "";
+  if (!user) return `<a class="btn helpful" rel="nofollow" href="/login?next=${encodeURIComponent(back)}">${inner}</a>`;
+  return `<form class="helpful-form" method="post" action="/api/note-like/${encodeURIComponent(like.who)}/${encodeURIComponent(like.book)}"><button class="btn helpful" aria-pressed="${like.mine}">${inner}</button></form>`;
 }
 
 // One line of the activity feed. `wide` is the /community layout (who first, then the book).
@@ -786,11 +786,11 @@ function twins(book, list = book.twins || book.translations || []) {
 const NOTE_MORE = `<button class="text-link small note-more" data-note-more hidden>Читати далі</button>`;
 const readerWhat = ({ entry: e, now }) => [now ? "читає зараз" : "", e.status && !now ? VERB[e.status] + (e.status === "read" && e.year ? ` у ${e.year}` : "") : "", e.copy ? (COPY[e.copy] || "").toLowerCase() : "", e.kids ? "для дітей" : "", e.via ? `як «${e.via.title}»` : ""].filter(Boolean).join(", ");
 // A reader's note, all of them in one look: the text, under it «— Макс І ★★★★★ 5, прочитано у 2026, на папері».
-function review(r, id, like = "") {
+function review(r, id, vote = "") {
   const { name, href, entry: e } = r;
   const what = readerWhat(r);
-  return `<div class="review"><blockquote data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
-<p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>${like}</div>`;
+  return `<div class="review">${r.top ? `<p class="top-note">${THUMB}Найкорисніший відгук</p>` : ""}<blockquote data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
+<div class="review-foot"><p class="said"><span class="wide">— </span><a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `<span class="wide">, </span><span class="what">${esc(what)}</span>` : ""}</p>${vote}</div></div>`;
 }
 // «Відгуки», the same heading on every book: notes one by one, then the names: who rated it, who read it without a
 // rating, who wants to. Who reads it now or has it with no status is not named, and with nothing to show there is no
@@ -805,7 +805,7 @@ function bookReaders(list, book, user) {
   if (!notes.length && !groups.length) return "";
   return `<section class="block" data-block="readers">
       ${label("Відгуки")}
-      <div class="book-readers">${notes.map((r) => review(r, book.id, heart(r.like, user, book.href))).join("")}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}</div>
+      <div class="book-readers">${notes.map((r) => review(r, book.id, helpful(r.like, user, book.href))).join("")}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}</div>
     </section>`;
 }
 
