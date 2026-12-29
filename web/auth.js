@@ -118,7 +118,7 @@ class Auth {
     const r = this.reader(id);
     if (!r) return null;
     const next = { ...r, ...patch };
-    this.db.prepare("UPDATE readers SET email = ?, username = ?, name = ? WHERE id = ?").run(next.email, next.username, next.name, id);
+    this.db.prepare("UPDATE readers SET email = ?, username = ?, name = ?, verb_form = ? WHERE id = ?").run(next.email, next.username, next.name, next.verb_form || "", id);
     return this.reader(id);
   }
   // Everything of theirs goes: entries, subscriptions, sessions, follows both ways, the row.
@@ -306,7 +306,7 @@ class Auth {
   verify(email, code) {
     // A wrong code a day per address at most FAILS_DAY times, whatever new codes were asked for: six digits
     // can't be guessed in that many tries.
-    if (this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000, { add: false })) return { error: "Забагато невдалих спроб. Напишіть нам: ischenko@gmail.com." };
+    if (this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000, { add: false })) return { error: "Забагато невдалих спроб. Напишіть нам: chytai.org.ua/help." };
     const review = this.reviewCode(email);
     if (review) {
       if (String(code).replace(/\D/g, "") !== review) return this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000), { error: "Код не підходить." };

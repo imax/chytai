@@ -19,6 +19,7 @@ const abs = (u) => (u && u.startsWith("/") ? ORIGIN + u : u);
 // search results (an endless set of addresses). Public pages name their canonical address instead.
 const NOINDEX = new Set(["/search", "/login", "/settings", "/welcome", "/me", "/admin", "/import"]);
 
+const { past: verbPast } = require("./verbs"); // «прочитала» / «прочитав» in the form a reader chose
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // A title already in «» inside our «…» takes „…“ (Max, 2026-11-15: «Чорт»» on /ask).
 const nest = (t) => String(t ?? "").trim().replace(/^[«"“„](.*)[»"”“]$/s, "$1").replace(/«/g, "„").replace(/»/g, "“");
@@ -41,6 +42,7 @@ const count = (n, one, few, many) => `${n} ${plural(n, one, few, many)}`;
 const uk = (n) => String(n).replace(".", ",");
 const BOOKS = ["книжка", "книжки", "книжок"];
 const books = (n) => count(n, ...BOOKS);
+const booksAcc = (n) => count(n, "книжку", "книжки", "книжок"); // after a verb: «додала 271 книжку»
 
 // «Покинуто» (a reader's idea, 2026-10-21): a book put down for good. Not read, and quiet: it stays on the
 // reader's shelf, public like the other tabs (Max, 2026-10-22), but never reaches the feed, the letters, a
@@ -359,7 +361,8 @@ function when(e) {
 }
 // What the reader did, for the feed: «оцінка ★★★★», «читає», «хоче прочитати».
 // «Читає» alone read like a habit; the feed says «читає зараз» (Max, 2026-10-22).
-const did = (e) => (e.rating != null ? `оцінка ${stars(e.rating, { num: false })}` : e.status === "reading" ? "читає зараз" : esc(VERB[e.status] || ""));
+// One rating is «оцінка ★★★★» for everyone (Max 2026-12-29); «прочитала» / «прочитав» only in the form the reader chose in /settings (verbs.js), else neutral.
+const did = (e, reader) => (e.rating != null ? `оцінка ${stars(e.rating, { num: false })}` : e.status === "reading" ? "читає зараз" : e.status === "read" ? verbPast(reader, "прочита", VERB.read) : esc(VERB[e.status] || ""));
 
 // ---- «Читаю зараз» ----
 // A reader's status (Max, 2026-10-22): the book they have in hand, under their name. Set by hand, so it
@@ -399,13 +402,18 @@ function heart(like, user, back) {
   return `<form class="like" method="post" action="/api/note-like/${encodeURIComponent(like.who)}/${encodeURIComponent(like.book)}"><button aria-label="Подобається" title="Подобається" aria-pressed="${like.mine}">${inner}</button></form>`;
 }
 
+// The start of a note in a feed line: a tap anywhere on it opens the whole note on the book page (Max 2026-12-29).
+// The link lies over the text, not around it: a note may have links of its own, they stay above it.
+const noteId = (href) => `note-${href.split("@").pop()}`;
+const feedNote = (reader, e, book) => (e.note ? `<p class="note">${noteOf(e, book.id)}<a class="note-go" data-ev="note" href="${attr(`${book.href}#${noteId(reader.href)}`)}" aria-label="Увесь відгук"></a></p>` : "");
+
 // One line of the activity feed. `wide` is the /community layout (who first, then the book).
 // A line for several volumes of a series (social.feed folds them) is named by the series: «Dungeon Crawler
 // Carl · серія, 8 книг».
 function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide = false, followed = null } = {}) {
   const t = when(e);
-  // A shelf brought in one go (social.feed `shelves`): «Oleksandr +190 книжок на полиці · вчора» (no «додав»: a
-  // reader's gender is never guessed, Max 2026-11-23) and a few of its covers, in the look of the other lines
+  // A shelf brought in one go (social.feed `shelves`): «Oleksandr +190 книжок на полиці · вчора» («додав 190 книжок»
+  // only when the reader chose the form in /settings, Max 2026-12-29) and a few of its covers, in the look of the other lines
   // (Max, 2026-11-02: no heading), and after them a
   // tile «+185 →» to the shelf, as tapping the name is not obvious. A reader's rows of one day with one status
   // look the same: «Oleh хоче прочитати 6 книжок · сьогодні», «Oleh прочитано 40 книжок · сьогодні».
@@ -414,16 +422,17 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
   const tab = shelf && ["read", "reading", "want"].includes(shelf.status) ? `${reader.href}?shelf=${shelf.status}` : reader.href;
   // All of them 4 or more: «19 книжок з оцінкою 4+» (Max 2026-12-22), else «оцінено 19 книжок».
   const high = shelf?.rated && shelf.low >= 4;
-  const verb = shelf && (shelf.rated ? "оцінено" : shelf.status === "reading" ? "читає зараз" : VERB[shelf.status] || "");
+  const rated = verbPast(reader, "оціни", "");
+  const verb = shelf && (shelf.rated ? rated || "оцінено" : shelf.status === "reading" ? "читає зараз" : shelf.status === "read" ? verbPast(reader, "прочита", VERB.read) : VERB[shelf.status] || verbPast(reader, "дода", ""));
   if (shelf) return `<article class="feed-row shelf-row${wide ? " wide" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${shelf.best ?? ""}">
-  <div><span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${high ? `<a href="${attr(tab)}">${books(shelf.n)}</a> з оцінкою 4+` : verb ? `${esc(verb)} <a href="${attr(tab)}">${books(shelf.n)}</a>` :`<a href="${attr(reader.href)}">+${books(shelf.n)}</a> на полиці`}${t ? ` · ${esc(t)}` : ""}</span>
+  <div><span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${high ? (rated ? `${rated} <a href="${attr(tab)}">${booksAcc(shelf.n)}</a> на 4+` : `<a href="${attr(tab)}">${books(shelf.n)}</a> з оцінкою 4+`) : verb ? `${esc(verb)} <a href="${attr(tab)}">${booksAcc(shelf.n)}</a>` :`<a href="${attr(reader.href)}">+${books(shelf.n)}</a> на полиці`}${t ? ` · ${esc(t)}` : ""}</span>
   <p class="shelf-covers">${shelf.books.map((b) => `<a href="${attr(b.href)}" title="${attr(b.title)}">${cover(b, "feed")}</a>`).join("")}${shelf.n > shelf.books.length ? `<a class="cover feed shelf-more" href="${attr(tab)}" aria-label="Уся полиця"><span>+${shelf.n - shelf.books.length}</span><span>→</span></a>` : ""}</p></div>
 </article>`;
-  const who = `<span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${did(e)}${t ? ` · ${esc(t)}` : ""}</span>`;
+  const who = `<span class="who"><a href="${attr(reader.href)}"><b>${esc(reader.name)}</b></a> ${did(e, reader)}${t ? ` · ${esc(t)}` : ""}</span>`;
   const title = `<a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}${series ? ` <span class="badge">серія · ${books(series.books.length)}</span>` : ""}</a>`;
   return `<article class="feed-row${wide ? " wide" : ""}${e.note ? " noted" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${e.rating ?? ""}">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, wide ? "feed" : "xs")}</a>
-  <div>${wide ? `${who}${title}${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}` : `${title}${who}`}${e.note ? `<p class="note">${noteOf(e, book.id)}</p>` : ""}</div>
+  <div>${wide ? `${who}${title}${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}` : `${title}${who}`}${feedNote(reader, e, book)}</div>
 </article>`;
 }
 const feedList = (items, opts) => (items.length ? `<div class="feed">${items.map((it) => feedRow(it, opts)).join("")}</div>` : `<p class="muted">Поки тихо.</p>`);
@@ -780,7 +789,7 @@ const readerWhat = ({ entry: e, now }) => [now ? "читає зараз" : "", e
 function review(r, id, like = "") {
   const { name, href, entry: e } = r;
   const what = readerWhat(r);
-  return `<div class="review"><blockquote data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
+  return `<div class="review" id="${attr(noteId(href))}"><blockquote data-note>${ugc.parse(titleLinks(e.note, e.via ? e.via.id : id)).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http')}</blockquote>${NOTE_MORE}
 <p class="said">— <a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? ` ${stars(e.rating)}` : ""}${what ? `, ${esc(what)}` : ""}</p>${like}</div>`;
 }
 // «Відгуки», the same heading on every book: notes one by one, then the names: who rated it, who read it without a
@@ -2135,7 +2144,7 @@ ${pageHead({ kicker: "Вітрина", title: "Українські видавн
 <section>
   ${label(count(shelves.length, "видавництво", "видавництва", "видавництв"), `<span class="tabs" data-sort-pubs><button type="button" class="tab on" data-v="fresh">за новинками</button><button type="button" class="tab" data-v="name">за назвою</button></span>`)}
   <div class="pubs">${shelves.map(row).join("")}</div>
-  <p class="muted end-note">Видавництво, якого тут немає? <a class="text-link" href="mailto:ischenko@gmail.com">Напишіть нам</a>, під’єднаємо.</p>
+  <p class="muted end-note">Видавництво, якого тут немає? <a class="text-link" href="/help#write">Напишіть нам</a>, під’єднаємо.</p>
 </section>
 ${librariesBlock(libraries)}`;
   return layout({ title: "Видавництва", body, user, path: "/publishers", canonical: "/publishers", description: "Новинки українських видавництв щодня." });
@@ -2162,7 +2171,7 @@ function bookFeedRow(list) {
   const rest = list.length - 2;
   return `<article class="feed-row${e.note ? " noted" : ""}" data-rating="${e.rating ?? ""}">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, "xs")}</a>
-  <div><a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}</a>${list.slice(0, 2).map((r, i) => who(r, i === 0 ? when(r.entry) : "")).join("")}${rest > 0 ? `<span class="who">і ще ${count(rest, "читач", "читачі", "читачів")}</span>` : ""}${e.note ? `<p class="note">${noteOf(e, book.id)}</p>` : ""}</div>
+  <div><a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}</a>${list.slice(0, 2).map((r, i) => who(r, i === 0 ? when(r.entry) : "")).join("")}${rest > 0 ? `<span class="who">і ще ${count(rest, "читач", "читачі", "читачів")}</span>` : ""}${feedNote(list[0].reader, e, book)}</div>
 </article>`;
 }
 
@@ -2997,7 +3006,7 @@ function eventPage({ og = "", e, user, owner = false, books = [], stops = [], re
   const goingLine = going && !past ? `<p class="small ev-going">${tomorrowOrLater ? (remindOff ? `Нагадування вимкнені. <form method="post" action="/calendar/remind-on" class="inline"><input type="hidden" name="back" value="${attr(C.eventPath(e))}"><button class="text-link">Увімкнути</button></form> · ` : "Нагадаємо листом за день. ") : ""}У календар: ${calLinks}</p>` : "";
   const others = goingCount - (going ? 1 : 0);
   const hide = user && (owner || e.by === user.id) ? `<form method="post" action="/calendar/${attr(encodeURIComponent(e.id))}/hide" class="inline"><button class="text-link small muted">сховати</button></form>` : "";
-  const by = e.byReader ? `Додав(ла) <a class="text-link" href="${attr(e.byReader.href)}">${esc(e.byReader.name)}</a>` : "";
+  const by = e.byReader ? `${verbPast(e.byReader, "Дода", "Додав(ла)")} <a class="text-link" href="${attr(e.byReader.href)}">${esc(e.byReader.name)}</a>` : "";
   const foot = [by, hide].filter(Boolean).join(" · ");
   const tour = stops.length > 1 ? `<section class="block" data-block="ev-stops">${label("Усі зустрічі")}<div class="cal-lns">${stops.map((s) => `<div class="ev-stop${s.id === e.id ? " on" : ""}"><b>${esc(C.shortWhen(s))}${s.time ? `, ${esc(s.time)}` : ""}</b> ${s.id === e.id ? `<span>${[s.city, s.place].filter(Boolean).map(esc).join(" · ")}</span>` : `<a href="${attr(C.eventPath(s))}">${[s.city, s.place].filter(Boolean).map(esc).join(" · ")}</a>`}</div>`).join("")}</div></section>` : "";
   const bookRows = books.length
@@ -3059,7 +3068,8 @@ function eventPage({ og = "", e, user, owner = false, books = [], stops = [], re
 // ---- sign in / sign up / settings ----
 
 const hidden = (name, v) => (v ? `<input type="hidden" name="${name}" value="${attr(v)}">` : "");
-const errorLine = (error) => (error ? `<p class="error">${esc(error)}</p>` : "");
+// «chytai.org.ua/help» in an error (auth.js: too many wrong codes; the reader shows it as plain text) is a link here.
+const errorLine = (error) => (error ? `<p class="error">${esc(error).replace("chytai.org.ua/help", `<a href="/help#write">$&</a>`)}</p>` : "");
 function authLayout({ title, lead, form, user = null, path = "/login", before = "" }) {
   return layout({ title, user, path, body: `<section class="auth"><h1>${esc(title)}</h1>${before}${lead ? `<p class="lead">${lead}</p>` : ""}${form}</section>` });
 }
@@ -3194,6 +3204,7 @@ function settingsPage({ user, values, error = "", suggested = "", saved = false 
   <label>Ім'я<input type="text" name="name" value="${attr(values.name || "")}" required maxlength="60"></label>
   <label>Адреса сторінки<span class="prefix">chytai.org.ua/@<input type="text" name="username" value="${attr(values.username || "")}" required maxlength="30" spellcheck="false" placeholder="${attr(suggested)}"></span><span class="hint">Якщо змінити, стара адреса перестане працювати.</span></label>
   <label>Пошта для входу<input type="email" name="email" value="${attr(values.email || "")}" ${user.owner ? "" : "required"} autocomplete="email"></label>
+  <label>Стать<select name="verbForm">${[["", "Не вказано"], ["f", "Жіноча"], ["m", "Чоловіча"]].map(([v, l]) => `<option value="${v}"${(values.verbForm || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select><span class="hint">Щоб у стрічці було «прочитала» чи «прочитав».</span></label>
   <!-- Search-engine listing is always on for now (Max, 2026-10-21): readers.noindex stays in the database for later. The letters have their own tab, /settings/mail. -->
   <div class="actions"><button class="btn primary">Зберегти</button><a class="text-link small" href="${attr(user.href)}">Моя сторінка</a><span class="grow"></span><a class="text-link small" href="/logout">Вийти</a></div>
 </form>
@@ -3379,7 +3390,7 @@ function privacyPage({ user }) {
 <p>Для зареєстрованих читачів бачимо, які сторінки вони відкривають, що натискають і що шукають на сайті, щоб його покращувати. Зберігаємо 60 днів.</p>
 <p>Гостей не знаємо: для відвідування тримаємо випадковий номер на 30 хвилин, щоб бачити, які сторінки відкривали одна за одною, що натискали і скільки часу кожна була на екрані. Зберігаємо 30 днів.</p>
 <p><strong>Якщо ви завели полицю:</strong></p>
-<p>Пошта, імʼя та нікнейм, вашу полицю з книгами і тд.</p>
+<p>Пошта, імʼя та нікнейм, стать, якщо ви її вказали, вашу полицю з книгами і тд.</p>
 <p>Зберігаємо кукіс на вхід та дату останнього входу на сайт.</p>
 <p>Імпорт з Goodreads або Apple Books: файл експорту читаємо один раз і не зберігаємо. Беремо назву книги, опис, публічні нотатки, якщо вони є. Перед імпортом ви бачите список і вибираєте, що саме переносити.</p>
 <p><strong>Якщо ви читаєте в читалці Chytai</strong> (вона входить тим самим акаунтом): книжки, які ви туди завантажили, де ви зупинились, скільки хвилин читали, нотатки й налаштування. Ваші файли бачите лише ви, ми не показуємо їх іншим читачам. Щоб давати пояснення, Читалка надсилає текст книжки, фото сторінок, нотатки й запитання до Claude від Anthropic. У застосунку ми спершу питаємо дозволу, і його можна забрати в налаштуваннях.</p>
@@ -3398,9 +3409,9 @@ function privacyPage({ user }) {
 <h2>Ваші права</h2>
 <p>За Законом України «Про захист персональних даних» ви маєте право знати, які дані про вас є, виправити їх, заборонити їх обробку або вимагати видалення. Більшість цього можна зробити самостійно в налаштуваннях.</p>
 <h2>Хто відповідає</h2>
-<p>Власник сайту і даних — ФОП Іщенко М. Ф. Пишіть на <a class="text-link" href="mailto:ischenko@gmail.com">ischenko@gmail.com</a> — відповімо.</p>
+<p>Власник сайту і даних — ФОП Іщенко М. Ф. <a class="text-link" href="/help#write">Напишіть нам</a> — відповімо.</p>
 <p>Якщо ми щось змінимо в цих правилах, оновимо цю сторінку і дату нижче.</p>
-<p><em>Оновлено 28 грудня 2026 року.</em></p>
+<p><em>Оновлено 29 грудня 2026 року.</em></p>
 </section>` });
 }
 
@@ -3518,7 +3529,7 @@ ${mkBars(m.RUNS, { val: (r) => r.titles, text: (r) => `${mkNum(r.titles)} наз
 
 <section class="block">${label("Джерела")}
 <ul class="mk-src">${m.SOURCES.map((s) => `<li><a class="text-link" href="${attr(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><span class="muted"> ${esc(s.what)}</span></li>`).join("")}</ul>
-<p class="mk-note">Книжкова палата рахує те, що видавці їй надіслали, тож справжній випуск трохи більший. Помітили помилку чи знаєте ще відкриті дані? <a class="text-link" href="mailto:ischenko@gmail.com">Напишіть нам</a>.</p>
+<p class="mk-note">Книжкова палата рахує те, що видавці їй надіслали, тож справжній випуск трохи більший. Помітили помилку чи знаєте ще відкриті дані? <a class="text-link" href="/help#write">Напишіть нам</a>.</p>
 </section>
 </section>`;
   return layout({ title: "Книжковий ринок України", user, path: "/market", canonical: "/market", og, description: "Скільки книжок видають в Україні, що купують і як часто читають: відкриті дані Книжкової палати, Інституту книги й Мінкульту з графіками.", body });
