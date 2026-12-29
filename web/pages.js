@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { THEME_BOOT, themeSwitch } = require("./theme");
+const { links: aboutLinks, TEXT_MAX: ABOUT_MAX } = require("./about");
 // Static files are cached for an hour; their address carries a hash of the content so a deploy reaches
 // browsers at once.
 const asset = (name) => `/${name}?v=${crypto.createHash("sha1").update(fs.readFileSync(path.join(__dirname, "public", name))).digest("hex").slice(0, 8)}`;
@@ -384,6 +385,13 @@ function nowBlock(now, { own = false } = {}) {
   <div class="now-books">${books}</div>
 </div>`;
 }
+// «Про мене» under the reader's name (about.js): their words and links; on one's own empty shelf an offer to write.
+function aboutMe(about, { own = false } = {}) {
+  const links = aboutLinks(about);
+  if (!about?.text && !links.length) return own ? `<p class="now-empty"><a class="text-link" href="/settings#about">Розкажіть про себе</a> <span class="muted">Кілька слів і посилання на Threads, Instagram чи свій сайт.</span></p>` : "";
+  const row = [...links.map(([l, href]) => `<a target="_blank" rel="nofollow ugc noopener" href="${attr(href)}">${esc(l)}</a>`), own ? `<a class="text-link small" href="/settings#about">змінити</a>` : ""].filter(Boolean).join("");
+  return `<div class="about-me" id="about">${about.text ? `<p>${esc(about.text)}</p>` : ""}${row ? `<p class="about-links">${row}</p>` : ""}</div>`;
+}
 // One short line for lists of readers (/community): «зараз читає Цирцея, The Road».
 const nowLine = (now) => (now?.books.length ? `<p class="now-line"><span class="muted">зараз читає</span> ${now.books.map(({ book }) => `<a href="${attr(book.href)}">${esc(book.title)}</a>`).join(", ")}</p>` : "");
 
@@ -429,13 +437,14 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
 const feedList = (items, opts) => (items.length ? `<div class="feed">${items.map((it) => feedRow(it, opts)).join("")}</div>` : `<p class="muted">Поки тихо.</p>`);
 
 // Page head: a green label, the title, a line under it; an action on the right.
-const pageHead = ({ crumbs = "", kicker = "", title, sub = "", action = "", lead = "", extra = "" }) => `
+const pageHead = ({ crumbs = "", kicker = "", title, sub = "", action = "", lead = "", about = "", extra = "" }) => `
 <section class="page-head">
   <div>
     ${crumbs ? `<p class="crumbs">${crumbs}</p>` : ""}
     ${kicker ? `<p class="kicker">${kicker}</p>` : ""}
     <h1>${title}</h1>
     ${lead ? `<p class="lead">${lead}</p>` : ""}
+    ${about}
     ${sub ? `<p class="sub">${sub}</p>` : ""}
     ${extra}
   </div>
@@ -1448,7 +1457,7 @@ function twoParts(items, n, part) {
   return { first: html(items.slice(0, cut)), rest: cut < items.length ? ` data-rest="${items.length - cut}"` : "" };
 }
 
-function libraryPage({ star = false, og = "", yours = null, part = "", clubTopics = [], lists = [], savedLists = [], favOffer = null, rows, user, reader, own = false, mineIds = null, mineDirect = null, following = false, follows = { followers: [], following: [] }, now = null, diary = false }) {
+function libraryPage({ about = null, star = false, og = "", yours = null, part = "", clubTopics = [], lists = [], savedLists = [], favOffer = null, rows, user, reader, own = false, mineIds = null, mineDirect = null, following = false, follows = { followers: [], following: [] }, now = null, diary = false }) {
   const year = new Date().getFullYear();
   // Stars in the row only for the reader's own entry of this very book (not one reached through a
   // translation or a series, where a rating would land on another book).
@@ -1525,7 +1534,7 @@ function libraryPage({ star = false, og = "", yours = null, part = "", clubTopic
   // «Щоденник» (profileDiary): a phone has it above the shelf, a computer in the sidebar; app.js fills both.
   const diarySlot = (cls) => (diary ? `<div class="${cls}" data-pdiary="${attr(reader.href)}/diary-part${own ? "" : "?public"}"></div>` : "");
   const body = `
-${pageHead({ crumbs: own ? "" : `<a href="/community">Читачі</a> / ${esc(reader.name)}`, kicker: own ? "Моя полиця" : "Полиця читача", title: starName(reader.name, star), sub, extra: nowBlock(now, { own }), action: own ? `<div class="acts own-acts"><a class="btn primary" href="/add">+ Додати книжки</a><a class="text-link small" href="/mcp">або голосом чи текстом у Claude чи ChatGPT</a></div>` : user?.id === reader.id ? "" : `<div class="acts">${followButton(reader, following, user)}</div>` })}
+${pageHead({ crumbs: own ? "" : `<a href="/community">Читачі</a> / ${esc(reader.name)}`, kicker: own ? "Моя полиця" : "Полиця читача", title: starName(reader.name, star), sub, about: aboutMe(about, { own }), extra: nowBlock(now, { own }), action: own ? `<div class="acts own-acts"><a class="btn primary" href="/add">+ Додати книжки</a><a class="text-link small" href="/mcp">або голосом чи текстом у Claude чи ChatGPT</a></div>` : user?.id === reader.id ? "" : `<div class="acts">${followButton(reader, following, user)}</div>` })}
 <div class="split">
   <div>
     ${topLists}
@@ -3189,7 +3198,7 @@ ${pageHead({ crumbs: `<a href="${attr(user.href)}">Моя полиця</a>`, kic
   return layout({ title: "Читаю зараз", body, user, path: "/me" });
 }
 
-function settingsPage({ user, values, error = "", suggested = "", saved = false }) {
+function settingsPage({ user, values, about = null, aboutError = "", error = "", suggested = "", saved = false }) {
   const form = `<form method="post" action="/settings" class="form" data-username>
   ${errorLine(error)}${saved === true ? `<p class="saved">Збережено.</p>` : ""}
   <label>Ім'я<input type="text" name="name" value="${attr(values.name || "")}" required maxlength="60"></label>
@@ -3197,6 +3206,15 @@ function settingsPage({ user, values, error = "", suggested = "", saved = false 
   <label>Пошта для входу<input type="email" name="email" value="${attr(values.email || "")}" ${user.owner ? "" : "required"} autocomplete="email"></label>
   <!-- Search-engine listing is always on for now (Max, 2026-10-21): readers.noindex stays in the database for later. The letters have their own tab, /settings/mail. -->
   <div class="actions"><button class="btn primary">Зберегти</button><a class="text-link small" href="${attr(user.href)}">Моя сторінка</a><span class="grow"></span><a class="text-link small" href="/logout">Вийти</a></div>
+</form>
+<form method="post" action="/settings/about#about" class="form import-box" id="about">
+  <h2>Про мене</h2>
+  ${errorLine(aboutError)}
+  <label>Кілька слів про себе<textarea name="about" rows="4" maxlength="${ABOUT_MAX}">${esc(about?.text || "")}</textarea><span class="hint">Видно всім на вашій сторінці.</span></label>
+  <div class="two"><label>Threads<input type="text" name="threads" value="${attr(about?.threads || "")}" maxlength="200" placeholder="нікнейм" autocapitalize="none" spellcheck="false"></label>
+  <label>Instagram<input type="text" name="instagram" value="${attr(about?.instagram || "")}" maxlength="200" placeholder="нікнейм" autocapitalize="none" spellcheck="false"></label></div>
+  <label>Інше посилання<input type="text" name="site" value="${attr(about?.site || "")}" maxlength="200" placeholder="сайт, Telegram, Facebook" inputmode="url" autocapitalize="none" spellcheck="false"></label>
+  <div class="actions"><button class="btn">Зберегти</button></div>
 </form>
 <section class="form import-box">
   <h2>Книжки</h2>
@@ -3385,7 +3403,7 @@ function privacyPage({ user }) {
 <p>Імпорт з Goodreads або Apple Books: файл експорту читаємо один раз і не зберігаємо. Беремо назву книги, опис, публічні нотатки, якщо вони є. Перед імпортом ви бачите список і вибираєте, що саме переносити.</p>
 <p><strong>Якщо ви читаєте в читалці Chytai</strong> (вона входить тим самим акаунтом): книжки, які ви туди завантажили, де ви зупинились, скільки хвилин читали, нотатки й налаштування. Ваші файли бачите лише ви, ми не показуємо їх іншим читачам. Щоб давати пояснення, Читалка надсилає текст книжки, фото сторінок, нотатки й запитання до Claude від Anthropic. У застосунку ми спершу питаємо дозволу, і його можна забрати в налаштуваннях.</p>
 <h2>Що бачать інші</h2>
-<p><strong>Ваша публічна полиця з книжками та оцінками.</strong> Будь-хто може відкрити chytai.org.ua/@нікнейм і побачити ваше ім’я, книжки, оцінки й нотатки. Так і задумано, бо Читай це про те, щоб знаходити цікаві книжки. Тож пишіть у нотатках лише те, чим готові поділитися.</p>
+<p><strong>Ваша публічна полиця з книжками та оцінками.</strong> Будь-хто може відкрити chytai.org.ua/@нікнейм і побачити ваше ім’я, те, що ви написали про себе, книжки, оцінки й нотатки. Так і задумано, бо Читай це про те, щоб знаходити цікаві книжки. Тож пишіть у нотатках лише те, чим готові поділитися.</p>
 <h2>Розсилки</h2>
 <p>У нас є щотижнева розсилка з новинками на сайті і ми також надсилаємо вам листа коли хтось починає стежити за вашою полицею або коли книжка з вашого «Хочу прочитати» зʼявляється в продажу, українською чи безкоштовно, а також коли вас згадали в Клубі чи відповіли в темі, за якою ви стежите. Вимкнути розсилки можна одним кліком за посиланням у листі або в <a class="text-link" href="/settings">налаштуваннях</a>.</p>
 <h2 id="delete">Видалення акаунту</h2>
@@ -3401,7 +3419,7 @@ function privacyPage({ user }) {
 <h2>Хто відповідає</h2>
 <p>Власник сайту і даних — ФОП Іщенко М. Ф. <a class="text-link" href="/help#write">Напишіть нам</a> — відповімо.</p>
 <p>Якщо ми щось змінимо в цих правилах, оновимо цю сторінку і дату нижче.</p>
-<p><em>Оновлено 28 грудня 2026 року.</em></p>
+<p><em>Оновлено 29 грудня 2026 року.</em></p>
 </section>` });
 }
 

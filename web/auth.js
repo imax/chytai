@@ -11,6 +11,7 @@
 //     mailed (local runs and the first days on prod).
 //   - the owner (reader id "owner", Max) existed before accounts: WEB_LOGIN_TOKEN's magic link still
 //     signs in as the owner, and the cookie it set before accounts keeps working, so nothing logs him out.
+const about = require("./about");
 const crypto = require("crypto");
 
 const CODE_TTL = 10 * 60 * 1000;
@@ -120,6 +121,13 @@ class Auth {
     const next = { ...r, ...patch };
     this.db.prepare("UPDATE readers SET email = ?, username = ?, name = ? WHERE id = ?").run(next.email, next.username, next.name, id);
     return this.reader(id);
+  }
+  // «Про мене» (about.js).
+  aboutOf(id) {
+    return about.parse(this.reader(id)?.about);
+  }
+  setAbout(id, value) {
+    this.db.prepare("UPDATE readers SET about = ? WHERE id = ?").run(value ? JSON.stringify(value) : null, id);
   }
   // Everything of theirs goes: entries, subscriptions, sessions, follows both ways, the row.
   deleteReader(id) {

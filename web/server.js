@@ -13,6 +13,7 @@ const path = require("path");
 const { Store, OWNER: OWNER_ID, slugify, isRussian, norm, workName, mainGenres, sameAuthor, publicNote } = require("./store");
 const { ReaderBooks, kindOnly, FRESH: READER_FRESH } = require("./readerbooks");
 const { Auth } = require("./auth");
+const about = require("./about"); // «Про мене» on /@nick
 const pages = require("./pages");
 const catalogs = require("./catalogs");
 const libraries = require("./libraries");
@@ -2089,7 +2090,18 @@ app.get("/android", (_req, res) => res.redirect(302, "https://github.com/imax/ch
 // ---- settings: name, username, e-mail, deleting the account ----
 
 app.get("/settings", signed, (req, res) => {
-  res.send(pages.settingsPage({ user: req.user, values: { ...req.user }, suggested: auth.suggestUsername(req.user.name, slugify), saved: ["books", "reader"].includes(req.query.saved) ? req.query.saved : !!req.query.saved }));
+  res.send(pages.settingsPage({ user: req.user, values: { ...req.user }, about: auth.aboutOf(req.user.id), suggested: auth.suggestUsername(req.user.name, slugify), saved: ["books", "reader"].includes(req.query.saved) ? req.query.saved : !!req.query.saved }));
+});
+// «Про мене» on the reader's page (about.js): others see it, so Max hears of every change.
+app.post("/settings/about", signed, (req, res) => {
+  const { about: next, error } = about.check(req.body);
+  if (error) return res.status(400).send(pages.settingsPage({ user: req.user, values: { ...req.user }, about: { text: req.body.about, threads: req.body.threads, instagram: req.body.instagram, site: req.body.site }, aboutError: error }));
+  const was = JSON.stringify(auth.aboutOf(req.user.id));
+  if (JSON.stringify(next) !== was) {
+    auth.setAbout(req.user.id, next);
+    if (next && !req.owner) notifyOwner(`Про себе: ${req.user.name}`, [`${req.user.name} (${SITE}/@${req.user.username}) пише про себе:`, "", next.text, ...about.links(next).map(([, href]) => href)].filter((l, i) => l || i === 1).join("\n"));
+  }
+  res.redirect(303, `${req.user.href}#about`);
 });
 // Translated books as the Ukrainian edition (default) or the original, in shelves and recommendations.
 app.post("/settings/books", signed, (req, res) => {
@@ -3565,14 +3577,16 @@ app.get("/@:username", (req, res) => {
   const part = restPart(req, res);
   const favN = own && !part ? lists.favOffer(reader.id) : 0;
   const favOffer = favN ? { n: favN, books: fanBooks(lists.favBooks(reader.id).map((id) => ({ id, book: store.book(id) })), 4) } : null;
-  if (own) return res.send(pages.libraryPage({ star: activeStar.has(reader.id), yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
+  if (own) return res.send(pages.libraryPage({ about: auth.aboutOf(reader.id), star: activeStar.has(reader.id), yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
   // Others don't see the parts of notes written in Russian (store.publicNote, Max 2026-11-23).
   // Nor anyone's private note («Для себе»).
   const shown = rows.map((r) => (r.memo || (r.note && publicNote(r.note) !== r.note) ? (({ memo, ...x }) => ({ ...x, note: publicNote(r.note || "") }))(r) : r));
+  const bio = auth.aboutOf(reader.id);
+  if (bio) bio.text = publicNote(bio.text);
   // The link's picture: the statistics page's (Max 2026-12-02).
   const card = part ? null : statsCard(reader, othersRows(store.library(reader.id)));
   const og = card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "";
-  res.send(pages.libraryPage({ star: activeStar.has(reader.id), og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
+  res.send(pages.libraryPage({ about: bio, star: activeStar.has(reader.id), og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
 });
 // «Статистика» of a shelf (pages.statsPage): open like the shelf itself; ?year= picks the year.
 app.get("/@:username/stats", (req, res) => {

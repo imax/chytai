@@ -898,6 +898,13 @@ form.inline button:not(.btn) { background: none; border: 0; padding: 0; cursor: 
 .row.big .twins { margin-top: 10px; }
 
 /* «Читаю зараз»: the reader's status under their name, (2026-10-22). */
+.form#about .two label { min-width: 0; }
+.form#about .two input { width: 100%; }
+/* «Про мене» under the name on /@nick (about.js) */
+.about-me { margin-top: 14px; max-width: 720px; }
+.about-me > p:first-child:not(.about-links) { font: 19px/1.45 var(--serif); color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.about-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-top: 10px; font-size: 14px; }
+.about-links a:not(.text-link) { color: var(--ink); text-decoration: underline; text-decoration-color: var(--under); text-underline-offset: 4px; overflow-wrap: anywhere; }
 .now { margin-top: 22px; padding: 12px 18px 14px; border-left: 2px solid var(--accent); background: color-mix(in oklab, var(--accent) 6%, transparent); border-radius: 0 6px 6px 0; max-width: 720px; }
 .now-head { display: flex; align-items: baseline; gap: 14px; }
 .now-head .kicker { margin: 0; }
