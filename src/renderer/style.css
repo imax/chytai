@@ -3356,3 +3356,15 @@ body[data-theme="dark"] #nk-pop { background: #ece6da; color: #1a1916; }
 .nk-m i { position: absolute; top: -5px; right: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--r-ink2); color: var(--r-paper); font: 500 14px/20px var(--r-sans); }
 .nk-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 12px 0 4px; justify-items: center; }
 .nk-ideas .nk-b { font-size: 26px; }
+/* The colours (Max tries them): over the text, behind the words in the list, a paper book's note's bar, the dots. */
+g.note-ul.m-fill[data-nc="green"] rect { fill: #5fa35a; }
+g.note-ul.m-fill[data-nc="pink"] rect { fill: #d0606e; }
+.mn[data-nc="green"] .mn-q span { background: rgba(95, 163, 90, .26); }
+.mn[data-nc="pink"] .mn-q span { background: rgba(208, 96, 110, .26); }
+.pp-note[data-nc="green"] { border-left-color: #7fae7a; }
+.pp-note[data-nc="pink"] { border-left-color: #d98a94; }
+.nk-dot { width: 24px; height: 24px; border-radius: 50%; background: #e3b04b; flex: none; }
+.nk-dot[data-nc="green"] { background: #7fae7a; }
+.nk-dot[data-nc="pink"] { background: #d98a94; }
+.n-ic .nk-dot, .nk-chip .nk-dot, .r-pnote-m .nk-dot { width: 15px; height: 15px; }
+.nk-chip { display: inline-flex; align-items: center; gap: 6px; }

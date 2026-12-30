@@ -2167,7 +2167,7 @@ api.get("/search/notes", (req, res) => {
   for (const [book, list] of Object.entries(allBookItems(req, "notes"))) {
     for (const n of list || []) {
       if (!n?.text) continue;
-      out.push({ kind: "note", book, id: String(n.id || ""), cfi: n.cfi || "", posKey: n.posKey || "", where: n.chapter || "", at: n.createdAt || 0, text: String(n.text).slice(0, NOTE_TEXT_MAX), comment: String(n.comment || "").slice(0, NOTE_TEXT_MAX), ...(n.mark ? { mark: n.mark } : {}) }); // whole: the card copies it
+      out.push({ kind: "note", book, id: String(n.id || ""), cfi: n.cfi || "", posKey: n.posKey || "", where: n.chapter || "", at: n.createdAt || 0, text: String(n.text).slice(0, NOTE_TEXT_MAX), comment: String(n.comment || "").slice(0, NOTE_TEXT_MAX), ...(n.mark ? { mark: n.mark } : {}), ...(n.color ? { color: n.color } : {}) }); // whole: the card copies it
     }
   }
   out.sort((x, y) => y.at - x.at);
@@ -2219,6 +2219,7 @@ api.post("/search/meaning", async (req, res) => {
 // A smiley on a note (note-marks.js, Max 2026-12-30): one, whole (a flag, a skin tone), else "".
 const SMILEYS = new Intl.Segmenter("uk", { granularity: "grapheme" });
 const smiley = (v) => (typeof v === "string" && v.length <= 32 && /\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|\u20e3/u.test(v) && [...SMILEYS.segment(v)].length === 1 ? v : "");
+const NOTE_COLOR = /^(green|pink)$/; // the usual ochre is no colour
 api.post("/notes", (req, res) => {
   const { path: bookPath, cfi, posKey, text, chapter } = req.body || {};
   if (typeof bookPath !== "string" || typeof cfi !== "string" || typeof text !== "string" || !text.trim()) {
@@ -2237,6 +2238,7 @@ api.post("/notes", (req, res) => {
     // A quote from a paper book's page photo (paper.js), drawn as a quote among the notes.
     ...(req.body.quote === true ? { quote: true } : {}),
     ...(smiley(req.body.mark) ? { mark: req.body.mark } : {}), // put on it offline, before the server had the note
+    ...(NOTE_COLOR.test(req.body.color) ? { color: req.body.color } : {}),
   };
   putBookItem(req, "notes", bookPath, note);
   res.json({ note });
@@ -2251,6 +2253,10 @@ api.patch("/notes/:id", (req, res) => {
   if (typeof req.body?.mark === "string") {
     if (smiley(req.body.mark)) note.mark = req.body.mark;
     else if (!req.body.mark) delete note.mark;
+  }
+  if (typeof req.body?.color === "string") {
+    if (NOTE_COLOR.test(req.body.color)) note.color = req.body.color;
+    else if (!req.body.color) delete note.color;
   }
   // A paper book's note is the reader's own words, so its text can be edited too (Max 2026-11-03).
   // So is a note an e-book reader wrote with «+ Нотатка» (cfi «mine:…», 2026-11-03).

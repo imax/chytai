@@ -3174,6 +3174,9 @@ function decorateNoteMarks() {
 // Turns 9 and 10: a note is a soft fill behind its lines (CSS on the line rects).
 function drawBars(mark) {
   mark.element.classList.add("m-fill");
+  // Its colour (note-marks.js).
+  const note = notes.find((n) => n.cfi === mark.data?.epubcfi);
+  mark.element.setAttribute("data-nc", (note && window.NoteMarks.of(note)) || "");
 }
 
 // Redraw a note's marks after its comment appeared or went away.
@@ -3329,11 +3332,12 @@ async function noteContext(note) {
   return { ...ctx, chapter: note.chapter || "", bookTitle: current.title, author: current.author };
 }
 
-// A smiley put on a note, taken off or changed (note-marks.js).
+// A note's colour or smiley changed (note-marks.js).
 document.addEventListener("chytai:note-mark", ({ detail: d }) => {
   const note = current?.path === d.path && notes.find((n) => n.id === d.id);
   if (!note) return;
-  note.mark = d.mark;
+  Object.assign(note, d.patch);
+  redrawNote(note);
   renderNotes();
 });
 

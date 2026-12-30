@@ -15,7 +15,7 @@
   // gives the page a new object for it, and a photo's page number that came after that was dropped (bot №107).
   const same = (b) => !!b && book?.path === b.path;
   let notes = []; // its notes
-  let markFilter = ""; // a smiley (note-marks.js)
+  let markFilter = ""; // a colour or a smiley (note-marks.js)
   let chats = []; // its questions with answers: { id, turns: [{ q, a }], messages, sel, page, at }
   let scan = null; // { text, page, thumb } from the photo attached to the next question, or { busy, thumb }
   let showText = false; // the attached photo's text is open to select from
@@ -338,8 +338,8 @@
           <p class="pp-scan-hint">Виділіть, що незрозуміло.</p>
           <div class="pp-scan-acts"><button type="button" class="r-pill" data-pp="explain">Пояснити</button><button type="button" class="r-pill-line" data-pp="quote">В нотатки</button></div></div>`;
     }
-    if (markFilter && !notes.some((n) => n.mark === markFilter)) markFilter = "";
-    const sortedNotes = byPage(markFilter ? notes.filter((n) => n.mark === markFilter) : notes);
+    if (markFilter && !notes.some((n) => window.NoteMarks.of(n) === markFilter)) markFilter = "";
+    const sortedNotes = byPage(markFilter ? notes.filter((n) => window.NoteMarks.of(n) === markFilter) : notes);
     const allSorted = [...chats].sort((x, y) => (y.at || 0) - (x.at || 0));
     const sortedChats = allChats ? allSorted : allSorted.filter((c, i) => i < CHATS_SHOWN || c.id === openChat || lives.has(c.id));
     const moreChats = allSorted.length > CHATS_SHOWN
@@ -381,7 +381,7 @@
         ${sortedNotes.length ? sortedNotes.map((n) => editing === n.id
           ? `<form class="pp-ask pp-noteform" data-pp-edit="${esc(n.id)}"><textarea id="pp-note-edit" rows="3">${esc(n.text)}</textarea>
             <div class="pp-ask-row"><span class="pp-ask-sp"></span><button type="button" class="r-link" data-pp="cancel-edit">Скасувати</button><button type="submit" class="r-pill">Зберегти</button></div></form>`
-          : `<div class="pp-note${n.quote ? " q" : ""}${lit === n.id ? " lit" : ""}" data-note="${esc(n.id)}"><div class="pp-note-t">${esc(n.text)}</div>
+          : `<div class="pp-note${n.quote ? " q" : ""}${lit === n.id ? " lit" : ""}" data-note="${esc(n.id)}" data-nc="${window.NoteMarks.of(n)}"><div class="pp-note-t">${esc(n.text)}</div>
           ${n.comment ? `<div class="pp-note-c">${md(n.comment)}</div>` : ""}
           <div class="pp-note-m">${pageEditing === n.id
             ? `<form class="pp-pagef" data-pp-page="${esc(n.id)}"><label class="pp-page-in">стор. <input id="pp-page-edit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="done" value="${esc((n.chapter || "").match(/\d+/)?.[0] || "")}" /></label></form>`
@@ -529,7 +529,7 @@
     if (noteQuote) text = text.replace(/^[«"“„]\s*([\s\S]*?)\s*[»"”“]$/, "$1").trim();
     if (!text) return;
     const n = await addNote({ text, page: notePage || book.page, quote: noteQuote });
-    if (n) window.NoteMarks.saved(book.path, n);
+    if (n && window.NoteMarks.on()) window.NoteMarks.saved(book.path, n);
     adding = false;
     noteQuote = false;
     noteDraft = "";
@@ -559,7 +559,7 @@
 
   document.addEventListener("chytai:note-mark", ({ detail: d }) => {
     if (book?.path !== d.path || !notes.some((n) => n.id === d.id)) return;
-    notes = notes.map((n) => (n.id === d.id ? { ...n, mark: d.mark } : n));
+    notes = notes.map((n) => (n.id === d.id ? { ...n, ...d.patch } : n));
     window.Shell.rerender();
   });
   async function addNote({ text, comment = "", quote = false, page = book.page }) {

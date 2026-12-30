@@ -540,7 +540,7 @@
   let notesAll = null;
   let notesAt = 0;
   let notesBook = "";
-  let notesMark = ""; // the smiley the notes are filtered by (note-marks.js)
+  let notesMark = ""; // the colour or smiley the notes are filtered by (note-marks.js)
   let notesLimit = 60;
   let notesAsking = false;
   function loadNotes() {
@@ -566,8 +566,8 @@
     const order = [...new Set(list.map((n) => n.book))];
     if (notesBook && !order.includes(notesBook)) notesBook = "";
     const ofBook = notesBook ? list.filter((n) => n.book === notesBook) : list;
-    if (notesMark && !ofBook.some((n) => n.mark === notesMark)) notesMark = "";
-    const shown = notesMark ? ofBook.filter((n) => n.mark === notesMark) : ofBook;
+    if (notesMark && !ofBook.some((n) => window.NoteMarks.of(n) === notesMark)) notesMark = "";
+    const shown = notesMark ? ofBook.filter((n) => window.NoteMarks.of(n) === notesMark) : ofBook;
     const tile = (p) => {
       const b = byPath.get(p);
       return `<button type="button" class="r-pnb${notesBook === p ? " on" : ""}" data-act="wall-book" data-p="${esc(p)}">${rcover(b)}<span>${esc(b.title)}</span></button>`;
@@ -575,7 +575,7 @@
     const rows = shown.slice(0, notesLimit).map((n) => {
       const b = byPath.get(n.book);
       const i = notesAll.indexOf(n);
-      return `<div class="r-pnote-w${n.mark ? " marked" : ""}">${n.mark ? `<span class="r-pnote-m">${esc(n.mark)}</span>` : ""}<button type="button" class="r-pnote" data-act="wall-note" data-i="${i}"><span class="r-pnote-t">${esc(n.text)}</span>${n.comment ? `<span class="r-pnote-c">${esc(n.comment)}</span>` : ""}<span class="r-pnote-b">${rcover(b)}${esc(b.title)}${n.where && n.where !== b.title ? ` · ${esc(n.where)}` : ""}</span></button><button type="button" class="r-pnote-copy" data-act="wall-copy" data-i="${i}" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button></div>`;
+      return `<div class="r-pnote-w${window.NoteMarks.badge(n) ? " marked" : ""}">${window.NoteMarks.badge(n) ? `<span class="r-pnote-m">${window.NoteMarks.badge(n)}</span>` : ""}<button type="button" class="r-pnote" data-act="wall-note" data-i="${i}"><span class="r-pnote-t">${esc(n.text)}</span>${n.comment ? `<span class="r-pnote-c">${esc(n.comment)}</span>` : ""}<span class="r-pnote-b">${rcover(b)}${esc(b.title)}${n.where && n.where !== b.title ? ` · ${esc(n.where)}` : ""}</span></button><button type="button" class="r-pnote-copy" data-act="wall-copy" data-i="${i}" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button></div>`;
     }).join("");
     return `<div class="r-pnbs"><button type="button" class="r-pnb r-pnb-all${notesBook ? "" : " on"}" data-act="wall-book" data-p=""><b>${list.length}</b><span>Усі</span></button>${order.map(tile).join("")}</div>`
       + `${window.NoteMarks.chips(ofBook, notesMark, "data-m")}<h3 class="r-phead">Нотатки · ${shown.length}</h3>${rows}`
@@ -583,7 +583,7 @@
   }
   document.addEventListener("chytai:note-mark", ({ detail: d }) => {
     const n = notesAll?.find((x) => x.book === d.path && x.id === d.id);
-    if (n) n.mark = d.mark;
+    if (n) Object.assign(n, d.patch);
   });
   function copyWallNote(btn) {
     const n = notesAll?.[Number(btn.dataset.i)];
