@@ -50,9 +50,6 @@ CREATE INDEX IF NOT EXISTS login_codes_key ON login_codes (key);
 CREATE TABLE IF NOT EXISTS login_limits (key TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS login_limits_key ON login_limits (key, at);
 CREATE TABLE IF NOT EXISTS reader_files (reader TEXT NOT NULL, name TEXT NOT NULL, title TEXT NOT NULL, authors TEXT NOT NULL DEFAULT '', PRIMARY KEY (reader, name));
--- Not written or shown since 2026-12-30 (docs/taken-out.md); kept in case the block comes back.
-CREATE TABLE IF NOT EXISTS reader_quotes (reader TEXT NOT NULL, name TEXT NOT NULL, id TEXT NOT NULL, book TEXT NOT NULL, text TEXT NOT NULL, page INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (reader, name, id));
-CREATE INDEX IF NOT EXISTS reader_quotes_book ON reader_quotes (book);
 CREATE TABLE IF NOT EXISTS reader_more (book TEXT PRIMARY KEY, books TEXT NOT NULL, extra INTEGER NOT NULL DEFAULT 0, idx INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, reader TEXT NOT NULL, PRIMARY KEY (day, reader));
 CREATE TABLE IF NOT EXISTS views (day TEXT PRIMARY KEY, readers INTEGER NOT NULL DEFAULT 0, guests INTEGER NOT NULL DEFAULT 0);
@@ -105,6 +102,8 @@ function open(dataDir) {
   // busy_timeout: the site and the background jobs (jobs.js) are two processes writing one database.
   db.exec("PRAGMA busy_timeout = 10000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;"); // the wait first: switching to WAL locks too
   db.exec(SCHEMA);
+  // The copies of readers' saved passages behind the old «Цитата» block (Max 2026-12-30: delete); take this line out once production ran it.
+  db.exec("DROP TABLE IF EXISTS reader_quotes");
   // A reader's file's language and whether its title is only the file's name (readerbooks.js, 2026-11-10).
   if (!db.prepare("PRAGMA table_info(reader_files)").all().some((c) => c.name === "lang")) db.exec("ALTER TABLE reader_files ADD COLUMN lang TEXT NOT NULL DEFAULT ''; ALTER TABLE reader_files ADD COLUMN from_name INTEGER NOT NULL DEFAULT 0");
   // The blocks seen on an opened page, «,acts,where,» (Max 2026-12-28).
