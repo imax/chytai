@@ -83,7 +83,7 @@ function weekFrom(now) {
 }
 // What a reader did, as the site's feed says it: in the form the reader chose in /settings, else neutral (verbs.js).
 // «читає зараз», as the feed says it since 2026-10-22.
-const did = (status, reader) => ({ read: past(reader, "прочита", "прочитано"), reading: "читає зараз", want: "хоче прочитати" }[status] || "оцінка");
+const did = (status, reader) => ({ read: past(reader, "прочита", "прочитано"), reading: "читає зараз", want: "хоче прочитати" }[status] || past(reader, "оціни", "оцінка"));
 
 class Digest {
   constructor({ store, auth, social, lists = null, club = null, events = null, libraries, site, log = console.log, to = "owner", ownerId = "owner" }) {

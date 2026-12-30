@@ -378,8 +378,8 @@ function when(e) {
 }
 // What the reader did, for the feed: «оцінка ★★★★», «читає», «хоче прочитати».
 // «Читає» alone read like a habit; the feed says «читає зараз» (Max, 2026-10-22).
-// One rating is «оцінка ★★★★» for everyone (Max 2026-12-29); «прочитала» / «прочитав» only in the form the reader chose in /settings (verbs.js), else neutral.
-const did = (e, reader) => (e.rating != null ? `оцінка ${stars(e.rating, { num: false })}` : e.status === "reading" ? "читає зараз" : e.status === "read" ? verbPast(reader, "прочита", VERB.read) : esc(VERB[e.status] || ""));
+// «оцінила ★★★★» (Max 2026-12-30), «прочитала» / «прочитав» only in the form the reader chose in /settings (verbs.js), else neutral.
+const did = (e, reader) => (e.rating != null ? `${verbPast(reader, "оціни", "оцінка")} ${stars(e.rating, { num: false })}` : e.status === "reading" ? "читає зараз" : e.status === "read" ? verbPast(reader, "прочита", VERB.read) : esc(VERB[e.status] || ""));
 
 // ---- «Читаю зараз» ----
 // A reader's status (Max, 2026-10-22): the book they have in hand, under their name. Set by hand, so it
