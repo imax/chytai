@@ -50,6 +50,7 @@ CREATE INDEX IF NOT EXISTS login_codes_key ON login_codes (key);
 CREATE TABLE IF NOT EXISTS login_limits (key TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS login_limits_key ON login_limits (key, at);
 CREATE TABLE IF NOT EXISTS reader_files (reader TEXT NOT NULL, name TEXT NOT NULL, title TEXT NOT NULL, authors TEXT NOT NULL DEFAULT '', PRIMARY KEY (reader, name));
+-- Not written or shown since 2026-12-30 (docs/taken-out.md); kept in case the block comes back.
 CREATE TABLE IF NOT EXISTS reader_quotes (reader TEXT NOT NULL, name TEXT NOT NULL, id TEXT NOT NULL, book TEXT NOT NULL, text TEXT NOT NULL, page INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (reader, name, id));
 CREATE INDEX IF NOT EXISTS reader_quotes_book ON reader_quotes (book);
 CREATE TABLE IF NOT EXISTS reader_more (book TEXT PRIMARY KEY, books TEXT NOT NULL, extra INTEGER NOT NULL DEFAULT 0, idx INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);

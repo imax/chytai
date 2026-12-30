@@ -2233,7 +2233,6 @@ api.post("/notes", (req, res) => {
     ...(req.body.quote === true ? { quote: true } : {}),
   };
   putBookItem(req, "notes", bookPath, note);
-  if (!req.guest && (note.quote || !paper.NAME.test(bookPath))) tellQuotes(req.acct, bookPath);
   res.json({ note });
 });
 
@@ -2257,14 +2256,12 @@ api.patch("/notes/:id", (req, res) => {
     note.chapter = n > 0 && n < 100000 ? `стор. ${n}` : "";
   }
   saveBookItems(req, "notes", bookPath, list);
-  if (!req.guest) tellQuotes(req.acct, bookPath);
   res.json({ note });
 });
 
 api.delete("/notes/:id", (req, res) => {
   const bookPath = String(req.query.path || "");
   saveBookItems(req, "notes", bookPath, bookItems(req, "notes", bookPath).filter((n) => n.id !== req.params.id));
-  if (!req.guest) tellQuotes(req.acct, bookPath);
   res.json({ ok: true });
 });
 
@@ -2410,37 +2407,6 @@ function tellSite(id) {
       console.error(`reader-library ${id}:`, err.message);
     }
   }, 2000));
-}
-
-// Quotes go to the site, which shows one of them at random on the book's page (Max, 2026-11-06): a paper book's
-// notes marked «Цитата», and an e-book's saved passages («Зберегти»; not a note the reader wrote, cfi «mine:»).
-// Only the quoted words and the page; the whole list of the book each time, so a quote unmarked, edited or
-// deleted (or the book gone) is gone there too. Sent a moment after the last change.
-const quoteTimers = new Map();
-const QUOTE_PAGE = /^стор\. (\d+)/;
-function tellQuotes(acct, bookPath) {
-  const name = String(bookPath || "").replace(/#reflow$/, "");
-  if (!acct || !name || !state.accounts[acct]?.key) return;
-  const k = `${acct}\t${name}`;
-  clearTimeout(quoteTimers.get(k));
-  quoteTimers.set(k, setTimeout(() => {
-    quoteTimers.delete(k);
-    sendQuotes(acct, name).catch((err) => console.error(`reader-quotes ${acct}:`, err.message));
-  }, 2000));
-}
-function quotesOf(acct, name) {
-  if (paper.NAME.test(name)) {
-    if (!state.users[acct]?.paper?.[name]) return [];
-    return store.items.list(acct, "notes", name).filter((n) => n.quote && n.text).map((n) => ({ id: n.id, text: n.text, page: Number(QUOTE_PAGE.exec(n.chapter || "")?.[1]) || 0 }));
-  }
-  return [name, `${name}#reflow`].flatMap((b) => store.items.list(acct, "notes", b)).filter((n) => n.text && !String(n.cfi).startsWith("mine:")).map((n) => ({ id: n.id, text: n.text, page: 0 }));
-}
-async function sendQuotes(acct, name) {
-  const pb = paper.NAME.test(name) ? state.users[acct]?.paper?.[name] : null;
-  const info = bookInfo(acct, name);
-  const book = { name, title: info.title, authors: info.authors, href: pb?.href || "" };
-  const res = await fetch(`${WEB_URL}/api/reader-quotes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: acct, key: state.accounts[acct].key, book, quotes: quotesOf(acct, name) }), signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`${res.status}`);
 }
 
 // «Читаю зараз» on the site follows the reader (Max, 2026-11-01: «Автоматом встановлювати Читаю зараз з
@@ -2631,7 +2597,7 @@ async function paperFromCatalog(acct, u) {
     p.href = b.href;
     if (typeof b.cover === "string" && /^https:\/\//.test(b.cover)) p.cover = b.cover;
     // A title read off a cover in capitals takes the catalog's spelling (bot №17, 2026-12-25).
-    if (b.title && mentionsLib.shouted(p.title)) (p.title = b.title), tellQuotes(acct, n);
+    if (b.title && mentionsLib.shouted(p.title)) p.title = b.title;
     changed = true;
   }
   if (changed) saveState();
@@ -4573,7 +4539,6 @@ function forgetBook(lib, acct, name) {
   }
   store.items.dropBook(acct, "notes", name);
   store.items.dropBook(acct, "notes", `${name}#reflow`);
-  tellQuotes(acct, name);
   const key = customCoverKey(name);
   if (fs.existsSync(lib.covers)) for (const f of fs.readdirSync(lib.covers)) if (f.split(".")[0] === key) fs.rmSync(path.join(lib.covers, f), { force: true });
   glossOf(lib).drop(name);
@@ -4669,7 +4634,6 @@ api.patch("/paper/:name", guestsCannot("Без входу паперових к�
     if (u.setAside) delete u.setAside[req.params.name];
   }
   saveState();
-  if (typeof title === "string" || typeof author === "string") tellQuotes(req.acct, req.params.name);
   const own = customCover(req.lib, req.params.name);
   res.json(paper.listEntry(req.params.name, p, u, own ? Math.round(fs.statSync(own).mtimeMs) : 0));
 });
@@ -4847,7 +4811,6 @@ api.delete("/paper/:name", guestsCannot("Без входу паперових к
   for (const kind of ["notes", "paperChats"]) store.items.dropBook(req.acct, kind, name);
   for (const key of ["positions", "posAt", "progress", "opened", "setAside", "seen", "finished", "unfinished", "abandoned", "nowOff", "pageRead"]) delete u[key]?.[name];
   saveState();
-  tellQuotes(req.acct, name);
   res.json({ ok: true });
 });
 // A photo of a cover (?kind=cover), of a page (?kind=page), of the text marked on it (?kind=marked) or of one marked word (?kind=word&book=<paper book>), JPEG or PNG, read by Claude. The photo is not kept.
@@ -4982,7 +4945,7 @@ async function paperBackground(req, ctx) {
     .filter((n) => n?.text)
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
     .slice(-PAPER_NOTES)
-    .map((n) => ({ page: Number(QUOTE_PAGE.exec(n.chapter || "")?.[1]) || 0, quote: !!n.quote, text: cut(n.text, 500) }));
+    .map((n) => ({ page: Number(/^стор\. (\d+)/.exec(n.chapter || "")?.[1]) || 0, quote: !!n.quote, text: cut(n.text, 500) }));
   // The site answers in a few ms; a slow one doesn't hold the question long.
   const about = await Promise.race([siteAbout(p.title, p.author || "").catch(() => null), new Promise((r) => setTimeout(() => r(null), 3000))]);
   const read = paperRead(req.acct, name);
