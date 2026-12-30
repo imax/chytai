@@ -5133,7 +5133,9 @@ api.post("/explain", async (req, res) => {
       onText: (text) => send({ type: "text", text }),
     });
     const { usage, ...done } = result;
-    recordExplain(req, { model: done.model, usage });
+    // A selection translated on its card by itself (2026-12-30) is no explanation asked for, like one word's meaning:
+    // its cost counts, the account's daily number doesn't. A guest's always does (their limit is the number).
+    recordExplain(req, { model: done.model, usage }, { count: !!req.guest || !(request.quick && request.mode === "translate") });
     send({ type: "done", ...done });
   } catch (err) {
     if (controller.signal.aborted) send({ type: "aborted" });

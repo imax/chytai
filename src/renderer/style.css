@@ -166,7 +166,7 @@ g.note-ul .comment-mark { fill: #e07a2e; fill-opacity: 1; stroke: none; font: bo
 /* Without a network only "Зберегти" works; explanations need Claude. */
 /* The same bar serves a selection and a tap on an explanation's yellow (.mark), with its own buttons. */
 #sel-toolbar button[hidden], #sel-toolbar:not(.mark) button[data-mark], #sel-toolbar.mark button:not([data-mark]) { display: none; }
-body.offline #sel-toolbar [data-action="explain"], body.offline #sel-toolbar [data-action="translate"] { opacity: 0.4; }
+body.offline #sel-toolbar [data-action="explain"] { opacity: 0.4; }
 
 dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--fg); width: 440px; padding: 20px 22px; }
 dialog::backdrop { background: rgba(0, 0, 0, 0.3); }
@@ -1723,10 +1723,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   #sel-toolbar button[data-action="explain"] { flex: 1.5; padding: 14px 8px; border: none; background: var(--m-ochre); color: var(--m-on-fg); font-weight: 500; }
   #sel-toolbar button:hover, #sel-toolbar button:active { background: none; }
   #sel-toolbar button[data-action="explain"]:active { background: var(--m-ochre); filter: brightness(.92); }
-  #sel-toolbar:has([data-action="translate"]:not([hidden])) { gap: 8px; }
-  #sel-toolbar:has([data-action="translate"]:not([hidden])) button { font-size: 15px; }
-  #sel-toolbar:has([data-action="translate"]:not([hidden])) button[data-action="explain"] { flex: 1.3; }
-  body.offline #sel-toolbar [data-action="explain"], body.offline #sel-toolbar [data-action="translate"] { opacity: 1; background: var(--m-off); color: var(--m-ink3); border-color: var(--m-off); padding: 7px 8px; }
+  body.offline #sel-toolbar [data-action="explain"] { opacity: 1; background: var(--m-off); color: var(--m-ink3); border-color: var(--m-off); padding: 7px 8px; }
   body.offline #sel-toolbar [data-action="explain"] small { display: block; font: 400 11px var(--m-sans); margin-top: 1px; }
 
   /* Marks in the text: a note is a soft fill (an explanation put away is a block under its paragraph, renderer.js askCss). */
@@ -2365,7 +2362,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 @media (prefers-reduced-motion: reduce) { .r-skel i { animation: none; } }
 @media (min-width: 761px) { .r-skel .sk-p { display: none; } .r-skel .r-now { margin-bottom: 28px; } }
 /* ============================================================================================   Questions in an e-book (2026-11-03, like a paper book): a selection opens a card with the passage, a question
-   field, the mic, «Переклад», «В нотатки» and «Пояснити» (with a question: «Запитати»). The tap on an
+   field, the mic, «В нотатки» and «Пояснити» (with a question: «Запитати»). The tap on an
    explanation's yellow keeps its small menu (.mark). The panel is the list «Запитання», see below.
    =================================================================================================== */
 body { --m-card: #ffffff; --m-sline: #c9c3b6; --m-red: #a63a2a; }
@@ -2406,7 +2403,6 @@ html body #sel-toolbar:not(.mark) .st-row .st-go:hover { background: var(--m-och
 #sel-toolbar .st-go small { display: none; }
 html body.offline #sel-toolbar:not(.mark) .st-go { background: var(--m-off); color: var(--m-ink3); flex-direction: column; gap: 0; padding: 5px 16px; }
 html body.offline #sel-toolbar:not(.mark) .st-go small { display: block; font: 400 11px var(--m-sans); }
-html body.offline #sel-toolbar:not(.mark) [data-action="translate"] { color: var(--m-ink3); }
 /* Phone: across the bottom, over the keyboard while a question is typed. */
 @media (max-width: 760px) {
   html body #sel-toolbar:not(.mark), html body #sel-toolbar.hidden:not(.mark) {
@@ -2667,6 +2663,15 @@ input, textarea, select, [contenteditable], #pdf-container, .card, .answer, #not
 #sel-toolbar .st-word { margin: 0 4px 2px 0; font: 400 16px/1.4 var(--m-serif); color: var(--m-ink); }
 #sel-toolbar .st-word b { font-weight: 600; }
 #sel-toolbar .st-word.wait { color: var(--m-ink3); }
+/* A passage's translation at once (renderer.js trCard) stands where the passage was: the passage is marked in the text. */
+#sel-toolbar .st-tr { margin: 0 4px 2px 0; max-height: 32vh; overflow-y: auto; overscroll-behavior: contain; font: 400 16px/1.4 var(--m-serif); color: var(--m-ink); }
+#sel-toolbar:focus-within .st-tr { max-height: 18vh; }
+#sel-toolbar .st-tr.wait { color: var(--m-ink3); }
+#sel-toolbar .st-tr p { margin: 0 0 .5em; }
+#sel-toolbar .st-tr p:last-child { margin-bottom: 0; }
+#sel-toolbar.translated .st-quote, #sel-toolbar.mark .st-tr, #sel-toolbar.mark .st-tr-go { display: none !important; }
+html body #sel-toolbar:not(.mark) .st-tr-go { flex: none; align-self: flex-start; width: auto; padding: 6px 0; border: none; border-radius: 0; background: none; color: var(--m-ochre); font: 500 15px var(--m-sans); cursor: pointer; }
+html body #sel-toolbar:not(.mark) .st-tr-go[hidden], html body.offline #sel-toolbar .st-tr-go { display: none; }
 
 /* Android stretches the text at the top and bottom of a scroll like an accordion (Max 2026-11-17, Android): no
    overscroll effect on the page or the book's scroller. The app shell also sets overScrollMode="never". */
@@ -2749,14 +2754,6 @@ button.rs-row { cursor: pointer; }
   .r-head-w h1, .r-head-s h1, .r-head-p h1, .r-head-l h1, .r-head-f h1 { font-size: 19px !important; }
 }
 
-/* Android's biggest font (274 px): the row has no room for all three, so «Пояснити» goes under «Переклад» and «В нотатки»,
-   the full width (they were cut on both sides, Max's bot №3, 2026-12-22). */
-@media (max-width: 300px) {
-  html body #sel-toolbar:not(.mark) .st-row { flex-wrap: wrap; row-gap: 4px; margin-left: 0; }
-  html body #sel-toolbar:not(.mark) .st-row .pp-tool { margin-left: -8px; }
-  html body #sel-toolbar:not(.mark) .st-row button.st-go { flex: 1 0 100%; justify-content: center; margin-bottom: 4px; }
-  html body #sel-toolbar:not(.mark) .st-row .st-sp { display: none; }
-}
 @media (max-width: 340px) {
   .r-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .r-home-want .r-want-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }

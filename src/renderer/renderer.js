@@ -1987,10 +1987,11 @@ function handleSelection(range, cfiRange, ctx, frame) {
   };
   const bar = $("#sel-toolbar");
   bar.classList.remove("mark");
-  bar.querySelector('[data-action="translate"]').hidden = isUkrainian(pendingSelection.text, ctx);
   const quote = pendingSelection.text.replace(/\s+/g, " ");
   bar.querySelector(".st-quote").textContent = quote.length > 300 ? quote.slice(0, 300) + "…" : quote;
   wordCard(pendingSelection);
+  barAt = { range: range.cloneRange(), frame };
+  trCard(pendingSelection);
   // A new selection starts with an empty field; moving the ends of the one on screen keeps what is written.
   if (bar.classList.contains("hidden")) setAskField("");
   showSelToolbar(range, frame);
@@ -2032,6 +2033,73 @@ function wordCard(sel) {
     })
     .catch(() => n === wordAsked && put("немає зв'язку", true));
 }
+
+// A passage that is not Ukrainian is translated on the card at once, like one word's meaning (Max 2026-12-30: no
+// «Переклад» button, it did not fit on his Android). It waits until the selection's ends rest, a new selection stops
+// the one under way, and the same passage again comes from memory. Nothing is kept in «Запитання»: more is asked with
+// «Пояснити» or a question. A long passage (a page taken for a note), a guest (a daily limit of explanations) and a
+// reader who switched Claude off get «Перекласти» to tap instead.
+const TR_AUTO_MAX = 1000;
+const TR_WAIT = 500; // ms, on top of epub.js's own 250 after the last change of the selection
+const trKept = new Map(); // `${book}|${passage}` -> its translation, this visit's last 50
+let barAt = null; // the selection's place: a computer's card is placed again when it grows
+let tr = null; // the translation under way: { id, key, text, timer }
+let trCount = 0;
+const trKey = (sel) => `${current?.path}|${sel.text}`;
+function trStop() {
+  if (!tr) return;
+  clearTimeout(tr.timer);
+  const { id } = tr;
+  tr = null;
+  window.reader.abort(id);
+}
+// text: the translation so far; wait: a grey line instead of it; go: «Перекласти» to tap. All empty: only the passage.
+function trShow({ text = "", wait = "", go = false } = {}) {
+  const bar = $("#sel-toolbar");
+  const box = bar.querySelector(".st-tr");
+  box.hidden = !text && !wait;
+  box.classList.toggle("wait", !text);
+  if (text) box.innerHTML = md(text);
+  else box.textContent = wait;
+  bar.classList.toggle("translated", !!text || wait === "…");
+  bar.querySelector(".st-tr-go").hidden = !go;
+  if (barAt && !bar.classList.contains("hidden") && !PHONE.matches && !TOUCH.matches) showSelToolbar(barAt.range, barAt.frame);
+}
+function trCard(sel) {
+  // The same passage again (a tap on the card, an end moved and put back): what is there or on its way stays.
+  if (tr?.key === trKey(sel)) return;
+  trStop();
+  $("#sel-toolbar .st-tr").scrollTop = 0;
+  const one = $("#sel-toolbar").classList.contains("one-word");
+  if (one || !/\p{L}{2}/u.test(sel.text) || isUkrainian(sel.text, sel.context)) return trShow();
+  const kept = trKept.get(trKey(sel));
+  if (kept) return trShow({ text: kept });
+  if (navigator.onLine === false) return trShow();
+  if (settings.free || settings.guest || AiConsent.off() || sel.text.length > TR_AUTO_MAX) return trShow({ go: true });
+  trStart(sel, TR_WAIT);
+}
+function trStart(sel, delay) {
+  trStop();
+  const mine = (tr = { id: `tr${++trCount}`, key: trKey(sel), text: "", timer: 0 });
+  trShow({ wait: "…" });
+  mine.timer = setTimeout(() => {
+    if (delay) window.ReadingTime?.count("auto-translate");
+    window.reader.explain(mine.id, { context: { ...sel.context, book: current?.path }, mode: "translate", quick: true });
+  }, delay);
+}
+window.reader.onAiEvent((id, ev) => {
+  if (!tr || id !== tr.id) return;
+  if (ev.type === "text") {
+    tr.text += ev.text;
+    return trShow({ text: tr.text });
+  }
+  const { key, text } = tr;
+  tr = null;
+  if (ev.type === "done" && text) {
+    trKept.set(key, text);
+    if (trKept.size > 50) trKept.delete(trKept.keys().next().value);
+  } else trShow({ wait: ev.type === "error" ? ev.message : "Не вдалося перекласти.", go: true });
+});
 
 // The selection's question field: «Пояснити» asks for an explanation, a question turns it into «Запитати».
 function setAskField(text) {
@@ -2102,7 +2170,7 @@ if (window.visualViewport) {
   keyboardGap(); // the window's height before any keyboard
 }
 
-// No «Переклад» in Ukrainian books (Max, 2026-10-26): the book says so, or the text has і/ї/є/ґ. A word without
+// No translation in Ukrainian books (Max, 2026-10-26): the book says so, or the text has і/ї/є/ґ. A word without
 // them («вигнання») is judged with the text around it (Max 2026-11-27, bot №75).
 function isUkrainian(text, ctx) {
   const lang = String(book?.packaging?.metadata?.language || "").toLowerCase();
@@ -2171,6 +2239,7 @@ function hideSelToolbar(force) {
   if (window.Dictation?.field() === "st-q") window.Dictation.stop();
   if (document.activeElement === $("#st-q")) $("#st-q").blur();
   bar.classList.add("hidden");
+  trStop();
   dropAskMark();
 }
 
@@ -2190,6 +2259,7 @@ $("#sel-toolbar").addEventListener("click", (e) => {
     showNotice("Пояснення, питання і нотатки працюють після входу. Це безкоштовно, потрібна лише пошта.", false);
     return noticeLink(settings.free.signIn, "Увійти");
   }
+  if (action === "translate") return trStart(snapshot, 0);
   hideSelToolbar(true);
   try {
     for (const c of rendition?.getContents?.() || []) c.window.getSelection()?.removeAllRanges();
@@ -2200,7 +2270,7 @@ $("#sel-toolbar").addEventListener("click", (e) => {
     // A question written but kept as a note: it becomes the note's thought.
     addNote({ ...snapshot, comment: question });
   } else {
-    startExplanation(snapshot, { mode: action === "translate" ? "translate" : "explain", question: action === "translate" ? "" : question });
+    startExplanation(snapshot, { question });
   }
 });
 
@@ -2276,7 +2346,7 @@ function modelLabel(model) {
     .replace(/^./, (c) => c.toUpperCase()) + (fast ? ", швидко" : "");
 }
 
-// «Пояснити» explains on the main model; «Переклад» only translates, on the cheaper one.
+// «Пояснити» explains; «Переклад» (on an explanation's card) only translates the same passage.
 function startExplanation(selection, { mode = "explain", question = "" } = {}) {
   showPanel(true, "cards");
 
