@@ -425,10 +425,11 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .reader-group > span { display: block; overflow-wrap: anywhere; }
 /* A popular book's names, folded into one line of numbers. */
 .reader-names { border-bottom: 1px solid var(--rule); font-size: 14px; }
-.reader-names summary { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 0; color: var(--muted); cursor: pointer; list-style: none; }
+.reader-names summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 14px 0; color: var(--muted); cursor: pointer; list-style: none; }
 .reader-names summary::-webkit-details-marker { display: none; }
-.reader-names summary .text-link::before { content: "Розгорнути"; }
-.reader-names[open] summary .text-link::before { content: "Згорнути"; }
+.reader-names summary .text-link { flex: none; }
+.reader-names summary .text-link::before { content: "Показати"; }
+.reader-names[open] summary .text-link::before { content: "Сховати"; }
 .reader-names .reader-group:first-of-type { padding-top: 0; }
 .reader-names .reader-group:last-child { border-bottom: 0; }
 .book-readers > .reader-names:first-child summary { padding-top: 0; }
