@@ -17,6 +17,15 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   Book links: 31 kept cards where 5.5 had named one, asked again: 5.5 names a book in 21, 5.6 medium in 24 (24 books
   each). Always rerun the old model too: the kept answer alone overstates it.
 
+- A selected passage that is not Ukrainian is translated on the selection's card at once (Max 2026-12-30, like one
+  word's meaning), in place of the passage; no «Переклад» button in the row. renderer.js `trCard`: 0.5 s after the
+  selection's ends rest (`TR_WAIT`, on top of epub.js's 250 ms), a new selection or a closed card aborts the request,
+  the visit's last 50 are kept in memory. Same model and prompt as «Переклад» (`mode: "translate"`, `quick: true`: the
+  cost counts, the account's daily number of explanations doesn't). Not kept in «Запитання», so «Щоденник» doesn't
+  count it. «Перекласти» to tap instead: over `TR_AUTO_MAX` (1000) characters, a guest, Claude switched off, an error.
+  An explanation's card keeps its «Переклад». Count: `auto-translate` in the reader's `ui`. December 2026: about 180
+  such passages a month (questions, translations, notes) × $0.008.
+
 - Reader: an explanation put away (its card closed) is a two-line block under the paragraph its passage ends in; a
   tap opens the whole text there and closes it (Max 2026-11-17, like the old articles' inline block; the dotted
   underline before it took every tap on the passage, so «Словничок» words and a selection for a note did nothing).

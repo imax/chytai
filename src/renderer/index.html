@@ -320,14 +320,17 @@
   </div>
 
   <!-- A selection (2026-11-03, like a paper book's question field): the passage, a question about it, the mic,
-       «Переклад», «В нотатки» and «Пояснити», which turns into «Запитати» once there is a question. -->
+       «В нотатки» and «Пояснити», which turns into «Запитати» once there is a question. A passage that is not
+       Ukrainian shows its translation at once in place of the passage (2026-12-30, renderer.js trCard); «Перекласти»
+       is there only when that waits for a tap (a long passage, a guest). -->
   <div id="sel-toolbar" class="hidden">
     <div class="st-word" hidden></div>
     <div class="st-quote"></div>
+    <div class="st-tr" aria-live="polite" hidden></div>
+    <button type="button" class="st-tr-go" data-action="translate" hidden>Перекласти</button>
     <textarea id="st-q" rows="1" placeholder="Запитати про це…" enterkeyhint="send" aria-label="Питання про виділене"></textarea>
     <div class="st-row">
       <button type="button" class="pp-tool st-mic" data-action="mic" title="Надиктувати" aria-label="Надиктувати"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-      <button type="button" class="st-link" data-action="translate">Переклад<kbd>T</kbd></button>
       <button type="button" class="st-link" data-action="note">В нотатки<kbd>N</kbd></button>
       <span class="st-sp"></span>
       <button type="button" class="st-go" data-action="explain"><span>Пояснити</span><kbd>E</kbd><small>Потрібен інтернет</small></button>
@@ -543,7 +546,7 @@
         <dt><kbd>Esc</kbd></dt><dd>Зняти виділення, закрити віконце чи панель; на головній — повернутися до книжки</dd>
         <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>Пробіл</kbd></dt><dd>Гортати сторінки (і коліщатком миші)</dd>
         <dt><kbd>E</kbd> <kbd>N</kbd></dt><dd>Пояснити виділене, в нотатки</dd>
-        <dt><kbd>T</kbd></dt><dd>Зміст, а з виділенням — переклад</dd>
+        <dt><kbd>T</kbd></dt><dd>Зміст</dd>
         <dt><kbd>Q</kbd></dt><dd>Запитати про книжку</dd>
         <dt><kbd>⌘F</kbd></dt><dd>Пошук у книжці</dd>
         <dt><kbd>F</kbd></dt><dd>На весь екран</dd>
