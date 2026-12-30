@@ -1350,5 +1350,55 @@
     ],
     "wanted": true,
     "source": "https://www.gutenberg.org/ebooks/1065"
+  },
+  {
+    "name": "poe-the-fall-of-the-house-of-usher.epub",
+    "title": "The Fall of the House of Usher",
+    "authors": "Edgar Allan Poe",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/932"
+  },
+  {
+    "name": "wilde-de-profundis.epub",
+    "title": "De profundis",
+    "authors": "Oscar Wilde",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/921"
+  },
+  {
+    "name": "galsworthy-the-dark-flower.epub",
+    "title": "The Dark Flower",
+    "authors": "John Galsworthy",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/2192"
+  },
+  {
+    "name": "fitzgerald-tales-of-the-jazz-age.epub",
+    "title": "Tales of the Jazz Age",
+    "authors": "F. Scott Fitzgerald",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/6695"
+  },
+  {
+    "name": "shelley-frankenstein-or-the-modern-prometheus.epub",
+    "title": "Frankenstein; or, The Modern Prometheus",
+    "authors": "Mary Shelley",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/84"
   }
 ]

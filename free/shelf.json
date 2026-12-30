@@ -1320,5 +1320,55 @@
     "group": "Для дітей",
     "from": "2027-01-01",
     "source": "https://standardebooks.org/ebooks/a-a-milne/the-house-at-pooh-corner"
+  },
+  {
+    "name": "poe-the-fall-of-the-house-of-usher.epub",
+    "title": "The Fall of the House of Usher",
+    "authors": [
+      "Edgar Allan Poe"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/932"
+  },
+  {
+    "name": "wilde-de-profundis.epub",
+    "title": "De profundis",
+    "authors": [
+      "Oscar Wilde"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/921"
+  },
+  {
+    "name": "galsworthy-the-dark-flower.epub",
+    "title": "The Dark Flower",
+    "authors": [
+      "John Galsworthy"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/2192"
+  },
+  {
+    "name": "fitzgerald-tales-of-the-jazz-age.epub",
+    "title": "Tales of the Jazz Age",
+    "authors": [
+      "F. Scott Fitzgerald"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/6695"
+  },
+  {
+    "name": "shelley-frankenstein-or-the-modern-prometheus.epub",
+    "title": "Frankenstein; or, The Modern Prometheus",
+    "authors": [
+      "Mary Shelley"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/84"
   }
 ]
