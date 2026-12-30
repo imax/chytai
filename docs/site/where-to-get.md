@@ -49,7 +49,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   result's title is the book's (`CHECK`). Ukrainian books (or a work's Ukrainian translation) get Yakaboo and «Є»; a
   work with no Ukrainian translation, in Latin letters, gets Google Play (Books API, `country=UA`: sold to Ukraine or
   not, the price in ₴, no AI) and Amazon (`/dp/<ASIN>`). No Kobo, no Yakaboo for English books (Max: DRM, not sold to
-  Ukraine, imports to order). Only books readers want (most wanted first), then the rest of `store.withReaders()`.
+  Ukraine, imports to order). Only books readers want (most wanted first), then those two readers have (`order()`, 2026-12-30: a
+  Goodreads import of one reader queues only its «Хочу»); links found before stay and their prices are still read.
 - Hourly in the jobs process, $3 a Kyiv day (`DAY_USD`; $15 for the first pass, 19–28.12.2026, ~4,500 books, ~$150); meta `direct:links` {id: {y, e, a, p}}, `direct:tried`
   (all again after 180 days; in between only the missing shops, one search each, after 30 days, then every 90;
   a search is $0.01, reading a page ~$0.001), `direct:day`, `direct:err`. `withShops` adds the rows

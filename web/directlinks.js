@@ -8,8 +8,8 @@
 // English books (a British catalog to order, weeks and dearer) were dropped (Max).
 //   Ukrainian book (or the Ukrainian translation of a work) → Yakaboo, Книгарня «Є».
 //   A work with no Ukrainian translation, in Latin letters → Google Play (Books API), Amazon.
-// Only books a reader did something with: «Хочу прочитати» first (most wanted first), then the rest of
-// store.withReaders(). $3 a Kyiv day at most (the first pass over 4,500 books went at $15, Max 2026-12-19), ~3 cents a
+// Only «Хочу прочитати» (most wanted first), then books two readers have (2026-12-30: 10,000 books imported in a day
+// made the queue 5,134; before, every book on a shelf). Links already found stay, their prices are still read. $3 a Kyiv day at most (the first pass over 4,500 books went at $15, Max 2026-12-19), ~3 cents a
 // book, nearly all of it the searches ($0.01 each).
 // Kept: meta `direct:links` {work id: {y, e, a, p}} (each [url, format] or Play's [url, format, price]), `direct:tried`
 // {id: [day, found, day of the last full search]}: everything is looked for again after 180 days; in between only the
@@ -156,13 +156,24 @@ class DirectLinks {
     return rows.length ? { ...book, shops: [...(book.shops || book.editions || []), ...rows] } : book;
   }
 
-  // Books readers want (most wanted first), then the rest they touched.
+  // Books readers want (most wanted first), then those two readers have (a translation's reader counts for the work,
+  // and the other way round).
   order() {
     const s = this.store;
     const wants = new Map();
-    for (const entries of s.entries.values())
-      for (const [id, e] of Object.entries(entries)) if (e.status === "want") ((c) => wants.set(c, (wants.get(c) || 0) + 1))(s.canonical(id));
-    return [...new Set([...[...wants.keys()].sort((a, b) => wants.get(b) - wants.get(a)), ...s.withReaders()])];
+    const have = new Map(); // work -> how many readers
+    for (const entries of s.entries.values()) {
+      const mine = new Set();
+      for (const [id, e] of Object.entries(entries)) {
+        const c = s.canonical(id);
+        if (e.status === "want") wants.set(c, (wants.get(c) || 0) + 1);
+        if (e.status === "abandoned" && e.rating == null && !e.note) continue;
+        mine.add(c);
+        for (const t of s.translations?.get(c) || []) mine.add(s.canonical(t));
+      }
+      for (const c of mine) have.set(c, (have.get(c) || 0) + 1);
+    }
+    return [...new Set([...[...wants.keys()].sort((a, b) => wants.get(b) - wants.get(a)), ...[...have.keys()].filter((c) => have.get(c) > 1).sort((a, b) => have.get(b) - have.get(a))])];
   }
 
   // Books with a Yakaboo page whose formats were never looked for, or a page read over a week ago (or never).
