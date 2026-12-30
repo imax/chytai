@@ -1832,8 +1832,7 @@ function readerBand() {
     <h3>Читалка з AI‑поясненнями</h3>
     <p>Виділіть незрозуміле слово, назву чи складне місце, і AI пояснить його в контексті книжки.</p>
     <p class="rb-own">Завантажуйте вже куплені книжки в форматах EPUB, PDF, MOBI або читайте безкоштовні з Вільної полиці.</p>
-    <p class="rb-acts"><a class="btn primary" href="${READER}/">Відкрити Читалку</a> <a class="text-link rb-free" href="/publishers/chytai-free">Безкоштовна класика →</a></p>
-    <p class="rb-apps"><a class="btn" href="${APP_STORE}" target="_blank" rel="noopener">App Store</a></p>
+    <p class="rb-acts"><a href="${APP_STORE}" target="_blank" rel="noopener"><img class="rb-store" src="/app-store-badge.svg" width="141" height="48" alt="Завантажити в App Store"></a> <a class="text-link" href="/android">Для Android</a></p>
   </div>
   <a class="rb-shot" href="${READER}/" tabindex="-1" aria-hidden="true"><picture>
     <source media="(max-width: 760px)" srcset="/reader-odyssey-phone.jpg" width="720" height="960">
@@ -3407,6 +3406,17 @@ function macPage({ user }) {
 <p class="small muted">Apple Silicon і Intel, macOS 12 і новіші.</p>
 <h2>Перше відкриття</h2>
 <p>Перетягніть Chytai у «Програми» і відкрийте. macOS скаже, що не може перевірити розробника: натисніть «Готово», відкрийте Системні параметри → Приватність і безпека, внизу «Усе одно відкрити». Це один раз.</p>
+</section>` });
+}
+
+// /android: the test APK from GitHub (one link for every build) and how to install it, until the app is in Google Play.
+function androidPage({ user }) {
+  return layout({ title: "Chytai для Android", user, path: "/android", canonical: "/android", description: "Читалка Chytai для Android: як завантажити й встановити застосунок.", body: `<section class="auth prose"><h1>Chytai для Android</h1>
+<p>Та сама Читалка, що в браузері: ваш акаунт, книжки й нотатки. У Google Play її ще немає, тому застосунок ставиться з файлу.</p>
+<p><a class="btn primary" href="https://github.com/imax/chytai/releases/download/android-test/chytai.apk">Завантажити для Android</a></p>
+<p class="small muted">Файл APK, 30 МБ.</p>
+<h2>Як встановити</h2>
+<p>Відкрийте завантажений файл на телефоні. Android спитає, чи дозволити встановлення з браузера: дозвольте й натисніть «Встановити». Це один раз.</p>
 </section>` });
 }
 
@@ -5129,6 +5139,6 @@ module.exports = {
   outsideResults,
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
   layout, noteGo, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
-  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, helpfulMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
+  loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, androidPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, helpfulMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
   GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
 };
