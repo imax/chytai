@@ -925,9 +925,9 @@ app.post("/api/reader-login/signup", readerCors, (req, res) => {
   res.json({ ticket: readerTicket(reader.id), welcome });
 });
 // The phone app from the reader's landing (Max 2026-12-07): an address gets one letter (web/applink-mail.md, Max's
-// text) with the Android link and how to get into TestFlight; no account is made. An address gets it once a day (a
+// text) with the Android link and the App Store one; no account is made. An address gets it once a day (a
 // second ask answers the same, nothing sent), a visitor's network address 5 an hour. Max hears of each (Telegram +
-// mail), since he adds iPhones to TestFlight by hand.
+// mail).
 const APPLINK_FILE = path.join(__dirname, "applink-mail.md");
 app.options("/api/reader-applink", readerCors);
 app.post("/api/reader-applink", readerCors, fromReader, async (req, res) => {
@@ -945,7 +945,7 @@ app.post("/api/reader-applink", readerCors, fromReader, async (req, res) => {
   }
   auth.tooMany(`applink:${to}`, 1, day);
   admin.event(req, null, "login", "applink");
-  notifyOwner(`Хоче застосунок: ${to}`, `Попросили посилання на застосунок з лендінгу Читалки: ${to}. Лист «${letter.subject}» надіслано. iPhone: додати в TestFlight, коли відповість з Apple ID.`);
+  notifyOwner(`Хоче застосунок: ${to}`, `Попросили посилання на застосунок з лендінгу Читалки: ${to}. Лист «${letter.subject}» надіслано..`);
   res.json({ ok: true, email: to });
 });
 // One-time site sign-in for a reader who just signed up in the reader (/api/reader-login/signup): a minute, once.
