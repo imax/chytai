@@ -2710,7 +2710,7 @@ bg.every("aipasses", 6 * 3600 * 1000, () => {
 }, { db: store.db, first: 5 * 60 * 1000 });
 if (!advice.enabled) console.log("ANTHROPIC_API_KEY is not set: «Чи варто читати?» is off");
 // «Відгуки в інтернеті» by itself: a minute after start, overviews made with an older prompt are redone,
-// and (while advice.js BACKFILL is on) every rated book without one gets queued, again once a day; a
+// and (while advice.js BACKFILL is on) rated books worth one (advice.worth) get queued, again once a day; a
 // rating or a note queues its own book (advice.want). Imports wait for the backfill.
 if (bg.background) setTimeout(async () => console.log(`overview: ${await advice.redo()} to redo, ${await advice.sweep()} books queued`), 60 * 1000).unref();
 // Google Search Console numbers for /admin/traffic, once a day (gsc.js).
