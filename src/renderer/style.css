@@ -3059,7 +3059,7 @@ button.rs-row { cursor: pointer; }
   #r-panel .r-psearch { flex: 1; max-width: 520px; margin-left: 12px; background: var(--r-panel); }
   #r-pfound { position: fixed; top: 58px; z-index: 6; width: 520px; max-height: min(70vh, 640px); overflow-y: auto; box-sizing: border-box; padding: 12px 16px;
     background: var(--r-menu); border: 1px solid var(--r-rule); border-radius: 14px; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .35); }
-  #r-pfound.hidden { display: none; }
+  #r-pfound.hidden, #r-pfound.away { display: none; }
   #r-panel.searching .r-pnav { display: none !important; }
   .r-top-only { display: inline-flex; align-items: center; flex: none; }
   .r-top-add { margin-left: auto; padding: 7px 16px; }

@@ -14,6 +14,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 
 - Reader layout (Max 2026-12-02, back to the layout before 2026-11-28: «фокус читалки на читанні», «Мої книжки» is the
   main page, the rest optional; docs/reader-design.md §4). No tabs at the bottom, no menu on top, no avatar sheet.
+  On a computer the results lie over the page: a pick (or a click past them) puts them away (`foundShow`, class `away`),
+  the words stay and a click on the field brings them back. Before 2026-12-30 they stayed, and a paper book's note or
+  explanation opened under them unseen (Max: «Ці нотатки не клікабельні»). A mentioned book's card keeps them.
   The left panel (`#r-panel`): logo, «Пошук» (`#r-pq`: only one's own, Max 2026-12-17, variant А «Лише моє» of canvas
   RPuJpUGoRRRUYSpmuyHbL5: one's books, notes, explanations, «Згадані книжки» by title or author (search.js kind `mention`, bot №30);
   the free shelf and the catalog only after the row «Шукати «…» в каталозі Chytai» (`.r-pgo`, `pcat-open`, `catOn` until

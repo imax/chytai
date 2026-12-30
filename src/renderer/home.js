@@ -358,8 +358,18 @@
   function panel(open = !$("#shell").classList.contains("panel-open")) {
     if (open && !phone()) open = false;
     $("#shell").classList.toggle("panel-open", open);
+    if (!open) foundShow(false);
     if (!open && document.activeElement?.id === "r-pq" && phone()) document.activeElement.blur();
   }
+
+  // A computer's results lie over the page. What was picked opened under them, and a paper book's note looked dead
+  // (Max 2026-12-30): a pick, or a click past them, puts them away. The words stay; the field brings them back.
+  let foundAway = false;
+  function foundShow(on) {
+    foundAway = !on;
+    $("#r-pfound").classList.toggle("away", foundAway);
+  }
+  document.addEventListener("pointerdown", (e) => !phone() && !foundAway && isOpen() && !e.target.closest("#r-pfound, .r-psearch, dialog") && foundShow(false), true);
 
   function renderPanel() {
     if (!lib) return; // a tap on the avatar or the search before the library came
@@ -605,6 +615,7 @@
     panel(true);
     $("#r-pq").focus();
     $("#r-pq").select();
+    foundShow(true);
   }
   function openHit(i) {
     go(deep.hits[i]);
@@ -614,7 +625,7 @@
     if (!h) return;
     panel(false);
     // A mentioned book: its card, as «Згадані книжки» opens it (bot №30).
-    if (h.kind === "mention") return window.Mentions?.open({ ...h.mention, src: h.book }, `Згадано в «${lib.books.find((b) => b.path === h.book)?.title || ""}»`);
+    if (h.kind === "mention") return foundShow(true), window.Mentions?.open({ ...h.mention, src: h.book }, `Згадано в «${lib.books.find((b) => b.path === h.book)?.title || ""}»`);
     // A paper book's question or note: its page, unfolded and lit there once the book's notes are here.
     if (h.kind === "paperChat" || (h.kind === "note" && lib.books.find((b) => b.path === h.book)?.paper)) {
       openBook(h.book, { at: true });
@@ -1572,12 +1583,13 @@
     input.dispatchEvent(new Event("input", { bubbles: true }));
     (document.getElementById(input.id) || input).focus();
   });
-  $("#r-pq").addEventListener("input", () => (renderPanel(), askDeep(), askCat()));
-  $("#r-pq").addEventListener("focus", () => (pqCounted = false));
+  $("#r-pq").addEventListener("input", () => (foundShow(true), renderPanel(), askDeep(), askCat()));
+  $("#r-pq").addEventListener("focus", () => ((pqCounted = false), foundShow(true)));
+  $("#r-pq").addEventListener("click", () => foundShow(true)); // still focused after a pick with the keyboard
   $("#r-pq-clear").onclick = () => (($("#r-pq").value = ""), renderPanel(), askDeep(), askCat(), $("#r-pq").focus());
   $("#r-pq").addEventListener("keydown", (e) => {
     if (e.key === "Escape") e.preventDefault(), ($("#r-pq").value = ""), renderPanel(), $("#r-pq").blur(), panel(false);
-    if (e.key === "Enter") $("#r-pfound [data-open], #r-pfound [data-cat-card]")?.click();
+    if (e.key === "Enter") $("#r-pfound [data-open], #r-pfound [data-hit], #r-pfound [data-cat-card]")?.click();
   });
   // «Додати» on a free-shelf book: it joins your books and the button says so.
   async function takeBook(path, btn) {
