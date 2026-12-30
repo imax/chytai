@@ -24,9 +24,12 @@ const themeCss = (name) =>
   Object.entries(THEMES_PHONE[name])
     .map(([sel, rules]) => `${sel}{${Object.entries(rules).map(([k, v]) => `${k}:${v}`).join(";")}}`)
     .join("\n") +
+  // The page itself is the theme's in every theme (Max 2026-12-30: a Calibre book with «.calibre { background: white;
+  // color: black }» on its body stayed white in the dark and in sepia; a class beats our plain «body»).
+  `\nhtml:root,html:root body{background:${THEMES_PHONE[name].body.background}!important}\nhtml:root body{color:${THEMES_PHONE[name].body.color}!important}` +
   // In the dark theme a book's own text and box colours give way (Max 2026-11-27, bot №73: a book that sets
   // «color: black» on its paragraphs was black on the dark page); links keep the theme's colour.
-  (name === "dark" ? `\nbody{color:${THEMES_PHONE.dark.body.color}!important}\nbody *{color:inherit!important;background-color:transparent!important}\nbody a,body a *{color:${THEMES_PHONE.dark.a.color}!important}` : "");
+  (name === "dark" ? `\nbody *{color:inherit!important;background-color:transparent!important}\nbody a,body a *{color:${THEMES_PHONE.dark.a.color}!important}` : "");
 
 function applyTheme() {
   document.body.dataset.theme = resolvedTheme();

@@ -34,7 +34,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   shell's area behind the page follows the page's `theme` message, else the phone's dark mode, and Android's killed
   page process (`onRenderProcessGone`) gets a fresh WebView (`key`).
 
-- Reader dark theme: a book's own text and box colours give way (`themeCss`, `body *{color:inherit!important}`, bot
+- Reader: the page's background and base text colour are the theme's in every theme, whatever the book sets on `html` or
+  `body` (`themeCss`, Max 2026-12-30: a Calibre book stayed white in the dark and in sepia).
+- Reader dark theme: a book's own text and box colours give way too (`themeCss`, `body *{color:inherit!important}`, bot
   №73); the app's status bar follows the reader's theme (page → shell message `theme`, App.js `barStyle`, bot №77).
 
 - Reader «Інтервал» in «Аа» (Max 2026-12-08): a number 1,2–2,2 by 0,1, «− 1,6 +» like the font size (phone-read.js
