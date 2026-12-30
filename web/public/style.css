@@ -300,10 +300,10 @@ h2.year span { font: 13px var(--sans); color: var(--muted); }
 .feed-row .who { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; }
 .feed-row .who b { color: var(--ink); font-weight: 500; }
 .feed-row .note { font-size: 15px; margin-top: 6px; -webkit-line-clamp: 2; }
-.feed-row .note { position: relative; }
+.note, .advice .quote { position: relative; }
 .note-go { position: absolute; inset: 0; }
-.feed-row .note a:not(.note-go) { position: relative; z-index: 1; }
-.feed-row .note:has(.note-go:hover) { color: var(--ink); }
+:is(.note, .quote) a:not(.note-go) { position: relative; z-index: 1; }
+:is(.note, .quote):has(.note-go:hover) { color: var(--ink); }
 .feed-row.wide { gap: 18px; padding: 18px 0; }
 .feed-row.wide .who { margin: 0 0 4px; }
 .feed-row.wide .title { font: 600 19px/1.3 var(--serif); }

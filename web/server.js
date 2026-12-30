@@ -2909,7 +2909,7 @@ function readerList() {
     .map(({ reader, shelf }) => {
       const newest = notes.find((x) => shelf.ids.has(x.id));
       const last = newest?.reader.id === reader.id ? newest : null;
-      return { reader, star: activeStar.has(reader.id), now: nowFor(reader.id), count: shelf.count, read: shelf.read, thisYear: shelf.thisYear, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), title: last.book.title } : null };
+      return { reader, star: activeStar.has(reader.id), now: nowFor(reader.id), count: shelf.count, read: shelf.read, thisYear: shelf.thisYear, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), go: pages.noteGo(reader.href, last.entry, store.book(last.id) || {}), title: last.book.title } : null };
     });
 }
 

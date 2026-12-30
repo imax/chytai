@@ -247,6 +247,12 @@ function inline(md) {
   return ugc.parseInline(first).replace(/<a href="http/g, '<a target="_blank" rel="noopener" href="http');
 }
 const noteOf = (e, id) => (e.note ? inline(titleLinks(e.note, e.via ? e.via.id : id)) : "");
+// The start of a note in a feed, on a shelf, on an author's page: a tap anywhere on it opens the whole note on the
+// book page (Max 2026-12-29, 12-30). The link lies over the text, not around it: a note may have links of its own,
+// they stay above it. No link when the book page does not show the note (store.publicNote).
+const noteId = (href) => `note-${href.split("@").pop()}`;
+const noteGo = (href, e, book) => (book.href && require("./store").publicNote(e.note).trim() ? `<a class="note-go" data-ev="note" href="${attr(`${book.href}#${noteId(href)}`)}" aria-label="Увесь відгук"></a>` : "");
+const noteLine = (href, e, book, cls = "note") => (e?.note ? `<p class="${cls}">${noteOf(e, book.id)}${noteGo(href, e, book)}</p>` : "");
 
 // A guest's tap on «Хочу прочитати» (or «Прочитано», «Читаю зараз», «На дитячу полицю») goes to the sign-in page
 // and on to /do/<what>/<id>, which does it once they are in: the book is not lost on the way through sign-up
@@ -281,7 +287,7 @@ function entryMeta(e) {
 const memoLine = (m) => `<p class="memo" title="Бачите лише ви"><span>Для себе:</span> ${esc(m)}</p>`;
 
 // A book in a list (shelves, search): cover, title, author, stars and the note, an action on the right.
-function bookRow(book, { entry = null, meta = "", action = "", id = "", data = "", others = [], sub = "", extra = "" } = {}) {
+function bookRow(book, { entry = null, meta = "", action = "", id = "", data = "", others = [], sub = "", extra = "", by = "" } = {}) {
   const alt = others.length ? others.map((o) => ` · ${twinLabel(book, o).toLowerCase()}: <a class="text-link" href="${attr(o.href)}">${esc(o.title)}</a>`).join("") : readableAlt(book.altTitle) ? ` · ${esc(readableAlt(book.altTitle))}` : "";
   // The card that stands for a whole series is called by the series («Експансія», not «Експансія. Кн. 1. …»).
   const ser = book.series;
@@ -293,7 +299,7 @@ function bookRow(book, { entry = null, meta = "", action = "", id = "", data = "
     <h3><a href="${attr(book.href)}">${esc(title)}</a>${book.series?.volumes ? ` <span class="badge">серія · ${count(book.series.volumes, "том", "томи", "томів")}</span>` : ""}</h3>
     <p class="by">${book.author ? authorLinks(book.author) : ""}${alt}</p>
     ${meta || entry ? `<p class="meta">${meta || entryMeta(entry)}</p>` : ""}
-    ${entry?.note ? `<p class="note">${noteOf(entry, book.id)}</p>` : ""}
+    ${noteLine(by, entry, book)}
     ${entry?.memo ? memoLine(entry.memo) : ""}
     ${sub ? `<p class="small muted">${sub}</p>` : ""}${extra}
   </div>
@@ -420,11 +426,6 @@ function helpful(like, user, back) {
   return `<form class="helpful-form" method="post" action="/api/note-like/${encodeURIComponent(like.who)}/${encodeURIComponent(like.book)}"><button class="btn helpful" aria-pressed="${like.mine}">${inner}</button></form>`;
 }
 
-// The start of a note in a feed line: a tap anywhere on it opens the whole note on the book page (Max 2026-12-29).
-// The link lies over the text, not around it: a note may have links of its own, they stay above it.
-const noteId = (href) => `note-${href.split("@").pop()}`;
-const feedNote = (reader, e, book) => (e.note ? `<p class="note">${noteOf(e, book.id)}<a class="note-go" data-ev="note" href="${attr(`${book.href}#${noteId(reader.href)}`)}" aria-label="Увесь відгук"></a></p>` : "");
-
 // One line of the activity feed. `wide` is the /community layout (who first, then the book).
 // A line for several volumes of a series (social.feed folds them) is named by the series: «Dungeon Crawler
 // Carl · серія, 8 книг».
@@ -450,7 +451,7 @@ function feedRow({ reader, book, entry: e, series = null, shelf = null }, { wide
   const title = `<a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}${series ? ` <span class="badge">серія · ${books(series.books.length)}</span>` : ""}</a>`;
   return `<article class="feed-row${wide ? " wide" : ""}${e.note ? " noted" : ""}${followed?.has(reader.id) ? " followed" : ""}" data-rating="${e.rating ?? ""}">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, wide ? "feed" : "xs")}</a>
-  <div>${wide ? `${who}${title}${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}` : `${title}${who}`}${feedNote(reader, e, book)}</div>
+  <div>${wide ? `${who}${title}${book.author ? `<span class="by">${esc(byline(book.author))}</span>` : ""}` : `${title}${who}`}${noteLine(reader.href, e, book)}</div>
 </article>`;
 }
 const feedList = (items, opts) => (items.length ? `<div class="feed">${items.map((it) => feedRow(it, opts)).join("")}</div>` : `<p class="muted">Поки тихо.</p>`);
@@ -1439,7 +1440,7 @@ function foldSeries(rows) {
 // A series on a shelf: the first volume's cover (Max, 2026-10-28: a fan broke the row's layout), the series' name, «серія · 8 томів» (or «3 з 8» when the
 // reader has some of it), one rating and status, the note. The volumes are listed on the book page, not
 // here (Max, 2026-10-23); each keeps an anchor so a feed link to /@user#<volume> still lands on the row.
-function seriesRow(r, { action = "", data = "" } = {}) {
+function seriesRow(r, { action = "", data = "", by = "" } = {}) {
   const vols = r.volumes;
   const b = r.book;
   const badge = vols.length < r.series.total ? `серія · ${vols.length} з ${r.series.total}` : `серія · ${count(vols.length, "том", "томи", "томів")}`;
@@ -1449,7 +1450,7 @@ function seriesRow(r, { action = "", data = "" } = {}) {
     <h3><a href="${attr(b.href)}">${esc(r.series.name)}</a> <span class="badge">${badge}</span></h3>
     <p class="by">${b.author ? authorLinks(b.author) : ""}</p>
     <p class="meta">${entryMeta(r)}</p>
-    ${r.note ? `<p class="note">${noteOf(r, b.id)}</p>` : ""}
+    ${noteLine(by, r, b)}
     ${r.memo ? memoLine(r.memo) : ""}
     ${vols.filter((v) => v.id !== r.id).map((v) => `<span id="${attr(v.id)}"></span>`).join("")}
   </div>
@@ -1531,7 +1532,7 @@ function libraryPage({ about = null, star = false, og = "", yours = null, part =
       // a tap per book (Max 2026-12-21, the giveaway asks for 5 rated books).
       const stars = own && !r.volumes && r.status === "read" && r.rating == null ? rateLine(r.id, "", { year: false, status: "read", readIn: r.year }) : "";
       const action = own ? `${stars ? `<span class="own-rate">${stars}</span>` : ""}<a class="text-link small" href="${attr(edit)}">змінити</a>` : user && mineIds ? (mineIds.has(r.id) ? (rateable(mineIds.get(r.id), r.id) ? rateLine(r.id, "прочитано", { readIn: mineIds.get(r.id).year }) : myStatus(mineIds.get(r.id))) : "") : "";
-      return [head + (r.volumes ? seriesRow(r, { action, data }) : bookRow(b, { entry: r, action, id: r.id, data: y ? `${data} data-yours="1"` : data })), !r.kids];
+      return [head + (r.volumes ? seriesRow(r, { action, data, by: reader.href }) : bookRow(b, { entry: r, by: reader.href, action, id: r.id, data: y ? `${data} data-yours="1"` : data })), !r.kids];
     });
   const parts = twoParts(list, FIRST.rows, part);
   if (part === "rest") return parts;
@@ -1905,7 +1906,7 @@ function readPage({ empty = false, og = "", reading = [], user, f, filters, pick
   <div>
     <h3><a href="${attr(p.book.href)}">${esc(p.book.title)}</a></h3>
     ${p.book.author ? `<p class="by">${esc(byline(p.book.author))}</p>` : ""}
-    <p class="quote">${noteOf(p.entry, p.book.id)}</p>
+    ${noteLine(p.reader.href, p.entry, p.book, "quote")}
     <p class="said">— <a href="${attr(p.reader.href)}"><b>${esc(p.reader.name)}</b></a> ${stars(p.entry.rating)}</p>
   </div>
 </article>`;
@@ -2132,7 +2133,7 @@ ${pageHead({ kicker: "Спільнота", title: "Що читають інші"
   <aside>
     ${label("Читачі")}
     <div class="people">${readers
-      .map((r) => `<div class="person"><p class="person-head"><a href="${attr(r.reader.href)}">${starName(r.reader.name, r.star)}</a>${followed.has(r.reader.id) ? `<span>стежу</span>` : r.thisYear ? `<span>${r.thisYear} цього року</span>` : ""}</p><p class="sub">${books(r.count)}, ${count(r.read, "прочитана", "прочитані", "прочитаних")}</p>${nowLine(r.now)}${r.note ? `<p class="note">${noteAbout(r)}${r.note}</p>` : ""}</div>`)
+      .map((r) => `<div class="person"><p class="person-head"><a href="${attr(r.reader.href)}">${starName(r.reader.name, r.star)}</a>${followed.has(r.reader.id) ? `<span>стежу</span>` : r.thisYear ? `<span>${r.thisYear} цього року</span>` : ""}</p><p class="sub">${books(r.count)}, ${count(r.read, "прочитана", "прочитані", "прочитаних")}</p>${nowLine(r.now)}${r.note ? `<p class="note">${noteAbout(r)}${r.note}${r.noteBook?.go || ""}</p>` : ""}</div>`)
       .join("")}</div>
     <p class="small muted">Полиці відкриті для всіх.</p>
   </aside>
@@ -2190,7 +2191,7 @@ function bookFeedRow(list) {
   const rest = list.length - 2;
   return `<article class="feed-row${e.note ? " noted" : ""}" data-rating="${e.rating ?? ""}">
   <a class="cover-link" href="${attr(book.href)}">${cover(book, "xs")}</a>
-  <div><a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}</a>${list.slice(0, 2).map((r, i) => who(r, i === 0 ? when(r.entry) : "")).join("")}${rest > 0 ? `<span class="who">і ще ${count(rest, "читач", "читачі", "читачів")}</span>` : ""}${feedNote(list[0].reader, e, book)}</div>
+  <div><a class="title" href="${attr(book.href)}">${esc(series ? series.name : book.title)}</a>${list.slice(0, 2).map((r, i) => who(r, i === 0 ? when(r.entry) : "")).join("")}${rest > 0 ? `<span class="who">і ще ${count(rest, "читач", "читачі", "читачів")}</span>` : ""}${noteLine(list[0].reader.href, e, book)}</div>
 </article>`;
 }
 
@@ -2479,7 +2480,7 @@ function authorPage({ thin = false, author, about = null, works, hits, user, rea
     <h3><a href="${attr(book.href)}">${esc(book.title)}</a></h3>
     ${hit.others?.length ? hit.others.map((o) => `<p class="orig">${twinLabel(book, o).toLowerCase()}: <a href="${attr(o.href)}">${esc(o.title)}</a></p>`).join("") : plainAlt(book.altTitle) ? `<p class="orig">${esc(plainAlt(book.altTitle))}</p>` : ""}
     ${line ? `<p class="meta">${line}</p>` : ""}
-    ${top ? `<p class="note">${noteOf(top.entry, book.id)}</p><p class="said">— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a>${top.entry.year ? `, ${top.entry.year}` : ""}</p>` : blurb ? `<p class="author-blurb">${esc(blurb)}</p>` : ""}
+    ${top ? `${noteLine(top.href, top.entry, book)}<p class="said">— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a>${top.entry.year ? `, ${top.entry.year}` : ""}</p>` : blurb ? `<p class="author-blurb">${esc(blurb)}</p>` : ""}
     <div class="acts">${entry ? myStatus(entry) : hit.mine ? `<span class="muted small">${esc(STATUS[hit.mine].toLowerCase())}</span>` : wantButton(book, user)}</div>
     ${pair(book)}
   </div>
@@ -5118,7 +5119,7 @@ module.exports = {
   startPage,
   outsideResults,
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
-  layout, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
+  layout, noteGo, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
   loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, helpfulMailPage, wantMailPage, importPage, importPreviewPage, importDonePage,
   GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
 };
