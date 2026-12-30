@@ -814,6 +814,7 @@ function review(r, id, vote = "") {
 // «Відгуки», the same heading on every book: notes one by one, then the names: who rated it, who read it without a
 // rating, who wants to. Who reads it now or has it with no status is not named, and with nothing to show there is no
 // block (Max 2026-12-28).
+const NAMES_OPEN = 8;
 function bookReaders(list, book, user) {
   const notes = list.filter((r) => r.entry.note);
   const name = ({ name, href, entry: e }) => `<a href="${attr(href)}"><b>${esc(name)}</b></a>${e.rating != null ? `&nbsp;<span class="muted">★&nbsp;${uk(e.rating)}</span>` : ""}`;
@@ -822,9 +823,16 @@ function bookReaders(list, book, user) {
   const rated = others.filter((r) => r.entry.rating != null);
   const groups = [["Оцінили", rated], [rated.length ? "Прочитали без оцінки" : "Прочитали", unrated("read")], ["Хочуть прочитати", unrated("want")]].filter(([, l]) => l.length);
   if (!notes.length && !groups.length) return "";
+  let names = groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("");
+  // A popular book's names are one line of numbers, a tap opens them (Max 2026-12-30, variant А).
+  const [read, want] = [unrated("read").length, unrated("want").length];
+  if (rated.length + read + want > NAMES_OPEN) {
+    const sums = [rated.length ? count(rated.length, "оцінка", "оцінки", "оцінок") : "", read ? (rated.length ? `${read} без оцінки` : count(read, "прочитав", "прочитали", "прочитали")) : "", want ? `${count(want, "хоче", "хочуть", "хочуть")} прочитати` : ""];
+    names = `<details class="reader-names"><summary><span>${sums.filter(Boolean).join(" · ")}</span><span class="text-link"></span></summary>${names}</details>`;
+  }
   return `<section class="block" data-block="readers">
       ${label("Відгуки")}
-      <div class="book-readers">${notes.map((r) => review(r, book.id, helpful(r.like, user, book.href))).join("")}${groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("")}</div>
+      <div class="book-readers">${notes.map((r) => review(r, book.id, helpful(r.like, user, book.href))).join("")}${names}</div>
     </section>`;
 }
 
