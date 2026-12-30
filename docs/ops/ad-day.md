@@ -20,9 +20,16 @@ The day before:
 2. Google Books: the day's quota (Google Cloud → Books API → Quotas; it resets at midnight Pacific, 10:00 Kyiv).
 3. `/agent/health`: `storage.heap` under 75% of `heapLimit`, no errors, disk; no `kind = 'web'` rows in `deploys` for a day.
 4. The allowance is full (~200,000 in `fly_instance_cpu_balance`).
+5. A bigger machine, if Max wants one, goes on now, not during the ad: a restarted machine starts with an almost empty
+   allowance (130 of 2,000 after the image deploy of 30.12) and needs 2-3 quiet hours to fill it.
+   `fly scale vm shared-cpu-8x --memory 4096 -a chytai-web`; back after the ad: `fly scale vm shared-cpu-4x --memory 2048`.
+   An image deploy (docs/ops/deploys.md) puts the size of web/fly.toml back.
+
 The day itself:
-5. No deploys from an hour before the post to the evening.
-6. Half an hour before: `POST /agent/jobs-pause {"hours": 8}` (the heavy schedules wait, letters go on; 0 = go on now). New
+6. No deploys from the evening before to the evening of the ad; an image deploy also empties the allowance.
+7. Half an hour before: `POST /agent/jobs-pause {"hours": 8}` (the heavy schedules wait, letters go on; 0 = go on now). New
    books' checks wait too and are done after.
-7. Watch the first two hours: `/agent/health`, the allowance. Under 60,000 and falling: ask Max to run
-   `fly scale vm shared-cpu-8x --memory 4096 -a chytai-web` (~20 s without the site).
+8. Watch the first two hours: `/agent/health`, the allowance. With an empty allowance pages took 4 s (median) to 11 s in the
+   rehearsal, so under 60,000 and falling is the time to tell Max.
+
+The rehearsal's scripts: the project's files, `chytai-rehearsal/` (run.sh, load.js, stub.js, preload.js, bank.js).
