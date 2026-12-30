@@ -91,6 +91,7 @@ check /ask 200
 check /quiz/00000000 404 # Квізи (quiz.js): an unknown quiz is 404
 check /quiz 200
 check /privacy 200
+check /android 200
 check /rules 302
 check "/search?q=%D0%BB%D0%B5%D0%BC" 200
 check /sitemap.xml 200
