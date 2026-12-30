@@ -3391,6 +3391,13 @@ app.get("/agent/tg-events", agentOk, (req, res) => {
   }
   res.json(tgDry);
 });
+// The heavy background schedules wait for this many hours (24 at most), 0 = go on now (jobs.js KEEP_GOING).
+app.post("/agent/jobs-pause", agentOk, (req, res) => {
+  const h = req.body?.hours;
+  if (typeof h !== "number" || !(h >= 0 && h <= 24)) return res.status(400).json({ error: '{"hours": 0-24}' });
+  store.db.set("jobs:pause-until", h ? new Date(Date.now() + h * 3600 * 1000).toISOString() : "");
+  res.json({ until: store.db.get("jobs:pause-until") || null });
+});
 app.post("/agent/tg-events", agentOk, (req, res) => {
   if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: '{"on": true|false}' });
   tgFeed.setMeta("tg:events", req.body.on ? "on" : "off");
@@ -4584,11 +4591,22 @@ const normQ = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "
 // 2 = each is a whole word of the name, or a Latin name that sounds the same («кінг», King); 1 = each only starts one,
 // is another form of one («франко», Франка) or sounds like one of its Latin words («мурак», «франко» → Frank); 0 = not.
 const bare = (s) => String(s || "").replace(/ґ/g, "г").replace(/є/g, "е").normalize("NFKD").replace(/\p{M}/gu, "").normalize("NFC"); // «гарі» is Ґарі
+// A name's words, bare: kept, for every key typed in the search looked at every author's name again (17% of the page
+// process's time in the rehearsal of an ad's visitors, 2026-12-30). Cleared past 60,000 names.
+const nameWords = new Map();
+function wordsOf(name) {
+  let w = nameWords.get(name);
+  if (!w) {
+    if (nameWords.size > 60000) nameWords.clear();
+    nameWords.set(name, (w = bare(normQ(name)).split(" ")));
+  }
+  return w;
+}
 function nameFit(nq) {
   const terms = nq.split(" ").filter(Boolean).map((t) => ({ b: bare(t), same: new Set([bare(t), ...store.latinSame(t)]), alts: [...store.latinAlts(t), ...store.forms(t)] }));
   return (name) => {
     if (!name) return 0;
-    const words = bare(normQ(name)).split(" ");
+    const words = wordsOf(name);
     let fit = 2;
     for (const t of terms) {
       if (words.some((w) => t.same.has(w))) continue;

@@ -223,7 +223,7 @@ asked about first, not hidden behind a flag. Then it goes live set to
 Find a feature by its code file too: each docs file names the files it covers in its title or first lines
 (`grep -l <file> docs/*/*.md`).
 
-Operations: `docs/ops/production.md`, `analytics.md`, `ai.md`, `deploys.md`, `backups.md`, `telegram.md`. Keys: `docs/api-keys.md`.
+Operations: `docs/ops/ad-day.md` (before an ad or a mailing: checklist, rehearsal), `docs/ops/production.md`, `analytics.md`, `ai.md`, `deploys.md`, `backups.md`, `telegram.md`. Keys: `docs/api-keys.md`.
 
 Site (`docs/site/`): `homepage.md`, `search.md` (ranking, «Може, ви шукали», Google's index), `ask.md` (/ask),
 `quiz.md`, `calendar.md` (/calendar, Telegram channels, YouScan, event sources), `diary.md` (/diary), `giveaway.md`

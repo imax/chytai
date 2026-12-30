@@ -250,7 +250,11 @@ class Social {
   }
 
   // Books readers rated 4 or more, with their mean rating: id -> { book, avg }.
+  // Kept a minute even when entries change: with many people rating at once it was counted again on almost every page
+  // (2026-12-30). A book's own page counts its stars apart (stats).
   liked() {
+    if (this._liked && Date.now() - this._liked.at < 60 * 1000 && this._likedLoad === this.store.loadV) return this._liked.value;
+    this._likedLoad = this.store.loadV;
     return this.fresh("_liked") || this.keep("_liked", this.likedNow());
   }
   likedNow() {
