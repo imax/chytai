@@ -585,6 +585,7 @@
 
   // Notes (9f): tabs for the whole book and this chapter, newest first under chapter headings, no cards.
   let notesFilter = "all";
+  let markFilter = ""; // a smiley (note-marks.js)
   function renderNotesPhone(box) {
     const here = $("#chapter-label").textContent.trim();
     // Newest first (Max); a chapter heading repeats when notes from two chapters alternate.
@@ -594,10 +595,13 @@
     const withConv = on() ? [] : all.filter(explained);
     if (notesFilter === "chapter" && !here) notesFilter = "all";
     if (notesFilter === "conv" && (on() || !withConv.length)) notesFilter = "all";
-    const list = notesFilter === "chapter" ? inChapter : notesFilter === "conv" ? withConv : all;
+    const inTab = notesFilter === "chapter" ? inChapter : notesFilter === "conv" ? withConv : all;
+    if (markFilter && !inTab.some((n) => n.mark === markFilter)) markFilter = "";
+    const list = markFilter ? inTab.filter((n) => n.mark === markFilter) : inTab;
     // A computer has room for a third tab: notes with an explanation (10f).
     const tab = (f, label, n) => `<button type="button" data-f="${f}"${notesFilter === f ? ' class="on"' : ""}>${label} <span>${n}</span></button>`;
-    box.innerHTML = `<div class="mn-tabs">${tab("all", "Уся книжка", all.length)}${tab("chapter", "Цей розділ", inChapter.length)}${withConv.length ? tab("conv", "З поясненням", withConv.length) : ""}</div>`;
+    box.innerHTML = `<div class="mn-tabs">${tab("all", "Уся книжка", all.length)}${tab("chapter", "Цей розділ", inChapter.length)}${withConv.length ? tab("conv", "З поясненням", withConv.length) : ""}</div>${window.NoteMarks.chips(inTab, markFilter, "data-mf")}`;
+    for (const b of box.querySelectorAll("[data-mf]")) b.onclick = () => ((markFilter = b.dataset.mf), renderNotesPhone(box));
     for (const b of box.querySelectorAll(".mn-tabs button")) b.onclick = () => ((notesFilter = b.dataset.f), renderNotesPhone(box));
     if (!list.length) {
       box.insertAdjacentHTML("beforeend", `<p class="m-empty">${notes.length ? "У цьому розділі нотаток немає." : "Нотаток ще немає. Виділіть текст і натисніть «В нотатки»."}</p>`);
@@ -624,7 +628,8 @@
         <div class="mn-acts"><span class="mn-p">${p ? `стор. ${p.page}` : ""}<span class="mn-here"> · на екрані</span></span>
           <button type="button" class="explain${conv ? " has" : ""}">${conv ? "Пояснення" : "Пояснити"}</button>
           <button type="button" class="go">Перейти</button>
-          <span class="n-ics"><button type="button" class="n-ic n-copy" data-act="note-copy" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button><button type="button" class="n-ic delete" data-act="note-del" title="Видалити" aria-label="Видалити">${window.Shelves.BIN}</button></span></div>`;
+          <span class="n-ics">${window.NoteMarks.icon(note)}<button type="button" class="n-ic n-copy" data-act="note-copy" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button><button type="button" class="n-ic delete" data-act="note-del" title="Видалити" aria-label="Видалити">${window.Shelves.BIN}</button></span></div>`;
+      el.querySelector(".nk-ic").onclick = (e) => window.NoteMarks.pick(e.currentTarget, current.path, note);
       el.querySelector(".n-copy").onclick = (e) => copyNote(e.currentTarget, { text: note.text, comment: note.comment, author: current.author, title: current.title, short: current.protected });
       el.querySelector(".mn-q span").textContent = note.text;
       el.querySelector(".explain").onclick = async () => {

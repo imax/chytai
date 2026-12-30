@@ -3330,3 +3330,29 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
   .pp-note-m [data-pp-edit-note] svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .pp-note-m [data-pp-edit-note] + .n-ics { margin-left: 0; }
 }
+
+/* Smileys on notes (note-marks.js, Max 2026-12-30): in the notice after saving, over a note's icon, the filter, the sheet. */
+#toast.nk { display: flex; align-items: center; gap: 4px 10px; padding: 6px 8px 6px 18px; border-radius: 28px; white-space: nowrap; }
+#toast.nk.shown { pointer-events: auto; }
+#toast.nk-two { flex-direction: column; padding: 12px 10px 6px; }
+@media (max-width: 350px) {
+  #toast.nk { flex-direction: column; padding: 12px 10px 6px; }
+  .mn-acts:has(.nk-ic) { column-gap: 9px; }
+  .mn-acts .n-ic { width: 32px; }
+}
+.nk-row { display: inline-flex; }
+.nk-b { width: 42px; height: 42px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 50%; background: none; color: inherit; font: 22px/1 var(--r-sans, sans-serif); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nk-b.on { background: rgba(128, 122, 110, .45); }
+#nk-pop { position: fixed; z-index: 70; padding: 4px 6px; border-radius: 28px; background: #1b1a17; color: #f7f4ee; box-shadow: 0 4px 18px rgba(0, 0, 0, .25); }
+body[data-theme="dark"] #nk-pop { background: #ece6da; color: #1a1916; }
+.n-ic.nk-ic.has { font-size: 18px; line-height: 1; }
+.nk-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 2px; }
+.nk-chip, #shell .nk-chip { padding: 7px 12px; border: 1px solid var(--m-rule, var(--r-rule)); border-radius: 999px; background: none; color: var(--m-ink2, var(--r-ink2)); font: 14px/1.2 var(--m-sans, var(--r-sans)); cursor: pointer; }
+.nk-chip.on, #shell .nk-chip.on { border-color: var(--m-ochre, var(--r-ochre)); color: var(--m-ink, var(--r-ink)); }
+.r-pnote-m { position: absolute; right: 32px; bottom: 6px; width: 32px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 17px; pointer-events: none; }
+.r-pnote-w.marked .r-pnote-b { padding-right: 72px; }
+.nk-mine { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 0 16px; }
+.nk-m { position: relative; width: 48px; height: 48px; padding: 0; border: 1px solid var(--r-sline); border-radius: 50%; background: var(--r-btn); font: 24px/1 var(--r-sans); cursor: pointer; }
+.nk-m i { position: absolute; top: -5px; right: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--r-ink2); color: var(--r-paper); font: 500 14px/20px var(--r-sans); }
+.nk-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 12px 0 4px; justify-items: center; }
+.nk-ideas .nk-b { font-size: 26px; }

@@ -3217,7 +3217,7 @@ async function addNote(selection) {
       markNote(saved);
     }
     renderNotes();
-    toast("Додано в нотатки");
+    window.NoteMarks.saved(current.path, saved);
     if (notesTabShown()) openNote(saved.id);
   } catch (err) {
     if (err.message !== "login") showNotice(`Не вдалося зберегти нотатку: ${err.message}`, false);
@@ -3329,6 +3329,14 @@ async function noteContext(note) {
   return { ...ctx, chapter: note.chapter || "", bookTitle: current.title, author: current.author };
 }
 
+// A smiley put on a note, taken off or changed (note-marks.js).
+document.addEventListener("chytai:note-mark", ({ detail: d }) => {
+  const note = current?.path === d.path && notes.find((n) => n.id === d.id);
+  if (!note) return;
+  note.mark = d.mark;
+  renderNotes();
+});
+
 // Grow the comment field with its text; a hidden panel measures 0, so it is fitted again when shown.
 function fitComment(el) {
   if (!el.offsetParent) return;
@@ -3339,6 +3347,7 @@ function fitComment(el) {
 let toastTimer = null;
 function toast(text) {
   const el = $("#toast");
+  el.classList.remove("nk", "nk-two"); // the notice with the smileys (note-marks.js)
   el.textContent = text;
   el.classList.add("shown");
   clearTimeout(toastTimer);

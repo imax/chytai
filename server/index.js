@@ -1498,6 +1498,8 @@ api.patch("/settings", (req, res) => {
       const keys = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(mine|want|ment|notes|comm|topics|stat|diary|lib|free)$/.test(x)).map((x) => (x === "stat" ? "diary" : x)))];
       u[k] = v ? { order: keys(v.order), off: keys(v.off) } : null;
     }
+    // The reader's own smileys for notes (note-marks.js): six at most, [] = none; null = the default three.
+    else if (k === "noteMarks") u[k] = Array.isArray(v) ? [...new Set(v.filter((x) => smiley(x)))].slice(0, 6) : null;
     // «Папки» in «Мої книжки» (folders.js): the reader's renames, order and moves; a book in one folder only.
     else if (k === "folders") u[k] = v ? folders.tidy(v) : null;
     // «Прибрати з «Читаю зараз»» (home.js `nowOff`, Max 2026-12-07): book -> when; the book is back once opened after it.
@@ -2165,7 +2167,7 @@ api.get("/search/notes", (req, res) => {
   for (const [book, list] of Object.entries(allBookItems(req, "notes"))) {
     for (const n of list || []) {
       if (!n?.text) continue;
-      out.push({ kind: "note", book, id: String(n.id || ""), cfi: n.cfi || "", posKey: n.posKey || "", where: n.chapter || "", at: n.createdAt || 0, text: String(n.text).slice(0, NOTE_TEXT_MAX), comment: String(n.comment || "").slice(0, NOTE_TEXT_MAX) }); // whole: the card copies it
+      out.push({ kind: "note", book, id: String(n.id || ""), cfi: n.cfi || "", posKey: n.posKey || "", where: n.chapter || "", at: n.createdAt || 0, text: String(n.text).slice(0, NOTE_TEXT_MAX), comment: String(n.comment || "").slice(0, NOTE_TEXT_MAX), ...(n.mark ? { mark: n.mark } : {}) }); // whole: the card copies it
     }
   }
   out.sort((x, y) => y.at - x.at);
@@ -2214,6 +2216,9 @@ api.post("/search/meaning", async (req, res) => {
   }
 });
 
+// A smiley on a note (note-marks.js, Max 2026-12-30): one, whole (a flag, a skin tone), else "".
+const SMILEYS = new Intl.Segmenter("uk", { granularity: "grapheme" });
+const smiley = (v) => (typeof v === "string" && v.length <= 32 && /\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|\u20e3/u.test(v) && [...SMILEYS.segment(v)].length === 1 ? v : "");
 api.post("/notes", (req, res) => {
   const { path: bookPath, cfi, posKey, text, chapter } = req.body || {};
   if (typeof bookPath !== "string" || typeof cfi !== "string" || typeof text !== "string" || !text.trim()) {
@@ -2231,6 +2236,7 @@ api.post("/notes", (req, res) => {
     createdAt: Date.now(),
     // A quote from a paper book's page photo (paper.js), drawn as a quote among the notes.
     ...(req.body.quote === true ? { quote: true } : {}),
+    ...(smiley(req.body.mark) ? { mark: req.body.mark } : {}), // put on it offline, before the server had the note
   };
   putBookItem(req, "notes", bookPath, note);
   res.json({ note });
@@ -2242,6 +2248,10 @@ api.patch("/notes/:id", (req, res) => {
   const note = list.find((n) => n.id === req.params.id);
   if (!note) return res.status(404).json({ error: "Нотатки немає." });
   if (typeof req.body?.comment === "string") note.comment = req.body.comment.slice(0, NOTE_TEXT_MAX);
+  if (typeof req.body?.mark === "string") {
+    if (smiley(req.body.mark)) note.mark = req.body.mark;
+    else if (!req.body.mark) delete note.mark;
+  }
   // A paper book's note is the reader's own words, so its text can be edited too (Max 2026-11-03).
   // So is a note an e-book reader wrote with «+ Нотатка» (cfi «mine:…», 2026-11-03).
   if ((paper.NAME.test(String(req.query.path || "")) || String(note.cfi).startsWith("mine:")) && typeof req.body?.text === "string" && req.body.text.trim()) note.text = req.body.text.trim().slice(0, NOTE_TEXT_MAX);
