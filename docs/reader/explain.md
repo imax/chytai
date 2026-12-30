@@ -23,7 +23,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the visit's last 50 are kept in memory. Same model and prompt as «Переклад» (`mode: "translate"`, `quick: true`: the
   cost counts, the account's daily number of explanations doesn't). Not kept in «Запитання», so «Щоденник» doesn't
   count it. «Перекласти» to tap instead: over `TR_AUTO_MAX` (1000) characters, a guest, Claude switched off, an error.
-  An explanation's card keeps its «Переклад». Count: `auto-translate` in the reader's `ui`. December 2026: about 180
+  An explanation's card keeps its «Переклад». «Вигляд» (Аа) → «Переклад виділеного: Одразу / Кнопкою» (the account's
+  `autoTranslate`, on by default, every device; Max the same evening: «іноді прикольно працює, іноді не дуже»): with
+  «Кнопкою» the card's row has «Переклад» again (key T), which opens a kept card. The card has no mic since then: the
+  phone's keyboard dictates; the question about the book and a note's field keep theirs. Count: `auto-translate` in the reader's `ui`. December 2026: about 180
   such passages a month (questions, translations, notes) × $0.008.
 
 - Reader: an explanation put away (its card closed) is a two-line block under the paragraph its passage ends in; a

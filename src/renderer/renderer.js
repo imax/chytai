@@ -2038,7 +2038,8 @@ function wordCard(sel) {
 // «Переклад» button, it did not fit on his Android). It waits until the selection's ends rest, a new selection stops
 // the one under way, and the same passage again comes from memory. Nothing is kept in «Запитання»: more is asked with
 // «Пояснити» or a question. A long passage (a page taken for a note), a guest (a daily limit of explanations) and a
-// reader who switched Claude off get «Перекласти» to tap instead.
+// reader who switched Claude off get «Перекласти» to tap instead. Who doesn't like it turns it off in «Вигляд»
+// (settings.autoTranslate, Max the same day): the card has «Переклад» in its row again, a kept card in the panel.
 const TR_AUTO_MAX = 1000;
 const TR_WAIT = 500; // ms, on top of epub.js's own 250 after the last change of the selection
 const trKept = new Map(); // `${book}|${passage}` -> its translation, this visit's last 50
@@ -2070,8 +2071,10 @@ function trCard(sel) {
   if (tr?.key === trKey(sel)) return;
   trStop();
   $("#sel-toolbar .st-tr").scrollTop = 0;
-  const one = $("#sel-toolbar").classList.contains("one-word");
-  if (one || !/\p{L}{2}/u.test(sel.text) || isUkrainian(sel.text, sel.context)) return trShow();
+  const foreign = /\p{L}{2}/u.test(sel.text) && !isUkrainian(sel.text, sel.context);
+  const byButton = settings.autoTranslate === "off";
+  $('#sel-toolbar [data-action="translate"]').hidden = !foreign || !byButton;
+  if (!foreign || byButton || $("#sel-toolbar").classList.contains("one-word")) return trShow();
   const kept = trKept.get(trKey(sel));
   if (kept) return trShow({ text: kept });
   if (navigator.onLine === false) return trShow();
@@ -2229,14 +2232,13 @@ function watchFirstPage() {
 }
 
 let selGoneTimer = 0;
-// force: the book closed or the reader said so (Esc, a question sent); otherwise a question being written or
-// dictated keeps the card, though the selection it came from is gone.
+// force: the book closed or the reader said so (Esc, a question sent); otherwise a question being written
+// keeps the card, though the selection it came from is gone.
 function hideSelToolbar(force) {
   const bar = $("#sel-toolbar");
   // The tap that opened the yellow's menu also looks like a click that clears the selection.
   if (bar.classList.contains("mark") && Date.now() - markShownAt < 400) return;
-  if (force !== true && !bar.classList.contains("hidden") && !bar.classList.contains("mark") && (document.activeElement === $("#st-q") || window.Dictation?.field() === "st-q")) return;
-  if (window.Dictation?.field() === "st-q") window.Dictation.stop();
+  if (force !== true && !bar.classList.contains("hidden") && !bar.classList.contains("mark") && document.activeElement === $("#st-q")) return;
   if (document.activeElement === $("#st-q")) $("#st-q").blur();
   bar.classList.add("hidden");
   trStop();
@@ -2250,7 +2252,6 @@ $("#sel-toolbar").addEventListener("click", (e) => {
   if (!action) return;
   if ($("#sel-toolbar").classList.contains("mark")) return onMarkAction(action);
   if (!pendingSelection) return;
-  if (action === "mic") return window.Dictation.toggle("st-q", "#sel-toolbar .st-mic", dictationTidy);
   const snapshot = pendingSelection;
   const question = $("#st-q").value.trim();
   // A free book read without an account: explanations and notes come with one (they cost Max tokens).
@@ -2259,7 +2260,7 @@ $("#sel-toolbar").addEventListener("click", (e) => {
     showNotice("Пояснення, питання і нотатки працюють після входу. Це безкоштовно, потрібна лише пошта.", false);
     return noticeLink(settings.free.signIn, "Увійти");
   }
-  if (action === "translate") return trStart(snapshot, 0);
+  if (action === "tr-now") return trStart(snapshot, 0);
   hideSelToolbar(true);
   try {
     for (const c of rendition?.getContents?.() || []) c.window.getSelection()?.removeAllRanges();
@@ -2270,7 +2271,7 @@ $("#sel-toolbar").addEventListener("click", (e) => {
     // A question written but kept as a note: it becomes the note's thought.
     addNote({ ...snapshot, comment: question });
   } else {
-    startExplanation(snapshot, { question });
+    startExplanation(snapshot, action === "translate" ? { mode: "translate" } : { question });
   }
 });
 

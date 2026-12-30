@@ -2362,7 +2362,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 @media (prefers-reduced-motion: reduce) { .r-skel i { animation: none; } }
 @media (min-width: 761px) { .r-skel .sk-p { display: none; } .r-skel .r-now { margin-bottom: 28px; } }
 /* ============================================================================================   Questions in an e-book (2026-11-03, like a paper book): a selection opens a card with the passage, a question
-   field, the mic, «В нотатки» and «Пояснити» (with a question: «Запитати»). The tap on an
+   field, «В нотатки» and «Пояснити» (with a question: «Запитати»). The tap on an
    explanation's yellow keeps its small menu (.mark). The panel is the list «Запитання», see below.
    =================================================================================================== */
 body { --m-card: #ffffff; --m-sline: #c9c3b6; --m-red: #a63a2a; }
@@ -2394,9 +2394,6 @@ html body #sel-toolbar:not(.mark) .st-row button {
 }
 html body #sel-toolbar:not(.mark) .st-row button:hover { background: none; color: var(--m-ochre); }
 html body #sel-toolbar:not(.mark) .st-row button[hidden] { display: none; }
-html body #sel-toolbar:not(.mark) .st-row .pp-tool { width: 40px; height: 40px; padding: 0; justify-content: center; }
-#sel-toolbar .pp-tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-html body #sel-toolbar:not(.mark) .st-row .pp-tool.on { color: #fff; background: var(--m-red); animation: pp-pulse 1.4s ease-in-out infinite; }
 html body #sel-toolbar:not(.mark) .st-row .st-go { padding: 10px 22px; background: var(--m-ochre); color: var(--m-on-fg); font-weight: 500; }
 html body #sel-toolbar:not(.mark) .st-row .st-go:hover { background: var(--m-ochre); color: var(--m-on-fg); filter: brightness(.94); }
 #sel-toolbar .st-row kbd { display: none; }
@@ -2493,7 +2490,6 @@ body.offline #ask-book .st-go { background: var(--m-off); color: var(--m-ink3); 
 /* The bottom bar keeps three buttons (Max 2026-11-03); the «Аа» rules below stay for the top bar on a phone. */
 /* The card's row never squeezes «Пояснити»: the links give way first (Max 2026-11-03, iPhone). */
 html body #sel-toolbar:not(.mark) .st-row .st-link { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 9px 7px; }
-html body #sel-toolbar:not(.mark) .st-row .pp-tool { flex: none; }
 html body #sel-toolbar:not(.mark) .st-row .st-go { flex: none; min-width: max-content; padding: 11px 24px; font-size: 16px; }
 html body #sel-toolbar:not(.mark) .st-row .st-sp { flex: 1 1 4px; }
 html body #sel-toolbar:not(.mark) .st-row .st-link + .st-link { margin-left: 2px; }
@@ -2683,7 +2679,6 @@ html, body, #viewer .epub-container { overscroll-behavior: none; }
 @media (max-width: 380px) {
   html body #sel-toolbar:not(.mark) .st-row { gap: 0; }
   html body #sel-toolbar:not(.mark) .st-row .st-link { padding: 9px 5px; font-size: 14px; }
-  html body #sel-toolbar:not(.mark) .st-row .pp-tool { width: 34px; }
 }
 /* «Хочу прочитати»'s blocks (want.js `sec`): each shows all its books; one hides or moves a block instead. */
 .r-home-sec { margin-bottom: 22px; }
@@ -2754,6 +2749,13 @@ button.rs-row { cursor: pointer; }
   .r-head-w h1, .r-head-s h1, .r-head-p h1, .r-head-l h1, .r-head-f h1 { font-size: 19px !important; }
 }
 
+/* Android's biggest font (274 px) with «Переклад» in the row («Вигляд» → «Кнопкою»): no room for all three, they were cut
+   on both sides (Max's bot №3, 2026-12-22; again 2026-12-30), so «Пояснити» goes under them, the full width. */
+@media (max-width: 319px) {
+  html body #sel-toolbar:not(.mark) .st-row:has([data-action="translate"]:not([hidden])) { flex-wrap: wrap; row-gap: 4px; }
+  html body #sel-toolbar:not(.mark) .st-row:has([data-action="translate"]:not([hidden])) .st-go { flex: 1 0 calc(100% - 8px); justify-content: center; margin: 0 0 4px 8px; }
+  html body #sel-toolbar:not(.mark) .st-row:has([data-action="translate"]:not([hidden])) .st-sp { display: none; }
+}
 @media (max-width: 340px) {
   .r-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .r-home-want .r-want-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }
