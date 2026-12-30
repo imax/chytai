@@ -29,6 +29,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - Book titles in readers' notes become links (`store.linkTitles`): exact titles, and a Cyrillic title in another
   case by word stems (`linkForms`: «На схід від Едема», Max 2026-12-15; two words only in quotes); a one-word title at
   a sentence's start never («Звичайна історія …» is no book). Try a change on all production notes before a push.
+  A one-word title in any case links only when its author's surname follows within three capitalised words
+  («Цирцею Мадлен Міллер», Max 2026-12-29).
 
 - Invisible indents (Braille blank ⠀, Hangul fillers) in a note become paragraphs (`tidyNote` in store.js): on load, on
   save and on import; rows in the database are not rewritten until the reader edits them.

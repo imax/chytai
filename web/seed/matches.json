@@ -72,7 +72,9 @@
   "life-on-the-mississippi-1883-by-mark-twain-memoir-by-mark-tw": { "title": "Life on the Mississippi", "published": "1883" },
   "moby-dick": { "published": "1851" },
   "mother-courage-and-her-children": { "published": "1941" },
-  "koloniia": { "published": "2022" }
+  "koloniia": { "published": "2022" },
+  "glori-b-i-sviata-luiziana-knyha-1": { "genre": "детективи" },
+  "depphjarnan-varfor-mar-vi-sa-daligt-nar-vi-har-det-sa-bra": { "language": "шведська" }
  },
  "authors": [
   ["Ернан Діас", "Ернан Діаз"],
@@ -425,7 +427,8 @@
   ["mystetstvo-liubovi-fromm", "yskusstvo-liubyt-yssledovanye-pryrody-liubvy"],
   ["nudota-sartr", "toshnota"],
   ["himn", "hymn"],
-  ["aeroport-loiko", "aeroport-movoiu-oryhinalu"]
+  ["aeroport-loiko", "aeroport-movoiu-oryhinalu"],
+  ["chomu-nam-pohano-koly-vse-nibyto-dobre", "depphjarnan-varfor-mar-vi-sa-daligt-nar-vi-har-det-sa-bra"]
  ],
  "series": [
   {"name": "Silo", "uk": "Бункер", "books": ["wool-silo", "shift", "dust"]},

@@ -16,8 +16,8 @@ const FIELDS = "key,title,subtitle,author_name,cover_i,isbn,first_publish_year,n
 const MONTH = 30 * 86400000;
 const WEEK = 7 * 86400000;
 const OWN = new Set(["manual", "goodreads", "apple-books", "office", "list", "tip", "chat", "search", "original", "reader", "ask"]);
-const LANG = { eng: "англійська", ukr: "українська", rus: "російська", pol: "польська", ger: "німецька", fre: "французька", spa: "іспанська", ita: "італійська" };
-const GLANG = { en: "англійська", uk: "українська", ru: "російська", pl: "польська", de: "німецька", fr: "французька", es: "іспанська", it: "італійська" };
+const LANG = { eng: "англійська", ukr: "українська", rus: "російська", pol: "польська", ger: "німецька", fre: "французька", spa: "іспанська", ita: "італійська", swe: "шведська", nor: "норвезька", dan: "данська", dut: "нідерландська", cze: "чеська", por: "португальська", fin: "фінська", jpn: "японська", kor: "корейська" };
+const GLANG = { en: "англійська", uk: "українська", ru: "російська", pl: "польська", de: "німецька", fr: "французька", es: "іспанська", it: "італійська", sv: "шведська", no: "норвезька", da: "данська", nl: "нідерландська", cs: "чеська", pt: "португальська", fi: "фінська", ja: "японська", ko: "корейська" };
 const GOOGLE = "https://www.googleapis.com/books/v1/volumes";
 // Our genres (the tags «Читали це, сподобалось і це» matches books by) from Open Library's subjects and
 // Google's categories, so a book a reader added gets neighbours before anyone rates it (Max, 2026-10-23).

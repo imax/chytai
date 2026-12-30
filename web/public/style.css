@@ -1584,6 +1584,12 @@ a.promo-bar, a.promo-bar:hover { display: block; text-align: center; padding: 9p
 .ev-book > div { flex: 1; min-width: 0; }
 .ev-bt { font: 600 18px/1.3 var(--serif); }
 .ev-book .meta { margin-top: 2px; }
+/* A phone: the button under the title, or a long title is squeezed to a word a line. */
+@media (max-width: 760px) {
+  .ev-book { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px 14px; }
+  .ev-book > a:first-child { grid-row: 1 / 3; }
+  .ev-book > :last-child { grid-column: 2; justify-self: start; }
+}
 .ev-stop { padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .ev-stop b { font-weight: 500; color: var(--accent); margin-right: 8px; }
 .ev-stop.on span { color: var(--muted); }
@@ -2024,8 +2030,12 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
 .dy-row.dy-in { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0 8px 60px; min-height: 44px; }
 .dy-row.dy-in .dy-t { font-weight: 400; }
 .dy-earlier { margin-top: 22px; }
-.dy-notice { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; display: flex; gap: 16px; align-items: center; max-width: calc(100vw - 32px); background: var(--ink); color: var(--paper); border-radius: 999px; padding: 12px 22px; font-size: 14px; transition: opacity .2s, transform .2s; z-index: 20; }
+.dy-notice { position: fixed; left: 50%; bottom: 24px; width: max-content; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; display: flex; gap: 16px; align-items: center; max-width: calc(100vw - 32px); background: var(--ink); color: var(--paper); border-radius: 999px; padding: 12px 22px; font-size: 14px; transition: opacity .2s, transform .2s; z-index: 20; }
 .dy-notice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+@media (max-width: 760px) {
+  .dy-notice { left: 16px; right: 16px; bottom: 16px; width: auto; max-width: none; justify-content: space-between; border-radius: 16px; padding: 14px 18px; transform: translateY(20px); }
+  .dy-notice.on { transform: none; }
+}
 .dy-notice button { border: 0; background: none; color: #e8c98c; font: inherit; cursor: pointer; padding: 0; white-space: nowrap; }
 @media (max-width: 760px) {
   .dy-h h1 { font-size: 38px; }

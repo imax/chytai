@@ -425,7 +425,7 @@ class Mcp {
     if (res.created.length) {
       this.details({ ids: res.created.map((b) => b.id) });
       if (reader.id !== "owner")
-        this.notifyOwner(`Чат: ${res.created.length} нових книжок`, [`${reader.name} (@${reader.username}) додав(ла) через чат книжки, яких не було в каталозі:`, "", ...res.created.slice(0, 100).map((b) => `• ${b.title}${b.author ? ` — ${b.author}` : ""}  ${this.origin}${this.store.href(b.id)}`), "", `Полиця читача: ${this.origin}/@${reader.username}`].join("\n"));
+        this.notifyOwner(`Чат: ${res.created.length} нових книжок`, [`${reader.name} (@${reader.username}) додав(ла) через чат книжки, яких не було в каталозі:`, "", ...res.created.slice(0, 10).map((b) => `• ${b.title}${b.author ? ` — ${b.author}` : ""}  ${this.origin}${this.store.href(b.id)}`), res.created.length > 10 ? `… і ще ${res.created.length - 10}` : "", "", `Полиця читача: ${this.origin}/@${reader.username}`].join("\n"));
     }
     this.log(`mcp: @${reader.username} add_books: ${rows.length} added (${res.created.length} new), ${results.length - rows.length} not`);
     // «Усі» on a shelf goes by the year read, so wanted books sit at its very end, under «Без дати»: Max

@@ -78,7 +78,17 @@ function isUk(book) {
 }
 const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 // The language word of a foreign book in the kicker («Англійською»), from the word Open Library gave it.
-const LANG_ADV = { англійська: "англійською", російська: "російською", польська: "польською", німецька: "німецькою", французька: "французькою", іспанська: "іспанською", італійська: "італійською", турецька: "турецькою" };
+const LANG_ADV = { англійська: "англійською", російська: "російською", польська: "польською", німецька: "німецькою", французька: "французькою", іспанська: "іспанською", італійська: "італійською", турецька: "турецькою", шведська: "шведською", норвезька: "норвезькою", данська: "данською", нідерландська: "нідерландською", чеська: "чеською", португальська: "португальською", фінська: "фінською", японська: "японською", корейська: "корейською" };
+// An original title as readers can read it: without its Chinese, Japanese or Korean part («조남주 82년생 김지영», Max
+// 2026-12-29: «ієрогліфи?»), «流浪苍穹 (Vagabonds)» is «Vagabonds»; "" when no letters are left.
+const HAN = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}";
+const HAN_RE = new RegExp(`[${HAN}]`, "u");
+const HAN_CUT = new RegExp(`\\([^()]*[${HAN}][^()]*\\)|「[^」]*」|（[^）]*）|[${HAN}\\u3000-\\u303f\\uff00-\\uffef]+`, "gu");
+const readableAlt = (t) => {
+  if (!t || !HAN_RE.test(t)) return t || "";
+  const s = t.replace(HAN_CUT, " ").replace(/\s+/g, " ").trim().replace(/^[\s\d!?.,:~–—-]+/, "").replace(/^\((?:Engl?\.\s*)?(.*)\)$/, "$1").trim();
+  return /\p{L}{3}/u.test(s) ? s : "";
+};
 const host = (url) => String(url || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "");
 // Availability as shown: «є» goes without saying; an announced book says when it is expected.
 // A shop's day it comes (`from`, YYYY-MM-DD; megogo.js) while that day is still ahead: «очікується з 9 грудня».
@@ -272,7 +282,7 @@ const memoLine = (m) => `<p class="memo" title="Бачите лише ви"><spa
 
 // A book in a list (shelves, search): cover, title, author, stars and the note, an action on the right.
 function bookRow(book, { entry = null, meta = "", action = "", id = "", data = "", others = [], sub = "", extra = "" } = {}) {
-  const alt = others.length ? others.map((o) => ` · ${twinLabel(book, o).toLowerCase()}: <a class="text-link" href="${attr(o.href)}">${esc(o.title)}</a>`).join("") : book.altTitle ? ` · ${esc(book.altTitle)}` : "";
+  const alt = others.length ? others.map((o) => ` · ${twinLabel(book, o).toLowerCase()}: <a class="text-link" href="${attr(o.href)}">${esc(o.title)}</a>`).join("") : readableAlt(book.altTitle) ? ` · ${esc(readableAlt(book.altTitle))}` : "";
   // The card that stands for a whole series is called by the series («Експансія», not «Експансія. Кн. 1. …»).
   const ser = book.series;
   const head = ser?.volumes > 1 && ser.items.find((i) => i.id === ser.head);
@@ -555,7 +565,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
   const main = require("./store").mainGenres(book.tags);
   const other = main.length ? "" : book.tags?.find((t) => t !== "українською");
   const kicker = [...main.map((g) => `<a href="/genre/${attr(genreSlug(g))}">${esc(cap(g))}</a>`), other ? esc(cap(other)) : "", isUk(book) ? "Українською" : ru ? "Російською" : esc(cap(LANG_ADV[String(book.language || "").toLowerCase()] || ""))].filter(Boolean).join(" · ");
-  const sub = [book.altTitle ? esc(book.altTitle) : "", book.author ? `<span class="authors">${authorLinks(book.author)}</span>` : "", book.published ? String(book.published) : "", book.pages ? `${book.pages} с.` : "", readingTime(book.pages)].filter(Boolean).join(" · ");
+  const sub = [esc(readableAlt(book.altTitle)), book.author ? `<span class="authors">${authorLinks(book.author)}</span>` : "", book.published ? String(book.published) : "", book.pages ? `${book.pages} с.` : "", readingTime(book.pages)].filter(Boolean).join(" · ");
   // «Дочитали 12, покинули 3» was here until 2026-10-26 (Max: «Оцінка і є оцінка»).
   const bits = [s.avg != null ? `${stars(s.avg, { num: false })} <b>${uk(s.avg.toFixed(1))}</b> від ${count(s.rated, "читача", "читачів", "читачів")}` : "", s.want ? `${s.want} ${plural(s.want, "хоче", "хочуть", "хочуть")} прочитати` : ""].filter(Boolean);
   const score = bits.length ? `<p class="score">${bits.join(" · ")}</p>` : "";
@@ -2449,7 +2459,7 @@ function authorPage({ thin = false, author, about = null, works, hits, user, rea
     return notes.find((r) => CYR.test(r.entry.note)) || (blurbOf(hit) ? null : notes[0] || null);
   };
   // A shop's original title that is a list in capitals («VOL DE NUIT, TERRE DES HOMMES, … Antoine de Saint-Exupéry») is left out.
-  const plainAlt = (t) => (t && !(t.length > 40 && /\p{Lu}{4}/u.test(t)) ? t : "");
+  const plainAlt = (t) => (t && !(t.length > 40 && /\p{Lu}{4}/u.test(t)) ? readableAlt(t) : "");
   const bigRow = (hit) => {
     const { book, entry } = hit;
     const s = statsOf(book.id);
@@ -2467,7 +2477,7 @@ function authorPage({ thin = false, author, about = null, works, hits, user, rea
   <a class="cover-link" href="${attr(book.href)}">${cover(book, "lg")}</a>
   <div class="row-body">
     <h3><a href="${attr(book.href)}">${esc(book.title)}</a></h3>
-    ${hit.others?.length ? hit.others.map((o) => `<p class="orig">${twinLabel(book, o).toLowerCase()}: <a href="${attr(o.href)}">${esc(o.title)}</a></p>`).join("") : plainAlt(book.altTitle) ? `<p class="orig">${esc(book.altTitle)}</p>` : ""}
+    ${hit.others?.length ? hit.others.map((o) => `<p class="orig">${twinLabel(book, o).toLowerCase()}: <a href="${attr(o.href)}">${esc(o.title)}</a></p>`).join("") : plainAlt(book.altTitle) ? `<p class="orig">${esc(plainAlt(book.altTitle))}</p>` : ""}
     ${line ? `<p class="meta">${line}</p>` : ""}
     ${top ? `<p class="note">${noteOf(top.entry, book.id)}</p><p class="said">— <a href="${attr(top.href)}"><b>${esc(top.name)}</b></a>${top.entry.year ? `, ${top.entry.year}` : ""}</p>` : blurb ? `<p class="author-blurb">${esc(blurb)}</p>` : ""}
     <div class="acts">${entry ? myStatus(entry) : hit.mine ? `<span class="muted small">${esc(STATUS[hit.mine].toLowerCase())}</span>` : wantButton(book, user)}</div>
@@ -2684,7 +2694,7 @@ function calWhen(e, today) {
   if (e.stops?.length > 1 && e.stops.at(-1).starts > e.stops[0].starts) return cal().span({ starts: e.stops[0].starts, ends: e.stops.at(-1).starts });
   const d = new Date(`${e.starts}T12:00:00Z`);
   const days = Math.round((Date.parse(e.starts) - Date.parse(today)) / 86400000);
-  return `${days === 0 ? "Сьогодні" : days === 1 ? "Завтра" : `${cal().SHORT_DAYS[d.getUTCDay()].replace(/^./, (c) => c.toUpperCase())} ${d.getUTCDate()}${days > 6 ? ` ${cal().MONTHS[d.getUTCMonth()]}` : ""}`}${e.time && !(e.stops?.length > 1) ? `, ${e.time}` : ""}`;
+  return `${days === 0 ? "Сьогодні" : days === 1 ? "Завтра" : `${cal().SHORT_DAYS[d.getUTCDay()].replace(/^./, (c) => c.toUpperCase())} ${d.getUTCDate()} ${cal().MONTHS[d.getUTCMonth()]}`}${e.time && !(e.stops?.length > 1) ? `, ${e.time}` : ""}`;
 }
 // A book's cover, or the day on a tile: every row has the same left column (Max, 2026-11-15: the day and time columns,
 // empty on some rows, made the list zigzag).

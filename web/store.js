@@ -245,6 +245,21 @@ const stemOf = (w) => {
 };
 const stemKey = (words) => words.map(stemOf).join(" ");
 // Whether text[at] starts a sentence: nothing before it but spaces, or a sentence's end.
+// A title without its author before a colon: А-БА-БА-ГА-ЛА-МА-ГА's «Жадан: Динамо Харків» on MEGOGO Books is the
+// «Динамо Харків» other shops sell (a reader, 2026-12-29: two pages of one book). Only that publisher's shelf:
+// elsewhere such a start is the title itself («Джефф Безос: винайди і віднайди»).
+const noAuthor = (it) => {
+  const m = /^([^:]{3,40}):\s+(\S.*)$/.exec(it.title || "");
+  if (!m) return it.title;
+  const names = new Set(norm(it.author).split(" "));
+  return norm(m[1]) && norm(m[1]).split(" ").every((w) => names.has(w)) ? m[2] : it.title;
+};
+// Every stem a word may have: «Цирцею» is «Цирц(ею)» or «Цирце(ю)».
+const stemsOf = (w) => {
+  w = w.replace(/[’ʼ]/g, "'");
+  const low = w.toLowerCase();
+  return [w, ...STEM_ENDS.filter((e) => low.endsWith(e) && w.length - e.length >= 3).map((e) => w.slice(0, -e.length))];
+};
 const sentenceStart = (text, at, first) => (first ? /(^|[.!?…]["»”)]?)\s*$/ : /[.!?…]["»”)]?\s*$/).test(text.slice(0, at));
 // Latin look-alikes inside a Cyrillic word are Cyrillic: a reader's «Iлiада» (Latin I and i) is «Іліада» (Max, 2026-10-30).
 const LOOK = { a: "а", c: "с", e: "е", i: "і", o: "о", p: "р", x: "х", y: "у" };
@@ -622,6 +637,7 @@ class Store {
       if (isPromo(it.title) || isLangAid(it.title) || isBoardGame(it.title) || isAdult(it) || isBundle(it)) continue;
       for (const k of ["title", "altTitle", "author", "series", "translator", "publisher"]) if (typeof it[k] === "string" && it[k].includes("&")) it[k] = ent(it[k]);
       for (const k of ["edition", "publisher"]) if (it[k]) it[k] = publisherName(it[k]);
+      if (r.shelf === "ababahalamaha") it.title = noAuthor(it);
       byId.get(r.shelf)?.items.push(it);
     }
     this.shelves = shelves;
@@ -1050,7 +1066,22 @@ class Store {
       if (!stems.has(k)) stems.set(k, id);
     }
     const firsts = new Set([...stems.keys()].map((k) => k.split(" ")[0]));
-    return (this._titles = { map, re, stems, firsts });
+    const singles = new Map(); // a stem of a one-word Cyrillic title -> [{ id, names: the surname's stems }]
+    const single = (b) => {
+      const t = String(b.title || "").trim();
+      const surname = String(b.author || "").split(",")[0].trim().split(/\s+/).pop();
+      if (!/^\p{Lu}[\p{L}'’ʼ-]{3,}$/u.test(t) || !/[а-яіїєґ]/i.test(t) || !/^[\p{L}'’ʼ-]{3,}$/u.test(surname)) return;
+      const x = { id: this.canonical(b.id), names: new Set(stemsOf(surname)) };
+      for (const k of stemsOf(t)) {
+        const l = singles.get(k) || singles.set(k, []).get(k);
+        const had = l.find((y) => y.id === x.id); // its editions spell the author in their own ways (Miller, Міллер)
+        if (had) for (const n of x.names) had.names.add(n);
+        else l.push(x);
+      }
+    };
+    for (const b of [...this.seedBooks, ...Object.values(this.lib.books)]) single(b);
+    for (const { shelf, item } of this.shelfItems.values()) if (!shelf.draft && !this.hidden.has(item.id)) single(item);
+    return (this._titles = { map, re, stems, firsts, singles });
   }
 
   // Markdown with the titles it mentions linked to their pages.
@@ -1070,14 +1101,35 @@ class Store {
 
   // linkTitles' second pass: titles in another case, by runs of words that only spaces part.
   linkForms(text, self) {
-    const { stems, firsts } = this.titleIndex();
-    if (!stems.size || !/[а-яіїєґ]/i.test(text)) return text;
+    const { stems, firsts, singles } = this.titleIndex();
+    if (!(stems.size || singles.size) || !/[а-яіїєґ]/i.test(text)) return text;
     const words = [...text.matchAll(/[\p{L}'’ʼ-]+/gu)];
     const st = words.map((w) => stemOf(w[0]));
     // joined[j]: only spaces between word j and the next
     const joined = words.map((w, j) => j + 1 < words.length && /^\s+$/.test(text.slice(w.index + w[0].length, words[j + 1].index)));
+    // A one-word title only with its author's surname in the next three words («Цирцею Мадлен Міллер», Max 2026-12-29).
+    const alone = (i) => {
+      if (!/^\p{Lu}/u.test(words[i][0])) return null;
+      const found = stemsOf(words[i][0]).flatMap((k) => singles.get(k) || []);
+      if (!found.length) return null;
+      for (let j = i + 1; j <= i + 3 && j < words.length; j++) {
+        const gap = text.slice(words[j - 1].index + words[j - 1][0].length, words[j].index);
+        if (!(j === i + 1 ? /^["»”“]?\s+$/ : /^\s+$/).test(gap)) return null;
+        if (!/^\p{Lu}/u.test(words[j][0])) return null; // «про Гамлета чи Шекспіра» is not the book
+        const hit = found.find((x) => stemsOf(words[j][0]).some((k) => x.names.has(k)));
+        if (hit) return hit.id;
+      }
+      return null;
+    };
     let out = "", last = 0;
     for (let i = 0; i < words.length; i++) {
+      const one = alone(i);
+      if (one && one !== self && !this.isRu(one)) {
+        const end = words[i].index + words[i][0].length;
+        out += text.slice(last, words[i].index) + `[${words[i][0]}](${this.href(one)})`;
+        last = end;
+        continue;
+      }
       if (!firsts.has(st[i])) continue;
       let max = 1;
       while (max < 8 && i + max < words.length && joined[i + max - 1]) max++;
