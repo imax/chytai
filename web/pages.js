@@ -826,10 +826,10 @@ function bookReaders(list, book, user) {
   if (!notes.length && !groups.length) return "";
   let names = groups.map(([title, l]) => `<div class="reader-group"><span class="muted">${title}</span><span>${l.map(name).join(", ")}</span></div>`).join("");
   // A popular book's names are one line of numbers, a tap opens them (Max 2026-12-30, variant А).
-  const [read, want] = [unrated("read").length, unrated("want").length];
-  if (rated.length + read + want > NAMES_OPEN) {
-    const sums = [rated.length ? count(rated.length, "оцінка", "оцінки", "оцінок") : "", read ? (rated.length ? `${read} без оцінки` : count(read, "прочитав", "прочитали", "прочитали")) : "", want ? `${count(want, "хоче", "хочуть", "хочуть")} прочитати` : ""];
-    names = `<details class="reader-names"><summary><span>${sums.filter(Boolean).join(" · ")}</span><span class="text-link"></span></summary>${names}</details>`;
+  const [read, want] = [rated.length + unrated("read").length, unrated("want").length];
+  if (read + want > NAMES_OPEN) {
+    const sums = [read ? count(read, "прочитав", "прочитали", "прочитали") : "", want ? `${count(want, "хоче", "хочуть", "хочуть")} прочитати` : ""];
+    names = `<details class="reader-names"><summary><span>${sums.filter(Boolean).join(", ")}</span><span class="text-link"></span></summary>${names}</details>`;
   }
   return `<section class="block" data-block="readers">
       ${label("Відгуки")}
