@@ -1824,6 +1824,7 @@ function yearHead(year, rows) {
 // Same words as app.chytai.org.ua's landing, and the same real screenshot of the reader (Emily Wilson's «Odyssey»,
 // an explained word): the computer one on wide screens, a crop of the phone one on phones. Leads to the reader.
 const READER = "https://app.chytai.org.ua";
+const APP_STORE = "https://apps.apple.com/ua/app/id6822684944"; // Chytai Reader, Ukraine only (out 2026-12-30)
 function readerBand() {
   return `<section class="block reader-band" data-block="reader">${label("Читалка Chytai")}
 <div class="rb">
@@ -1832,6 +1833,7 @@ function readerBand() {
     <p>Виділіть незрозуміле слово, назву чи складне місце, і AI пояснить його в контексті книжки.</p>
     <p class="rb-own">Завантажуйте вже куплені книжки в форматах EPUB, PDF, MOBI або читайте безкоштовні з Вільної полиці.</p>
     <p class="rb-acts"><a class="btn primary" href="${READER}/">Відкрити Читалку</a> <a class="text-link rb-free" href="/publishers/chytai-free">Безкоштовна класика →</a></p>
+    <p class="rb-apps"><a class="btn" href="${APP_STORE}" target="_blank" rel="noopener">App Store</a></p>
   </div>
   <a class="rb-shot" href="${READER}/" tabindex="-1" aria-hidden="true"><picture>
     <source media="(max-width: 760px)" srcset="/reader-odyssey-phone.jpg" width="720" height="960">
