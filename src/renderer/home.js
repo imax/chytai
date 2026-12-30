@@ -550,7 +550,6 @@
   let notesAll = null;
   let notesAt = 0;
   let notesBook = "";
-  let notesMark = ""; // the colour or smiley the notes are filtered by (note-marks.js)
   let notesLimit = 60;
   let notesAsking = false;
   function loadNotes() {
@@ -575,9 +574,7 @@
     if (!list.length) return "";
     const order = [...new Set(list.map((n) => n.book))];
     if (notesBook && !order.includes(notesBook)) notesBook = "";
-    const ofBook = notesBook ? list.filter((n) => n.book === notesBook) : list;
-    if (notesMark && !ofBook.some((n) => window.NoteMarks.of(n) === notesMark)) notesMark = "";
-    const shown = notesMark ? ofBook.filter((n) => window.NoteMarks.of(n) === notesMark) : ofBook;
+    const shown = notesBook ? list.filter((n) => n.book === notesBook) : list;
     const tile = (p) => {
       const b = byPath.get(p);
       return `<button type="button" class="r-pnb${notesBook === p ? " on" : ""}" data-act="wall-book" data-p="${esc(p)}">${rcover(b)}<span>${esc(b.title)}</span></button>`;
@@ -585,16 +582,12 @@
     const rows = shown.slice(0, notesLimit).map((n) => {
       const b = byPath.get(n.book);
       const i = notesAll.indexOf(n);
-      return `<div class="r-pnote-w${window.NoteMarks.badge(n) ? " marked" : ""}">${window.NoteMarks.badge(n) ? `<span class="r-pnote-m">${window.NoteMarks.badge(n)}</span>` : ""}<button type="button" class="r-pnote" data-act="wall-note" data-i="${i}"><span class="r-pnote-t">${esc(n.text)}</span>${n.comment ? `<span class="r-pnote-c">${esc(n.comment)}</span>` : ""}<span class="r-pnote-b">${rcover(b)}${esc(b.title)}${n.where && n.where !== b.title ? ` · ${esc(n.where)}` : ""}</span></button><button type="button" class="r-pnote-copy" data-act="wall-copy" data-i="${i}" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button></div>`;
+      return `<div class="r-pnote-w"><button type="button" class="r-pnote" data-act="wall-note" data-i="${i}"><span class="r-pnote-t">${esc(n.text)}</span>${n.comment ? `<span class="r-pnote-c">${esc(n.comment)}</span>` : ""}<span class="r-pnote-b">${rcover(b)}${esc(b.title)}${n.where && n.where !== b.title ? ` · ${esc(n.where)}` : ""}</span></button><button type="button" class="r-pnote-copy" data-act="wall-copy" data-i="${i}" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button></div>`;
     }).join("");
     return `<div class="r-pnbs"><button type="button" class="r-pnb r-pnb-all${notesBook ? "" : " on"}" data-act="wall-book" data-p=""><b>${list.length}</b><span>Усі</span></button>${order.map(tile).join("")}</div>`
-      + `${window.NoteMarks.chips(ofBook, notesMark, "data-m")}<h3 class="r-phead">Нотатки · ${shown.length}</h3>${rows}`
+      + `<h3 class="r-phead">Нотатки · ${shown.length}</h3>${rows}`
       + (shown.length > notesLimit ? `<button type="button" class="r-link r-pmore" data-act="wall-more">Ще ${shown.length - notesLimit}</button>` : "");
   }
-  document.addEventListener("chytai:note-mark", ({ detail: d }) => {
-    const n = notesAll?.find((x) => x.book === d.path && x.id === d.id);
-    if (n) Object.assign(n, d.patch);
-  });
   function copyWallNote(btn) {
     const n = notesAll?.[Number(btn.dataset.i)];
     const b = n && lib.books.find((x) => x.path === n.book);
@@ -1124,7 +1117,6 @@
     const el = e.target.closest("[data-act]");
     if (!el) return;
     if (el.closest(".fd-sheet")) return window.Folders.sheetTap(el); // «Папки», «Нова папка», «Перенести в папку»
-    if (el.closest(".nk-sheet")) return; // «Смайлики для нотаток»: note-marks.js
     if (el.closest(".dy-rec")) return; // «Записати читання»: diary.js
     if (el.dataset.act === "src-sw") {
       el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "false");
@@ -1840,7 +1832,6 @@
     if (el.dataset.act === "mean-go") return askMeaning(), renderPanel();
     if (el.dataset.act === "wall-book") return (notesBook = el.dataset.p === notesBook ? "" : el.dataset.p), (notesLimit = 60), renderPanel(), page === "notes" && renderHome(), $("#r-pfound").scrollTo?.(0, 0);
     if (el.dataset.act === "notes-book") return (pageQ.notes = ""), setPage("notes"), (notesBook = el.dataset.p), renderHome();
-    if (el.dataset.act === "note-mark-filter" && el.dataset.m != null) return (notesMark = el.dataset.m), (notesLimit = 60), renderPanel(), page === "notes" && renderHome();
     if (el.dataset.act === "wall-more") return (notesLimit += 120), renderPanel(), page === "notes" && renderHome();
     if (el.dataset.act === "wall-note") return go(notesAll?.[Number(el.dataset.i)]);
     if (el.dataset.act === "wall-copy") return copyWallNote(el);
