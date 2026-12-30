@@ -49,8 +49,12 @@ try {
 }
 console.log(`main: the site runs ${code.image ? "the image's code" : `release ${code.sha.slice(0, 7)}`}`);
 let firstUp = false; // the first web process answered: a release that can't get this far is dropped
+const WEB_HEAP_MB = Number(process.env.CHYTAI_WEB_HEAP_MB) || 560;
 const fork = (env, on = code) => {
-  cluster.setupPrimary({ exec: path.join(on.dir, "web", "server.js") });
+  // The page process may hold more than the jobs (NODE_OPTIONS in fly.toml, 420 MB): with 390 readers its data alone took
+  // ~380 MB, and on 29–30.12.2026 it ran out of memory and died 32 times in 12 hours, 13–16 s of no site each. Not
+  // higher on a 2 GB machine: a reload runs a second page process beside the old one and the jobs.
+  cluster.setupPrimary({ exec: path.join(on.dir, "web", "server.js"), execArgv: env.CHYTAI_ROLE === "web" ? [...process.execArgv, `--max-old-space-size=${WEB_HEAP_MB}`] : process.execArgv });
   // DATA_DIR spelled out: a release elsewhere on disk must find the same database (Fly sets it; a laptop may not).
   return cluster.fork({ ...env, GIT_SHA: on.sha, IMAGE_SHA: release.IMAGE_SHA, DATA_DIR: process.env.DATA_DIR || path.join(release.IMAGE, "data") });
 };

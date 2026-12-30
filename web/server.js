@@ -6393,6 +6393,9 @@ if (bg.serving) {
     if (m?.type !== "deploy-log") return;
     try {
       deploys.add(m.row);
+      // The page process died and was started again: an error like any other, so the morning review and the rollout watch
+      // see it (2026-12-29: 32 deaths in 12 hours were only in the deploy log, and nobody knew).
+      if (m.row?.kind === "web") errors.record("site", `Процес сайту впав (${m.row.how}) і запустився знову`);
     } catch (e) {
       console.log(`deploy log: ${e.message}`);
     }
