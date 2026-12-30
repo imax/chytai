@@ -35,7 +35,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the reader's address as Reply-To; events `help` `sent` / `robot:<why>`). Every «Напишіть нам» on the site leads there, no e-mail address in the texts (Max 2026-12-29). The /privacy link stays: Google sign-in wants the privacy policy linked from the home page. On
   one's own shelf an unrated read book shows the stars (`rateLine`) beside «змінити».
   Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks, Для вас,
-  Добірки, Дочитують, Обговорюють, then Читалка (with «Безкоштовна класика →» to /publishers/chytai-free and, under it, the button «App Store», not the reader's landing: Max 2026-12-30); «Українські
+  Добірки, Дочитують, Обговорюють, then Читалка (Apple's own Ukrainian badge to the App Store,
+  `app-store-badge.svg` from toolbox.marketingtools.apple.com, never redrawn, and a link «Для Android» to /android, how
+  to install the APK; no «Відкрити Читалку» or classics link, Max 2026-12-30; the picture still opens the web reader); «Українські
   автори», «Хочуть прочитати», «Безкоштовно» only under a chip. Taps per block: `taps` table, `page = '/'`.
   «Читають зараз» (Max 2026-12-03, bot №13, variant А): right after «Події», a cover row of readers' «Читаю зараз»
   (`homeNow` in server.js, 2 min cache; newest first, one per book, the reader's name under it, not the books above;

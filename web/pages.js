@@ -1832,8 +1832,7 @@ function readerBand() {
     <h3>Читалка з AI‑поясненнями</h3>
     <p>Виділіть незрозуміле слово, назву чи складне місце, і AI пояснить його в контексті книжки.</p>
     <p class="rb-own">Завантажуйте вже куплені книжки в форматах EPUB, PDF, MOBI або читайте безкоштовні з Вільної полиці.</p>
-    <p class="rb-acts"><a class="btn primary" href="${READER}/">Відкрити Читалку</a> <a class="text-link rb-free" href="/publishers/chytai-free">Безкоштовна класика →</a></p>
-    <p class="rb-apps"><a class="btn" href="${APP_STORE}" target="_blank" rel="noopener">App Store</a> <a class="btn" href="/android">Android</a></p>
+    <p class="rb-acts"><a href="${APP_STORE}" target="_blank" rel="noopener"><img class="rb-store" src="/app-store-badge.svg" width="141" height="48" alt="Завантажити в App Store"></a> <a class="text-link" href="/android">Для Android</a></p>
   </div>
   <a class="rb-shot" href="${READER}/" tabindex="-1" aria-hidden="true"><picture>
     <source media="(max-width: 760px)" srcset="/reader-odyssey-phone.jpg" width="720" height="960">
