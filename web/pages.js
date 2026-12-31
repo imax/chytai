@@ -1908,16 +1908,17 @@ const emptyShelfBand = () => `<section class="join-band join-top" data-block="em
   </div>
   <div class="gr-acts"><a class="btn primary" href="/import/goodreads">Перенести з Goodreads</a><a class="text-link" href="/add">Додати інакше</a></div>
 </section>`;
-function readPage({ empty = false, og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
+function readPage({ empty = false, og = "", reading = [], user, f, filters, picks, reviews = [], finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
-  const advice = (p) => `<article class="advice">
+  // `day`: «Свіжі відгуки» say when a review was written, if it was written here.
+  const advice = (p, day = "") => `<article class="advice">
   <a class="cover-link" href="${attr(p.book.href)}">${cover(p.book, "card")}</a>
   <div>
     <h3><a href="${attr(p.book.href)}">${esc(p.book.title)}</a></h3>
     ${p.book.author ? `<p class="by">${esc(byline(p.book.author))}</p>` : ""}
     ${noteLine(p.reader.href, p.entry, p.book, "quote")}
-    <p class="said">— <a href="${attr(p.reader.href)}"><b>${esc(p.reader.name)}</b></a> ${stars(p.entry.rating)}</p>
+    <p class="said">— <a href="${attr(p.reader.href)}"><b>${esc(p.reader.name)}</b></a>${day ? `, ${day}` : ""} ${stars(p.entry.rating)}</p>
   </div>
 </article>`;
   // data-block names the row for the tap counts (app.js, /admin/traffic).
@@ -1933,7 +1934,8 @@ ${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand(
 </section>
 <div id="live" data-block="search"></div>
 <div id="browse">
-${picks.length ? `<section class="block" data-block="picks">${label("Читачі радять", "оцінка 4,5+ і пару слів чому")}<div class="advices">${picks.map(advice).join("")}</div></section>` : ""}
+${reviews.length ? `<section class="block" data-block="fresh-reviews">${label("Свіжі відгуки", `<a href="/community?show=notes">усі відгуки</a>`)}<div class="advices fresh-reviews">${reviews.map((x) => advice(x, x.own ? when(x.entry) : "")).join("")}</div></section>` : ""}
+${picks.length ? `<section class="block" data-block="picks">${label("Читачі радять", "оцінка 4,5+ і пару слів чому")}<div class="advices">${picks.map((p) => advice(p)).join("")}</div></section>` : ""}
 ${row("Для вас", forWhy, forYou)}
 ${events ? calHome(events) : ""}
 ${/* «Обговорюють зараз» above the quiz (Max 2026-12-26). */ !f && club.length ? `<section class="block" data-block="club">${label("Обговорюють зараз", `<a href="/club">Клуб Chytai</a>`)}<div class="club-topics">${club.map((t) => clubRow(t, { tight: true })).join("")}</div></section>` : ""}
@@ -2129,14 +2131,14 @@ ${parts.first}
 // so it names its book unless that is the one being read (Max, 2026-10-23).
 const noteAbout = (r) => (!r.noteBook || r.now?.books.some((n) => n.id === r.noteBook.id) ? "" : `<span class="note-book">${esc(r.noteBook.title)}:</span> `);
 
-function readersPage({ user, feed, readers, totals, followed = new Set(), club = [] }) {
+function readersPage({ user, notes = false, feed, readers, totals, followed = new Set(), club = [] }) {
   // A reader who follows someone gets a fourth filter: only those readers.
   const tabs =[["", "усе"], ...(followed.size ? [["followed", "за ким стежу"]] : []), ["notes", "з нотатками"], ["top", "оцінки 4,5+"]];
   const body = `
 ${pageHead({ kicker: "Спільнота", title: "Що читають інші", sub: `${count(totals.readers, "читач", "читачі", "читачів")} · ${count(totals.rated, "книжка з оцінкою", "книжки з оцінками", "книжок з оцінками")} · ${count(totals.notes, "нотатка", "нотатки", "нотаток")}`, action: user ? "" : `<a class="btn primary" href="/login">Завести полицю</a>` })}
 <div class="split wide-aside">
   <section>
-    ${label("Стрічка", `<span class="tabs" data-feed-filter>${tabs.map(([v, t]) => `<button type="button" class="tab${v ? "" : " on"}" data-v="${v}">${t}</button>`).join("")}</span>`)}
+    ${label("Стрічка", notes ? `<span class="tabs"><a class="tab" href="/community">усе</a><span class="tab on">з нотатками</span></span>` : `<span class="tabs" data-feed-filter>${tabs.map(([v, t]) => `<button type="button" class="tab${v ? "" : " on"}" data-v="${v}">${t}</button>`).join("")}</span>`)}
     ${feedList(feed, { wide: true, followed })}
     ${club.length ? `<section class="block" data-block="club">${label("Обговорюють", `<a href="/club">усі теми</a> · <a rel="nofollow" href="/club/new">+ нова тема</a>`)}<div class="club-topics">${club.map((t) => clubRow(t)).join("")}</div></section>` : ""}
   </section>
