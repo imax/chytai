@@ -1908,7 +1908,7 @@ const emptyShelfBand = () => `<section class="join-band join-top" data-block="em
   </div>
   <div class="gr-acts"><a class="btn primary" href="/import/goodreads">Перенести з Goodreads</a><a class="text-link" href="/add">Додати інакше</a></div>
 </section>`;
-function readPage({ empty = false, og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
+function readPage({ lab = null, v = "", empty = false, og = "", reading = [], user, f, filters, picks, finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
   const advice = (p) => `<article class="advice">
@@ -1923,6 +1923,13 @@ function readPage({ empty = false, og = "", reading = [], user, f, filters, pick
   // data-block names the row for the tap counts (app.js, /admin/traffic).
   const KEYS = { "Читають зараз": "reading", "Для вас": "for-you", "Дочитують до кінця": "finish", "Українські автори": "ua", Коротке: "short", "Найбільше хочуть прочитати": "wanted", Безкоштовно: "free", "Нове у видавництвах": "fresh" };
   const row = (title, aside, items, extra) => (items.length ? `<section class="block read-row" data-block="${KEYS[title] || "row"}">${label(title, aside)}<div class="grid six">${items.map((x) => card(x.book || x, { avg: x.s?.avg ?? x.avg, extra: extra ? `<p class="meta pop-n">${extra(x)}</p>` : "" })).join("")}</div></section>` : "");
+  const D = lab?.duels.find((d) => d.book.title.startsWith("Спитайте Мієчку")) || lab?.duels[0];
+  const side = (x, book) => `<div class="duel-side">${stars(x.entry.rating)}${noteLine(x.reader.href, x.entry, book, "quote")}<p class="said">— <a href="${attr(x.reader.href)}"><b>${esc(x.reader.name)}</b></a></p></div>`;
+  const duel = D && /[1d]/.test(v) ? `<section class="block" data-block="duel">${label("Думки розійшлися", `${count(D.rated.length, "оцінка", "оцінки", "оцінок")}, у середньому ${uk(Math.round(D.avg * 10) / 10)}`)}<div class="duel"><a class="cover-link" href="${attr(D.book.href)}">${cover(D.book, "card")}</a><div><h3><a href="${attr(D.book.href)}">${esc(D.book.title)}</a></h3><p class="by">${esc(byline(D.book.author))}</p><div class="duel-two">${side(D.hi, D.book)}${side(D.lo, D.book)}</div></div></div></section>` : "";
+  const newcomers = lab && /[2d]/.test(v) ? `<section class="block" data-block="newcomers">${label("Нові полиці", `<a href="/community">усі читачі</a>`)}<div class="newc">${lab.fresh.map((r) => `<article><h3><a href="${attr(r.reader.href)}">${esc(r.reader.name)}</a></h3><p class="by">${count(r.read, "прочитана", "прочитані", "прочитаних")} · ${count(r.notes, "відгук", "відгуки", "відгуків")}</p><div class="newc-row">${r.covers.map((b) => `<a class="cover-link" href="${attr(b.href)}">${cover(b, "card")}</a>`).join("")}</div>${noteLine(r.reader.href, r.pick.entry, r.pick.book, "quote")}<p class="said">про «<a href="${attr(r.pick.book.href)}">${esc(r.pick.book.title)}</a>» ${stars(r.pick.entry.rating)}</p></article>`).join("")}</div></section>` : "";
+  const loved = lab && /[3d]/.test(v) ? `<section class="block read-row" data-block="loved">${label("Улюблене в читачів", "найвищі оцінки, від 8 читачів")}<div class="grid six">${lab.best.map((w) => card(w.book, { avg: Math.round(w.avg * 10) / 10, extra: `<p class="meta pop-n">${count(w.rated.length, "оцінка", "оцінки", "оцінок")}</p>` })).join("")}</div></section>` : "";
+  if (loved) finish = [];
+  const css = lab ? `<style>.duel{display:grid;grid-template-columns:120px minmax(0,1fr);gap:28px}.duel .cover.card{width:120px}.duel h3{font:600 22px/1.25 var(--serif)}.duel .by,.newc .by{font-size:13px;color:var(--muted);margin-top:2px}.duel-two{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:16px}.duel .quote,.newc .quote{position:relative;font:italic 16px/1.45 var(--serif);margin-top:8px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.newc .quote{-webkit-line-clamp:3;margin-top:12px}.newc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}.newc h3{font:600 19px/1.25 var(--serif)}.newc-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px;align-items:end}.newc-row .cover.card{width:100%}@media(max-width:760px){.duel{grid-template-columns:80px minmax(0,1fr);gap:16px}.duel .cover.card{width:80px}.duel-two{grid-template-columns:1fr;gap:18px}.newc{grid-template-columns:1fr;gap:28px}}</style>` : "";
   const body = `
 ${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand() : ""}
 <section class="hero">
@@ -1934,13 +1941,14 @@ ${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand(
 <div id="live" data-block="search"></div>
 <div id="browse">
 ${picks.length ? `<section class="block" data-block="picks">${label("Читачі радять", "оцінка 4,5+ і пару слів чому")}<div class="advices">${picks.map(advice).join("")}</div></section>` : ""}
+${css}${duel}${newcomers}
 ${row("Для вас", forWhy, forYou)}
 ${events ? calHome(events) : ""}
 ${/* «Обговорюють зараз» above the quiz (Max 2026-12-26). */ !f && club.length ? `<section class="block" data-block="club">${label("Обговорюють зараз", `<a href="/club">Клуб Chytai</a>`)}<div class="club-topics">${club.map((t) => clubRow(t, { tight: true })).join("")}</div></section>` : ""}
 ${quiz ?`<section class="block quiz-home" data-block="quiz">${label("Квіз", `<a href="/quiz">усі квізи</a>`)}<a class="quiz-row" href="/quiz/${attr(quiz.id)}"><span class="t">${esc(quiz.title)}</span><span class="s">${quizSub(quiz)}</span></a></section>` : ""}
 ${row("Читають зараз", `<a href="/community">усі читачі</a>`, reading, (x) => `<a href="${attr(x.reader.href)}">${esc(x.reader.name)}</a>`)}
 ${!f && editorials.length ? `<section class="block editorials" data-block="editorials">${label("Добірки Chytai", `<a href="/lists">усі списки</a>`)}<div class="lgrid">${editorials.map(listCard).join("")}</div></section>` : ""}
-${row("Дочитують до кінця", "ніхто не покинув", finish, (w) => `дочитали ${w.s.finished}`)}
+${loved}${row("Дочитують до кінця", "ніхто не покинув", finish, (w) => `дочитали ${w.s.finished}`)}
 ${!f ? readerBand() : ""}
 ${f ? row("Українські автори", "", ua) : ""}
 ${f ? row("Найбільше хочуть прочитати", "", wanted, (x) => `${x.n} ${plural(x.n, "хоче", "хочуть", "хочуть")}`) : ""}

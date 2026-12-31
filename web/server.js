@@ -4244,6 +4244,28 @@ function homeNow(days = 7) {
   homeNowCache[days] = { at: Date.now(), rows };
   return rows;
 }
+// PREVIEW ONLY (?v=): the three ideas for the homepage out of what new readers brought.
+function homeLab(used = new Set()) {
+  const para = (t) => String(t).trim().split(/\n\s*\n/)[0];
+  const has = (b) => b?.cover && (!/^\/covers\//.test(b.cover) || require("fs").existsSync("data/web" + b.cover.split("?")[0]));
+  const good = (t) => /[іїєґ]/i.test(t || "") && para(t).length >= 60 && !/спойлер|\[(b|a|bc):|https?:/i.test(t);
+  const key = (id) => { const c = store.canonical(id), t = store.translations?.get(c); return t?.size ? [c, ...t].sort()[0] : c; };
+  const W = new Map();
+  for (const x of social.all()) {
+    if (x.reader.noindex) continue;
+    const w = W.get(key(x.id)) || W.set(key(x.id), new Map()).get(key(x.id));
+    const p = w.get(x.reader.id);
+    if (!p || (x.entry.note && !p.entry.note)) w.set(x.reader.id, x);
+  }
+  const works = [...W.entries()].map(([id, m]) => { const rows = [...m.values()]; const rated = rows.filter((x) => x.entry.rating != null); return { id, book: ukWork(store.book(id) || store.book(rows[0].id)), rows, rated, avg: rated.length ? rated.reduce((n, x) => n + x.entry.rating, 0) / rated.length : 0 }; }).filter((w) => w.book?.cover);
+  const duels = works.map((w) => ({ ...w, hi: w.rows.filter((x) => x.entry.rating >= 4.5 && good(x.entry.note))[0], lo: w.rows.filter((x) => x.entry.rating && x.entry.rating <= 3 && good(x.entry.note)).sort((a, b) => a.entry.rating - b.entry.rating)[0] })).filter((w) => w.hi && w.lo).sort((a, b) => a.lo.entry.rating - b.lo.entry.rating || b.rated.length - a.rated.length);
+  const authors = new Set();
+  const best = works.filter((w) => w.rated.length >= 8 && w.avg >= 4.5 && !isRussian(w.book) && !/[ыэъё]|Цветы/i.test(w.book.title) && has(w.book)).sort((a, b) => b.avg - a.avg || b.rated.length - a.rated.length).filter((w) => !authors.has(w.book.author) && authors.add(w.book.author));
+  const since = new Date(Date.now() - 14 * 864e5).toISOString();
+  const fresh = auth.readers().filter((r) => !r.noindex && r.created >= since).map((r) => { const rows = social.of(r.id); const notes = rows.filter((x) => x.entry.note && good(x.entry.note) && x.entry.rating >= 4.5 && store.book(x.id)?.cover).sort((a, b) => Math.abs(para(a.entry.note).length - 150) - Math.abs(para(b.entry.note).length - 150)); return { reader: pub(r), read: rows.filter((x) => x.entry.status === "read").length, notes: rows.filter((x) => x.entry.note).length, pick: notes[0] && { ...notes[0], book: store.book(notes[0].id) }, covers: social.shelfBooks ? social.shelfBooks(r.id, 60).filter(has).slice(0, 5) : [] }; }).filter((r) => r.pick && r.read >= 10).sort((a, b) => b.notes - a.notes);
+  console.log("lab", { duels: duels.length, best: best.length, fresh: fresh.length }, duels.map((d) => d.book.title), fresh.map((r) => r.reader.name + r.notes));
+  return { duels, best: best.slice(0, 6), fresh: fresh.slice(0, 3) };
+}
 app.get("/new", (req, res) => res.redirect(301, req.query.f ? `/?${new URLSearchParams({ f: String(req.query.f) })}` : "/"));
 app.get("/popular", (req, res) => res.redirect(301, "/")); // «Популярне» became the homepage (Max, 2026-10-28)
 // A guest's homepage, a minute (2026-12-21: a mailing brought hundreds of guests at once, each page took up to a second
@@ -4254,7 +4276,7 @@ app.get("/", (req, res) => {
   if (req.query.q) return res.redirect(301, `/search?${new URLSearchParams({ q: String(req.query.q) })}`);
   const f = READ_FILTERS[req.query.f] ? req.query.f : "";
   const guestKey = req.user ? "" : `f=${f}`;
-  if (guestKey && homeGuest?.key === guestKey && Date.now() - homeGuest.at < 60 * 1000) return res.send(homeGuest.html);
+  if (guestKey && !req.query.v && homeGuest?.key === guestKey && Date.now() - homeGuest.at < 60 * 1000) return res.send(homeGuest.html);
   const ok = (b) => !f || READ_FILTERS[f][1](b);
   const { works } = readPool();
   // Ukrainian titles with covers first, one book per reader, so it isn't three of one reader's English business books.
@@ -4316,8 +4338,9 @@ app.get("/", (req, res) => {
   // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
   const played = f ? [] : homeQuizzes();
   const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
-  const html = pages.readPage({ empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
-  if (guestKey && !f) homeGuest = { key: guestKey, at: Date.now(), html };
+  const lab = req.query.v ? homeLab(used) : null;
+  const html = pages.readPage({ lab, v: String(req.query.v || ""), empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
+  if (guestKey && !f && !req.query.v) homeGuest = { key: guestKey, at: Date.now(), html };
   res.send(html);
 });
 
