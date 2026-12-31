@@ -20,10 +20,19 @@
   const cls = (el) => el?.getAttribute?.("class") || "";
   const imgs = (el) => el.getElementsByTagName("img");
 
-  // An image that sits in a line of text (an icon, a letter) is not a picture.
-  function inline(img) {
-    const p = img.parentElement;
-    return !p || [...p.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+  // An image that sits in a line of text (an icon, a letter) is not a picture. Text the book puts on another line with
+  // a <br> is not its line: «<p><img/><br/>LORD RANDOLPH</p>» (Max's bot, 2026-12-30: Churchill's photos didn't open).
+  const sideText = (img, way) => {
+    for (let n = img[way]; n && n.localName !== "br"; n = n[way]) if (n.nodeType === 3 && n.textContent.trim()) return true;
+    return false;
+  };
+  const inline = (img) => !img.parentElement || sideText(img, "previousSibling") || sideText(img, "nextSibling");
+  // The caption in the picture's own paragraph, after that <br>: words for the viewer only, nothing to mark.
+  function ownCaption(img) {
+    let text = "";
+    for (let n = img.nextSibling; n; n = n.nextSibling) text += n.localName === "br" ? " " : n.nodeType === 8 || n.localName === "img" ? "" : n.textContent;
+    text = clean(text);
+    return /^(p|div|figure|center)$/.test(img.parentElement?.localName) && imgs(img.parentElement).length === 1 && text.length <= 300 ? text : "";
   }
   // The block that holds only this picture (the book's <p> or <div> round it), if there is one.
   function boxOf(img) {
@@ -163,7 +172,7 @@ html[data-pic-page] img[data-pic]:not([data-pic-box] img){box-sizing:content-box
           try {
             href = decodeURIComponent(new URL(src, `http://b/${s.href}`).pathname.slice(1));
           } catch {}
-          const item = { s: s.index, n, href, cap: cap ? clean(cap.textContent) : after ? prev.cap : "", el };
+          const item = { s: s.index, n, href, cap: cap ? clean(cap.textContent) : ownCaption(img) || (after ? prev.cap : ""), el };
           out.push(item);
           prev = item;
         });
@@ -206,7 +215,7 @@ html[data-pic-page] img[data-pic]:not([data-pic-box] img){box-sizing:content-box
     if (!img) return false;
     const contents = rendition?.getContents().find((c) => c.document === doc);
     const [cap] = captionOf(img, boxOf(img));
-    show({ s: contents?.sectionIndex ?? -1, n: +img.getAttribute("data-pic"), url: img.currentSrc || img.src, cap: cap ? clean(cap.textContent) : "", w: img.naturalWidth, h: img.naturalHeight });
+    show({ s: contents?.sectionIndex ?? -1, n: +img.getAttribute("data-pic"), url: img.currentSrc || img.src, cap: cap ? clean(cap.textContent) : ownCaption(img), w: img.naturalWidth, h: img.naturalHeight });
     window.ReadingTime?.count("pic-open");
     return true;
   }

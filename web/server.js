@@ -4988,7 +4988,8 @@ const linkedOverview = (book) => {
 // «Читали це, сподобалось і це»; when nothing is like this book yet, four of the publishers' new books instead,
 // not tied to it (Max, 2026-10-23: «дефолтний сайдбар для таких книжок», «Новинки видавництв»).
 function alsoFor(req, id) {
-  const also = social.alsoForBook(id, { limit: 4 });
+  // In the Ukrainian edition, or the original by the reader's choice (workFor).
+  const also = social.alsoForBook(id, { limit: 4 }).map((b) => workFor(req, b));
   // Nobody has liked this book yet, so what is here is matched by genre, not by its readers (usability review
   // 2026-10-28: «Читали це, сподобалось і це» under «Брати Райти», which no one had read).
   const liked = store.readersOf(id).some((r) => (r.entry.rating ?? 0) >= 4);

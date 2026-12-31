@@ -2749,13 +2749,6 @@ button.rs-row { cursor: pointer; }
   .r-head-w h1, .r-head-s h1, .r-head-p h1, .r-head-l h1, .r-head-f h1 { font-size: 19px !important; }
 }
 
-/* Android's biggest font (274 px) with «Переклад» in the row («Вигляд» → «Кнопкою»): no room for all three, they were cut
-   on both sides (Max's bot №3, 2026-12-22; again 2026-12-30), so «Пояснити» goes under them, the full width. */
-@media (max-width: 319px) {
-  html body #sel-toolbar:not(.mark) .st-row:has([data-action="translate"]:not([hidden])) { flex-wrap: wrap; row-gap: 4px; }
-  html body #sel-toolbar:not(.mark) .st-row:has([data-action="translate"]:not([hidden])) .st-go { flex: 1 0 calc(100% - 8px); justify-content: center; margin: 0 0 4px 8px; }
-  html body #sel-toolbar:not(.mark) .st-row:has([data-action="translate"]:not([hidden])) .st-sp { display: none; }
-}
 @media (max-width: 340px) {
   .r-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .r-home-want .r-want-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2765,6 +2758,12 @@ button.rs-row { cursor: pointer; }
   /* Settings: «Вийти» on its own line, Скасувати · Зберегти side by side */
   #settings #btn-logout { flex-basis: 100%; margin-right: 0; text-align: left; }
   #settings menu button:not(.link) { padding: 9px 18px; }
+}
+/* Android's biggest font (274 px) with «Переклад» in the row («Вигляд» → «Кнопкою»): all three in one row, smaller
+   (Max's bots №3, 2026-12-22, and №14, №18, 2026-12-30: cut words, then «Пояснити» across the whole card, both no). */
+@media (max-width: 319px) {
+  html body #sel-toolbar:not(.mark) .st-row:has([data-action="translate"]:not([hidden])) .st-link { flex: none; padding: 9px 4px; font-size: 13px; }
+  html body #sel-toolbar:not(.mark) .st-row:has([data-action="translate"]:not([hidden])) .st-go { padding: 9px 11px; font-size: 14px; }
 }
 
 /* «На якій ви сторінці?» (paper.js pageSheet) and the cover's card (showCard), Max 2026-11-22 */

@@ -340,7 +340,10 @@ class Social {
   bySeries(list, from = [], { row = null, own = null } = {}) {
     const s = this.store;
     const used = new Set(from.map((id) => s.cycleKey(id)).filter(Boolean));
-    const seen = new Set(from.map((id) => s.canonical(id)));
+    const seen = new Set();
+    // A book and its translation are one work: «The Goldfinch» stood right above «Щиголь» (Max's bot, 2026-12-30).
+    const see = (id) => [id, ...(s.translations?.get(id) || [])].forEach((i) => seen.add(s.canonical(i)));
+    from.forEach((id) => see(s.canonical(id)));
     const out = [];
     for (const x of list) {
       const id = row ? x.book.id : x;
@@ -349,7 +352,7 @@ class Social {
       const key = s.cycleKey(start);
       if (key && used.has(key)) continue;
       if (key) used.add(key);
-      seen.add(start);
+      see(start);
       out.push(start === s.canonical(id) ? x : row ? row(start, x) : start);
     }
     return out;

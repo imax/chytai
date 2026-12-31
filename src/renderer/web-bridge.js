@@ -1895,7 +1895,7 @@
       return;
     }
     e.preventDefault();
-    fetch(`/api/site-link?to=${encodeURIComponent(url.href)}`, { credentials: "same-origin", signal: AbortSignal.timeout(4000) })
+    fetch(`/api/site-link?to=${encodeURIComponent(url.href)}`, { credentials: "same-origin", signal: AbortSignal.timeout?.(4000) })
       .then((r) => r.json())
       .then((j) => j.url || url.href, () => url.href)
       .then((go) => (location.href = go));

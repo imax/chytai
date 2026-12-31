@@ -1066,10 +1066,12 @@ function abroadSearch(book) {
   return title ? ABROAD_SEARCH.map(([label, url]) => ({ label, url: url(`${title} ${surname}`.trim()) })) : [];
 }
 
+// A shop's «series» of this one volume («Літопис Сірого Ордену. Аркан вовків», 1 том) gives way to the whole one.
+const oneOfCycle = (book) => book.series?.items?.length === 1 && book.cycle?.items.length > 1;
 // The volumes of the series this book belongs to, each with its own page and where to get it.
 function series(book, inLibrary) {
   const ser = book.series;
-  if (!ser?.items) return "";
+  if (!ser?.items || oneOfCycle(book)) return "";
   // «Хроніки Амбера : у 10 кн. Кн. 2 : Рушниці Авалону» is «2. Рушниці Авалону».
   const numbered = (v) => { const p = require("./catalogs").volumeOf(v.title); return p?.subtitle && p.volume === v.volume ? `${p.volume}. ${cap(p.subtitle)}` : ""; };
   const name = (v) => (v.bundle ? `Комплект із ${count(ser.volumes, "тому", "томів", "томів")}` : numbered(v) || cap(v.title.replace(ser.name, "").replace(/^[\s,.:]+/, "")) || `Том ${v.volume}`);
@@ -1089,7 +1091,7 @@ function series(book, inLibrary) {
 // зрозуміло як «прочитати» окремі книжки»; Max: no special flow for that).
 function cycle(book, inLibrary, user = null) {
   const c = book.cycle;
-  if (!c || book.series?.items || c.items.length < 2) return "";
+  if (!c || (book.series?.items && !oneOfCycle(book)) || c.items.length < 2) return "";
   const last = c.items.at(-1).n;
   return `<section class="block series cycle" data-block="series">${label(`Серія «${esc(nest(c.name))}»`, `книга ${c.n} з ${last}`)}<ol>${c.items
     .map((v) => {
