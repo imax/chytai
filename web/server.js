@@ -3406,7 +3406,8 @@ app.post("/agent/tg-events", agentOk, (req, res) => {
 app.get("/community", (req, res) => {
   const readers = readerList();
   const all = social.all();
-  res.send(pages.readersPage({ user: req.user, club: club.mark(req.user?.id, club.index(20).rest.slice(0, 3)), feed: social.feed({ limit: 40, shelves: true }), readers, followed: followed(req), totals: { readers: ratedTotals().readers, rated: ratedTotals().books, notes: all.filter((x) => x.entry.note).length } }));
+  const notes = req.query.show === "notes"; // «усі відгуки» on the homepage
+  res.send(pages.readersPage({ user: req.user, club: club.mark(req.user?.id, club.index(20).rest.slice(0, 3)), notes, feed: social.feed(notes ? { limit: 40, notes } : { limit: 40, shelves: true }), readers, followed: followed(req), totals: { readers: ratedTotals().readers, rated: ratedTotals().books, notes: all.filter((x) => x.entry.note).length } }));
 });
 
 // «Корисно» under a reader's note: put or taken back; JSON for the page's script, a redirect without it.
@@ -4244,6 +4245,35 @@ function homeNow(days = 7) {
   homeNowCache[days] = { at: Date.now(), rows };
   return rows;
 }
+// «Свіжі відгуки» on the homepage (Max 2026-12-31): the last 30 days' reviews in Ukrainian, one a reader, three stars and
+// up, the newest first. A review brought by an import is dated by when the book was read, so it counts from the day of the
+// import and is shown without a date; one written here goes before it. Kept two minutes: a pass over every entry.
+let homeFreshCache = null;
+const firstPart = (note) => String(note).trim().split(/\n\s*\n/)[0]; // what noteLine shows
+function homeFresh() {
+  if (homeFreshCache && Date.now() - homeFreshCache.at < 2 * 60 * 1000) return homeFreshCache.rows;
+  const cutoff = new Date(Date.now() - 30 * 864e5).toISOString();
+  const imported = new Map();
+  for (const s of store.shelfImports(500)) if (s.at >= cutoff && !imported.has(s.reader)) imported.set(s.reader, s.at);
+  const byReader = new Map();
+  for (const { reader, id, entry } of social.all()) {
+    if (!entry.note || reader.noindex || (entry.rating != null && entry.rating < 3)) continue;
+    const own = (entry.updated || "").length > 10; // an import keeps a day only
+    const at = own ? entry.updated : imported.get(reader.id) || "";
+    if (at < cutoff) continue;
+    const had = byReader.get(reader.id);
+    const size = firstPart(entry.note).length;
+    // Of one's own the newest, of an import the one nearest to a few lines long.
+    if (had && (had.own !== own ? had.own : own ? had.at >= at : Math.abs(had.size - 180) <= Math.abs(size - 180))) continue;
+    if (size < 60 || !/[іїєґ]/i.test(firstPart(entry.note)) || /спойлер|\[(b|a|bc):|https?:/i.test(entry.note)) continue;
+    const book = store.book(id);
+    if (book?.cover) byReader.set(reader.id, { reader, entry, book, at, own, size });
+  }
+  const seen = new Set();
+  const rows = [...byReader.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).filter((x) => { const k = store.canonical(ukWork(x.book).id); return !seen.has(k) && seen.add(k); }).slice(0, 6);
+  homeFreshCache = { at: Date.now(), rows };
+  return rows;
+}
 app.get("/new", (req, res) => res.redirect(301, req.query.f ? `/?${new URLSearchParams({ f: String(req.query.f) })}` : "/"));
 app.get("/popular", (req, res) => res.redirect(301, "/")); // «Популярне» became the homepage (Max, 2026-10-28)
 // A guest's homepage, a minute (2026-12-21: a mailing brought hundreds of guests at once, each page took up to a second
@@ -4265,8 +4295,11 @@ app.get("/", (req, res) => {
   const rankPick = (p) => ukNote(p) * 2 + (/[а-яіїєґ]/i.test(p.uk.title) && !!p.uk.cover);
   // A review shows the edition the reader reviewed, not its Ukrainian translation (Max, 2026-11-01: «показувати версію,
   // де я залишив відгук»); filters and ranking still look at the Ukrainian one.
-  const picks = social.picks(200).map((p) => ({ ...p, uk: ukWork(p.book) })).filter((p) => ok(p.uk)).sort((a, b) => rankPick(b) - rankPick(a)).filter((p) => !byReader.has(p.reader.id) && byReader.add(p.reader.id)).slice(0, 3);
-  const pickIds = new Set(picks.map((p) => store.canonical(p.uk.id)));
+  // Without a filter «Свіжі відгуки» stand in the place of «Читачі радять», which stay under a chip and for a quiet month.
+  const recent = f ? [] : homeFresh();
+  const reviews = recent.length >= 3 ? recent : [];
+  const picks = reviews.length ? [] : social.picks(200).map((p) => ({ ...p, uk: ukWork(p.book) })).filter((p) => ok(p.uk)).sort((a, b) => rankPick(b) - rankPick(a)).filter((p) => !byReader.has(p.reader.id) && byReader.add(p.reader.id)).slice(0, 3);
+  const pickIds = new Set([...picks.map((p) => p.uk), ...reviews.map((x) => ukWork(x.book))].map((b) => store.canonical(b.id)));
   const finish = works
     .filter((w) => ok(w.book) && w.s.finished >= 2 && w.s.dropped === 0 && (w.s.avg ?? 0) >= 4 && !pickIds.has(w.book.id))
     .sort((a, b) => b.s.finished - a.s.finished || b.s.avg - a.s.avg)
@@ -4309,14 +4342,14 @@ app.get("/", (req, res) => {
   // Chosen and ranked by the Ukrainian edition; a reader who wants originals sees those in its place.
   const as = (list) => (req.user?.originals ? list.map((x) => ({ ...x, book: workFor(req, x.book) })) : list);
   // The link's picture (Max 2026-12-02): ABOUT's words and the first screen's covers (the same for everyone).
-  const ogCovers = [...new Set([...picks.map((p) => p.uk.cover), ...finish.map((w) => w.book.cover)].filter(Boolean))].slice(0, 5);
+  const ogCovers = [...new Set([...picks.map((p) => p.uk.cover), ...reviews.map((x) => x.book.cover), ...finish.map((w) => w.book.cover)].filter(Boolean))].slice(0, 5);
   const og = !f && ogCovers.length >= 3 ? ogUrl("home", pages.homeOg(ogCovers)) : "";
   // Not the books already above it; three at least, or no block.
   const nowRows = f ? [] : homeNow().filter((n) => !used.has(n.id)).slice(0, 6);
   // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
   const played = f ? [] : homeQuizzes();
   const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
-  const html = pages.readPage({ empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
+  const html = pages.readPage({ empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reviews, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
   if (guestKey && !f) homeGuest = { key: guestKey, at: Date.now(), html };
   res.send(html);
 });

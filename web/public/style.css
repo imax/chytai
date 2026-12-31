@@ -1183,6 +1183,7 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
 .hero .read-chips { margin-bottom: 8px; }
 .hero ~ #browse > .block:first-child { margin-top: 48px; }
 .advices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.advices.fresh-reviews { row-gap: 36px; }
 .advices .advice { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 18px; align-items: start; }
 .advices .advice .cover.card { width: 96px; }
 .advices .advice h3 { font: 600 19px/1.25 var(--serif); }
@@ -1193,6 +1194,7 @@ aside .side-lists + .label, aside p + .label, aside dialog + .label { margin-top
   .advices { grid-template-columns: 1fr; gap: 24px; }
   .advices .advice { grid-template-columns: 80px minmax(0, 1fr); }
   .advices .advice .cover.card { width: 80px; }
+  .fresh-reviews .advice:nth-child(n + 5) { display: none; }
   .read-chips { flex-wrap: nowrap; overflow-x: auto; margin: 14px -16px 26px; padding: 0 16px; }
   .chip { white-space: nowrap; }
 }

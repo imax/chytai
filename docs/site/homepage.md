@@ -34,7 +34,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   5 a day per IP and 30 for all, `bugs.fromSite` → the bug queue, Telegram without the address, a letter to Max with
   the reader's address as Reply-To; events `help` `sent` / `robot:<why>`). Every «Напишіть нам» on the site leads there, no e-mail address in the texts (Max 2026-12-29). The /privacy link stays: Google sign-in wants the privacy policy linked from the home page. On
   one's own shelf an unrated read book shows the stars (`rateLine`) beside «змінити».
-  Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks, Для вас,
+  «Свіжі відгуки» (Max 2026-12-31) stand first in place of «Читачі радять» (`homeFresh` in server.js, 2 min cache, block
+  `fresh-reviews`): reviews in Ukrainian of the last 30 days, one a reader, a book once, 3 stars and up, no spoilers, six
+  (four on a phone), the newest first. An imported review counts from the day of its import and has no date. Under 3 =
+  «Читачі радять» (`picks`) again; under a chip it is always them. «усі відгуки» opens /community?show=notes: the
+  feed's 40 newest reviews.
+  Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has the reviews, Для вас,
   Добірки, Дочитують, Обговорюють, then Читалка (Apple's own Ukrainian badge to the App Store,
   `app-store-badge.svg` from toolbox.marketingtools.apple.com, never redrawn, and a link «Для Android» to /android, how
   to install the APK; no «Відкрити Читалку» or classics link, Max 2026-12-30; the picture still opens the web reader); «Українські
