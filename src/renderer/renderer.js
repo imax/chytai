@@ -2126,6 +2126,22 @@ $("#st-q").addEventListener("keydown", (e) => {
     hideSelToolbar(true);
   }
 });
+// The card rides above the keyboard by itself (keyboardGap), so an iPhone must not move the page for the field as well:
+// a tap focuses it here, without the scroll (2026-12-31). A tap in the focused field moves the cursor as usual.
+{
+  const field = $("#st-q");
+  let at = null;
+  field.addEventListener("touchstart", (e) => (at = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null), { passive: true });
+  field.addEventListener("touchend", (e) => {
+    const from = at;
+    const to = e.changedTouches[0];
+    at = null;
+    if (!from || !PHONE.matches || document.activeElement === field) return;
+    if (Math.hypot(to.clientX - from.x, to.clientY - from.y) > 10 || e.timeStamp - from.t > 500) return;
+    e.preventDefault();
+    field.focus({ preventScroll: true });
+  });
+}
 // Typing a question takes the focus out of the book, and the browser may drop the selection there; the passage
 // stays marked while the question is written.
 let askMark = "";
@@ -2169,6 +2185,9 @@ function keyboardGap() {
 }
 if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", keyboardGap);
+  // An iPhone also moves the whole page up for a focused field, after the resize: uncounted, the card went up twice, off
+  // the top of the screen (Kolia's video, 2026-12-31).
+  window.visualViewport.addEventListener("scroll", keyboardGap);
   addEventListener("resize", keyboardGap);
   keyboardGap(); // the window's height before any keyboard
 }
@@ -2564,37 +2583,61 @@ function flash(card) {
     if (saved) rest = clamp(saved);
   } catch {}
   setTop(rest);
+  // While the finger moves, the sheet is only shifted (transform), at the tallest it can get: a new height at every
+  // move laid the whole list out again and went in jerks on an iPhone (2026-12-31). The height is set once, at the end.
+  const list = $("#panel-body");
   let drag = null;
   head.addEventListener("pointerdown", (e) => {
     if (!PHONE.matches || e.target.closest("button")) return;
-    const box = $("#layout").getBoundingClientRect();
-    drag = { box, id: e.pointerId, y: e.clientY, t: e.timeStamp, v: 0 };
-    panel.classList.add("dragging");
+    drag = { id: e.pointerId, from: e.clientY, y: e.clientY, t: e.timeStamp, v: 0 };
     head.setPointerCapture(e.pointerId);
   });
+  function lift() {
+    const { top, height } = $("#layout").getBoundingClientRect();
+    const at = panel.getBoundingClientRect().top;
+    const tall = Math.min(at, top + height * MIN);
+    Object.assign(drag, { box: { top, height }, at, tall, moved: true });
+    panel.classList.add("dragging");
+    const kept = list.scrollTop;
+    list.style.paddingBottom = `${at - tall}px`; // the list keeps its place in the taller sheet
+    panel.style.top = `${tall}px`;
+    panel.style.transform = `translateY(${at - tall}px)`;
+    list.scrollTop = kept;
+  }
   head.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved) {
+      if (Math.abs(e.clientY - drag.from) < 3) return;
+      lift();
+    }
     const dt = e.timeStamp - drag.t;
     if (dt > 0) drag.v = (e.clientY - drag.y) / dt; // px per ms, positive is down
     drag.y = e.clientY;
     drag.t = e.timeStamp;
-    drag.f = (e.clientY - drag.box.top) / drag.box.height;
-    // Below the lowest height the sheet follows the finger off the screen; above the top it stops.
-    setTop(drag.f > MAX ? drag.f : clamp(drag.f));
+    // The head stays under the finger where it was taken. Below the lowest height the sheet follows the finger off the
+    // screen; above the top it stops.
+    const y = Math.max(drag.tall, drag.at + e.clientY - drag.from);
+    drag.f = (y - drag.box.top) / drag.box.height;
+    panel.style.transform = `translateY(${y - drag.tall}px)`;
   });
   const end = (e) => {
     if (!drag) return;
-    panel.classList.remove("dragging");
-    const { f, v } = drag;
+    const { f, v, moved } = drag;
     drag = null;
-    if (!f) return;
-    if (e.type === "pointerup" && (f > MAX + 0.04 || (v > 0.8 && f > rest))) {
+    if (!moved) return;
+    const away = e.type === "pointerup" && (f > MAX + 0.04 || (v > 0.8 && f > rest));
+    if (!away) rest = clamp(f);
+    // The real height where the finger left it, with no transition; only then may it slide.
+    setTop(f);
+    panel.style.top = panel.style.transform = list.style.paddingBottom = "";
+    void panel.offsetHeight;
+    panel.classList.remove("dragging");
+    if (away) {
       // Put away: it slides down from where the finger left it, and opens next time at its old height.
       showPanel(false);
       setTimeout(() => setTop(rest), 260);
       return;
     }
-    rest = clamp(f);
     setTop(rest);
     try { localStorage.setItem("panelTop", String(rest)); } catch {}
   };

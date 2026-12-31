@@ -48,3 +48,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - Names from the book's «Імена й поняття» (Max 2026-12-20): an account's e-book explanation gets the index entries the
   passage names, up to the reader's place, as `<book_index>` + `NAMES_NOTE` in the last text block (after the earlier
   cards' cache breakpoint): `indexHere` / `namesIn`, details in names-index.md.
+
+- The selection's card over a phone's keyboard (Kolia's video, 2026-12-31: it flew off the top): `keyboardGap` in
+  renderer.js sets `--kb`, what the keyboard covers less how far the page itself has moved (`visualViewport.offsetTop`),
+  on the viewport's `resize` and `scroll`. iOS moves the page for a focused field after the resize, so without `scroll`
+  the card went up twice. A tap on the field also focuses it with `preventScroll`, so the page stays where it is.
+- Dragging the sheet «Пояснення і нотатки» by its head: only `transform` moves while the finger does, on a sheet already
+  at its tallest; the height (`--panel-top`) is set once, at the end. A new height at each move was a full layout and jerky.
+- A reader's own question is answered and nothing more; a request to translate gets only the translation, in the
+  language they named (system prompt in src/ai.js, 2026-12-31).

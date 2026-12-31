@@ -1801,7 +1801,7 @@ button.nx-th { flex-direction: column; gap: 0; }
   .m-sheet.dragging { transition: none; animation: none; }
   @keyframes m-up { from { transform: translateY(40px); opacity: 0; } }
   #panel { top: var(--panel-top, 47%); border-top: none; transition: transform .24s ease-out, top .24s ease-out, visibility 0s; }
-  #panel.dragging { transition: none; }
+  #panel.dragging { transition: none; will-change: transform; }
   body.panel-hidden #panel { border-top: none; }
   .ms-head, #panel .panel-head {
     position: relative; display: flex; align-items: center; gap: 12px; padding: 18px 8px 8px 20px;
