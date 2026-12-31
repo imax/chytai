@@ -4270,7 +4270,7 @@ function homeFresh() {
     if (book?.cover) byReader.set(reader.id, { reader, entry, book, at, own, size });
   }
   const seen = new Set();
-  const rows = [...byReader.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).filter((x) => { const k = store.canonical(ukWork(x.book).id); return !seen.has(k) && seen.add(k); }).slice(0, 6);
+  const rows = [...byReader.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).filter((x) => { const k = store.canonical(ukWork(x.book).id); return !seen.has(k) && seen.add(k); }).slice(0, 12);
   homeFreshCache = { at: Date.now(), rows };
   return rows;
 }
@@ -4295,15 +4295,21 @@ app.get("/", (req, res) => {
   const rankPick = (p) => ukNote(p) * 2 + (/[а-яіїєґ]/i.test(p.uk.title) && !!p.uk.cover);
   // A review shows the edition the reader reviewed, not its Ukrainian translation (Max, 2026-11-01: «показувати версію,
   // де я залишив відгук»); filters and ranking still look at the Ukrainian one.
-  // Without a filter «Свіжі відгуки» stand in the place of «Читачі радять», which stay under a chip and for a quiet month.
-  const recent = f ? [] : homeFresh();
-  const reviews = recent.length >= 3 ? recent : [];
-  const picks = reviews.length ? [] : social.picks(200).map((p) => ({ ...p, uk: ukWork(p.book) })).filter((p) => ok(p.uk)).sort((a, b) => rankPick(b) - rankPick(a)).filter((p) => !byReader.has(p.reader.id) && byReader.add(p.reader.id)).slice(0, 3);
+  const picks = social.picks(200).map((p) => ({ ...p, uk: ukWork(p.book) })).filter((p) => ok(p.uk)).sort((a, b) => rankPick(b) - rankPick(a)).filter((p) => !byReader.has(p.reader.id) && byReader.add(p.reader.id)).slice(0, 3);
+  // «Свіжі відгуки»: other books and other readers than in «Читачі радять» on top.
+  const advised = new Set(picks.flatMap((p) => [p.reader.id, store.canonical(p.uk.id)]));
+  const recent = f ? [] : homeFresh().filter((x) => !advised.has(x.reader.id) && !advised.has(store.canonical(ukWork(x.book).id))).slice(0, 3);
+  const reviews = recent.length === 3 ? recent : [];
   const pickIds = new Set([...picks.map((p) => p.uk), ...reviews.map((x) => ukWork(x.book))].map((b) => store.canonical(b.id)));
-  const finish = works
+  // Other books each day (2026-12-31: the same six stood there for weeks): the 36 finished by most readers in six steps,
+  // one book of each step a day.
+  const finishers = works
     .filter((w) => ok(w.book) && w.s.finished >= 2 && w.s.dropped === 0 && (w.s.avg ?? 0) >= 4 && !pickIds.has(w.book.id))
     .sort((a, b) => b.s.finished - a.s.finished || b.s.avg - a.s.avg)
-    .slice(0, 6);
+    .slice(0, 36);
+  const step = Math.max(1, Math.floor(finishers.length / 6));
+  const dayN = Math.floor(Date.parse(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" })) / 864e5);
+  const finish = finishers.length <= 6 ? finishers : [0, 1, 2, 3, 4, 5].map((k) => finishers[k * step + (dayN % step)]);
   const used = new Set([...pickIds, ...finish.map((w) => w.book.id)]);
   const liked = (pred) => works.filter((w) => ok(w.book) && pred(w.book) && (w.s.avg ?? 0) >= 4.3 && w.s.rated >= 1 && !used.has(w.book.id)).sort((a, b) => b.s.rated - a.s.rated || b.s.avg - a.s.avg);
   // The unfiltered homepage has no «Українські автори», «Хочуть прочитати», «Безкоштовно» (Max, 2026-11-15, variant A:
@@ -4316,19 +4322,7 @@ app.get("/", (req, res) => {
   const wanted = !f ? [] : social.popular().want.map((x) => ({ ...x, book: ukWork(x.book) })).filter((x) => ok(x.book)).slice(0, 6);
   const genres = readGenres();
   const editorials = lists.homeLists().slice(0, 4).map(withCovers); // four: two rows of two on a phone (Max, 2026-10-30)
-  // «Для тебе» only from the reader's own shelf (a reader who rated nothing saw «схожі на те, що тобі сподобалось»
-  // built from random books; reader's report, 2026-10-28): their fives, else what they want to read, else none.
   const shelf = req.user ? store.library(req.user.id) : [];
-  // social.seeds() falls back to random well rated books for a reader without fives: not «для тебе».
-  let seeds = shelf.some((r) => r.rating >= 5 && !r.kids && tagsOf(r.book).length) ? social.seeds(req.user.id) : [];
-  let forWhy = "схожі на те, що вам сподобалось";
-  if (req.user && !seeds.length) {
-    seeds = shelf.filter((r) => r.status === "want" && !r.kids && r.book).sort((a, b) => String(b.updated || b.added || "").localeCompare(String(a.updated || a.added || ""))).slice(0, 3).map((r) => r.book);
-    forWhy = "схожі на те, що ви хочете прочитати";
-  }
-  const own = req.user ? new Map(Object.entries(store.entriesOf(req.user.id))) : new Set();
-  const forYou = req.user && seeds.length ? social.forReader(req.user.id, seeds.map((s) => s.id), { limit: 6, skip: own, own, popular: false }).map((x) => ({ ...x, book: ukWork(x.book) })).filter((x) => ok(x.book) && !store.sharedEntry(req.user.id, x.book.id)) : [];
-  // (Nothing from the reader's own shelf, in any language: Max had read «The War of the Worlds» and got «Війна світів», 2026-10-30.)
   // New in the publishers: one fresh book from each of six shelves, the ones the reader follows first.
   const fresh = f
     ? []
@@ -4349,7 +4343,7 @@ app.get("/", (req, res) => {
   // One quiz, at random from the last 5 someone answered (Max 2026-12-08); a minute's cache of the five.
   const played = f ? [] : homeQuizzes();
   const quiz = played.length ? played[Math.floor(Math.random() * played.length)] : null;
-  const html = pages.readPage({ empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reviews, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, forYou: as(forYou), forWhy, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
+  const html = pages.readPage({ empty: !!req.user && !shelf.length, og, user: req.user, f, filters: READ_FILTERS, picks, reviews, reading: nowRows.length >= 3 ? nowRows : [], finish: as(finish), ua, short: as(short), free, wanted: as(wanted), genres, editorials, fresh, club: club.mark(req.user?.id, club.lively(3)), events: f ? null : homeEvents(req), quiz });
   if (guestKey && !f) homeGuest = { key: guestKey, at: Date.now(), html };
   res.send(html);
 });

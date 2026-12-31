@@ -1908,7 +1908,7 @@ const emptyShelfBand = () => `<section class="join-band join-top" data-block="em
   </div>
   <div class="gr-acts"><a class="btn primary" href="/import/goodreads">Перенести з Goodreads</a><a class="text-link" href="/add">Додати інакше</a></div>
 </section>`;
-function readPage({ empty = false, og = "", reading = [], user, f, filters, picks, reviews = [], finish, ua, short, free, wanted, genres, editorials, forYou, forWhy, fresh, club = [], events = null, quiz = null }) {
+function readPage({ empty = false, og = "", reading = [], user, f, filters, picks, reviews = [], finish, ua, short, free, wanted, genres, editorials, fresh, club = [], events = null, quiz = null }) {
   const q = (k) => (k ? `/?f=${k}` : "/");
   const chips = `<nav class="read-chips" data-block="chips">${[["", "Усе"], ...Object.entries(filters).map(([k, [n]]) => [k, n])].map(([k, n]) => (k === f ? `<span class="chip on">${n}</span>` : `<a class="chip" href="${attr(q(k))}">${n}</a>`)).join("")}</nav>`;
   // `day`: «Свіжі відгуки» say when a review was written, if it was written here.
@@ -1922,7 +1922,7 @@ function readPage({ empty = false, og = "", reading = [], user, f, filters, pick
   </div>
 </article>`;
   // data-block names the row for the tap counts (app.js, /admin/traffic).
-  const KEYS = { "Читають зараз": "reading", "Для вас": "for-you", "Дочитують до кінця": "finish", "Українські автори": "ua", Коротке: "short", "Найбільше хочуть прочитати": "wanted", Безкоштовно: "free", "Нове у видавництвах": "fresh" };
+  const KEYS = { "Читають зараз": "reading", "Дочитують до кінця": "finish", "Українські автори": "ua", Коротке: "short", "Найбільше хочуть прочитати": "wanted", Безкоштовно: "free", "Нове у видавництвах": "fresh" };
   const row = (title, aside, items, extra) => (items.length ? `<section class="block read-row" data-block="${KEYS[title] || "row"}">${label(title, aside)}<div class="grid six">${items.map((x) => card(x.book || x, { avg: x.s?.avg ?? x.avg, extra: extra ? `<p class="meta pop-n">${extra(x)}</p>` : "" })).join("")}</div></section>` : "");
   const body = `
 ${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand() : ""}
@@ -1934,10 +1934,9 @@ ${!user && !f ? aboutBand("", true) : ""}${user && empty && !f ? emptyShelfBand(
 </section>
 <div id="live" data-block="search"></div>
 <div id="browse">
-${reviews.length ? `<section class="block" data-block="fresh-reviews">${label("Свіжі відгуки", `<a href="/community?show=notes">усі відгуки</a>`)}<div class="advices fresh-reviews">${reviews.map((x) => advice(x, x.own ? when(x.entry) : "")).join("")}</div></section>` : ""}
 ${picks.length ? `<section class="block" data-block="picks">${label("Читачі радять", "оцінка 4,5+ і пару слів чому")}<div class="advices">${picks.map((p) => advice(p)).join("")}</div></section>` : ""}
-${row("Для вас", forWhy, forYou)}
 ${events ? calHome(events) : ""}
+${reviews.length ? `<section class="block" data-block="fresh-reviews">${label("Свіжі відгуки", `<a href="/community?show=notes">усі відгуки</a>`)}<div class="advices fresh-reviews">${reviews.map((x) => advice(x, x.own ? when(x.entry) : "")).join("")}</div></section>` : ""}
 ${/* «Обговорюють зараз» above the quiz (Max 2026-12-26). */ !f && club.length ? `<section class="block" data-block="club">${label("Обговорюють зараз", `<a href="/club">Клуб Chytai</a>`)}<div class="club-topics">${club.map((t) => clubRow(t, { tight: true })).join("")}</div></section>` : ""}
 ${quiz ?`<section class="block quiz-home" data-block="quiz">${label("Квіз", `<a href="/quiz">усі квізи</a>`)}<a class="quiz-row" href="/quiz/${attr(quiz.id)}"><span class="t">${esc(quiz.title)}</span><span class="s">${quizSub(quiz)}</span></a></section>` : ""}
 ${row("Читають зараз", `<a href="/community">усі читачі</a>`, reading, (x) => `<a href="${attr(x.reader.href)}">${esc(x.reader.name)}</a>`)}

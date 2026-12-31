@@ -34,12 +34,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   5 a day per IP and 30 for all, `bugs.fromSite` → the bug queue, Telegram without the address, a letter to Max with
   the reader's address as Reply-To; events `help` `sent` / `robot:<why>`). Every «Напишіть нам» on the site leads there, no e-mail address in the texts (Max 2026-12-29). The /privacy link stays: Google sign-in wants the privacy policy linked from the home page. On
   one's own shelf an unrated read book shows the stars (`rateLine`) beside «змінити».
-  «Свіжі відгуки» (Max 2026-12-31) stand first in place of «Читачі радять» (`homeFresh` in server.js, 2 min cache, block
-  `fresh-reviews`): reviews in Ukrainian of the last 30 days, one a reader, a book once, 3 stars and up, no spoilers, six
-  (four on a phone), the newest first. An imported review counts from the day of its import and has no date. Under 3 =
-  «Читачі радять» (`picks`) again; under a chip it is always them. «усі відгуки» opens /community?show=notes: the
-  feed's 40 newest reviews.
-  Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has the reviews, Для вас,
+  «Читачі радять» (`picks`) stand first. «Свіжі відгуки» (Max 2026-12-31: «нижче, не першим») after «Події» (`homeFresh`
+  in server.js, 2 min cache, block `fresh-reviews`): three reviews in Ukrainian of the last 30 days, one a reader, 3 stars
+  and up, no spoilers, the newest first, no book or reader of «Читачі радять» above. An imported review counts from the
+  day of its import and has no date. Under 3 or under a chip = no block. «усі відгуки» opens /community?show=notes: the
+  feed's 40 newest reviews. «Дочитують до кінця» shows other six of its 36 books each day (Kyiv).
+  Fewer cover rows (Max, variant A of a second canvas, by the block taps): the unfiltered page has picks,
   Добірки, Дочитують, Обговорюють, then Читалка (Apple's own Ukrainian badge to the App Store,
   `app-store-badge.svg` from toolbox.marketingtools.apple.com, never redrawn, and a link «Для Android» to /android, how
   to install the APK; no «Відкрити Читалку» or classics link, Max 2026-12-30; the picture still opens the web reader); «Українські
@@ -49,7 +49,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   only books marked in the last 7 days (Max 2026-12-14), books readers wrote into «Щоденник» that week too (`diaryRecent` in
   server.js: meta `diary:recent`, 14 days, the book only; the reader's diary PUT / DELETE posts to `/api/reader-diary`
   (`tellDiary`), the site's /diary notes its own in `diaryCall`); under 3 = no block; taps `reading`).
-  «Обговорюють зараз» (right after «Події», above the quiz: Max 2026-12-26) is one line a topic (`clubRow(t, { tight: true })`), only topics active in the last 14 days
-  (`club.lively`); none = no block. «Події» right after Для вас: three lines (Max 2026-11-23) of the next 14
+  «Обговорюють зараз» (after «Свіжі відгуки», above the quiz: Max 2026-12-26) is one line a topic (`clubRow(t, { tight: true })`), only topics active in the last 14 days
+  (`club.lively`); none = no block. «Події» right after «Читачі радять»: three lines (Max 2026-11-23) of the next 14
   days (`homeEvents` in server.js: own shelf's authors, then author/festival/lecture before clubs; never one
   that runs 5 days or more, bot №99; `calHome` reuses `calLine`). The test DB may have no upcoming events: copy some rows of `cal_events` from `/agent/sql` locally.
