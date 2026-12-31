@@ -9,7 +9,6 @@
 const path = require("path");
 const { mailbox, throwaway, kyivTime } = require("./draw");
 
-const MAIL = path.join(__dirname, "giveaway-mail.md");
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const GIVEAWAY = {
@@ -152,12 +151,12 @@ class Giveaway {
 
   // The winner's letter. `certificate` (a code or a link) is only put into it, never stored or logged; without one the
   // letter says it comes separately (a Yakaboo PDF Max forwards himself).
-  letter(certificate, site) {
+  letter(certificate, site, src = require("./letters").source("giveaway")) {
     const cert = String(certificate || "").trim().slice(0, 500);
     const mark = "GWCERTIFICATE"; // filled in after the Markdown, so a code's _ and * stay as they are
     const drop = cert ? "Без коду:" : "З кодом:";
     const edit = (s) => s.split(/\n\s*\n/).filter((p) => !p.startsWith(drop)).map((p) => p.replace(/^(З кодом|Без коду):\s*/, "")).join("\n\n");
-    const l = require("./welcome-mail").renderLetter(MAIL, { certificate: mark }, site, "giveaway", edit);
+    const l = require("./welcome-mail").renderLetter(null, { certificate: mark }, site, "giveaway", edit, { src });
     const html = /^https?:\/\/\S+$/.test(cert) ? `<a style="color:#1b1a17" href="${esc(cert)}">${esc(cert)}</a>` : esc(cert);
     return { subject: l.subject, text: l.text.replaceAll(mark, () => cert), html: l.html.replaceAll(mark, () => html) };
   }

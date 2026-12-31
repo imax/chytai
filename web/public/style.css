@@ -2071,3 +2071,18 @@ aside .stats-genres p { grid-template-columns: 104px 1fr 28px; }
 /* «Я приймаю правила сайту» on the sign-up name screen (pages.signupPage). */
 .form label.agree { display: flex; flex-direction: row; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); cursor: pointer; }
 .agree input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
+/* /admin/mail (mailadmin.js): the list of letters. */
+.mails { width: 100%; max-width: 760px; border-collapse: collapse; font-size: 14px; }
+.mails th, .mails td { text-align: left; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; font-weight: 400; }
+.mails thead th { color: var(--muted); font-size: 13px; }
+.mails th:first-child { width: 65%; }
+.mails th a { font-size: 16px; font-weight: 500; }
+.mails th small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.tbl:has(.mails) + h2 { margin-top: 40px; }
+/* /admin/mail/<key> (mailadmin.js): a letter's words on the left, the letter on the right, one under the other on a phone. */
+.mailed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.mailed code { color: var(--ink); }
+.mailed-look { margin-top: 28px; position: sticky; top: 16px; }
+.mailed-look iframe { width: 100%; height: min(760px, calc(100vh - 90px)); margin-top: 10px; border: 1px solid var(--under); border-radius: 4px; background: #f7f4ee; }
+.mailed-more { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 32px; font-size: 14px; }
+@media (max-width: 800px) { .mailed { display: block; } .mailed-look { position: static; } .mailed-look iframe { height: 600px; } }

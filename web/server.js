@@ -67,6 +67,8 @@ function loadDotEnv(file) {
 }
 
 const store = new Store(DATA_DIR);
+const letters = require("./letters"); // the letters' words, edited on /admin/mail
+letters.init(store.db);
 const google = require("./google"); // «Увійти через Google», site only (google.js)
 const telegram = require("./telegram"); // messages to the owner in Telegram (telegram.js)
 telegram.init(store.db);
@@ -928,7 +930,6 @@ app.post("/api/reader-login/signup", readerCors, (req, res) => {
 // text) with the Android link and the App Store one; no account is made. An address gets it once a day (a
 // second ask answers the same, nothing sent), a visitor's network address 5 an hour. Max hears of each (Telegram +
 // mail).
-const APPLINK_FILE = path.join(__dirname, "applink-mail.md");
 app.options("/api/reader-applink", readerCors);
 app.post("/api/reader-applink", readerCors, fromReader, async (req, res) => {
   const { email: to, error } = auth.checkEmail(req.body?.email);
@@ -936,7 +937,7 @@ app.post("/api/reader-applink", readerCors, fromReader, async (req, res) => {
   const day = 24 * 3600 * 1000;
   if (auth.tooMany(`applink:${to}`, 1, day, { add: false })) return res.json({ ok: true, email: to });
   if (auth.tooMany(`applink-ip:${req.ip}`, 5)) return res.status(429).json({ error: "Забагато спроб. Спробуйте за годину." });
-  const letter = require("./welcome-mail").renderLetter(APPLINK_FILE, {}, SITE, "applink");
+  const letter = require("./welcome-mail").renderLetter(null, {}, SITE, "applink", undefined, { src: letters.source("applink") });
   try {
     await auth.send(to, letter.subject, letter.text, { html: letter.html, kind: "applink" });
   } catch (e) {
@@ -3103,8 +3104,6 @@ const watchName = (w) => store.authors?.bySlug.get(w.ref)?.name || "";
 async function calendarWatchMail() {
   const hour = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Kyiv", hour: "2-digit", hour12: false }));
   if (hour < 10 || hour > 21) return false;
-  const M = require("./mailhtml");
-  const A = require("./admin");
   let sent = 0;
   for (const [readerId, list] of calendar.dueWatch()) {
     const reader = auth.reader(readerId);
@@ -3127,14 +3126,9 @@ async function calendarWatchMail() {
     };
     const whenOf = (x) => (x.stops.length > 1 ? stopLine(x) : when(x.event));
     const why = (x) => `Ви стежите за: ${[...new Set(x.why.map(watchName).filter(Boolean))].join(", ")}`;
-    const href = (e) => `${SITE}${calendarLib.eventPath(e)}`;
-    const one = items.length === 1 ? items[0].event : null;
-    const subject = one ? `Подія: ${one.title}` : `Нові події: ${items.length}`;
-    const text = [one ? "Зʼявилась подія автора, за яким ви стежите:" : "Зʼявились події авторів, за якими ви стежите:", "", items.map((x) => `${x.event.title}\n${whenOf(x)}\n${why(x)}\n${href(x.event)}`).join("\n\n"), "", `Не стежити: ${off}`].join("\n");
-    const body = items.map((x) => `<p style="margin:14px 0 0;font-size:15px;line-height:1.45"><a href="${M.esc(href(x.event))}" style="font-family:${M.SERIF};font-size:18px;color:#1b1a17;text-decoration:none">${M.esc(x.event.title)}</a><br><span style="color:#266741;font-weight:500">${M.esc(whenOf(x))}</span><br><span style="color:#6b675f">${M.esc(why(x))}</span></p>`).join("");
-    const html = M.letter({ site: SITE, title: subject, heading: one ? "Зʼявилась подія" : "Зʼявились події", body, button: one ? { text: "Сторінка події", href: href(one) } : null, off: { href: off, text: "Не стежити за подіями" } });
+    const l = letters.calwatch({ events: items.map((x) => ({ title: x.event.title, when: whenOf(x), why: why(x), href: calendarLib.eventPath(x.event) })), off, site: SITE });
     try {
-      await auth.send(reader.email, subject, A.mailLinks(text, SITE, "calwatch"), { kind: "calwatch", html: A.mailLinks(html, SITE, "calwatch", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+      await auth.send(reader.email, l.subject, l.text, { kind: "calwatch", html: l.html, headers: l.headers });
       calendar.watchSent(readerId, list.map((x) => x.event.id));
       sent++;
     } catch (err) {
@@ -3164,8 +3158,6 @@ app.post("/calendar/remind-on", signed, (req, res) => {
 async function calendarReminders() {
   const hour = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Kyiv", hour: "2-digit", hour12: false }));
   if (hour < 10) return false;
-  const M = require("./mailhtml");
-  const A = require("./admin");
   let sent = 0;
   for (const [readerId, events] of calendar.dueReminders()) {
     const reader = auth.reader(readerId);
@@ -3174,13 +3166,9 @@ async function calendarReminders() {
       continue;
     }
     const off = `${SITE}/calendar/remind-off/${encodeURIComponent(reader.id)}/${digest.token(reader.id)}`;
-    const line = (e) => `${e.title}\n${[e.time ? `Завтра, ${e.time}` : "Завтра", e.city, e.place].filter(Boolean).join(" · ")}\n${SITE}${calendarLib.eventPath(e)}`;
-    const subject = events.length === 1 ? `Завтра: ${events[0].title}` : `Завтра ${events.length} події, на які ви хотіли піти`;
-    const text = [events.length === 1 ? "Нагадуємо про подію, на яку ви хотіли піти:" : "Нагадуємо про події, на які ви хотіли піти:", "", events.map(line).join("\n\n"), "", `Не нагадувати: ${off}`].join("\n");
-    const body = events.map((e) => `<p style="margin:0 0 14px"><a href="${M.esc(`${SITE}${calendarLib.eventPath(e)}`)}"><b>${M.esc(e.title)}</b></a><br>${M.esc([e.time ? `Завтра, ${e.time}` : "Завтра", e.city, e.place].filter(Boolean).join(" · "))}</p>`).join("");
-    const html = M.letter({ site: SITE, title: subject, heading: events.length === 1 ? "Завтра подія" : "Завтра події", body, button: events.length === 1 ? { text: "Сторінка події", href: `${SITE}${calendarLib.eventPath(events[0])}` } : null, off: { href: off, text: "Не нагадувати про події" } });
+    const l = letters.calremind({ events: events.map((e) => ({ title: e.title, when: [e.time ? `Завтра, ${e.time}` : "Завтра", e.city, e.place].filter(Boolean).join(" · "), href: calendarLib.eventPath(e) })), off, site: SITE });
     try {
-      await auth.send(reader.email, subject, A.mailLinks(text, SITE, "calremind"), { kind: "calremind", html: A.mailLinks(html, SITE, "calremind", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+      await auth.send(reader.email, l.subject, l.text, { kind: "calremind", html: l.html, headers: l.headers });
       calendar.reminded(readerId, events.map((e) => e.id));
       sent++;
     } catch (err) {
@@ -3445,19 +3433,9 @@ app.post("/api/follow/:username", signed, (req, res) => {
 // follows a reader, with the follower's page and one click to stop such letters (the digest's signed link).
 async function followMail(follower, target) {
   const off = `${SITE}/follow-mail/unsubscribe/${encodeURIComponent(target.id)}/${digest.token(target.id)}`;
-  const subject = `${follower.name} тепер стежить за вашою полицею`;
-  if (personalMail.hold(target, "follow", subject, follower.href)) return;
-  const text = [
-    `${follower.name} (chytai.org.ua/@${follower.username}) тепер стежить за вашою полицею на Chytai: ваші оцінки й нотатки будуть у них першими в стрічці.`,
-    ``,
-    `Подивитись, що читає ${follower.name}: ${SITE}${follower.href}`,
-    ``,
-    `Це єдиний лист про цього читача. Не хочете таких листів: ${off}`,
-    `Інші налаштування: ${SITE}/settings`,
-  ].join("\n");
-  const M = require("./mailhtml");
-  const html = M.letter({ site: SITE, title: subject, heading: `${M.esc(follower.name)} тепер стежить за вашою полицею`, body: M.paras("Ваші оцінки й нотатки будуть у них першими в стрічці.", { serif: false }), button: { text: `Що читає ${follower.name}`, href: `${SITE}${follower.href}` }, off: { href: off, text: "Не надсилати таких листів" } });
-  await auth.send(target.email, subject, require("./admin").mailLinks(text, SITE, "follow"), { kind: "follow", html: require("./admin").mailLinks(html, SITE, "follow", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+  const l = letters.follow({ follower, off, site: SITE });
+  if (personalMail.hold(target, "follow", l.subject, follower.href)) return;
+  await auth.send(target.email, l.subject, l.text, { kind: "follow", html: l.html, headers: l.headers });
   console.log(`follow mail: @${follower.username} → @${target.username}`);
 }
 const followMailSwitch = (req, res, on) => {
@@ -3773,11 +3751,9 @@ function mentionMails(req, text, { where, href, before = "" }) {
     mailed.add(r.id);
     if (personalMail.hold(r, "mention", `${req.user.name} ${mentioned} вас ${where}: ${oneLine(text)}`, href)) continue;
     const off = `${SITE}/mention-mail/unsubscribe/${encodeURIComponent(r.id)}/${digest.token(r.id)}`;
-    const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) ${mentioned} вас у Клубі Chytai ${where}:`, "", String(text).trim().slice(0, 600), "", `Відповісти: ${SITE}${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
-    const M = require("./mailhtml");
-    const html = M.letter({ site: SITE, title: "Вас згадали в Клубі Chytai", section: "Клуб", kicker: `<b style="color:#1b1a17;font-weight:500">${M.esc(req.user.name)}</b> ${mentioned} вас ${M.esc(where)}`, body: M.quote(String(text).trim().slice(0, 600)), button: { text: "Відповісти", href: `${SITE}${href}` }, off: { href: off, text: "Не надсилати листів про згадки" } });
+    const l = letters.mention({ by: req.user, mentioned, where, said: text, href, off, site: SITE });
     auth
-      .send(r.email, `${req.user.name} ${mentioned} вас у Клубі Chytai`, require("./admin").mailLinks(body, SITE, "mention"), { kind: "mention", html: require("./admin").mailLinks(html, SITE, "mention", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
+      .send(r.email, l.subject, l.text, { kind: "mention", html: l.html, headers: l.headers })
       .then(() => console.log(`mention mail: @${req.user.username} → @${r.username}`))
       .catch((e) => console.log(`mention mail to @${r.username} failed: ${e.message}`));
   }
@@ -3793,11 +3769,9 @@ function replyMails(req, t, postId, text, skip = new Set()) {
     mailed.add(r.id);
     if (personalMail.hold(r, "club", `${req.user.name} у темі «${t.title}»: ${oneLine(text)}`, `${t.href}#p-${postId}`)) continue;
     const off = `${SITE}/club-mail/unwatch/${encodeURIComponent(t.id)}/${encodeURIComponent(r.id)}/${digest.token(r.id)}`;
-    const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) у темі «${t.title}»:`, "", String(text).trim().slice(0, 1500), "", `Відповісти: ${SITE}${t.href}#p-${postId}`, "", `Не стежити за цією темою: ${off}`, `Усі листи Клубу: ${SITE}/settings/mail`].join("\n");
-    const M = require("./mailhtml");
-    const html = M.letter({ site: SITE, title: t.title, section: "Клуб", kicker: `Нова відповідь від <b style="color:#1b1a17;font-weight:500">${M.esc(req.user.name)}</b> у темі`, heading: `<a href="${M.esc(SITE + t.href)}" style="color:#1b1a17;text-decoration:none">${M.esc(t.title)}</a>`, body: M.quote(String(text).trim().slice(0, 1500)), button: { text: "Відповісти", href: `${SITE}${t.href}#p-${postId}` }, off: { href: off, text: "Не стежити за цією темою" } });
+    const l = letters.club({ by: req.user, topic: t, said: text, href: `${t.href}#p-${postId}`, off, site: SITE });
     auth
-      .send(r.email, `Клуб Chytai: ${t.title}`, require("./admin").mailLinks(body, SITE, "club"), { kind: "club", html: require("./admin").mailLinks(html, SITE, "club", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
+      .send(r.email, l.subject, l.text, { kind: "club", html: l.html, headers: l.headers })
       .then(() => console.log(`club mail: «${t.title}» → @${r.username}`))
       .catch((e) => console.log(`club mail to @${r.username} failed: ${e.message}`));
   }
@@ -5613,45 +5587,77 @@ app.get("/newbie-mail/preview", owner, (req, res) => {
   if (!l) return res.type("text").send("Замало книжок для листа.");
   res.send(req.query.text ? `<pre>${pages.esc(l.text)}</pre>` : l.html);
 });
-// The three letters for newcomers (tipmail.js): ?letter=shelf|chats|places, mail one to oneself, switch all on or off.
-app.get("/tip-mail/preview", owner, (req, res) => {
-  const { LETTERS } = require("./tipmail");
-  const x = LETTERS.find((l) => l.key === req.query.letter) || LETTERS[0];
-  const l = tipMail.render(auth.reader(req.user.id), x.key);
-  if (req.query.text) return res.type("text").send(`Тема: ${l.subject}\n\n${l.text}`);
-  const btn = (action, label, ask = "") => `<form method="post" action="${action}" style="margin:0"${ask ? ` onsubmit="return confirm('${ask}')"` : ""}><button style="border:1px solid #ece8df;background:none;color:#ece8df;border-radius:999px;padding:6px 14px;cursor:pointer">${label}</button></form>`;
-  const tabs = LETTERS.map((t) => (t === x ? `<b>День ${t.day}</b>` : `<a href="?letter=${t.key}" style="color:#a29d92">День ${t.day}</a>`)).join(" ");
-  const bar = `<div style="background:#1b1a17;color:#ece8df;font:14px -apple-system,sans-serif;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">${tabs}<span>Тема: <b>${pages.esc(l.subject)}</b></span><span style="color:#a29d92">кому: ${x.who}</span><span style="flex:1"></span><a href="?letter=${x.key}&text=1" style="color:#a29d92">текстова версія</a>${btn(`/api/tip-mail/test/${x.key}`, "Надіслати собі")}${tipMail.since ? btn("/api/tip-mail/off", "Вимкнути") : btn("/api/tip-mail/on", "Увімкнути", "Надсилати ці три листи всім, хто зареєструється відтепер?")}</div>`;
-  res.send(l.html.replace("<body", `${bar}<body`));
+// ---- /admin/mail: every letter's words (letters.js, Max 2026-12-31) ----
+// The newcomers' letters can be switched off whole; the rest each reader switches off alone.
+const mailSwitch = (key) =>
+  key === "welcome" ? { on: welcomeMail.on, set: (on) => welcomeMail.setOn(on), what: "Вітальний лист", ask: "Надсилати вітальний лист усім, хто зареєструється відтепер?" }
+  : key.startsWith("tip-") ? { on: !!tipMail.since, set: (on) => tipMail.setOn(on), what: "Три листи новачкам", ask: "Надсилати ці три листи всім, хто зареєструється відтепер?" }
+  : null;
+// The letter with these words, as the owner would get it; the letters about someone else's doings have a made-up one.
+function mailSample(key, w, me) {
+  const by = { name: "Олена", username: "olena", href: "/@olena" };
+  const off = `${SITE}/settings/mail`;
+  const topic = { id: "sample", title: "Що читаєте взимку?", text: "Дочитала «Місто» й шукаю щось таке ж неспішне. Що порадите на довгі вечори?", href: "/club", reader: by, spoiler: false, book: null };
+  const md = letters.get(key).file ? letters.source(key, w) : "";
+  const event = { title: "Зустріч із письменницею", when: "Завтра, 18:30 · Київ · Книгарня «Сенс»", why: "Ви стежите за: Софія Андрухович", href: "/calendar" };
+  if (key === "welcome") return welcomeMail.render(me, md);
+  if (key.startsWith("tip-")) return tipMail.render(me, key.slice(4), md);
+  if (key === "applink") return require("./welcome-mail").renderLetter(null, {}, SITE, "applink", undefined, { src: md });
+  if (key === "giveaway") return giveaway.letter("ABCD-1234", SITE, md);
+  if (key === "code") return letters.code({ code: "123456" }, w);
+  if (key === "follow") return letters.follow({ follower: by, off, site: SITE }, w);
+  if (key === "mention") return letters.mention({ by, mentioned: "згадала", where: `у темі «${topic.title}»`, said: `@${me.username}, а ви це вже читали?`, href: "/club", off, site: SITE }, w);
+  if (key === "club") return letters.club({ by, topic, said: "Спробуйте «Амадоку», якраз на кілька тижнів.", href: "/club", off, site: SITE }, w);
+  if (key === "club-topic") return clubMail.letter(topic, me, { words: w });
+  if (key === "calremind") return letters.calremind({ events: [event], off, site: SITE }, w);
+  if (key === "calwatch") return letters.calwatch({ events: [{ ...event, when: "15 січня, 18:30 · Київ · Книгарня «Сенс»" }], off, site: SITE }, w);
+  const book = social.popular().top[0]?.book || { id: "sample", title: "Місто", author: "Валерʼян Підмогильний", href: "/" };
+  if (key === "helpful") return personalMail.helpful(me, { book, note: "Одна з тих книжок, до яких повертаєшся. Перші сто сторінок повільні, а далі не відірватися.", n: 3 }, w);
+  if (key === "want") return wantMail.render(me, [{ id: book.id, book, news: [{ kind: "free", shelf: { name: "Вільна полиця" }, item: { title: book.title, url: READER_URL }, work: book.id }] }], w);
+  if (key === "summary") return personalMail.summary(me, [{ text: "Олена тепер стежить за вашою полицею", href: "/@olena" }, { text: "Олена у темі «Що читаєте взимку?»: Спробуйте «Амадоку»", href: "/club" }, { text: "Марко тепер стежить за вашою полицею", href: "/@marko" }], w);
+  return null;
+}
+const mailAdmin = require("./mailadmin");
+const theLetter = (req, res, next) => ((req.letter = letters.get(req.params.key)) ? next() : res.status(404).send(pages.messagePage({ title: "Немає такого листа", text: "", user: req.user })));
+app.get("/admin/mail", owner, (req, res) => res.send(mailAdmin.listPage({ user: req.user, list: letters.LETTERS.map((l) => ({ ...l, on: mailSwitch(l.key)?.on, edited: letters.saved(l.key)?.at, subject: letters.words(l.key)[letters.fieldsOf(l)[0][0]] })), sent: mailLog.counts(30) })));
+app.get("/admin/mail/:key", owner, theLetter, (req, res) => {
+  const l = req.letter;
+  res.set("Cache-Control", "no-store").send(mailAdmin.letterPage({ user: req.user, letter: l, fields: letters.fieldsOf(l), words: letters.words(l.key), saved: letters.saved(l.key), sw: mailSwitch(l.key), done: String(req.query.done || "") }));
 });
-app.post("/api/tip-mail/test/:letter", owner, async (req, res) => {
+// The page asks these three with what stands in the form: { error } or what it needs.
+const mailWords = (req, res, next) => {
+  const r = letters.read(req.letter, req.body);
+  if (r.error) return res.status(400).json({ error: r.error });
+  req.words = r.words;
+  next();
+};
+app.post("/admin/mail/:key/preview", owner, theLetter, mailWords, (req, res) => {
+  const l = mailSample(req.letter.key, req.words, auth.reader(req.user.id));
+  res.json({ subject: l.subject, html: l.html });
+});
+app.post("/admin/mail/:key/test", owner, theLetter, mailWords, async (req, res) => {
   const me = auth.reader(req.user.id);
-  if (!require("./tipmail").LETTERS.some((l) => l.key === req.params.letter)) return res.status(404).send("Немає такого листа");
+  const l = mailSample(req.letter.key, req.words, me);
   try {
-    await tipMail.test(me, req.params.letter);
-    res.send(pages.messagePage({ title: "Лист надіслано", text: `На ${me.email}`, user: req.user }));
+    await auth.send(me.email, l.subject, l.text, { html: l.html, kind: "test" });
+    res.json({ ok: `Надіслано на ${me.email}` });
   } catch (e) {
-    res.status(500).send(pages.messagePage({ title: "Не вдалося надіслати", text: e.message, user: req.user }));
+    res.status(502).json({ error: `Не вдалося надіслати: ${e.message}` });
   }
 });
-for (const on of [true, false])
-  app.post(`/api/tip-mail/${on ? "on" : "off"}`, owner, (req, res) => {
-    tipMail.setOn(on);
-    res.redirect(303, "/tip-mail/preview");
-  });
-app.get("/welcome-mail/preview", owner, (req, res) => {
-  const reader = req.query.reader ? auth.byUsername(req.query.reader) : auth.reader(req.user.id);
-  if (!reader) return res.status(404).send("Немає такого читача");
-  const letter = welcomeMail.render(reader);
-  if (req.query.text) return res.type("text").send(`Тема: ${letter.subject}\n\n${letter.text}`);
-  const btn = (action, label) => `<form method="post" action="${action}" style="margin:0"><button style="border:1px solid #ece8df;background:none;color:#ece8df;border-radius:999px;padding:6px 14px;cursor:pointer">${label}</button></form>`;
-  const on = welcomeMail.on;
-  const missed = welcomeMail.missed(WEEK);
-  const bar = `<div style="background:#1b1a17;color:#ece8df;font:14px -apple-system,sans-serif;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span>Тема: <b>${pages.esc(letter.subject)}</b></span><span style="flex:1"></span><span style="color:${on ? "#8fd1a6" : "#e0a58f"}">${on ? "Надсилається новим читачам" : "Вимкнено"}</span><a href="?text=1" style="color:#a29d92">текстова версія</a>${btn("/api/welcome-mail?test=1", "Надіслати собі")}${btn(`/api/welcome-mail?on=${on ? 0 : 1}`, on ? "Вимкнути" : "Увімкнути")}${missed.length ? btn(`/api/welcome-mail/catch-up?since=${WEEK}`, `Надіслати ${missed.length} з цього тижня`) : ""}</div>`;
-  res.send(letter.html.replace("<body", `${bar}<body`));
+app.post("/admin/mail/:key/publish", owner, theLetter, mailWords, (req, res) => {
+  letters.publish(req.letter, req.words);
+  res.json({ ok: "Опубліковано" });
 });
-// Monday 19.10, 00:00 Kyiv: the week Max asked the catch-up for (2026-10-21).
-const WEEK = "2026-10-18T21:00:00Z";
+app.post("/admin/mail/:key/reset", owner, theLetter, (req, res) => {
+  letters.reset(req.letter.key);
+  res.redirect(303, `/admin/mail/${req.letter.key}?done=reset`);
+});
+app.post("/admin/mail/:key/switch", owner, theLetter, (req, res) => {
+  mailSwitch(req.letter.key)?.set(req.body.on === "1");
+  res.redirect(303, `/admin/mail/${req.letter.key}`);
+});
+app.get("/welcome-mail/preview", owner, (req, res) => res.redirect("/admin/mail/welcome"));
 // A one-off catch-up for readers who signed up before it was on: GET lists them, POST sends.
 app.get("/welcome-mail/catch-up", owner, (req, res) => {
   const since = String(req.query.since || "");
@@ -5661,19 +5667,6 @@ app.post("/api/welcome-mail/catch-up", owner, async (req, res) => {
   const r = await welcomeMail.catchUp(String(req.query.since || "9999"));
   if (req.query.json) return res.json(r);
   res.send(pages.messagePage({ title: `Надіслано: ${r.done.length}`, text: [r.done.map((u) => `@${u}`).join(", "), r.errors.join("; ")].filter(Boolean).join(". Помилки: ") || "Нікому не треба було.", user: req.user }));
-});
-app.post("/api/welcome-mail", owner, async (req, res) => {
-  if (req.query.test) {
-    const me = auth.reader(req.user.id);
-    try {
-      const letter = await welcomeMail.sendTo(me);
-      return res.send(pages.messagePage({ title: "Лист надіслано", text: `На ${me.email}. Тема: ${letter.subject}`, user: req.user }));
-    } catch (e) {
-      return res.status(500).send(pages.messagePage({ title: "Не вдалося надіслати", text: e.message, user: req.user }));
-    }
-  }
-  if (req.query.on !== undefined) welcomeMail.setOn(req.query.on === "1");
-  res.redirect("/welcome-mail/preview");
 });
 // The owner's statistics page: readers, retention by sign-up week, what people do on the site (admin.js).
 // The genres trial (genretrial.js): Haiku's genres for 200 books on readers' shelves next to ours.

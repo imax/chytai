@@ -1,15 +1,14 @@
 // The welcome letter (Max, 2026-10-21: «welcome email для нових реєстрацій, там буде про сайт і про групу в
 // тг для користувачів»): one plain letter to every new reader right after sign-up. Max writes the text in
-// web/welcome-mail.md: the first line is «Тема: …», then Markdown paragraphs (a single line break stays one); {name}, {username} and {site}
+// web/welcome-mail.md, or on /admin/mail since 2026-12-31 (letters.js): the first line is «Тема: …», then Markdown paragraphs (a single line break stays one); {name}, {username} and {site}
 // are filled in. It goes out only while meta welcome:on is "1" (the owner switches it on
-// /welcome-mail/preview); readers who signed up before that get nothing. One letter, nothing to
+// /admin/mail/welcome); readers who signed up before that get nothing. One letter, nothing to
 // unsubscribe from; nothing is tracked.
 const fs = require("fs");
-const path = require("path");
 const { marked } = require("marked");
 const pages = require("./pages");
 
-const FILE = path.join(__dirname, "welcome-mail.md");
+const letters = require("./letters");
 const esc = pages.esc;
 
 // A letter written in a Markdown file (Max's own words): the first line is «Тема: …», then paragraphs; {name},
@@ -62,8 +61,9 @@ class WelcomeMail {
   }
 
   // The letter for a reader: { subject, text, html }.
-  render(reader) {
-    return renderLetter(FILE, { name: reader.name, username: reader.username, site: this.site }, this.site, "welcome");
+  // `src`: words not published yet (/admin/mail).
+  render(reader, src = letters.source("welcome")) {
+    return renderLetter(null, { name: reader.name, username: reader.username, site: this.site }, this.site, "welcome", undefined, { src });
   }
 
   async sendTo(reader, { record = false } = {}) {

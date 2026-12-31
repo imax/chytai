@@ -9,6 +9,7 @@ const { publicNote } = require("./store");
 const { isSendDay } = require("./digest");
 const { leader, TOP_VOTES } = require("./notelikes");
 const M = require("./mailhtml");
+const letters = require("./letters");
 
 const CAP = 4;
 const KINDS = ["follow", "helpful", "club", "mention"];
@@ -59,11 +60,12 @@ class PersonalMail {
   }
 
   // ---- the summary ----
-  summary(reader, rows) {
-    const subject = `Ще ${rows.length} ${plural(rows.length, "новина", "новини", "новин")} для вас на Chytai`;
+  summary(reader, rows, w = letters.words("summary")) {
+    const s = letters.say(w, { news: `${rows.length} ${plural(rows.length, "новина", "новини", "новин")}` });
+    const subject = s.t("subject");
     const shown = rows.slice(0, MAX_LINES);
     const more = rows.length > shown.length ? `І ще ${rows.length - shown.length}.` : "";
-    const why = "Щоб не слати багато листів за день, решту зібрали в один.";
+    const why = s.t("text");
     const text = [why, "", ...shown.flatMap((r) => [r.text, `${this.site}${r.href}`, ""]), ...(more ? [more, ""] : []), `Які листи надсилати: ${this.site}/settings/mail`].join("\n");
     const html = M.letter({
       site: this.site,
@@ -91,12 +93,13 @@ class PersonalMail {
   }
 
   // ---- «Найкорисніший відгук» ----
-  helpful(reader, { book, note, n }) {
+  helpful(reader, { book, note, n }, w = letters.words("helpful")) {
+    const s = letters.say(w, { book: nest(book.title), readers: `${WORDS[n] || n} ${plural(n, "читач позначив", "читачі позначили", "читачів позначили")}` });
     const off = `${this.site}/helpful-mail/unsubscribe/${encodeURIComponent(reader.id)}/${this.digest.token(reader.id)}`;
     const href = `${this.site}${book.href}#note-${reader.username}`;
-    const subject = `Ваш відгук на «${nest(book.title)}» тепер найкорисніший`;
-    const why = `${WORDS[n] || n} ${plural(n, "читач позначив", "читачі позначили", "читачів позначили")} його корисним, тож тепер він перший на сторінці книжки.`;
-    const thanks = "Дякуємо, що допомагаєте Chytai ставати кращим!";
+    const subject = s.t("subject");
+    const why = s.t("text");
+    const thanks = s.t("after");
     const quote = cut(plain(note), 300);
     const text = [`${subject}.`, "", why, "", quote, "", thanks, "", `Відгук на сторінці книжки: ${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
     const html = M.letter({
@@ -104,7 +107,7 @@ class PersonalMail {
       title: subject,
       heading: M.esc(subject),
       body: M.paras(why, { serif: false }).replace("сторінці книжки", `<a href="${M.esc(href)}" style="color:#1b1a17">сторінці книжки</a>`) + M.quote(quote) + M.paras(thanks, { serif: false }),
-      button: { text: "Подивитися відгук", href },
+      button: { text: s.t("button"), href },
       off: { href: off, text: "Не надсилати таких листів" },
     });
     return this.letter(reader, subject, text, html, "helpful", { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });

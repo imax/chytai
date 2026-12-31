@@ -216,7 +216,7 @@ asked about first, not hidden behind a flag. Then it goes live set to
   `thinking: { type: "disabled" }` (its thinking counts toward `max_tokens`). Details: `docs/ops/ai.md`.
 - Every landing page ships with its own link picture (og:image) with the page's own title and words (Max 2026-12-07).
 - A thread doesn't rewrite Max's own texts (web/welcome-mail.md, web/applink-mail.md, the reader's landing copy,
-  web/giveaway.md): only what he asks.
+  web/giveaway.md), nor what he published on /admin/mail: only what he asks.
 
 ## Where things are described (`docs/`)
 
@@ -231,7 +231,8 @@ Site (`docs/site/`): `homepage.md`, `search.md` (ranking, «Може, ви шу�
 (notes, «Для себе», /mcp), `letters.md` (follower, Club and «Корисно» letters, their daily limit), `where-to-get.md` (BookFlow, MEGOGO, Сенс, publishers' shops, direct shop pages, Yakaboo
 and «Є», «Мої книгарні й бібліотеки», formats), `catalog.md` (placeholder covers, publisher, translation pairs,
 volumes, AI passes), `reader-uploads.md`, `tekst.md` (/tekst), `market-and-map.md` (/market, /map), `og-images.md`,
-`threads-posts.md`, `tip-mail.md` (letters for newcomers), `theme.md` (light and dark, the footer switch). Recommendations: `docs/recommendations.md`.
+`threads-posts.md`, `tip-mail.md` (letters for newcomers), `mail-admin.md`
+(/admin/mail, the words of all letters), `theme.md` (light and dark, the footer switch). Recommendations: `docs/recommendations.md`.
 
 Reader (`docs/reader/`; the look: `docs/reader-design.md`): `home.md` (purpose, panel, layout, home blocks, «Мої
 книжки», folders, «Спільнота»), `library.md` (adding books, covers, «Домашня бібліотека»), `book-text.md` (contents,

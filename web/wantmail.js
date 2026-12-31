@@ -9,6 +9,7 @@
 // Switch: readers.want_mail (/settings/mail), one-click unsubscribe with the digest's signed token.
 const { isRussian, shopLanguage } = require("./store");
 const { isSendDay } = require("./digest");
+const letters = require("./letters");
 const CYR = /[а-яіїєґ]/i;
 
 const SEND_HOUR = 10; // Kyiv time, after the night's catalog refresh
@@ -121,14 +122,15 @@ class WantMail {
     return b ? { ...b, href: b.href } : { ...x.book, href: x.news.find((n) => n.href)?.href || x.book.href };
   }
 
-  render(reader, books) {
+  render(reader, books, w = letters.words("want")) {
     const site = this.site;
     const shown = books.slice(0, MAX_BOOKS);
     const one = books.length === 1 && books[0];
     const n0 = one && one.news[0];
     const k = n0 && n0.kind;
     const title = one && this.shownBook(one).title;
-    const subject = one ? `«${title}» ${k === "free" ? "є на Вільній полиці" : k === "uk" ? (n0.item.status === "анонс" ? "виходить українською" : "вийшла українською") : n0.item.format === "аудіо" ? "вийшла аудіокнигою" : "вже в продажу"}` : `Новини з вашого «Хочу прочитати»: ${books.length} ${books.length < 5 ? "книжки" : "книжок"}`;
+    const say = letters.say(w, { book: title || "", books: `${books.length} ${books.length < 5 ? "книжки" : "книжок"}` });
+    const subject = say.t(!one ? "many" : k === "free" ? "free" : k === "uk" ? (n0.item.status === "анонс" ? "soon" : "uk") : n0.item.format === "аудіо" ? "audio" : "sale");
     const off = this.unsubscribeUrl(reader.id);
     const text = [
       one ? subject : `Новини з вашого «Хочу прочитати» на Chytai:`,
@@ -149,7 +151,7 @@ class WantMail {
       body:
         shown.map((x) => M.book({ ...this.shownBook(x), note: one && k === "free" ? M.esc(this.line(n0, x.id).replace(/\s*Є на Вільній полиці\.$/, "")) : x.news.map((n) => M.esc(this.line(n, x.id))).join("<br>") }, site)).join("") +
         (books.length > shown.length ? `<p style="font-size:14px;color:#6b675f;margin:16px 0 0">І ще ${books.length - shown.length} на <a href="${site}/@${M.esc(reader.username)}" style="color:#6b675f">вашій полиці</a></p>` : ""),
-      button: one && k === "free" && n0.item.url ? { text: "Читати в Читалці", href: n0.item.url } : null,
+      button: one && k === "free" && n0.item.url ? { text: say.t("button"), href: n0.item.url } : null,
       off: { href: off, text: "Не надсилати таких листів" },
     });
     return { to: reader.email, subject, text: require("./admin").mailLinks(text.join("\n"), site, "want"), html: require("./admin").mailLinks(html, site, "want", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };

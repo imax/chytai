@@ -5,6 +5,7 @@
 // Who gets it: readers with an e-mail who keep both the Friday letter and «Нові теми в Клубі» on, apart from
 // the topic's author and those already in it. «Не надсилати» in the letter switches only these letters off.
 const { isSendDay } = require("./digest");
+const letters = require("./letters");
 const DAY = 86400000;
 const GAP = 20 * 3600 * 1000; // between two such letters
 const FRESH = 7 * DAY; // a topic answered later than this after it began is not news any more
@@ -57,44 +58,45 @@ class ClubMail {
   }
 
   // The letter for a reader: { to, subject, text, headers }.
-  letter(topic, reader, { withHtml = HTML } = {}) {
+  letter(topic, reader, { withHtml = HTML, words = letters.words("club-topic") } = {}) {
     const off = this.offUrl(reader.id);
     const t = topic;
+    const s = letters.say(words, { name: t.reader.name, topic: t.title }, ["name"]);
     const text = String(t.text || "").trim().replace(/\n{3,}/g, "\n\n");
     const cut = text.length > 700 ? `${text.slice(0, 700).replace(/\s+\S*$/, "")}…` : text;
     const body = [
-      `Нова тема в Клубі Chytai від ${t.reader.name}.`,
+      `${s.t("lead")}.`,
       "",
       `«${t.title}»`,
       ...(t.book ? [`Книжка: «${t.book.title}»${t.book.author ? `, ${t.book.author}` : ""}`] : []),
       "",
-      ...(t.spoiler ? ["У темі можуть бути спойлери, тож текст тут не показуємо."] : [cut]),
+      ...(t.spoiler ? [s.t("spoiler")] : [cut]),
       "",
-      `Долучитися до обговорення: ${this.site}${t.href}`,
+      `${s.t("button")}: ${this.site}${t.href}`,
       "",
       "—",
       `Не надсилати листів про нові теми Клубу: ${off}`,
       `Усі листи: ${this.site}/settings/mail`,
     ].join("\n");
     const { mailLinks } = require("./admin");
-    const html = withHtml ? mailLinks(this.html(t, cut, off), this.site, "club-topic", true) : "";
-    return { to: reader.email, subject: `Клуб Chytai: ${t.title}`, text: mailLinks(body, this.site, "club-topic"), ...(html ? { html } : {}), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
+    const html = withHtml ? mailLinks(this.html(t, cut, off, s), this.site, "club-topic", true) : "";
+    return { to: reader.email, subject: s.t("subject"), text: mailLinks(body, this.site, "club-topic"), ...(html ? { html } : {}), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
   }
 
   // The same letter in the Friday letter's look (digest.js): paper background, serif titles, the book's cover.
-  html(t, cut, off) {
+  html(t, cut, off, s) {
     const M = require("./mailhtml");
     const href = `${this.site}${t.href}`;
     const book = t.book ? M.book({ title: t.book.title, author: t.book.author, cover: t.book.cover, href: t.book.href }, this.site) : "";
-    const body = t.spoiler ? `<p style="font-size:15px;line-height:1.5;color:#6b675f;margin:18px 0 0">У темі можуть бути спойлери, тож текст тут не показуємо.</p>` : M.paras(cut);
+    const body = t.spoiler ? `<p style="font-size:15px;line-height:1.5;color:#6b675f;margin:18px 0 0">${s.h("spoiler")}</p>` : M.paras(cut);
     return M.letter({
       site: this.site,
       title: t.title,
       section: "Клуб",
-      kicker: `Нова тема в Клубі Chytai від <b style="color:#1b1a17;font-weight:500">${M.esc(t.reader.name)}</b>`,
+      kicker: s.h("lead"),
       heading: `<a href="${M.esc(href)}" style="color:#1b1a17;text-decoration:none">${M.esc(t.title)}</a>`,
       body: book + body,
-      button: { text: "Долучитися до обговорення", href },
+      button: { text: s.t("button"), href },
       off: { href: off, text: "Не надсилати листів про нові теми" },
     });
   }

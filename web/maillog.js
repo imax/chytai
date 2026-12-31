@@ -80,6 +80,10 @@ class MailLog {
   today(reader, kinds, now = new Date()) {
     return this.db.prepare(`SELECT COUNT(*) AS n FROM mail_log WHERE reader = ? AND day = ? AND kind IN (${kinds.map(() => "?").join(",")})`).get(reader, dayOf(now), ...kinds).n;
   }
+  // How many of each kind went out in `days` days: { kind: n } (/admin/mail).
+  counts(days, now = new Date()) {
+    return Object.fromEntries(this.db.prepare("SELECT kind, COUNT(*) AS n FROM mail_log WHERE day >= ? GROUP BY kind").all(addDaysOf(dayOf(now), -(days - 1))).map((r) => [r.kind, r.n]));
+  }
   // The «Листи» block's rows for the last `days` days: sent, readers, came back to the site, switched off.
   stats(days = 7, now = new Date()) {
     const since = addDaysOf(dayOf(now), -(days - 1));

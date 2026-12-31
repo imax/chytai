@@ -1,9 +1,9 @@
 // The newcomer's letters after the welcome one (Max, 2026-12-29: «мінімальний онбординг email sequence», days +2, +5
 // and +7): bring your shelf over, your shelf in Claude and ChatGPT, «Де взяти». Each goes once, and only to a reader who
 // has not done the thing it teaches yet, looked at on the day it goes. The words are in web/tip-<key>.md (Markdown as in
-// welcome-mail.md), Max edits them. Off until the owner switches it on at /tip-mail/preview; meta `tips:on` keeps that
+// welcome-mail.md), or what Max published on /admin/mail (letters.js). Off until he switches it on there; meta `tips:on` keeps that
 // moment, and only readers who signed up after it get the letters.
-const path = require("path");
+const letters = require("./letters");
 const { isSendDay } = require("./digest");
 
 const LETTERS = [
@@ -73,14 +73,11 @@ class TipMail {
   unsubscribeUrl(id) {
     return `${this.site}/tip-mail/unsubscribe/${encodeURIComponent(id)}/${this.digest.token(id)}`;
   }
-  render(reader, key) {
+  // `src`: words not published yet (/admin/mail).
+  render(reader, key, src = letters.source(`tip-${key}`)) {
     const off = this.unsubscribeUrl(reader.id);
-    const l = require("./welcome-mail").renderLetter(path.join(__dirname, `tip-${key}.md`), { name: reader.name, username: reader.username }, this.site, `tip-${key}`, undefined, { off: { href: off, text: "Не надсилати поради" } });
+    const l = require("./welcome-mail").renderLetter(null, { name: reader.name, username: reader.username }, this.site, `tip-${key}`, undefined, { src, off: { href: off, text: "Не надсилати поради" } });
     return { ...l, headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
-  }
-  async test(reader, key) {
-    const l = this.render(reader, key);
-    await this.auth.send(reader.email, l.subject, l.text, { html: l.html, headers: l.headers, kind: "test" });
   }
   // Who gets what now, of the readers who signed up since the switch.
   due(now = new Date(), since = this.since) {
