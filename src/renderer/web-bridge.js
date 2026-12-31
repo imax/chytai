@@ -334,7 +334,7 @@
     await patchLocalSettings({ positions: { ...(s.positions || {}), [path]: cfi } });
     // Also apart from the settings, which the server's copy replaces on every load.
     await kvSet("here", { ...((await kvGet("here")) || {}), [path]: cfi });
-    await kvSet("hereAt", { ...((await kvGet("hereAt")) || {}), [path]: at });
+    if (at) await kvSet("hereAt", { ...((await kvGet("hereAt")) || {}), [path]: at });
   }
 
   // ---------- The place read on another device (Max 2026-12-07, bot №37, variant А) ----------
@@ -360,7 +360,8 @@
     if (!dev || !DEV || dev === DEV || !cfi || cfi.startsWith("pdf:")) return null;
     const here = (await kvGet("here").catch(() => null))?.[name] || null;
     const hereAt = (await kvGet("hereAt").catch(() => null))?.[name] || 0;
-    if (here === cfi || hereAt > at) return null;
+    if (here === cfi || hereAt >= at) return null;
+    await kvSet("hereAt", { ...((await kvGet("hereAt").catch(() => null)) || {}), [name]: at }); // told once, not at every opening
     return { from, back: here };
   }
   // back: the place on screen when it was asked; the page moves only if the reader is still there.
@@ -957,7 +958,7 @@
     for (const [path, pos] of pendingPositions) {
       if (holding.has(path)) continue;
       pendingPositions.delete(path);
-      rememberPosition(path, pos.cfi, pos.at);
+      rememberPosition(path, pos.cfi, pos.still ? 0 : pos.at);
       fetch("/api/position", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -1227,13 +1228,18 @@
     pathForFile: (file) => file,
     openPath: (target) => (target instanceof File ? uploadAll([target]) : openServerBook(target)),
     // progress: { pct, chapter } when the reader knows them, for the home screen.
-    savePosition: (bookPath, cfi, progress) => {
-      window.ReadingTime?.poke(); // a page turned
-      const at = Date.now();
-      pendingPositions.set(bookPath, { cfi, ...progress, at });
+    // movedAt: when the reader last moved by hand; 0 = not since the book opened, so the place is not news and never
+    // goes over another device's newer one (`still`). A PDF gives none.
+    savePosition: (bookPath, cfi, progress, movedAt) => {
+      const still = movedAt === 0;
+      if (movedAt === undefined || Date.now() - movedAt < 2000) window.ReadingTime?.poke(); // a page turned
+      const at = movedAt || Date.now();
+      // A place read and still waiting for the server keeps its time: a resize after it only corrects the line.
+      const stamped = (was) => ({ cfi, ...progress, ...(still && was?.at && !was.still ? { at: was.at } : { at, ...(still ? { still } : {}) }) });
+      pendingPositions.set(bookPath, stamped(pendingPositions.get(bookPath)));
       // The iPhone widget's place (home.js `widgetSync`); a re-flowed PDF keeps its place under «<path>#reflow».
       if (progress) window.dispatchEvent(new CustomEvent("chytai:position", { detail: { ...progress, path: bookPath.replace(/#reflow$/, "") } }));
-      editQueued((positions) => void (positions[bookPath] = { cfi, ...progress, at }));
+      editQueued((positions) => void (positions[bookPath] = stamped(positions[bookPath])));
       clearTimeout(positionTimer);
       positionTimer = setTimeout(() => flushPositions(false), 600);
     },
@@ -1559,6 +1565,7 @@
       }
     },
     // Kept explanations of a book (server only: without a connection they simply aren't kept this time).
+    placeJump: (j) => void fetch("/api/place-jump", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(j), credentials: "same-origin", keepalive: true }).catch(() => {}),
     chatsList: async (bookPath) => (await (await api("GET", `/api/chats?path=${encodeURIComponent(bookPath)}`)).json()).chats || [],
     chatSave: (bookPath, chat) => api("PUT", `/api/chats/${encodeURIComponent(chat.id)}`, { ...chat, path: bookPath }),
     chatDelete: (bookPath, id) => api("DELETE", `/api/chats/${encodeURIComponent(id)}?path=${encodeURIComponent(bookPath)}`),

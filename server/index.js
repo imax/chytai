@@ -2126,9 +2126,12 @@ api.put("/position", (req, res) => {
   const at = Number.isFinite(sent) && sent < now - LATE_MS && sent > now - 30 * 86400000 ? sent : now;
   const had = u.posAt?.[bookPath];
   if (at < now && had && had.at > at && had.dev !== dev) return res.json({ ok: true, older: true });
+  // `still`: the book only opened or was laid out again there, nobody moved in it. Another device's place stays.
+  const still = req.body.still === true && !!had;
+  if (still && had.dev !== dev) return res.json({ ok: true, older: true });
   u.positions ??= {};
   u.positions[bookPath] = cfi;
-  if (!req.guest) (u.posAt ??= {})[bookPath] = { at, dev, from: placeFrom(req.get("user-agent")) };
+  if (!req.guest) (u.posAt ??= {})[bookPath] = { at: still ? had.at : at, dev, from: placeFrom(req.get("user-agent")) };
   (u.opened ??= {})[name] = Date.now();
   if (!req.guest) noteReadingNow(req.acct, name);
   if (u.setAside) delete u.setAside[name];
@@ -2140,6 +2143,20 @@ api.put("/position", (req, res) => {
   if (!req.guest && Number.isInteger(req.body.page) && Number.isInteger(req.body.pages)) countPages(req.acct, name, req.body.page, { pages: req.body.pages, step: PAGE_STEP.book, at, timed: true });
   if (!req.guest) saveState();
   res.json({ ok: true });
+});
+
+// The page moved with nobody touching it (renderer.js noteJump; Max 2026-12-31): page numbers into the day's stats, a month.
+api.post("/place-jump", (req, res) => {
+  res.status(204).end();
+  const { path: book, kind, from, to, pages } = req.body || {};
+  if (req.guest || ![from, to, pages].every((n) => Number.isInteger(n) && n > 0 && n < 100000)) return;
+  const d = ((state.stats ??= { since: statsDay(), days: {} }).days[statsDay()] ??= { explains: 0, users: {}, guests: 0, models: {} });
+  const rows = (d.jumps ??= []);
+  if (rows.length >= 200 || rows.filter((r) => r.acct === req.acct).length >= 40) return;
+  const monthAgo = statsDay(Date.now() - 30 * 86400000);
+  for (const [k, old] of Object.entries(state.stats.days)) if (k < monthAgo && old.jumps) delete old.jumps;
+  rows.push({ at: Date.now(), acct: req.acct, dev: deviceOf(req.get("user-agent")), book: String(book || "").slice(0, 300), kind: String(kind || "").slice(0, 12), from, to, pages });
+  saveState();
 });
 
 // ---------- Notes: passages a reader saved with "В нотатки", per person and per book ----------

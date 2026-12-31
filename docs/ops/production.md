@@ -60,6 +60,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - /admin «Performance» (`healthBlock` in web/admin.js): one bullet per check, red with a link when it needs a look. Keep
   it so (Max, 2026-11-12, after it was folded into one sentence: «мені не подобається»); trim a row, don't merge rows.
 
+- Pages of a book that jumped by themselves (2+ pages, nobody touched it for 15 s; Max 2026-12-31): the reader's day stats `jumps`
+  (30 days: at, acct, dev, book, kind, from, to, pages): `select id, json_extract(value,'$.jumps') from docs where coll='days'
+  and id >= '2027-01-01'` on the reader's `/agent/sql`. Why they happened before: `docs/reader/offline-sync-updates.md`.
+
 - Pages the phone unloaded (iOS kills the WebView's page for memory, mostly in the background): the page keeps a note
   of itself in localStorage (`chytai:life`, web-bridge.js `life`), the next load reports it to the reader's
   `/api/page-gone` (in the app also a note left hidden and not closed: shell 1.3.0 tells the page nothing; row `shell`

@@ -36,6 +36,17 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   lost while the page glides, so prefer nothing changing height above. Try: ignore scrollTop writes on the container
   while a script scrolls it, and look for text moving more than the scroll. A new per-book key goes into posAt's rename / delete lists too.
 
+- Reader: the page jumping by itself (Max 2026-12-31, «My Early Life»: read at p. 80, opened again at 65). The book is one
+  chapter of hundreds of pages, so anything above that changes height moves the place by pages. Three causes, all in renderer.js:
+  the kept explanations (64 of them, two lines each under its paragraph) came from the server after the book opened and pushed
+  the text down (now `loadChats` draws them at once when the page lies still, `whenStill`, and `settleShift` puts the anchor
+  line back by its height inside the chapter, also for late pictures and fonts, `watchShift`); a new font or spacing read the
+  place after the relayout (`applyTypography`); a device left open on an old page sent it as a fresh place on any resize or
+  opening. Now `savePlace` stamps a place with the time the reader last moved by hand (`readerMoved`); not moved since
+  opening = `still: true`, and the server never puts such a place over another device's.
+  A move of 2+ pages with no touch in 15 s is counted (`noteJump`, `/api/place-jump`): `docs/ops/production.md`.
+  Try: an EPUB with one 1.3 MB chapter, 64 chats answered 2–5 s late by Playwright's `route`, compare the top line.
+
 - Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
   takes over by itself when the page is hidden; while it waits (`body.update-ready`), Мої книжки shows a filled «● Є нова
   версія» button by the phone header's avatar and at the top of the computer's panel (`.r-upd`, Max's variant A,

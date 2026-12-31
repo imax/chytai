@@ -653,8 +653,9 @@ function styleContents(contents) {
 
 function applyTypography(reflow) {
   if (!rendition) return;
+  // The place first: read after the new look it was whatever text had come to the same height, pages away in a long chapter.
+  const cfi = reflow && topCfi(locNow());
   rendition.getContents().forEach(styleContents);
-  const cfi = rendition.currentLocation()?.start?.cfi;
   if (reflow && cfi) rendition.display(cfi);
 }
 
@@ -718,6 +719,7 @@ async function openEpub(payload, { posKey, source }) {
   syncAppProtection();
 
   window.DeskRead?.layout(false); // the column and the spread for this mode, before the first layout
+  readerMoved = { at: 0, input: 0, cfi: null };
   rendition = book.renderTo("viewer", {
     width: "100%",
     height: "100%",
@@ -801,6 +803,7 @@ async function openEpub(payload, { posKey, source }) {
       view.unloads = true;
       view.on("resized", () => keepAnchor(r));
     }
+    watchShift(r, view);
     if (view?.tall) {
       const { contents } = view;
       setTimeout(() => {
@@ -817,6 +820,7 @@ async function openEpub(payload, { posKey, source }) {
   rendition.on("keyup", onKey);
   rendition.hooks.content.register((contents) => contents.document.addEventListener("wheel", onWheel, { passive: true }));
   rendition.hooks.content.register((contents) => pullPast(contents.document));
+  rendition.hooks.content.register((contents) => { for (const ev of INPUTS) contents.document.addEventListener(ev, noteInput, { passive: true }); });
   // Taps, keys and scrolls inside the book's frame are signs of reading too (reading-time.js).
   rendition.hooks.content.register((contents) => { for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) contents.document.addEventListener(ev, () => window.ReadingTime?.poke(), { passive: true }); });
   // Keys pressed while the page has focus reach only the book's frame; pass them on.
@@ -927,7 +931,7 @@ async function openEpub(payload, { posKey, source }) {
     book.locationsReady = true; // before this, length() counts only the chapters done so far
     const location = locNow();
     updateProgress(location);
-    if (current && location?.start) window.reader.savePosition(current.posKey, topCfi(location), readingProgress(location));
+    if (current && location?.start) savePlace(location, topCfi(location));
     addTocPages(book).then(() => window.PhoneRead?.ticks());
     for (const conv of conversations.values()) convWhere(conv);
     // The notes' «стор. N» too (Max 2026-12-05: a panel drawn before the pages were counted had none), unless one is being typed in.
@@ -1023,10 +1027,12 @@ function keepAbove(m) {
 // again (shown anew after being dropped off screen, its fonts arriving) moved the text under the reader (Max
 // 2026-12-18, bot №13/15: scrolling back from the end of «Ми тебе не чекали» went from 99% to 92%). The anchor is the
 // text at the top, noted at every scroll; after a chapter's resize the page moves back under it.
-let anchorAt = null; // { r: rendition, range, iframe, y: its top on screen }
+let anchorAt = null; // { r: rendition, range, iframe, y: its top on screen, inY: its top in the chapter }
 let anchorFix = 0;
 function noteAnchor(r) {
+  scrolledAt = Date.now();
   if (rendition !== r || !scrolled() || anchorFix) return;
+  settleShift(r); // the text moved since the last note: put right first, else the wrong line is noted
   anchorAt = null;
   try {
     const box = r.manager.container.getBoundingClientRect();
@@ -1040,10 +1046,46 @@ function noteAnchor(r) {
     const range = doc.caretRangeFromPoint?.(doc.body.getBoundingClientRect().width / 2, Math.max(0, box.top - f.top) + 2);
     if (!range || !doc.body.contains(range.startContainer)) return;
     const rect = range.getClientRects()[0] || range.getBoundingClientRect();
-    anchorAt = { r, range, iframe: view.iframe, y: f.top + rect.top - box.top };
+    anchorAt = { r, range, iframe: view.iframe, view, y: f.top + rect.top - box.top, inY: rect.top };
   } catch {
     anchorAt = null;
   }
+}
+// The text above grew or shrank inside the chapter itself: the kept explanations came and each took two lines under its
+// paragraph, a picture or the fonts loaded. In a book that is one long chapter (Max 2026-12-31, My Early Life: 64
+// explanations) the page stayed at the same height and showed text many screens back, which was then saved as the
+// place. The anchor's height within its chapter says by how much, whatever the reader scrolled meanwhile.
+let scrolledAt = 0;
+function settleShift(r) {
+  const a = anchorAt;
+  if (!a || a.r !== r || rendition !== r || !scrolled()) return;
+  try {
+    if (!a.iframe.isConnected || !a.range.startContainer.isConnected) return;
+    const rect = a.range.getClientRects()[0] || a.range.getBoundingClientRect();
+    const by = rect.top - a.inY;
+    if (Math.abs(by) < 1) return;
+    a.inY = rect.top;
+    a.view.expand(); // the chapter's frame first takes its new height
+    r.manager.container.scrollTop += by;
+  } catch {
+    /* the chapter went meanwhile */
+  }
+}
+function watchShift(r, view) {
+  const body = view?.contents?.document?.body;
+  if (!body || body.chytaiShift || typeof ResizeObserver === "undefined") return;
+  body.chytaiShift = new ResizeObserver(() => settleShift(r)); // before the frame is painted: no flash
+  body.chytaiShift.observe(body);
+}
+// Runs once the page lies still: an iPhone page gliding after a flick ignores scrollTop, so what moves the text waits.
+function whenStill(fn) {
+  const r = rendition;
+  const look = () => {
+    if (rendition !== r) return;
+    if (scrolled() && (fingerDown || Date.now() - scrolledAt < 250)) return void setTimeout(look, 120);
+    fn();
+  };
+  look();
 }
 function keepAnchor(r) {
   if (anchorFix || rendition !== r || !scrolled() || anchorAt?.r !== r) return;
@@ -1473,6 +1515,7 @@ window.reader.onBookPlace?.((p) => {
   // Already there (the settings brought the newer place before the book's own answer): back = this device's place.
   const here = locNow()?.start?.cfi;
   const back = here && !onPage(p.cfi) ? here : p.here;
+  readerMoved.cfi = null; // our own move, not a jump to count
   rendition.display(p.cfi).then(() => placeFromOther(p.from, back));
 });
 
@@ -1740,13 +1783,50 @@ function chapterTitle(href, cfi) {
   return best.label.trim();
 }
 
+// When the reader last moved in this book by their own hand (0 = not since it opened). A book also reports its place when
+// nobody touched it: as it opens, on a resize, once its pages are counted. Sent as a fresh place, such a report from a
+// phone left open on an old page took the reader back from where another one had read on (Max 2026-12-31, My Early Life).
+const INPUTS = ["pointerdown", "touchstart", "touchmove", "touchend", "wheel", "keydown"];
+const INPUT_MS = 15000; // a jump or a glide ends well within this after the touch
+let readerMoved = { at: 0, input: 0, cfi: null };
+let fingerDown = false;
+function noteInput(e) {
+  if (e.type === "touchstart") fingerDown = true;
+  else if (e.type === "touchend") fingerDown = e.touches.length > 0;
+  readerMoved.input = Date.now();
+}
+for (const ev of [...INPUTS, "touchcancel"]) addEventListener(ev, (e) => (ev === "touchcancel" ? (fingerDown = false) : noteInput(e)), { passive: true, capture: true });
+function savePlace(location, top) {
+  const m = readerMoved;
+  const now = Date.now();
+  const byHand = now - m.input < INPUT_MS;
+  if (m.cfi && m.cfi !== top) {
+    if (byHand) m.at = now;
+    else noteJump("still", m.cfi, top);
+  }
+  m.cfi = top;
+  window.reader.savePosition(current.posKey, top, readingProgress(location), m.at);
+}
+// The page moved by itself (Max 2026-12-31: «чи можеш трекати ці стрибки»): two pages or more, with nobody touching the
+// book. Page numbers only, into the day's stats (server `/api/place-jump`, docs/ops/production.md).
+function noteJump(kind, from, to) {
+  if (!book?.locationsReady || !current) return;
+  try {
+    const page = (cfi) => book.locations.locationFromCfi(cfi) + 1;
+    const [a, b] = [page(from), page(to)];
+    if (a > 0 && b > 0 && Math.abs(a - b) > 1) window.reader.placeJump?.({ path: current.path, kind, from: a, to: b, pages: book.locations.length() });
+  } catch {
+    /* only a count */
+  }
+}
+
 function onRelocated(location) {
   // A late «relocated» from a book just closed (book is null by then; iPhone app 2026-11-23).
   if (!book || !location?.start) return;
   returnTurned();
   const top = topCfi(location);
   placeTop = { cfi: location.start.cfi, top };
-  if (current) window.reader.savePosition(current.posKey, top, readingProgress(location));
+  if (current) savePlace(location, top);
   if (current?.protected) reportChapter(location.start?.index);
   updateProgress(location);
   welcomeCheck(location);
@@ -2666,11 +2746,11 @@ function highlightConv(conv) {
 // took every tap on its lines, so a «Словничок» word or a selection for a note under it did nothing). Nothing is
 // drawn over the passage. The block is CSS (the paragraph's ::after, its text in data-ask): the book's own DOM, and
 // so every saved place, note and CFI, stay as they are; the pages after it move down, as in a book with a note.
-function starConv(conv) {
+function starConv(conv, draw = true) {
   unhighlightConv(conv);
   if (!conv.context.selection || !String(conv.cfiRange).startsWith("epubcfi")) return;
   conv.marked = "star";
-  for (const contents of rendition?.getContents() || []) askBlocks(contents);
+  if (draw) for (const contents of rendition?.getContents() || []) askBlocks(contents);
 }
 
 function askText(conv) {
@@ -2727,7 +2807,7 @@ function askBlocks(contents) {
     if (el.hasAttribute("data-ask-open") !== open) el.toggleAttribute("data-ask-open", open), (moved = true);
     el.chytaiAsks = convs;
   }
-  if (moved) redrawMarks();
+  if (moved) settleShift(rendition), redrawMarks();
 }
 
 // The text under a block moved: notes and the yellow are drawn again where their words are now.
@@ -3052,8 +3132,9 @@ async function loadChats() {
     if (conv.mode !== "translate" && !conv.turns.some((t) => t.q === "Детальніше")) conv.card.querySelector(".more").classList.remove("hidden");
     conv.card.querySelector(".model").textContent = (conv.mode === "translate" ? "Переклад · " : "") + modelLabel(conv.model);
     conv.card.classList.add("m-off"); // a phone shows one explanation at a time
-    if (!c.cfi.startsWith("pdf:")) starConv(conv);
+    if (!c.cfi.startsWith("pdf:")) starConv(conv, false);
   }
+  whenStill(() => { for (const contents of rendition?.getContents() || []) askBlocks(contents); });
   // The panel shows one explanation at a time: the newest kept one, until another is opened.
   if (none) window.PhoneRead?.showConv([...conversations.values()].pop());
   listCards();
@@ -3293,6 +3374,7 @@ function openChatInBook(path, id) {
 function showPendingChat() {
   if (!pendingChat || pendingChat.path !== current?.path) return;
   const conv = [...conversations.values()].find((c) => c.sid === pendingChat.id);
+  readerMoved.input = Date.now(); // the tap was on another screen
   if (!conv) return;
   pendingChat = null;
   goToNote({ cfi: conv.cfiRange });
@@ -3302,6 +3384,7 @@ function showPendingChat() {
 function jumpIfPending() {
   if (!pendingJump || pendingJump.path !== current?.path) return;
   const { note } = pendingJump;
+  readerMoved.input = Date.now(); // the tap was on another screen
   pendingJump = null;
   if (note.cfi.startsWith("pdf:") ? pdfView : rendition && (note.posKey || current.path) === current.posKey) goToNote(note);
 }
