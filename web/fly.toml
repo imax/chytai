@@ -14,6 +14,7 @@ primary_region = "fra"
   PORT = "8080"
   WEB_DOMAIN = "chytai.org.ua"
   # Past this a process dies and is started again, instead of hanging in garbage collection (2026-10-19).
+  # The page process has its own, higher limit (WEB_HEAP_MB in main.js).
   NODE_OPTIONS = "--max-old-space-size=420"
 
 [[mounts]]

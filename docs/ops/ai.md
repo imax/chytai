@@ -23,3 +23,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - Haiku 5.5 thinks by default and its thinking counts toward `max_tokens` (2026-12-13: with 300 every «Згадані
   книжки» original came back empty, «no JSON»). A short-answer call (a lookup, a yes/no) sends
   `thinking: { type: "disabled" }` (accepted at effort high or below; the default is medium) and room to spare.
+
+- «Відгуки в інтернеті» (`web/advice.js`, ≈$0.07 a book, Opus + 3 searches) by itself, since 2026-12-30: at most 40 a day
+  from the backlog (`AUTO_BACKLOG`), 60 with what readers rate or want by hand (`AUTO_DAILY`; those go first). The backlog is
+  only books whose page a person opened in the last 30 days or two readers rated (`worth()`), most opened first; the rest
+  wait for a click on their page. An import queues nothing by itself, the daily sweep picks from it.

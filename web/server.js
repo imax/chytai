@@ -13,6 +13,7 @@ const path = require("path");
 const { Store, OWNER: OWNER_ID, slugify, isRussian, norm, workName, mainGenres, sameAuthor, publicNote } = require("./store");
 const { ReaderBooks, kindOnly, FRESH: READER_FRESH } = require("./readerbooks");
 const { Auth } = require("./auth");
+const about = require("./about"); // «Про мене» on /@nick
 const pages = require("./pages");
 const catalogs = require("./catalogs");
 const libraries = require("./libraries");
@@ -20,6 +21,7 @@ const places = require("./places");
 const wikidata = require("./wikidata");
 const authors = require("./authors");
 const { Social, tagsOf } = require("./social");
+const verbs = require("./verbs"); // «прочитала» / «прочитав» in the form a reader chose
 const goodreads = require("./goodreads");
 const { Digest, AUDIENCES, sendTime, nextSendDay } = require("./digest");
 const { WelcomeMail } = require("./welcome-mail");
@@ -599,7 +601,7 @@ app.get("/icon.png", (req, res) => res.sendFile(path.join(ROOT, "build", "icon.p
 // ---- auth: readers signed in by a code sent to their e-mail (auth.js) ----
 
 // A reader as the pages see them: name, username and the address of their page.
-const pub = (r) => (r ? { id: r.id, name: r.name, username: r.username, href: `/@${r.username}`, owner: r.id === OWNER_ID, email: r.email, noindex: !!r.noindex, originals: !!r.originals, created: r.created || "" } : null);
+const pub = (r) => (r ? { id: r.id, name: r.name, username: r.username, href: `/@${r.username}`, owner: r.id === OWNER_ID, email: r.email, noindex: !!r.noindex, originals: !!r.originals, autonow: r.autonow, verbForm: r.verb_form || "", created: r.created || "" } : null);
 function cookies(req) {
   return Object.fromEntries((req.headers.cookie || "").split(";").map((c) => c.trim().split("=")).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join("="))]));
 }
@@ -923,9 +925,9 @@ app.post("/api/reader-login/signup", readerCors, (req, res) => {
   res.json({ ticket: readerTicket(reader.id), welcome });
 });
 // The phone app from the reader's landing (Max 2026-12-07): an address gets one letter (web/applink-mail.md, Max's
-// text) with the Android link and how to get into TestFlight; no account is made. An address gets it once a day (a
+// text) with the Android link and the App Store one; no account is made. An address gets it once a day (a
 // second ask answers the same, nothing sent), a visitor's network address 5 an hour. Max hears of each (Telegram +
-// mail), since he adds iPhones to TestFlight by hand.
+// mail).
 const APPLINK_FILE = path.join(__dirname, "applink-mail.md");
 app.options("/api/reader-applink", readerCors);
 app.post("/api/reader-applink", readerCors, fromReader, async (req, res) => {
@@ -943,7 +945,7 @@ app.post("/api/reader-applink", readerCors, fromReader, async (req, res) => {
   }
   auth.tooMany(`applink:${to}`, 1, day);
   admin.event(req, null, "login", "applink");
-  notifyOwner(`Хоче застосунок: ${to}`, `Попросили посилання на застосунок з лендінгу Читалки: ${to}. Лист «${letter.subject}» надіслано. iPhone: додати в TestFlight, коли відповість з Apple ID.`);
+  notifyOwner(`Хоче застосунок: ${to}`, `Попросили посилання на застосунок з лендінгу Читалки: ${to}. Лист «${letter.subject}» надіслано..`);
   res.json({ ok: true, email: to });
 });
 // One-time site sign-in for a reader who just signed up in the reader (/api/reader-login/signup): a minute, once.
@@ -1120,44 +1122,6 @@ const readerKeyOk = (id, key) => {
   const want = auth.reader(id) && readerKey(id);
   return !!want && key.length === want.length && require("crypto").timingSafeEqual(Buffer.from(key), Buffer.from(want));
 };
-// Quotes from the reader (server/index.js tellQuotes): a paper book's notes marked «Цитата» and an e-book's saved
-// passages, the whole list of that book each time; one of them, at random, is on the book's page (Max, 2026-11-06).
-// Only the quoted words and the page. The book: a paper book's page here when it was added from the catalog,
-// else by the file the reader listed (reader_files) or the title it sent.
-const QUOTE_MIN = 20;
-const QUOTE_MAX = 600;
-app.post("/api/reader-quotes", (req, res) => {
-  const id = String(req.body?.id || "");
-  if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
-  const sent = req.body?.book || {};
-  const name = String(sent.name || "");
-  if (!name || name.length > 300) return res.status(400).json({ error: "book" });
-  const quotes = (Array.isArray(req.body?.quotes) ? req.body.quotes : [])
-    .slice(0, 500)
-    .map((q) => ({ id: String(q?.id || "").slice(0, 40), text: String(q?.text || "").replace(/\s+/g, " ").trim().replace(/^[«"„“]+|[»"”]+$/g, "").trim(), page: Math.max(0, Math.min(99999, Math.floor(Number(q?.page)) || 0)) }))
-    .filter((q) => q.id && q.text.length >= QUOTE_MIN && q.text.length <= QUOTE_MAX);
-  let bookId = null;
-  if (quotes.length) {
-    const m = /^https:\/\/chytai\.org\.ua\/book\/([^/?#]+)/.exec(String(sent.href || ""));
-    const byHref = m && store.resolve(decodeURIComponent(m[1]));
-    bookId = byHref ? store.canonical(byHref) : readerCatalogBook(id, { name, title: sent.title, authors: sent.authors }).bookId || null;
-  }
-  const before = new Set(store.db.prepare("SELECT id FROM reader_quotes WHERE reader = ? AND name = ?").all(id, name).map((r) => r.id));
-  store.db.tx(() => {
-    store.db.prepare("DELETE FROM reader_quotes WHERE reader = ? AND name = ?").run(id, name);
-    if (!bookId) return;
-    const add = store.db.prepare("INSERT OR IGNORE INTO reader_quotes (reader, name, id, book, text, page) VALUES (?, ?, ?, ?, ?, ?)");
-    for (const q of quotes) add.run(id, name, q.id, bookId, q.text, q.page);
-  });
-  // A reader's words on a public page: the owner hears of each new one (UGC alerts).
-  const fresh = bookId ? quotes.filter((q) => !before.has(q.id)) : [];
-  const r = auth.reader(id);
-  if (fresh.length && id !== OWNER_ID && r) {
-    const b = store.book(bookId);
-    notifyOwner(`Нова цитата: ${b?.title || sent.title}`, [`${r.name} (${SITE}/@${r.username}) позначив(ла) як цитату в Читалці:`, "", ...fresh.slice(0, 5).map((q) => `«${q.text}»${q.page ? ` (стор. ${q.page})` : ""}`), "", `Книжка: ${SITE}${store.href(bookId)}`].join("\n"));
-  }
-  res.json({ ok: true, book: bookId, quotes: bookId ? quotes.length : 0 });
-});
 // «Ще почитати» from the reader (server/readers.js readersToSite, Max 2026-12-02): the books readers' explanations of
 // a book talk about, sent once the reader builds that book; signed with the owner's reader key. The whole list each
 // time; the catalog's books shown by their page, the rest only counted.
@@ -1188,8 +1152,6 @@ function moreRead(book) {
   const books = JSON.parse(row.books).map((id) => store.book(id)).filter((b) => b && !isRussian(b));
   return books.length ? { books, extra: row.extra, index: row.idx } : null;
 }
-// One of the book's quotes, different on every view; nothing when it has none.
-const randomQuote = (book) => store.db.prepare("SELECT text, page FROM reader_quotes WHERE book = ? ORDER BY random() LIMIT 1").get(store.canonical(book.id)) || null;
 
 // A book read in the reader for a few minutes (server/index.js noteReadingNow, once a day): it goes on «Читаю
 // зараз» and, unless it was already, the shelf status «Читаю». Not when the reader turned this off in
@@ -2083,13 +2045,24 @@ app.get(`/do${GIVEAWAY.path}-join`, (req, res) => res.redirect(`${GIVEAWAY.path}
 app.get("/reader", (_req, res) => res.redirect(302, `${READER_URL}/`)); // shortcut to the reader (Max 2026-10-22)
 // The Mac app (mac/ in the repo); its DMG lives in GitHub Releases (.github/workflows/mac.yml).
 app.get("/mac", (req, res) => res.send(pages.macPage({ user: req.user })));
-// The Android app as a test APK from GitHub (Max, 2026-11-04), until it is in Google Play. Same link for every build.
-app.get("/android", (_req, res) => res.redirect(302, "https://github.com/imax/chytai/releases/download/android-test/chytai.apk"));
+// The Android app: a test APK from GitHub (Max, 2026-11-04) with how to install it, until it is in Google Play.
+app.get("/android", (req, res) => res.send(pages.androidPage({ user: req.user })));
 
 // ---- settings: name, username, e-mail, deleting the account ----
 
 app.get("/settings", signed, (req, res) => {
-  res.send(pages.settingsPage({ user: req.user, values: { ...req.user }, suggested: auth.suggestUsername(req.user.name, slugify), saved: ["books", "reader"].includes(req.query.saved) ? req.query.saved : !!req.query.saved }));
+  res.send(pages.settingsPage({ user: req.user, values: { ...req.user }, about: auth.aboutOf(req.user.id), suggested: auth.suggestUsername(req.user.name, slugify), saved: ["books", "reader"].includes(req.query.saved) ? req.query.saved : !!req.query.saved }));
+});
+// «Про мене» on the reader's page (about.js): others see it, so Max hears of every change.
+app.post("/settings/about", signed, (req, res) => {
+  const { about: next, error } = about.check(req.body);
+  if (error) return res.status(400).send(pages.settingsPage({ user: req.user, values: { ...req.user }, about: { text: req.body.about, threads: req.body.threads, instagram: req.body.instagram, telegram: req.body.telegram, youtube: req.body.youtube, site: req.body.site }, aboutError: error }));
+  const was = JSON.stringify(auth.aboutOf(req.user.id));
+  if (JSON.stringify(next) !== was) {
+    auth.setAbout(req.user.id, next);
+    if (next && !req.owner) notifyOwner(`Про себе: ${req.user.name}`, [`${req.user.name} (${SITE}/@${req.user.username}) пише про себе:`, "", next.text, ...about.links(next).map(([, href]) => href)].filter((l, i) => l || i === 1).join("\n"));
+  }
+  res.redirect(303, `${req.user.href}#about`);
 });
 // Translated books as the Ukrainian edition (default) or the original, in shelves and recommendations.
 app.post("/settings/books", signed, (req, res) => {
@@ -2107,9 +2080,11 @@ app.post("/settings", signed, (req, res) => {
   const email = req.body.email ? auth.checkEmail(req.body.email) : { email: req.user.email };
   const taken = email.email && auth.byEmail(email.email) && auth.byEmail(email.email).id !== req.user.id;
   const error = name.error || username.error || email.error || (taken ? "Ця пошта вже зайнята іншим читачем." : "");
-  const values = { ...req.user, name: req.body.name, username: req.body.username, email: req.body.email };
+  const verbForm = verbs.form(req.body.verbForm); // «Стать»: only what the reader chose, empty by default
+  const values = { ...req.user, name: req.body.name, username: req.body.username, email: req.body.email, verbForm };
   if (error) return res.status(400).send(pages.settingsPage({ user: req.user, values, error }));
-  auth.updateReader(req.user.id, { name: name.name, username: username.username, email: email.email || null });
+  auth.updateReader(req.user.id, { name: name.name, username: username.username, email: email.email || null, verb_form: verbForm });
+  if (name.name !== req.user.name || username.username !== req.user.username || verbForm !== req.user.verbForm) social.readerChanged(req.user.id);
   res.redirect("/settings?saved=1");
 });
 // The letters' tab: the weekly letter and the «стежить за вами» letter, each on or off.
@@ -2127,12 +2102,12 @@ app.post("/settings/places", signed, (req, res) => {
   res.redirect(back || "/settings/places?saved=1");
 });
 app.get("/settings/mail", signed, (req, res) => {
-  res.send(pages.mailSettingsPage({ user: req.user, values: { digest: digest.enabled(req.user.id), follow_mail: auth.followMailEnabled(req.user.id), mention_mail: auth.mentionMailEnabled(req.user.id), club_mail: auth.clubMailEnabled(req.user.id), topic_mail: clubMail.enabled(req.user.id), want_mail: wantMail.enabled(req.user.id), ...(tipMail.current(auth.reader(req.user.id)) && { tips_mail: tipMail.enabled(req.user.id) }) }, saved: !!req.query.saved, calSubs: calendar.subs(req.user.id).map((f) => ({ name: subName(f), href: calHref(f) })) }));
+  res.send(pages.mailSettingsPage({ user: req.user, values: { digest: digest.enabled(req.user.id), follow_mail: auth.followMailEnabled(req.user.id), mention_mail: auth.mentionMailEnabled(req.user.id), club_mail: auth.clubMailEnabled(req.user.id), topic_mail: clubMail.enabled(req.user.id), want_mail: wantMail.enabled(req.user.id), helpful_mail: personalMail.enabled(req.user.id), ...(tipMail.current(auth.reader(req.user.id)) && { tips_mail: tipMail.enabled(req.user.id) }) }, saved: !!req.query.saved, calSubs: calendar.subs(req.user.id).map((f) => ({ name: subName(f), href: calHref(f) })) }));
 });
 app.post("/settings/mail", signed, (req, res) => {
   const r = req.user, b = req.body;
-  const was = { digest: digest.enabled(r.id), follow: auth.followMailEnabled(r.id), mention: auth.mentionMailEnabled(r.id), club: auth.clubMailEnabled(r.id), "club-topic": clubMail.enabled(r.id), want: wantMail.enabled(r.id) };
-  const now = { digest: !!b.digest, follow: !!b.follow_mail, mention: !!b.mention_mail, club: !!b.club_mail, "club-topic": !!b.topic_mail, want: !!b.want_mail };
+  const was = { digest: digest.enabled(r.id), follow: auth.followMailEnabled(r.id), mention: auth.mentionMailEnabled(r.id), club: auth.clubMailEnabled(r.id), "club-topic": clubMail.enabled(r.id), want: wantMail.enabled(r.id), helpful: personalMail.enabled(r.id) };
+  const now = { digest: !!b.digest, follow: !!b.follow_mail, mention: !!b.mention_mail, club: !!b.club_mail, "club-topic": !!b.topic_mail, want: !!b.want_mail, helpful: !!b.helpful_mail };
   for (const k of Object.keys(was)) mailLog.switched(k, r.id, was[k], now[k]);
   digest.setEnabled(req.user.id, !!req.body.digest);
   auth.setFollowMail(req.user.id, !!req.body.follow_mail);
@@ -2140,6 +2115,7 @@ app.post("/settings/mail", signed, (req, res) => {
   auth.setClubMail(req.user.id, !!req.body.club_mail);
   clubMail.setEnabled(req.user.id, !!req.body.topic_mail);
   wantMail.setEnabled(req.user.id, !!req.body.want_mail);
+  personalMail.setEnabled(req.user.id, !!req.body.helpful_mail);
   // Only a reader in their first days sees this switch.
   if (tipMail.current(auth.reader(r.id))) {
     mailLog.switched("tips", r.id, tipMail.enabled(r.id), !!b.tips_mail);
@@ -2165,6 +2141,7 @@ function deleteAccount(id, { fromReader = false } = {}) {
   lists.forgetReader(id);
   club.forgetReader(id);
   noteLikes.forgetReader(id);
+  personalMail.forgetReader(id);
   mcp.forgetReader(id);
   places.remove(store.db, id);
   if (!fromReader) readerSignOut(id);
@@ -2350,7 +2327,7 @@ app.post("/import/:source/apply", signedOrGoodreads, importSource, async (req, r
   const name = IMPORTS[req.source].name;
   console.log(`${name} import @${req.user.username}: ${result.added} added, ${result.updated} updated, ${result.created.length} new books`);
   // New books by hand are mailed to the owner one by one; an import sends one letter with the list.
-  if (!req.owner && result.created.length) notifyOwner(`Імпорт з ${name}: ${result.created.length} нових книжок`, [`${req.user.name} (@${req.user.username}) імпортував(ла) полицю з ${name}: ${result.added} додано, ${result.updated} доповнено.`, `Нові книжки, яких немає в каталозі (${result.created.length}):`, "", ...result.created.slice(0, 100).map((b) => `• ${b.title}${b.author ? ` — ${b.author}` : ""}  ${site(req)}${store.href(b.id)}`), result.created.length > 100 ? `… і ще ${result.created.length - 100}` : "", "", `Полиця читача: ${site(req)}${req.user.href}`].join("\n"));
+  if (!req.owner && result.created.length) notifyOwner(`Імпорт з ${name}: ${result.created.length} нових книжок`, [`${req.user.name} (@${req.user.username}) імпортував(ла) полицю з ${name}: ${result.added} додано, ${result.updated} доповнено.`, `Нові книжки, яких немає в каталозі (${result.created.length}):`, "", ...result.created.slice(0, 10).map((b) => `• ${b.title}${b.author ? ` — ${b.author}` : ""}  ${site(req)}${store.href(b.id)}`), result.created.length > 10 ? `… і ще ${result.created.length - 10}` : "", "", `Полиця читача: ${site(req)}${req.user.href}`].join("\n"));
   // The new books go to Readeat and Open Library for covers and details in the background, while the reader looks at the shelf.
   if (result.created.length) details({ ids: result.created.map((b) => b.id) });
   if (req.source === "list") return res.redirect(req.user.href);
@@ -2410,16 +2387,16 @@ const withCovers = (l) => ({ ...l, covers: lists.covers(l.id) });
 // «Клуб Chytai» (club.js): the forum at /club; the comments under lists are part of it.
 const { Club, mentionsIn, bookTagsIn, REACT_KINDS } = require("./club");
 const club = new Club(store, (id) => pub(auth.reader(id)), lists);
-// Hearts under readers' notes (notelikes.js).
-const { NoteLikes } = require("./notelikes");
+// «Корисно» under readers' notes (notelikes.js).
+const { NoteLikes, leader } = require("./notelikes");
 const noteLikes = new NoteLikes(store);
-// Hidden for now (Max 2026-12-28: «щось воно мені не подобається»); the code and the likes given stay.
-const SHOW_LIKES = false;
-// A book page's readers with `like` on those with a note: { n, mine, own, who, book }.
+// A book page's readers with `like` on those with a note: { n, mine, own, who, book }. The most helpful note goes
+// first with `top` (Max 2026-12-29, `leader`); until there is one the newest stay on top.
 const withLikes = (req, rows) => {
-  if (!SHOW_LIKES) return rows;
   const likes = noteLikes.of(rows.map((r) => r.note).filter(Boolean), req.user?.id);
-  return rows.map((r) => (r.note ? { ...r, like: { ...likes(r.note.author, r.note.book), own: r.note.author === req.user?.id, who: r.note.who, book: r.note.book } } : r));
+  const list = rows.map((r) => (r.note ? { ...r, like: { ...likes(r.note.author, r.note.book), own: r.note.author === req.user?.id, who: r.note.who, book: r.note.book } } : r));
+  const top = leader(list.filter((r) => r.like).map((r) => ({ r, n: r.like.n })))?.r;
+  return top ? [{ ...top, top: true }, ...list.filter((r) => r !== top)] : list;
 };
 const activeStar = new (require("./activestar").ActiveStar)(store.db, () => readerAdmin("/active-days"));
 // ---- Квізи (quiz.js, Max 2026-12-08, variant А of canvas NfALgj7KcLBd6zMXyDc9bj): /quiz lists them and takes a topic;
@@ -2698,7 +2675,7 @@ bg.every("aipasses", 6 * 3600 * 1000, () => {
 }, { db: store.db, first: 5 * 60 * 1000 });
 if (!advice.enabled) console.log("ANTHROPIC_API_KEY is not set: «Чи варто читати?» is off");
 // «Відгуки в інтернеті» by itself: a minute after start, overviews made with an older prompt are redone,
-// and (while advice.js BACKFILL is on) every rated book without one gets queued, again once a day; a
+// and (while advice.js BACKFILL is on) rated books worth one (advice.worth) get queued, again once a day; a
 // rating or a note queues its own book (advice.want). Imports wait for the backfill.
 if (bg.background) setTimeout(async () => console.log(`overview: ${await advice.redo()} to redo, ${await advice.sweep()} books queued`), 60 * 1000).unref();
 // Google Search Console numbers for /admin/traffic, once a day (gsc.js).
@@ -2839,6 +2816,9 @@ const clubMail = new ClubMail({ store, auth, club, digest, site: SITE, ownerId: 
 // Off from 2026-11-10, back since 2026-12-26 (Max).
 bg.every("club-topic-mail", 5 * 60 * 1000, () => clubMail.run(), { db: store.db, first: 3 * 60 * 1000 });
 if (bg.background) digest.schedule();
+// «Ваш відгук став найкориснішим», and the day's limit for letters about a reader's own things (personalmail.js, Max 2026-12-29).
+const personalMail = new (require("./personalmail").PersonalMail)({ store, auth, mailLog, noteLikes, digest, site: SITE });
+bg.every("personal-mail", 30 * 60 * 1000, () => personalMail.run(), { db: store.db, first: 6 * 60 * 1000 });
 // «Книжка з вашого «Хочу прочитати» тепер є» (wantmail.js): once a day, a letter of its own (Max, 2026-10-25).
 const wantMail = new (require("./wantmail").WantMail)({ store, auth, digest, site: SITE, ownerId: OWNER_ID, to: process.env.WEB_WANTMAIL_TO === "owner" ? "owner" : "all" });
 if (bg.background) wantMail.schedule();
@@ -2872,16 +2852,32 @@ function ratedTotals() {
   return ratedKept;
 }
 
+// Everyone's shelf was built again for each visit, ~1 s of the main loop on production with 300 readers (2026-12-29): so
+// a reader's numbers are kept until their entries change (store.readerV) or for five minutes, as social.all() does.
+const shelfKept = new Map(); // reader id -> { v, loadV, at, ids, rated, count, read, thisYear }
+function shelfNumbers(id, year) {
+  const v = store.readerV.get(id) || 0;
+  const had = shelfKept.get(id);
+  if (had && had.v === v && had.loadV === store.loadV && Date.now() - had.at < 5 * 60 * 1000) return had;
+  const rows = othersRows(store.library(id)).filter((x) => !x.kids);
+  const read = rows.filter((r) => r.status === "read");
+  const now = { v, loadV: store.loadV, at: Date.now(), ids: new Set(rows.map((r) => r.id)), rated: rows.some((r) => r.rating != null), count: rows.length, read: read.length, thisYear: read.filter((r) => r.year === year).length };
+  shelfKept.set(id, now);
+  return now;
+}
 function readerList() {
   const year = new Date().getFullYear();
-  return auth
-    .readers()
-    .map((r) => ({ reader: pub(r), rows: othersRows(store.library(r.id)).filter((x) => !x.kids) }))
-    .filter((c) => c.rows.some((r) => r.rating != null)) // no ratings yet: not listed (Max 2026-10-26)
-    .sort((a, b) => b.rows.length - a.rows.length)
-    .map(({ reader, rows }) => {
-      const last = social.feed({ limit: 1, notes: true, books: new Set(rows.map((r) => r.id)) }).find((x) => x.reader.id === reader.id);
-      return { reader, star: activeStar.has(reader.id), now: nowFor(reader.id), count: rows.length, read: rows.filter((r) => r.status === "read").length, thisYear: rows.filter((r) => r.status === "read" && r.year === year).length, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), title: last.book.title } : null };
+  const readers = auth.readers();
+  if (shelfKept.size > readers.length) shelfKept.clear(); // someone deleted their account
+  const notes = social.feed({ limit: Infinity, notes: true }); // all of them, newest first
+  return readers
+    .map((r) => ({ reader: pub(r), shelf: shelfNumbers(r.id, year) }))
+    .filter((c) => c.shelf.rated) // no ratings yet: not listed (Max 2026-10-26)
+    .sort((a, b) => b.shelf.count - a.shelf.count)
+    .map(({ reader, shelf }) => {
+      const newest = notes.find((x) => shelf.ids.has(x.id));
+      const last = newest?.reader.id === reader.id ? newest : null;
+      return { reader, star: activeStar.has(reader.id), now: nowFor(reader.id), count: shelf.count, read: shelf.read, thisYear: shelf.thisYear, note: last ? pages.inline(last.entry.note) : "", noteBook: last ? { id: store.canonical(last.id), go: pages.noteGo(reader.href, last.entry, store.book(last.id) || {}), title: last.book.title } : null };
     });
 }
 
@@ -3403,6 +3399,13 @@ app.get("/agent/tg-events", agentOk, (req, res) => {
   }
   res.json(tgDry);
 });
+// The heavy background schedules wait for this many hours (24 at most), 0 = go on now (jobs.js KEEP_GOING).
+app.post("/agent/jobs-pause", agentOk, (req, res) => {
+  const h = req.body?.hours;
+  if (typeof h !== "number" || !(h >= 0 && h <= 24)) return res.status(400).json({ error: '{"hours": 0-24}' });
+  store.db.set("jobs:pause-until", h ? new Date(Date.now() + h * 3600 * 1000).toISOString() : "");
+  res.json({ until: store.db.get("jobs:pause-until") || null });
+});
 app.post("/agent/tg-events", agentOk, (req, res) => {
   if (typeof req.body?.on !== "boolean") return res.status(400).json({ error: '{"on": true|false}' });
   tgFeed.setMeta("tg:events", req.body.on ? "on" : "off");
@@ -3414,7 +3417,7 @@ app.get("/community", (req, res) => {
   res.send(pages.readersPage({ user: req.user, club: club.mark(req.user?.id, club.index(20).rest.slice(0, 3)), feed: social.feed({ limit: 40, shelves: true }), readers, followed: followed(req), totals: { readers: ratedTotals().readers, rated: ratedTotals().books, notes: all.filter((x) => x.entry.note).length } }));
 });
 
-// A heart under a reader's note: put or taken back; JSON for the page's script, a redirect without it.
+// «Корисно» under a reader's note: put or taken back; JSON for the page's script, a redirect without it.
 app.post("/api/note-like/:username/:id", (req, res) => {
   const id = store.resolve(req.params.id);
   const back = id ? store.href(id) : "/community";
@@ -3443,6 +3446,7 @@ app.post("/api/follow/:username", signed, (req, res) => {
 async function followMail(follower, target) {
   const off = `${SITE}/follow-mail/unsubscribe/${encodeURIComponent(target.id)}/${digest.token(target.id)}`;
   const subject = `${follower.name} тепер стежить за вашою полицею`;
+  if (personalMail.hold(target, "follow", subject, follower.href)) return;
   const text = [
     `${follower.name} (chytai.org.ua/@${follower.username}) тепер стежить за вашою полицею на Chytai: ваші оцінки й нотатки будуть у них першими в стрічці.`,
     ``,
@@ -3467,6 +3471,17 @@ const followMailSwitch = (req, res, on) => {
 app.get("/follow-mail/unsubscribe/:id/:token", (req, res) => followMailSwitch(req, res, false));
 app.post("/follow-mail/unsubscribe/:id/:token", (req, res) => followMailSwitch(req, res, false));
 app.post("/follow-mail/resubscribe/:id/:token", (req, res) => followMailSwitch(req, res, true));
+const helpfulMailSwitch = (req, res, on) => {
+  const reader = auth.reader(req.params.id);
+  if (!reader || !digest.check(reader.id, req.params.token)) return res.status(404).send(pages.messagePage({ title: "Посилання не підходить", text: "Вимкнути листи можна в налаштуваннях.", user: req.user }));
+  mailLog.switched("helpful", reader.id, personalMail.enabled(reader.id), on);
+  personalMail.setEnabled(reader.id, on);
+  if (req.method === "POST" && !req.body.page) return res.type("text").send("OK");
+  res.send(pages.helpfulMailPage({ on, action: `/helpful-mail/${on ? "unsubscribe" : "resubscribe"}/${encodeURIComponent(reader.id)}/${req.params.token}`, user: req.user }));
+};
+app.get("/helpful-mail/unsubscribe/:id/:token", (req, res) => helpfulMailSwitch(req, res, false));
+app.post("/helpful-mail/unsubscribe/:id/:token", (req, res) => helpfulMailSwitch(req, res, false));
+app.post("/helpful-mail/resubscribe/:id/:token", (req, res) => helpfulMailSwitch(req, res, true));
 const wantMailSwitch = (req, res, on) => {
   const reader = auth.reader(req.params.id);
   if (!reader || !digest.check(reader.id, req.params.token)) return res.status(404).send(pages.messagePage({ title: "Посилання не підходить", text: "Вимкнути листи можна в налаштуваннях.", user: req.user }));
@@ -3568,14 +3583,16 @@ app.get("/@:username", (req, res) => {
   const part = restPart(req, res);
   const favN = own && !part ? lists.favOffer(reader.id) : 0;
   const favOffer = favN ? { n: favN, books: fanBooks(lists.favBooks(reader.id).map((id) => ({ id, book: store.book(id) })), 4) } : null;
-  if (own) return res.send(pages.libraryPage({ star: activeStar.has(reader.id), yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
+  if (own) return res.send(pages.libraryPage({ about: auth.aboutOf(reader.id), star: activeStar.has(reader.id), yours: yoursOf(reader.id, rows), part, favOffer, clubTopics: club.mark(req.user.id, club.of(reader.id, 5)), lists: theirLists, savedLists: lists.savedBy(reader.id), rows, user: req.user, reader: req.user, own: true, follows, now: nowFor(reader.id, { own: true }), diary: true }));
   // Others don't see the parts of notes written in Russian (store.publicNote, Max 2026-11-23).
   // Nor anyone's private note («Для себе»).
   const shown = rows.map((r) => (r.memo || (r.note && publicNote(r.note) !== r.note) ? (({ memo, ...x }) => ({ ...x, note: publicNote(r.note || "") }))(r) : r));
+  const bio = auth.aboutOf(reader.id);
+  if (bio) bio.text = publicNote(bio.text);
   // The link's picture: the statistics page's (Max 2026-12-02).
   const card = part ? null : statsCard(reader, othersRows(store.library(reader.id)));
   const og = card ? `/og/stats/${encodeURIComponent(reader.username)}.jpg?v=${listImage.statsName(card).slice(1, 9)}` : "";
-  res.send(pages.libraryPage({ star: activeStar.has(reader.id), og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
+  res.send(pages.libraryPage({ about: bio, star: activeStar.has(reader.id), og, part, clubTopics: club.of(reader.id, 5), lists: theirLists, rows: shown, user: req.user, reader, now: nowFor(reader.id), mineIds: req.user && req.user.id !== reader.id ? store.inLibrary(req.user.id) : null, mineDirect: req.user ? new Set(Object.keys(store.entriesOf(req.user.id))) : null, following: auth.follows(req.user?.id, reader.id), follows, diary: diaryShown(reader.id) }));
 });
 // «Статистика» of a shelf (pages.statsPage): open like the shelf itself; ?year= picks the year.
 app.get("/@:username/stats", (req, res) => {
@@ -3743,22 +3760,26 @@ app.post("/api/lists/comments/:cid/delete", signed, (req, res) => {
 // ---- «Клуб Chytai» (club.js): /club, its topics and replies ----
 // «@username» in a Club text mails that reader (Max, 2026-11-01: «тегаєш Марінку, і їй приходить імейл»): not oneself,
 // not a reader who switched these letters off, at most 5 a hour from one reader to another.
+// Over the day's limit a letter waits for the summary (personalmail.js), here and in replyMails.
 // `before`: the words as they were (an edit), whose readers already got their letter.
+const oneLine = (text) => ((s) => (s.length > 200 ? s.slice(0, 200).replace(/\s+\S*$/, "") + "…" : s))(String(text).replace(/\s+/g, " ").trim());
 function mentionMails(req, text, { where, href, before = "" }) {
+  const mentioned = verbs.past(req.user, "згада", "згадав(ла)");
   const mailed = new Set();
   const had = new Set(mentionsIn(before));
   for (const u of mentionsIn(text).filter((u) => !had.has(u)).slice(0, 10)) {
     const r = auth.byUsername(u);
     if (!r || r.id === req.user.id || !r.email || r.mention_mail === 0 || auth.tooMany(`mention:${req.user.id}:${r.id}`, 5)) continue;
+    mailed.add(r.id);
+    if (personalMail.hold(r, "mention", `${req.user.name} ${mentioned} вас ${where}: ${oneLine(text)}`, href)) continue;
     const off = `${SITE}/mention-mail/unsubscribe/${encodeURIComponent(r.id)}/${digest.token(r.id)}`;
-    const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) згадав(ла) вас у Клубі Chytai ${where}:`, "", String(text).trim().slice(0, 600), "", `Відповісти: ${SITE}${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
+    const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) ${mentioned} вас у Клубі Chytai ${where}:`, "", String(text).trim().slice(0, 600), "", `Відповісти: ${SITE}${href}`, "", `Не хочете таких листів: ${off}`].join("\n");
     const M = require("./mailhtml");
-    const html = M.letter({ site: SITE, title: "Вас згадали в Клубі Chytai", section: "Клуб", kicker: `<b style="color:#1b1a17;font-weight:500">${M.esc(req.user.name)}</b> згадав(ла) вас ${M.esc(where)}`, body: M.quote(String(text).trim().slice(0, 600)), button: { text: "Відповісти", href: `${SITE}${href}` }, off: { href: off, text: "Не надсилати листів про згадки" } });
+    const html = M.letter({ site: SITE, title: "Вас згадали в Клубі Chytai", section: "Клуб", kicker: `<b style="color:#1b1a17;font-weight:500">${M.esc(req.user.name)}</b> ${mentioned} вас ${M.esc(where)}`, body: M.quote(String(text).trim().slice(0, 600)), button: { text: "Відповісти", href: `${SITE}${href}` }, off: { href: off, text: "Не надсилати листів про згадки" } });
     auth
-      .send(r.email, `${req.user.name} згадав(ла) вас у Клубі Chytai`, require("./admin").mailLinks(body, SITE, "mention"), { kind: "mention", html: require("./admin").mailLinks(html, SITE, "mention", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
+      .send(r.email, `${req.user.name} ${mentioned} вас у Клубі Chytai`, require("./admin").mailLinks(body, SITE, "mention"), { kind: "mention", html: require("./admin").mailLinks(html, SITE, "mention", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
       .then(() => console.log(`mention mail: @${req.user.username} → @${r.username}`))
       .catch((e) => console.log(`mention mail to @${r.username} failed: ${e.message}`));
-    mailed.add(r.id);
   }
   return mailed;
 }
@@ -3769,6 +3790,8 @@ function replyMails(req, t, postId, text, skip = new Set()) {
   for (const id of club.watchers(t.id)) {
     const r = auth.reader(id);
     if (!r || r.id === req.user.id || skip.has(r.id) || !r.email || r.club_mail === 0) continue;
+    mailed.add(r.id);
+    if (personalMail.hold(r, "club", `${req.user.name} у темі «${t.title}»: ${oneLine(text)}`, `${t.href}#p-${postId}`)) continue;
     const off = `${SITE}/club-mail/unwatch/${encodeURIComponent(t.id)}/${encodeURIComponent(r.id)}/${digest.token(r.id)}`;
     const body = [`${req.user.name} (chytai.org.ua/@${req.user.username}) у темі «${t.title}»:`, "", String(text).trim().slice(0, 1500), "", `Відповісти: ${SITE}${t.href}#p-${postId}`, "", `Не стежити за цією темою: ${off}`, `Усі листи Клубу: ${SITE}/settings/mail`].join("\n");
     const M = require("./mailhtml");
@@ -3777,7 +3800,6 @@ function replyMails(req, t, postId, text, skip = new Set()) {
       .send(r.email, `Клуб Chytai: ${t.title}`, require("./admin").mailLinks(body, SITE, "club"), { kind: "club", html: require("./admin").mailLinks(html, SITE, "club", true), headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
       .then(() => console.log(`club mail: «${t.title}» → @${r.username}`))
       .catch((e) => console.log(`club mail to @${r.username} failed: ${e.message}`));
-    mailed.add(r.id);
   }
   return mailed;
 }
@@ -4588,11 +4610,22 @@ const normQ = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "
 // 2 = each is a whole word of the name, or a Latin name that sounds the same («кінг», King); 1 = each only starts one,
 // is another form of one («франко», Франка) or sounds like one of its Latin words («мурак», «франко» → Frank); 0 = not.
 const bare = (s) => String(s || "").replace(/ґ/g, "г").replace(/є/g, "е").normalize("NFKD").replace(/\p{M}/gu, "").normalize("NFC"); // «гарі» is Ґарі
+// A name's words, bare: kept, for every key typed in the search looked at every author's name again (17% of the page
+// process's time in the rehearsal of an ad's visitors, 2026-12-30). Cleared past 60,000 names.
+const nameWords = new Map();
+function wordsOf(name) {
+  let w = nameWords.get(name);
+  if (!w) {
+    if (nameWords.size > 60000) nameWords.clear();
+    nameWords.set(name, (w = bare(normQ(name)).split(" ")));
+  }
+  return w;
+}
 function nameFit(nq) {
   const terms = nq.split(" ").filter(Boolean).map((t) => ({ b: bare(t), same: new Set([bare(t), ...store.latinSame(t)]), alts: [...store.latinAlts(t), ...store.forms(t)] }));
   return (name) => {
     if (!name) return 0;
-    const words = bare(normQ(name)).split(" ");
+    const words = wordsOf(name);
     let fit = 2;
     for (const t of terms) {
       if (words.some((w) => t.same.has(w))) continue;
@@ -4602,7 +4635,23 @@ function nameFit(nq) {
     return fit;
   };
 }
-function searchAll(req, q) {
+// A query that found nothing, asked again in other words (Max 2026-12-29, the log of empty searches): without what
+// isn't the book's name («книга гаррі поттер…», «видавництво …», «… by emily oster», «… книга 1:», «(оригінальна
+// назва …)»), or typed on the wrong keyboard («іещкн» is story, «rfdf» is кава).
+const FILLER = new Set("книга книги книгу книжка книжки книжку роман автор авторка видавництво видавництва читати онлайн скачати безкоштовно купити аудіокнига pdf epub fb2 by book novel".split(" "));
+function plainQuery(q) {
+  const s = String(q).replace(/[([].*$/, " ").replace(/(^|[^\p{L}])(?:книга|том|частина|book|vol\.?)\s*№?\s*\d+(?!\p{L})/giu, "$1 ");
+  const words = normQ(s).split(" ").filter((w) => w && !FILLER.has(w));
+  return words.some((w) => w.length >= 3) ? words.join(" ") : "";
+}
+const KEYS_EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+const KEYS_UK = "йцукенгшщзхїфівапролджєячсмитьбю";
+function otherKeyboard(q) {
+  const s = String(q).toLowerCase();
+  const [from, to] = /[а-яіїєґ]/.test(s) ? [KEYS_UK, KEYS_EN] : [KEYS_EN, KEYS_UK];
+  return [...s].map((c) => (from.includes(c) ? to[from.indexOf(c)] : c)).join("");
+}
+function searchAll(req, q, again = false) {
   if (!q) return {};
   const nq = normQ(q);
   const tag = [...new Set(store.library(OWNER_ID).flatMap((r) => r.book.tags || []))].find((t) => t === nq) || "";
@@ -4685,7 +4734,20 @@ function searchAll(req, q) {
   let near = [];
   let nearAuthors = [];
   let nearShelves = [];
-  if (!hits.length && !authorsFound.length && !readersFound.length && !shelvesFound.length && !listsFound.length && terms.length >= 2) {
+  const nothing = !hits.length && !authorsFound.length && !readersFound.length && !shelvesFound.length && !listsFound.length;
+  if (nothing && !again) {
+    const plain = plainQuery(q);
+    if (plain && plain !== nq) {
+      const r = searchAll(req, plain, true);
+      if (foundCount(r)) return r;
+    }
+    // The other keyboard only when it names something whole: «геката» is no «utrfnf».
+    if (nq.length >= 4) {
+      const r = searchAll(req, otherKeyboard(q), true);
+      if (r.hits?.some((h) => h.whole) || r.authors?.some((a) => a.fit === 2)) return r;
+    }
+  }
+  if (nothing && !again && terms.length >= 2) {
     // A word fewer books have weighs more: «історія українського мистецтва» is about «мистецтва» first (2026-11-16).
     const score = new Map();
     const weight = new Map();
@@ -4757,10 +4819,31 @@ app.get("/api/search", (req, res) => {
   res.set("Cache-Control", "no-store").send(pages.searchResults({ q, user: req.user, ...results }));
 });
 // Books that exist but are not on Chytai, for a search that found none here (pages.outsideResults; Max, 2026-10-30):
-// the known works of our authors (Wikidata), then Google Books and Open Library, five at most, none we have after all.
+// book.ua (the only one that knows new Ukrainian books well, Max 2026-12-29: «я тітуба»), the known works of our authors
+// (Wikidata), then Google Books and Open Library, five at most, none we have after all.
 // No Claude here: a search costs nothing.
+const bookuaSeen = new Map(); // query -> { at, list }, an hour
+async function bookuaFor(q) {
+  const had = bookuaSeen.get(q);
+  if (had && Date.now() - had.at < 3600e3) return had.list;
+  let hits;
+  try {
+    hits = await catalogs.bookuaSearch(q, { timeout: 6000 });
+  } catch (e) {
+    console.error(`search outside: book.ua: ${e.message}`);
+    return [];
+  }
+  const list = hits
+    .filter((h) => /українськ|англійськ/i.test(h.language) && h.format !== "Аудіо")
+    .map((h) => ({ title: h.title.replace(/^«([^»]+)»/, "$1"), author: h.author, cover: /^https:\/\/i\.book\.ua\//.test(h.cover) ? h.cover : "", isbns: h.isbn ? [h.isbn] : [], published: h.year || null, bookua: h.url, language: /українськ/i.test(h.language) ? "українська" : "англійська" }))
+    .filter((b) => !isRussian(b) && !catalogs.isAdult(b));
+  if (bookuaSeen.size > 500) bookuaSeen.clear();
+  bookuaSeen.set(q, { at: Date.now(), list });
+  return list;
+}
 app.get("/api/search/outside", async (req, res) => {
-  const q = String(req.query.q || "").trim().slice(0, 100);
+  const asked = String(req.query.q || "").trim().slice(0, 100);
+  const q = plainQuery(asked) || asked;
   const out = [];
   const seen = new Set();
   const put = (b) => {
@@ -4772,10 +4855,11 @@ app.get("/api/search/outside", async (req, res) => {
     out.push(b);
   };
   if (q.length >= 2) {
-    for (const w of authors.findKnown(store, q)) if (!w.books.length) put({ title: w.uk, author: w.author, href: w.href, published: w.year || null, qid: w.qid, from: "Wikidata" });
-    const [google, ol] = await Promise.all([
-      Promise.race([enrich.searchGoogle(q, process.env.GOOGLE_BOOKS_KEY || ""), new Promise((r) => setTimeout(() => r([]), 6000))]),
-      Promise.race([enrich.searchOpenLibrary(q, { limit: 4 }), new Promise((r) => setTimeout(() => r([]), 6000))]),
+    const late = () => new Promise((r) => setTimeout(() => r([]), 6000));
+    const [bookua, google, ol] = await Promise.all([
+      Promise.race([bookuaFor(q), late()]),
+      Promise.race([enrich.searchGoogle(q, process.env.GOOGLE_BOOKS_KEY || ""), late()]),
+      Promise.race([enrich.searchOpenLibrary(q, { limit: 4 }), late()]),
     ]);
     // Only what the words name (Max 2026-10-30: «метод казана» got a Tatar anthology from Google): every word typed
     // starts a word of the title or the author, give or take a Ukrainian ending; no Russian titles.
@@ -4784,6 +4868,8 @@ app.get("/api/search/outside", async (req, res) => {
       const words = folded(`${b.title} ${b.author}`).split(" ");
       return !/[ыэъё]/i.test(b.title) && terms.every((t) => words.some((w) => w.startsWith(t.length >= 5 ? t.slice(0, t.length - 2) : t)));
     };
+    for (const b of bookua.filter(named)) put({ ...b, from: "book.ua" });
+    for (const w of authors.findKnown(store, q)) if (!w.books.length) put({ title: w.uk, author: w.author, href: w.href, published: w.year || null, qid: w.qid, from: "Wikidata" });
     // Only Ukrainian or English (Max 2026-11-23, bot №43: a German «Call the Midwife» became a book here): Google's
     // edition language; Open Library's work languages, or none given and a Cyrillic title.
     const ukEn = (b) => (b.langs ? b.langs.some((l) => l === "eng" || l === "ukr") || (!b.langs.length && /[а-яіїєґ]/i.test(b.title)) : b.lang === "en" || b.lang === "uk");
@@ -4791,7 +4877,7 @@ app.get("/api/search/outside", async (req, res) => {
     for (const b of ol.filter((b) => named(b) && ukEn(b))) put({ ...b, from: "Open Library" });
   }
   admin.event(req, req.user?.id, "outside", out.length ? "shown" : "none");
-  res.set("Cache-Control", "no-store").send(pages.outsideResults({ q, user: req.user, books: out, after: req.query.after === "1" }));
+  res.set("Cache-Control", "no-store").send(pages.outsideResults({ q: asked, user: req.user, books: out, after: req.query.after === "1" }));
 });
 // A book from outside picked in search (pages.outsideResults): made here (or found, if we have it after all) and opened.
 // Guests too (Max, 2026-10-30: «якщо чувак на неї клікає, то ми автоматично створюємо цю сторінку»), at most ten new
@@ -4816,12 +4902,16 @@ app.post("/api/search/open", (req, res) => {
   if (opened.size > 5000) opened.clear();
   const links = [];
   if (/^https:\/\/(books\.google\.[a-z.]+|play\.google\.com)\//.test(p.google || "")) links.push({ label: "Google Books", url: p.google });
+  // The shop's page and the edition's language come from our own copy of the answer, not from the form.
+  const bookua = p.from === "book.ua" && [...bookuaSeen.values()].flatMap((x) => x.list).find((b) => b.title === book.title && b.author === book.author);
+  if (bookua) links.push({ label: "book.ua", url: bookua.bookua });
   if (/^Q\d+$/.test(p.qid || "")) links.push({ label: "Wikidata", url: `https://www.wikidata.org/wiki/${p.qid}` });
   const made = store.addBook({
     ...book,
-    cover: /^https:\/\/(covers\.openlibrary\.org|books\.google\.[a-z.]+|books\.googleusercontent\.com)\//.test(p.cover || "") ? p.cover : "",
+    cover: /^https:\/\/(covers\.openlibrary\.org|books\.google\.[a-z.]+|books\.googleusercontent\.com|i\.book\.ua)\//.test(p.cover || "") ? p.cover : "",
     links,
     source: "search",
+    ...(bookua ? { language: bookua.language } : {}),
     ...(/^\/works\/OL\w+$/.test(p.ol || "") ? { ol: p.ol } : {}),
     ...(Number(p.published) ? { published: Number(p.published) } : {}),
   });
@@ -4917,7 +5007,8 @@ const linkedOverview = (book) => {
 // «Читали це, сподобалось і це»; when nothing is like this book yet, four of the publishers' new books instead,
 // not tied to it (Max, 2026-10-23: «дефолтний сайдбар для таких книжок», «Новинки видавництв»).
 function alsoFor(req, id) {
-  const also = social.alsoForBook(id, { limit: 4 });
+  // In the Ukrainian edition, or the original by the reader's choice (workFor).
+  const also = social.alsoForBook(id, { limit: 4 }).map((b) => workFor(req, b));
   // Nobody has liked this book yet, so what is here is matched by genre, not by its readers (usability review
   // 2026-10-28: «Читали це, сподобалось і це» under «Брати Райти», which no one had read).
   const liked = store.readersOf(id).some((r) => (r.entry.rating ?? 0) >= 4);
@@ -5036,7 +5127,7 @@ app.get("/book/:id", (req, res) => {
   const alsoBooks = parallel ? { also: [] } : alsoFor(req, book.id);
   const myLists = req.user ? lists.of(req.user.id).map((l) => ({ id: l.id, title: l.title, count: l.count, has: lists.has(l.id, book.id) })) : null;
   const thin = !store.withReaders().has(store.canonical(book.id));
-  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, [...(parallel || inParallel || []).map((x) => x.book), ...alsoBooks.also]), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, publisher: ((p) => (p?.shelf && !req.owner && isDraft(p.shelf.id) ? null : p))(store.publisherOf(book)), inLibrary: inLibraryMap(req), readers: withLikes(req, newestNotes(readersOf(book.id))), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), bookQuote: randomQuote(book), moreRead: SHOW_MORE_READ ? moreRead(book) : null, parallel, inParallel, event: bookEvent(book), quiz: quizLink(req, "book", book.id) }));
+  res.send(pages.bookPage({ og: bookOg(book, thin), thin, places: req.user ? places.get(store.db, req.user.id) || { shops: [], libs: [] } : null, ukrlib: openLinks.linkFor(store, book), sluhay: SLUHAY_PUBLIC || req.owner ? sluhay.linkFor(book) : null, bookflow: bookflow.linkFor(book),...(SHOW_AUTHOR_ABOUT ? authorAbout(book) : {}), ...discovery(req, book, [...(parallel || inParallel || []).map((x) => x.book), ...alsoBooks.also]), lists: lists.withBook(book.id).map(withCovers), myLists, club: club.mark(req.user?.id, club.ofBook(book.id)), freeRead: !!free, freeFile: !!free && !free.readerOnly, book, entry: store.sharedEntry(req.user?.id, book.id), now: !!req.user && nowIds(req.user.id).has(store.canonical(book.id)), user: req.user, readUrl: file ? `${READER_URL}/?open=${encodeURIComponent(file.name)}` : free ? `${READER_URL}/free/${encodeURIComponent(free.name)}` : "", shelf: book.shelf && (req.owner || !isDraft(book.shelf)) ? store.shelf(book.shelf) : null, publisher: ((p) => (p?.shelf && !req.owner && isDraft(p.shelf.id) ? null : p))(store.publisherOf(book)), inLibrary: inLibraryMap(req), readers: withLikes(req, newestNotes(readersOf(book.id))), ...alsoBooks, writings: reviews.of(book.id), reviewError: String(req.query.review_error || "").slice(0, 300), editionError: String(req.query.edition_error || "").slice(0, 300), ukAsk: ukAskFor(req, book) || (req.user && req.query.edition_error ? "ask" : null), advice: advice.state(req.user, book.id), overview: linkedOverview(book), overviewVote: advice.voteOf(book.id, req.user?.id), moreRead: SHOW_MORE_READ ? moreRead(book) : null, parallel, inParallel, event: bookEvent(book), quiz: quizLink(req, "book", book.id) }));
 });
 
 // A translation and its original in one list are one card (Max, 2026-10-25: two rows «трохи плутає»; 2026-10-26: the same
@@ -6366,6 +6457,9 @@ if (bg.serving) {
     if (m?.type !== "deploy-log") return;
     try {
       deploys.add(m.row);
+      // The page process died and was started again: an error like any other, so the morning review and the rollout watch
+      // see it (2026-12-29: 32 deaths in 12 hours were only in the deploy log, and nobody knew).
+      if (m.row?.kind === "web") errors.record("site", `Процес сайту впав (${m.row.how}) і запустився знову`);
     } catch (e) {
       console.log(`deploy log: ${e.message}`);
     }

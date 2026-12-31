@@ -33,7 +33,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   computer's magnifier) = `PhoneRead.openFind`. The index tab has no field of its own (`Readers.tab`).
 
 - Reader pictures (Max 2026-12-06, variants А + Б of canvas U9S8HcbgTR4MAZm8Z3wRPP; `src/renderer/pictures.js`): an
-  `<img>` of 200×150+ not in a line of text gets `data-pic=<its index in the file>` (content hook `Pics.mark`), the block
+  `<img>` of 200×150+ not in a line of text (a `<br>` ends its line: `<p><img/><br/>caption</p>` is a picture) gets `data-pic=<its index in the file>` (content hook `Pics.mark`), the block
   holding only it (or its `<figure>`) `data-pic-box` (no ⤢ since 2026-12-16, Max: «Без цих кнопок»), its caption `data-pic-cap` (figcaption, a caption
   class, «Фото. …» beside it); CSS `#chytai-pics` from `styleContents` sizes it by `--pic-w` / `--pic-h` on <html>
   (paged: `layout.columnWidth`, the body's padding is round the spread). Attributes only, never a node. A tap

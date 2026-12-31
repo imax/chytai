@@ -40,6 +40,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   books have a rating (canonical works, kids' rows out, Max 2026-12-22: «напишемо, скільки у нас книжок з оцінками»),
   `ratedTotals()` in server.js, kept 10 minutes. The same line beside «Читачі радять» on the homepage lived one day
   (2026-12-22–23, Max: «цієї статистики достатньо на сторінці ком'юніті»).
+- The feed's verbs (`web/verbs.js`, Max 2026-12-29): a reader picks «Стать» in /settings (`readers.verb_form`: `f`, `m` or
+  empty, the default) and their lines say «прочитала», «оцінила ★★★★★», «оцінила 19 книжок на 4+», «додала 190 книжок»
+  (or «прочитав»…); empty = the neutral wording above. Never guessed, not
+  shown on its own. No letter speaks to its reader in a gendered form (checked 2026-12-29). Also in the Friday letter's lines
+  of followed readers, the Club's mention letter («згадала вас») and an event's «Додала …». A changed name or form is in
+  the feed at once (`social.readerChanged`). Admin and the letters to Max stay neutral.
 - /community «Схожий смак» (readers with most read books in common) was taken out on 2026-12-07 (Max: «давай цей блок
   приберем»): don't bring it back unasked.
 - The star by the name (`web/activestar.js`, Max 2026-12-27): on the shelf /@nick (own and public) and in «Читачі» on
@@ -48,3 +54,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   meta `star:reader`)
   has a green circle with a star, «Серед найактивніших читачів». Days, not books, so an import doesn't earn it. No
   counter or «ще N днів» anywhere. Not beside ratings (the feed, a book's page), where it would read as one.
+- «Про мене» (`web/about.js`, Max 2026-12-29, after an author signed up): up to 400 characters and links to Threads,
+  Instagram, Telegram, YouTube (a nick or the address, `SOCIAL`) and one more address, under the name on /@nick; written in /settings → «Акаунт» (`#about`), offered on one's
+  own shelf while empty, nothing shown to others then. `readers.about` (JSON), goes with the account. Plain text: only the
+  link fields become links (http(s) only, `nofollow ugc`). Others see the words through `store.publicNote`. Max hears
+  of every change (`notifyOwner`).

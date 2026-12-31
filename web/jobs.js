@@ -108,8 +108,13 @@ function every(name, ms, f, { db, first = 60 * 1000 } = {}) {
   schedules.push({ name, ms, f, db, first, after: Date.now() + first });
 }
 let schedRunning = new Set();
+// The heavy schedules stand still until this moment (meta `jobs:pause-until`, POST /agent/jobs-pause; an ad's hours,
+// 2026-12-30): the processor's allowance then goes to the pages, and nothing reloads the site. Letters go on.
+const KEEP_GOING = new Set(["club-topic-mail", "personal-mail", "calendar-watch", "calendar-remind"]);
+const pausedUntil = (db) => Date.parse(db.get("jobs:pause-until") || "") || 0;
 function tick() {
   for (const s of schedules) {
+    if (!KEEP_GOING.has(s.name) && Date.now() < pausedUntil(s.db)) continue;
     if (Date.now() < s.after || schedRunning.has(s.name)) continue;
     const last = Date.parse(s.db.get(`sched:${s.name}`) || "") || 0;
     if (Date.now() - last < s.ms) continue;

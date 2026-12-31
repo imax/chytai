@@ -83,3 +83,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   process after start: a reader's new book gets its details there (`details()` in server.js) and only its own search row
   (`store.detailsFound`); pairing with shops' editions waits for the jobs' new books' queue and the reload after it
   (2026-12-29: 5–6 s of a standing site after every import). The log's sign: «main loop stood still» right after «enrich …».
+- Memory of the page process: its heap limit is 560 MB (`WEB_HEAP_MB` in web/main.js, `CHYTAI_WEB_HEAP_MB` to change it),
+  the jobs' 420 (`NODE_OPTIONS` in web/fly.toml). Near the limit pages first get slow (garbage collection), then the process
+  dies (`SIGABRT`, «heap out of memory») and is back in ~15 s. Each death is a row in `deploys` (`kind = 'web'`) and an
+  error «Процес сайту впав…». `/agent/health` → `storage.heap` / `heapLimit`.

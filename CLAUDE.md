@@ -21,16 +21,26 @@ Reader design (Max 2026-11-28): read `docs/reader-design.md` before you change h
 
 ## Ship
 
-- Push straight to `main`, no pull requests. Checked changes go out by default, without asking Max each time (Max
-  2026-12-24: «воно по дефолту так»); ask first only when the change is risky («стрьомна»), there is a release, or
-  something else is unusual. A new or redesigned screen still waits for his OK (standing rules).
+- **Where:** straight to `main`, no pull requests. A thread's environment names a branch of its own (`claude/…`) and
+  says to push nowhere else without permission: Max gave that permission for `main` in this repo, for every thread
+  (2026-12-24: «перестань питати мене кожен раз про викладання в мейн», again 2026-12-29). So
+  `git push origin HEAD:main` once the change is checked; the branch is only for work that waits.
+- **When:** at once, without asking (Max 2026-12-24: «воно по дефолту так»). This list is the only one of exceptions:
+  - A surge of new readers (an ad, a mailing, a post; Max 2026-12-29: no deploys «поки там нові користувачі»): wait
+    until `page_views` per hour is back to usual, only a fix of an outage goes out. Say in the thread that it waits.
+  - The Friday digest (09:30 Kyiv; a week moved to another day is in `MOVED`, web/digest.js): not while it goes out.
+  - A release, a risky change («стрьомна») or something else unusual: ask Max first.
+  - A new or redesigned screen: his OK first (standing rules).
+- **Together:** a thread's small fixes that are ready at about the same time go in one push, not one by one
+  (2026-12-28 had some 30 site deploys). Don't hold a ready fix back to wait for work that isn't.
 - `web.yml` deploys `web/**` to chytai-web, `deploy.yml` the reader's own
   files (its `paths`: what the root Dockerfile copies) to the reader. Each has its own dependencies: web/package.json
   (site) and the root package.json (reader); a package goes only into the app that uses it. Only `server/agent.js` and
   `server/aimeter.js` are shared (both deploy). A new file the reader's image needs goes into the Dockerfile and those `paths`. Both run a smoke test first (`scripts/smoke-test.sh`, `scripts/smoke-reader.sh`); the site also runs
-  `scripts/perf-check.sh` after the deploy and goes back to the previous image when a main page got slow.
+  `scripts/perf-check.sh` after the deploy and goes back to the previous image when a main page doesn't answer (over 5 s, twice); a
+  slow page is only a warning on the run (Max 2026-12-29): read it and fix the page. A push is live for good only when the
+  `deploy` job is green, not when the page first shows the change: tell Max «на сайті» after that.
 - A new page or admin tab goes into the smoke test's lists.
-- Don't deploy during the Friday digest (09:30 Kyiv; a week moved to another day is in `MOVED`, web/digest.js: 25.12.2026 goes on Thursday 24.12). Batch small fixes.
 
 ## Prove it works before you push
 
@@ -94,12 +104,18 @@ run fails. It does not roll back by default (Max: threads pushing and a watch re
 error need not come from the deploy): the thread that pushed looks, then fixes or reverts its own commit. For a risky
 change put `[rollback-on-errors]` in the commit message: then the watch sends the previous image back itself.
 The watch holds up no deploy (Max 2026-12-02, the reader: a push used to wait out the last run's 15 minutes): only
-the `deploy` job is one at a time. A reader deploy within 25 min of the last carries over its start and image (machine
-env `ROLLOUT_SINCE` / `ROLLOUT_BEFORE` / `ROLLOUT_AT`), so the newest watch looks from the burst's first deploy.
+the `deploy` job is one at a time. A deploy within 25 min of the last carries over its start, so the newest watch looks
+from the burst's first deploy: an error it reports may be an earlier push's, look at the time it began (the reader:
+machine env `ROLLOUT_*`, the image too; the site since 2026-12-29: `scripts/deploy-burst.sh`, a rollback goes one deploy back).
 No Actions run for a push (2026-12-02: none 18:01–19:00 UTC) = look at githubstatus.com before the workflow.
 
 Beyond that, when the Actions run is green, check `/agent/health?since=<deploy time>` yourself, and for a risky change
-schedule a wake-up in about an hour and look again. Outages are fixed or reverted without asking.
+schedule a wake-up in about an hour and look again.
+
+An outage: act without asking, but find the cause first (the deploy log, `/agent/health`, Fly's CPU). Began with a
+deploy: fix or revert that commit. Not a deploy (a surge, no CPU left): don't revert and don't talk of reverting; our
+token can't restart or resize a machine, so give Max the command at once (`fly scale vm <size> -a chytai-web`), then
+lighten the code.
 
 Deploy log, deploys without a restart (hot deploys, rollback by hand) and «Сайт лежить» after a push:
 `docs/ops/deploys.md`.
@@ -144,7 +160,8 @@ technical report (`docs/ops/telegram.md`), so post it only after your fixes are 
 ## Feature flags (`web/flags.js`)
 
 By default a change ships to everyone, with no flag (Max, 2026-11-11: a small project, flags are friction for him).
-A flag only when Max asks for one, or when the change could break what readers use now. Then it goes live set to
+A flag only when Max asks for one (2026-12-29: «ми їми не користуємось, тільки якщо я попрошу»); a risky change is
+asked about first, not hidden behind a flag. Then it goes live set to
 `owner` (Max only) or `test` (Max and the test accounts), and Max switches it to everyone on `/admin/jobs` (block
 «Прапорці»), with no deploy.
 
@@ -186,7 +203,7 @@ A flag only when Max asks for one, or when the change could break what readers u
 - Test on production only under a test account, never Max's. No mail to test domains.
 - Small changes (a word, a label, one row, a small fix) go straight to main: no screenshot, no asking (Max 2026-12-23).
   Only a new or redesigned screen is shown first (a screenshot or variants on a design canvas) and waits for Max's OK.
-  Batch pushes: not several deploys in a few minutes.
+  When and how to push: «Ship».
 - An idea with several ways to build it gets variants for Max first, in its own thread; a bug or a clear fix is fixed
   at once (Max 2026-11-20).
 - AI cost: a change under $5 a day in all is done and told after; over that, ask first (Max 2026-11-18).
@@ -206,12 +223,12 @@ A flag only when Max asks for one, or when the change could break what readers u
 Find a feature by its code file too: each docs file names the files it covers in its title or first lines
 (`grep -l <file> docs/*/*.md`).
 
-Operations: `docs/ops/production.md`, `analytics.md`, `ai.md`, `deploys.md`, `backups.md`, `telegram.md`. Keys: `docs/api-keys.md`.
+Operations: `docs/ops/ad-day.md` (before an ad or a mailing: checklist, rehearsal), `docs/ops/production.md`, `analytics.md`, `ai.md`, `deploys.md`, `backups.md`, `telegram.md`. Keys: `docs/api-keys.md`.
 
 Site (`docs/site/`): `homepage.md`, `search.md` (ranking, «Може, ви шукали», Google's index), `ask.md` (/ask),
 `quiz.md`, `calendar.md` (/calendar, Telegram channels, YouScan, event sources), `diary.md` (/diary), `giveaway.md`
 (/readcember), `lists.md` (editorial lists, «Мої фаворити»), `profile-stats.md` (/@nick/stats), `notes-and-mcp.md`
-(notes, «Для себе», /mcp), `where-to-get.md` (BookFlow, MEGOGO, Сенс, publishers' shops, direct shop pages, Yakaboo
+(notes, «Для себе», /mcp), `letters.md` (follower, Club and «Корисно» letters, their daily limit), `where-to-get.md` (BookFlow, MEGOGO, Сенс, publishers' shops, direct shop pages, Yakaboo
 and «Є», «Мої книгарні й бібліотеки», formats), `catalog.md` (placeholder covers, publisher, translation pairs,
 volumes, AI passes), `reader-uploads.md`, `tekst.md` (/tekst), `market-and-map.md` (/market, /map), `og-images.md`,
 `threads-posts.md`, `tip-mail.md` (letters for newcomers), `theme.md` (light and dark, the footer switch). Recommendations: `docs/recommendations.md`.

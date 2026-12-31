@@ -470,7 +470,9 @@
             : `<div><div class="m-grp">Поля</div>${seg("margins", Object.entries(MARGIN_ICONS).map(([v, d]) => [v, `<svg viewBox="0 0 24 24" aria-label="${{ narrow: "Вузькі", normal: "Звичайні", wide: "Широкі" }[v]}">${d}</svg>`]), margins)}</div>
           <div><div class="m-grp">Гортання</div>${seg("mode", [["scroll", "Прокрутка"], ["pages", "Сторінки"]], settings.pageTaps ? "pages" : "scroll")}</div>`
         }
-        </div>
+        </div>${settings.free || settings.guest ? "" : `
+        <div class="m-grp">Переклад виділеного</div>
+        ${seg("autoTranslate", [["on", "Одразу"], ["off", "Кнопкою"]], settings.autoTranslate === "off" ? "off" : "on")}`}
       </div>`;
     const box = lookBox();
     for (const b of box.querySelectorAll("[data-size]")) b.onclick = async () => (window.ReadingTime?.count("look-size"), await setFont(Number(b.dataset.size)), renderLook());
@@ -489,7 +491,7 @@
   }
   async function applyLook(patch) {
     // «Аа» on /admin/reader «Функції»: which setting, and for «Словничок» which level (look-gloss-off…).
-    for (const [k, v] of Object.entries(patch)) window.ReadingTime?.count(k === "gloss" ? `look-gloss-${v}` : `look-${k}`);
+    for (const [k, v] of Object.entries(patch)) window.ReadingTime?.count(k === "gloss" ? `look-gloss-${v}` : k === "autoTranslate" ? `look-tr-${v}` : `look-${k}`);
     const fontChanged = patch.font && patch.font !== settings.font;
     const marginsChanged = patch.margins && patch.margins !== (settings.margins || "normal");
     const columnChanged = patch.column && patch.column !== (settings.column || "normal");

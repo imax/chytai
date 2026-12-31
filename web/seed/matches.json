@@ -72,7 +72,9 @@
   "life-on-the-mississippi-1883-by-mark-twain-memoir-by-mark-tw": { "title": "Life on the Mississippi", "published": "1883" },
   "moby-dick": { "published": "1851" },
   "mother-courage-and-her-children": { "published": "1941" },
-  "koloniia": { "published": "2022" }
+  "koloniia": { "published": "2022" },
+  "glori-b-i-sviata-luiziana-knyha-1": { "genre": "детективи" },
+  "depphjarnan-varfor-mar-vi-sa-daligt-nar-vi-har-det-sa-bra": { "language": "шведська" }
  },
  "authors": [
   ["Ернан Діас", "Ернан Діаз"],
@@ -137,7 +139,13 @@
   ["starylev-330", "dity-yikhni-2"],
   ["starylev-467", "kokhanets-ledi-chatterlei-2"],
   ["boinia-nomer-piat", "starylev-1479"],
-  ["boinia-nomer-piat", "boinia-No5-abo-dytiachyi-khrestovyi-pokhid"]
+  ["boinia-nomer-piat", "boinia-No5-abo-dytiachyi-khrestovyi-pokhid"],
+  ["arkan-vovkiv", "starylev-37991"],
+  ["arkan-vovkiv", "abuk-6253"],
+  ["teneta-viiny", "starylev-49263"],
+  ["teneta-viiny", "abuk-6837"],
+  ["pisnia-dibrov", "starylev-61048"],
+  ["pisnia-dibrov", "abuk-7655"]
  ],
  "translations": [
   ["animal-farm-orvell", "kolhosp-tvaryn-kazka"],
@@ -425,11 +433,13 @@
   ["mystetstvo-liubovi-fromm", "yskusstvo-liubyt-yssledovanye-pryrody-liubvy"],
   ["nudota-sartr", "toshnota"],
   ["himn", "hymn"],
-  ["aeroport-loiko", "aeroport-movoiu-oryhinalu"]
+  ["aeroport-loiko", "aeroport-movoiu-oryhinalu"],
+  ["chomu-nam-pohano-koly-vse-nibyto-dobre", "depphjarnan-varfor-mar-vi-sa-daligt-nar-vi-har-det-sa-bra"]
  ],
  "series": [
   {"name": "Silo", "uk": "Бункер", "books": ["wool-silo", "shift", "dust"]},
-  {"name": "Лазарус", "uk": "Лазарус", "books": ["lazarus-taratorina", "zmii"]}
+  {"name": "Лазарус", "uk": "Лазарус", "books": ["lazarus-taratorina", "zmii"]},
+  {"name": "Літопис Сірого Ордену", "uk": "Літопис Сірого Ордену", "books": ["arkan-vovkiv", "teneta-viiny", "pisnia-dibrov"]}
  ],
  "volumes": {
   "lobster-8109": 1,

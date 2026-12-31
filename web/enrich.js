@@ -16,8 +16,8 @@ const FIELDS = "key,title,subtitle,author_name,cover_i,isbn,first_publish_year,n
 const MONTH = 30 * 86400000;
 const WEEK = 7 * 86400000;
 const OWN = new Set(["manual", "goodreads", "apple-books", "office", "list", "tip", "chat", "search", "original", "reader", "ask"]);
-const LANG = { eng: "англійська", ukr: "українська", rus: "російська", pol: "польська", ger: "німецька", fre: "французька", spa: "іспанська", ita: "італійська" };
-const GLANG = { en: "англійська", uk: "українська", ru: "російська", pl: "польська", de: "німецька", fr: "французька", es: "іспанська", it: "італійська" };
+const LANG = { eng: "англійська", ukr: "українська", rus: "російська", pol: "польська", ger: "німецька", fre: "французька", spa: "іспанська", ita: "італійська", swe: "шведська", nor: "норвезька", dan: "данська", dut: "нідерландська", cze: "чеська", por: "португальська", fin: "фінська", jpn: "японська", kor: "корейська" };
+const GLANG = { en: "англійська", uk: "українська", ru: "російська", pl: "польська", de: "німецька", fr: "французька", es: "іспанська", it: "італійська", sv: "шведська", no: "норвезька", da: "данська", nl: "нідерландська", cs: "чеська", pt: "португальська", fi: "фінська", ja: "японська", ko: "корейська" };
 const GOOGLE = "https://www.googleapis.com/books/v1/volumes";
 // Our genres (the tags «Читали це, сподобалось і це» matches books by) from Open Library's subjects and
 // Google's categories, so a book a reader added gets neighbours before anyone rates it (Max, 2026-10-23).
@@ -441,6 +441,7 @@ async function searchOpenLibrary(q, { fetchImpl = fetch, limit = 6 } = {}) {
 // Books by a reader's search words in Google Books (Max, 2026-10-30: a search that found nothing on Chytai shows the
 // books that exist elsewhere). Google knows Ukrainian books Open Library doesn't. Kept an hour; a failure gives nothing.
 // Russian editions are left out (our search rejects them too).
+let googleDown = 0;
 async function searchGoogle(q, key, { fetchImpl = fetchV6, limit = 5 } = {}) {
   q = String(q || "").trim().slice(0, 100);
   if (q.length < 2 || !key) return [];
@@ -464,7 +465,9 @@ async function searchGoogle(q, key, { fetchImpl = fetchV6, limit = 5 } = {}) {
       list.push({ title: [v.title, v.subtitle].filter(Boolean).join(": ").slice(0, 200), author, cover: thumb ? thumb.replace(/^http:/, "https:").replace(/&edge=curl/, "") : "", isbns: cleanIsbns((v.industryIdentifiers || []).map((i) => i.identifier)), published: year > 1400 ? year : null, language: GLANG[v.language] || "", lang: v.language || "", google: (v.canonicalVolumeLink || v.infoLink || "").replace(/^http:/, "https:") });
       if (list.length >= limit) break;
     }
-  } catch {
+  } catch (e) {
+    // Said once an hour: with the daily quota spent Google was silent here and nothing told us (2026-12-29).
+    if (Date.now() - googleDown > 3600e3) (googleDown = Date.now()), console.error(`google books search: ${String(e.message).replaceAll(key, "…")}`);
     return [];
   }
   if (found.size > 500) found.clear();

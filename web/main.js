@@ -49,8 +49,12 @@ try {
 }
 console.log(`main: the site runs ${code.image ? "the image's code" : `release ${code.sha.slice(0, 7)}`}`);
 let firstUp = false; // the first web process answered: a release that can't get this far is dropped
+const WEB_HEAP_MB = Number(process.env.CHYTAI_WEB_HEAP_MB) || 560;
 const fork = (env, on = code) => {
-  cluster.setupPrimary({ exec: path.join(on.dir, "web", "server.js") });
+  // The page process may hold more than the jobs (NODE_OPTIONS in fly.toml, 420 MB): with 390 readers its data alone took
+  // ~380 MB, and on 29–30.12.2026 it ran out of memory and died 32 times in 12 hours, 13–16 s of no site each. Not
+  // higher on a 2 GB machine: a reload runs a second page process beside the old one and the jobs.
+  cluster.setupPrimary({ exec: path.join(on.dir, "web", "server.js"), execArgv: env.CHYTAI_ROLE === "web" ? [...process.execArgv, `--max-old-space-size=${WEB_HEAP_MB}`] : process.execArgv });
   // DATA_DIR spelled out: a release elsewhere on disk must find the same database (Fly sets it; a laptop may not).
   return cluster.fork({ ...env, GIT_SHA: on.sha, IMAGE_SHA: release.IMAGE_SHA, DATA_DIR: process.env.DATA_DIR || path.join(release.IMAGE, "data") });
 };
@@ -122,10 +126,20 @@ function reload() {
   lastReload = Date.now();
   const old = web;
   const t0 = Date.now();
-  const next = startWeb();
+  // The main pages are opened on the private port first, while the old process still answers: the first count of
+  // everything (1-2 s of a standing site after each reload) is then nobody's wait. A page that fails there changes
+  // nothing: the new process takes over all the same.
+  const next = startWeb({ CHYTAI_PROBE_PORT: String(PROBE_PORT) });
   const fail = () => ((reloading = false), console.log("main: the new web process died before it answered; the old one goes on"));
   next.once("exit", fail);
-  next.once("listening", () => {
+  next.on("message", async (m) => {
+    if (m?.type !== "probe-ready") return;
+    const bad = await probe(WARM_PAGES);
+    if (bad) console.log(`main: warming up the new web process: ${bad}`);
+    send(next, { type: "go" });
+  });
+  next.on("listening", (a) => {
+    if (a?.port !== Number(process.env.PORT || 8090) || web === next) return;
     next.off("exit", fail);
     web = next;
     reloading = false;
@@ -167,9 +181,10 @@ cluster.on("exit", (w, exitCode, signal) => {
 // goes, and the jobs process starts again on the new code. Anything wrong: the new process goes, the old stays.
 const PROBE_PORT = Number(process.env.CHYTAI_PROBE_PORT) || 8079;
 const PROBE_PAGES = ["/", "/robots.txt", `/search?q=${encodeURIComponent("кава")}`, "/calendar", "/lists", "/updates"];
+const WARM_PAGES = [...PROBE_PAGES, "/community", "/publishers"]; // the pages a reload opens beforehand
 let switching = false;
-async function probe() {
-  for (const p of PROBE_PAGES) {
+async function probe(list = PROBE_PAGES) {
+  for (const p of list) {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 30000);
     try {

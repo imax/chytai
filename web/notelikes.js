@@ -1,11 +1,19 @@
-// Hearts under readers' notes (Max, 2026-12-27: «можливість оцінювати відгуки … щоб в перспективі показувати most
-// liked»): one a reader, no dislikes, never one's own note, no letters about them. A note is an entry's, so a like
-// is kept by its author and book; `at` is there for a «most liked» of a week or a month later.
+// «Корисно» under readers' notes (Max, 2026-12-29, hearts before that): one a reader, no «не корисно», never one's own
+// note, the author hears by letter once the note is the most helpful one (personalmail.js), which goes first on the book page. A note is an entry's, so a like
+// is kept by its author and book; `at` is there for a «most helpful» of a week or a month later.
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS note_likes (author TEXT NOT NULL, book TEXT NOT NULL, reader TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (author, book, reader));
+CREATE TABLE IF NOT EXISTS note_tops (work TEXT PRIMARY KEY, author TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS note_likes_reader ON note_likes (reader);
 `;
 const keyOf = (author, book) => `${author}|${book}`;
+
+// The most helpful of a page's notes, [{ n }]: 3 votes or more and more than any other; one note alone is never «the most».
+const TOP_VOTES = 3;
+const leader = (list) => {
+  const [first, second] = [...list].sort((a, b) => b.n - a.n);
+  return second && first.n >= TOP_VOTES && first.n > second.n ? first : null;
+};
 
 class NoteLikes {
   constructor(store) {
@@ -42,10 +50,18 @@ class NoteLikes {
     if (!this.db.prepare("DELETE FROM note_likes WHERE author = ? AND book = ? AND reader = ?").run(author, book, reader).changes) this.db.prepare("INSERT INTO note_likes (author, book, reader, at) VALUES (?, ?, ?, ?)").run(author, book, reader, new Date().toISOString());
     return this.of([{ author, book }], reader)(author, book);
   }
+  // The author last written to about being the most helpful on this work.
+  topOf(work) {
+    return this.db.prepare("SELECT author FROM note_tops WHERE work = ?").get(work)?.author || null;
+  }
+  setTop(work, author, at) {
+    this.db.prepare("INSERT INTO note_tops (work, author, at) VALUES (?, ?, ?) ON CONFLICT (work) DO UPDATE SET author = excluded.author, at = excluded.at").run(work, author, at);
+  }
   // The account goes: its likes, and the likes of its notes.
   forgetReader(id) {
     this.db.prepare("DELETE FROM note_likes WHERE reader = ? OR author = ?").run(id, id);
+    this.db.prepare("DELETE FROM note_tops WHERE author = ?").run(id);
   }
 }
 
-module.exports = { NoteLikes };
+module.exports = { NoteLikes, leader, TOP_VOTES };

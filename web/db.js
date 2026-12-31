@@ -50,8 +50,6 @@ CREATE INDEX IF NOT EXISTS login_codes_key ON login_codes (key);
 CREATE TABLE IF NOT EXISTS login_limits (key TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS login_limits_key ON login_limits (key, at);
 CREATE TABLE IF NOT EXISTS reader_files (reader TEXT NOT NULL, name TEXT NOT NULL, title TEXT NOT NULL, authors TEXT NOT NULL DEFAULT '', PRIMARY KEY (reader, name));
-CREATE TABLE IF NOT EXISTS reader_quotes (reader TEXT NOT NULL, name TEXT NOT NULL, id TEXT NOT NULL, book TEXT NOT NULL, text TEXT NOT NULL, page INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (reader, name, id));
-CREATE INDEX IF NOT EXISTS reader_quotes_book ON reader_quotes (book);
 CREATE TABLE IF NOT EXISTS reader_more (book TEXT PRIMARY KEY, books TEXT NOT NULL, extra INTEGER NOT NULL DEFAULT 0, idx INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, reader TEXT NOT NULL, PRIMARY KEY (day, reader));
 CREATE TABLE IF NOT EXISTS views (day TEXT PRIMARY KEY, readers INTEGER NOT NULL DEFAULT 0, guests INTEGER NOT NULL DEFAULT 0);
@@ -123,6 +121,8 @@ function open(dataDir) {
   if (!db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "want_mail")) db.exec("ALTER TABLE readers ADD COLUMN want_mail INTEGER NOT NULL DEFAULT 1");
   // Books in the homepage's shelves and recommendations as originals, not Ukrainian translations (Max, 2026-10-29); off by default.
   if (!db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "originals")) db.exec("ALTER TABLE readers ADD COLUMN originals INTEGER NOT NULL DEFAULT 0");
+  // The reader's own choice of verb form in /settings («Стать»: f, m or empty; Max 2026-12-29), for the feed's verbs (verbs.js).
+  if (!db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "verb_form")) db.exec("ALTER TABLE readers ADD COLUMN verb_form TEXT NOT NULL DEFAULT ''");
   // A book read in the reader goes on «Читаю зараз» by itself (Max, 2026-11-01); on by default, off in /settings.
   if (!db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "autonow")) db.exec("ALTER TABLE readers ADD COLUMN autonow INTEGER NOT NULL DEFAULT 1");
   // Whether search engines may list the reader's page (settings, 2026-10-21); yes by default.
@@ -135,6 +135,8 @@ function open(dataDir) {
   if (!db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "draw")) db.exec("ALTER TABLE readers ADD COLUMN draw TEXT");
   // Gender guessed from the name (04.11) is gone: Max 2026-11-05 found hidden tracking creepy; the data is deleted.
   if (db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "gender")) db.exec("ALTER TABLE readers DROP COLUMN gender; ALTER TABLE readers DROP COLUMN gender_set");
+  // «Про мене» on /@nick (about.js, Max 2026-12-29): JSON { text, threads, instagram, telegram, youtube, site }, null when empty.
+  if (!db.prepare("PRAGMA table_info(readers)").all().some((c) => c.name === "about")) db.exec("ALTER TABLE readers ADD COLUMN about TEXT");
   // «Дитяча полиця» (Max, 2026-10-23): a book the reader keeps for their children, out of their own taste.
   if (!db.prepare("PRAGMA table_info(entries)").all().some((c) => c.name === "kids")) db.exec("ALTER TABLE entries ADD COLUMN kids INTEGER NOT NULL DEFAULT 0");
   // «Для себе» (Max 2026-12-08): the reader's private note on a book (why they want it: «хочу переклад»), seen only by

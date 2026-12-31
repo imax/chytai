@@ -9,6 +9,13 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   language, Open Library's work languages; Max 2026-11-23, bot №43: a German «Call the Midwife» became a book).
 - The homepage box that took a request in one's own words (flag `smart-search`, `web/intent.js`, examples fading in
   the field; off since 2026-11-15) was taken out of the code on 2026-12-13: the box is a plain search.
+- A query that found nothing is asked again before «Може, ви шукали» (Max 2026-12-29, `searchAll` `again`): without words
+  that aren't the book's name (`plainQuery`: «книга …», «видавництво …», «… by …», «… книга 1:», «(оригінальна назва …)»),
+  then as typed on the other keyboard (`otherKeyboard`, «іещкн» = story), only when that names something whole.
+- The outside lookup asks book.ua first (`bookuaFor`, one request a query, an hour's cache): Open Library hardly knows new
+  Ukrainian books, and Google Books goes silent once our daily quota is spent (its refusal is now in the log, once an hour).
+- What readers don't find: `node scripts/search-misses.js [days]` (needs `FLY_API_TOKEN`), part of the morning review
+  (CLAUDE.md). It drops scanners' strings and half-typed words, asks the live search again and looks each one up on book.ua.
 
 ## Google's index (Max 2026-12-01)
 

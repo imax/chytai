@@ -11,6 +11,7 @@
 //     mailed (local runs and the first days on prod).
 //   - the owner (reader id "owner", Max) existed before accounts: WEB_LOGIN_TOKEN's magic link still
 //     signs in as the owner, and the cookie it set before accounts keeps working, so nothing logs him out.
+const about = require("./about");
 const crypto = require("crypto");
 
 const CODE_TTL = 10 * 60 * 1000;
@@ -118,13 +119,20 @@ class Auth {
     const r = this.reader(id);
     if (!r) return null;
     const next = { ...r, ...patch };
-    this.db.prepare("UPDATE readers SET email = ?, username = ?, name = ? WHERE id = ?").run(next.email, next.username, next.name, id);
+    this.db.prepare("UPDATE readers SET email = ?, username = ?, name = ?, verb_form = ? WHERE id = ?").run(next.email, next.username, next.name, next.verb_form || "", id);
     return this.reader(id);
+  }
+  // «Про мене» (about.js).
+  aboutOf(id) {
+    return about.parse(this.reader(id)?.about);
+  }
+  setAbout(id, value) {
+    this.db.prepare("UPDATE readers SET about = ? WHERE id = ?").run(value ? JSON.stringify(value) : null, id);
   }
   // Everything of theirs goes: entries, subscriptions, sessions, follows both ways, the row.
   deleteReader(id) {
     this.db.tx(() => {
-      for (const t of ["entries", "subscriptions", "sessions", "follows", "follow_mails", "visits", "digest_log", "want_mail", "reader_quotes"]) this.db.prepare(`DELETE FROM ${t} WHERE reader = ?`).run(id);
+      for (const t of ["entries", "subscriptions", "sessions", "follows", "follow_mails", "visits", "digest_log", "want_mail"]) this.db.prepare(`DELETE FROM ${t} WHERE reader = ?`).run(id);
       for (const t of ["follows", "follow_mails"]) this.db.prepare(`DELETE FROM ${t} WHERE target = ?`).run(id);
       try {
         this.db.prepare("DELETE FROM tip_mail WHERE reader = ?").run(id); // tipmail.js makes it
@@ -309,7 +317,7 @@ class Auth {
   verify(email, code) {
     // A wrong code a day per address at most FAILS_DAY times, whatever new codes were asked for: six digits
     // can't be guessed in that many tries.
-    if (this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000, { add: false })) return { error: "Забагато невдалих спроб. Напишіть нам: ischenko@gmail.com." };
+    if (this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000, { add: false })) return { error: "Забагато невдалих спроб. Напишіть нам: chytai.org.ua/help." };
     const review = this.reviewCode(email);
     if (review) {
       if (String(code).replace(/\D/g, "") !== review) return this.tooMany(`fail:${email}`, FAILS_DAY, 24 * 3600 * 1000), { error: "Код не підходить." };

@@ -8,6 +8,6 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   each picture from a different book (Max: never one book twice); pictures are `build/landing-*.jpg` (listed in
   `PICTURES`, served by that list; the Dockerfile copies `build/landing-*.jpg`), shot in a local reader with Max's books.
 - «Застосунок для телефона» at the bottom: `POST /api/reader-applink` on the site sends one letter, `web/applink-mail.md`
-  (Max's text, like welcome-mail.md, rendered by `renderLetter`), with the Android link and how to get into TestFlight
-  (reply with the Apple ID). No account: that comes with the first sign-in in the app. Once a day an address, 5 an hour
+  (Max's text, like welcome-mail.md, rendered by `renderLetter`), with the Android link and the App Store link
+  (since 2026-12-30). No account: that comes with the first sign-in in the app. Once a day an address, 5 an hour
   a network address; Max hears of each («Хоче застосунок: …»).

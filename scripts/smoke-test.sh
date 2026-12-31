@@ -19,6 +19,9 @@ LOG="$DIR/server.log"
 JAR="$DIR/cookies"
 fail=0
 
+# As a browser: a slow machine's first page may stand the site still over 3 s, and then robots, plain curl too, get 503.
+curl() { command curl -A "Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0 Safari/537.36" "$@"; }
+
 export CHYTAI_TEST_COVERS=0 # the pages are checked, not their pictures
 if command -v age >/dev/null; then scripts/fetch-test-db.sh "$DIR/data" >/dev/null 2>&1 || echo "smoke: no test copy ($(scripts/fetch-test-db.sh "$DIR/data" 2>&1 | tail -1))"; fi
 mkdir -p "$DIR/data/web"
@@ -88,6 +91,7 @@ check /ask 200
 check /quiz/00000000 404 # Квізи (quiz.js): an unknown quiz is 404
 check /quiz 200
 check /privacy 200
+check /android 200
 check /rules 302
 check "/search?q=%D0%BB%D0%B5%D0%BC" 200
 check /sitemap.xml 200

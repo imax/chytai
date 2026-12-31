@@ -59,13 +59,16 @@ const OVERVIEW_DAILY = 150; // fresh overviews a day on readers' clicks, all rea
 // чи оцінка читачів», plus a backfill over the books already rated): a sweep finds every book with a
 // reader's rating or note and no overview, and a small queue makes them a couple at a time. Its own
 // ceiling a day, so a big Goodreads import or the backfill can't run the bill away in one night.
-const AUTO_DAILY = 250; // Max, 2026-10-23: «давай зменшемо до 150 [на] день»; 2026-10-27: «до 250 книжок на день»; 2026-10-28 one day at 1000 to finish the backfill («давай всі прогонимо сьогодні»)
+// 2026-12-30 (Max: «не так агресивно»): 250 a day was ≈$18, and one ad's Goodreads imports left thousands of books
+// in the queue. The backlog gets 40 a day (≈$3); what a reader rates or wants by hand goes first, up to 60 in all.
+const AUTO_BACKLOG = 40;
+const AUTO_DAILY = 60;
 const AUTO_PARALLEL = 2;
 // The backfill over books rated before the feature is OFF for now (Max, 2026-10-23 08:09: «давай поки не
 // робити авто-backfill … я ще подумаю»); a book gets its overview when a reader rates or notes it from
 // now on. Flip to true to let sweep() run at start and daily.
 // ON since 2026-10-27 07:04 (Max: «передумав, включай бекфіл … коли закінчимо ці 296»): ~1,100 rated books without an
-// overview, queued after the v9 redo (the queue keeps its order), at most AUTO_DAILY a day, ≈$0.16 each.
+// overview. Since 2026-12-30 only books somebody would see it on (worth()), at most AUTO_BACKLOG a day, ≈$0.07 each.
 const BACKFILL = true;
 // Automatic overviews (first rating/note, «Хочу прочитати») are PAUSED while Max tunes the prompt
 // (2026-10-23 15:03: «поки давай вимкнемо backfill»); readers' own clicks and the owner's «Оновити» still work.
@@ -506,22 +509,44 @@ class Advice {
   autoToday() {
     return this.db.prepare("SELECT COUNT(*) AS n FROM overview WHERE by = 'auto' AND created >= ?").get(new Date().toISOString().slice(0, 10)).n;
   }
-  // The backfill: queues every book that needs an overview and starts on them. Meant for start and once
+  // Of those without an overview, the ones worth making by itself (Max 2026-12-30): the page was opened by a person in the
+  // last 30 days (page_views, no robots) or two readers rated the book. Most opened first, then most rated. A book from one
+  // reader's import that nobody opens waits; its page still has the button «Що кажуть про цю книжку?».
+  worth() {
+    const opened = new Map(this.db.prepare("SELECT path, COUNT(DISTINCT visit) AS n FROM page_views WHERE path LIKE '/book/%' GROUP BY path").all().map((r) => [r.path, r.n]));
+    const raters = new Map();
+    for (const [, entries] of this.store.entries) {
+      const mine = new Set();
+      for (const [id, e] of Object.entries(entries)) if (e.status !== "abandoned" && (e.rating != null || e.note)) mine.add(this.store.canonical(id));
+      for (const id of mine) raters.set(id, (raters.get(id) || 0) + 1);
+    }
+    const sum = (ids, f) => ids.reduce((n, id) => n + (f(id) || 0), 0);
+    return this.missing()
+      .map((id) => {
+        const ids = this.family(id);
+        return { id, opened: sum(ids, (x) => opened.get(decodeURIComponent(this.store.href(x)).slice(0, 160))), raters: sum(ids, (x) => raters.get(x)) };
+      })
+      .filter((b) => b.opened || b.raters > 1)
+      .sort((a, b) => b.opened - a.opened || b.raters - a.raters)
+      .map((b) => b.id);
+  }
+  // The backfill: queues every book worth an overview and starts on them. Meant for start and once
   // a day; held back while BACKFILL is off.
   sweep() {
     if (!this.client || !BACKFILL) return 0;
-    const ids = this.missing();
+    const ids = this.worth();
     for (const id of ids) if (!this.queue.has(id)) this.queue.set(id, { fresh: false });
     this.pump();
     return ids.length;
   }
-  // One book, after a reader rated or noted it: queued if it has no overview (nor its translation).
+  // One book, after a reader rated, noted or wanted it: goes before the backlog if it has no overview (nor its translation).
   want(bookId) {
     if (!this.client || !AUTO) return;
     if (!this.store.book(bookId)) this.store.readBook?.(bookId); // a reader's new book, made in the web process (jobs.js)
     const id = this.store.canonical(bookId);
-    if (!this.store.book(id) || isRussian(this.store.book(id)) || this.overviewOf(id) || this.queue.has(id)) return;
-    this.queue.set(id, { fresh: false });
+    if (!this.store.book(id) || isRussian(this.store.book(id)) || this.overviewOf(id) || this.queue.get(id)?.wanted) return;
+    this.queue.delete(id);
+    this.queue = new Map([[id, { fresh: false, wanted: true }], ...this.queue]);
     this.pump();
   }
   // Overviews made with an older prompt, redone with the current one; runs once at start, resumes after a restart.
@@ -544,10 +569,11 @@ class Advice {
   }
   pump() {
     while (this.running < AUTO_PARALLEL && this.queue.size) {
-      const [id, { fresh }] = this.queue.entries().next().value;
+      const [id, { fresh, wanted }] = this.queue.entries().next().value;
       // The daily ceiling is for new overviews; a redo of an existing one is a bounded one-off and passes.
-      if (!fresh && this.autoToday() + this.running >= AUTO_DAILY) {
-        if (!this.capped) this.log(`overview: ${AUTO_DAILY} made by itself today, ${this.queue.size} wait for tomorrow`);
+      const limit = wanted ? AUTO_DAILY : AUTO_BACKLOG;
+      if (!fresh && this.autoToday() + this.running >= limit) {
+        if (!this.capped) this.log(`overview: ${limit} made by itself today, ${this.queue.size} wait for tomorrow`);
         this.capped = true;
         return;
       }

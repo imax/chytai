@@ -52,6 +52,11 @@ class Social {
     const c = this[key];
     return c && c.v === this.store.entriesV && Date.now() - c.at < 5 * 60 * 1000 ? c.value : null;
   }
+  // A reader changed their name or verb form in /settings: their lines are made again now, not in five minutes.
+  readerChanged(rid) {
+    this._rows?.v.delete(rid);
+    this.store.entriesV++;
+  }
   keep(key, value) {
     this[key] = { v: this.store.entriesV, at: Date.now(), value };
     return value;
@@ -245,7 +250,11 @@ class Social {
   }
 
   // Books readers rated 4 or more, with their mean rating: id -> { book, avg }.
+  // Kept a minute even when entries change: with many people rating at once it was counted again on almost every page
+  // (2026-12-30). A book's own page counts its stars apart (stats).
   liked() {
+    if (this._liked && Date.now() - this._liked.at < 60 * 1000 && this._likedLoad === this.store.loadV) return this._liked.value;
+    this._likedLoad = this.store.loadV;
     return this.fresh("_liked") || this.keep("_liked", this.likedNow());
   }
   likedNow() {
@@ -331,7 +340,10 @@ class Social {
   bySeries(list, from = [], { row = null, own = null } = {}) {
     const s = this.store;
     const used = new Set(from.map((id) => s.cycleKey(id)).filter(Boolean));
-    const seen = new Set(from.map((id) => s.canonical(id)));
+    const seen = new Set();
+    // A book and its translation are one work: «The Goldfinch» stood right above «Щиголь» (Max's bot, 2026-12-30).
+    const see = (id) => [id, ...(s.translations?.get(id) || [])].forEach((i) => seen.add(s.canonical(i)));
+    from.forEach((id) => see(s.canonical(id)));
     const out = [];
     for (const x of list) {
       const id = row ? x.book.id : x;
@@ -340,7 +352,7 @@ class Social {
       const key = s.cycleKey(start);
       if (key && used.has(key)) continue;
       if (key) used.add(key);
-      seen.add(start);
+      see(start);
       out.push(start === s.canonical(id) ? x : row ? row(start, x) : start);
     }
     return out;

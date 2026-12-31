@@ -480,9 +480,9 @@
     });
     ta.addEventListener("blur", () => setTimeout(close, 150));
   }
-  // The heart under a reader's note: sent in the background; without an answer the form goes the plain way.
+  // «Корисно» under a reader's note: sent in the background; without an answer the form goes the plain way.
   document.addEventListener("submit", async (e) => {
-    const f = e.target.closest("form.like");
+    const f = e.target.closest("form.helpful-form");
     if (!f) return;
     e.preventDefault();
     const b = f.querySelector("button");
@@ -493,7 +493,7 @@
     if (r?.out) return f.submit();
     if (!r) return;
     b.setAttribute("aria-pressed", String(r.mine));
-    b.querySelector("span").textContent = r.n || "";
+    b.querySelector("[data-n]").textContent = r.n ? ` · ${r.n}` : "";
   });
   // Reactions under a Club answer: sent in the background, the row redrawn from the answer.
   document.addEventListener("submit", async (e) => {
@@ -964,12 +964,20 @@ document.addEventListener("click", (e) => {
 {
   const notes = [...document.querySelectorAll("[data-note]")];
   const measure = () => {
+    // The one a feed's link leads to (#note-<nick>) comes open.
+    // By the address: `:target` may not be set yet when this first runs.
+    const linked = notes.find((n) => n.parentElement.id && `#${n.parentElement.id}` === location.hash);
+    if (linked) {
+      linked.classList.add("open");
+      linked.nextElementSibling.hidden = true;
+    }
     for (const n of notes) if (!n.classList.contains("open")) n.nextElementSibling.hidden = n.scrollHeight <= n.clientHeight + 2;
   };
   if (notes.length) {
     measure();
     document.fonts?.ready.then(measure);
     addEventListener("resize", measure);
+    addEventListener("hashchange", measure);
     for (const n of notes)
       n.nextElementSibling.addEventListener("click", (e) => {
         n.classList.add("open");
