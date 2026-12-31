@@ -4263,8 +4263,23 @@ function homeLab(used = new Set()) {
   const best = works.filter((w) => w.rated.length >= 8 && w.avg >= 4.5 && !isRussian(w.book) && !/[ыэъё]|Цветы/i.test(w.book.title) && has(w.book)).sort((a, b) => b.avg - a.avg || b.rated.length - a.rated.length).filter((w) => !authors.has(w.book.author) && authors.add(w.book.author));
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
   const fresh = auth.readers().filter((r) => !r.noindex && r.created >= since).map((r) => { const rows = social.of(r.id); const notes = rows.filter((x) => x.entry.note && good(x.entry.note) && x.entry.rating >= 4.5 && store.book(x.id)?.cover).sort((a, b) => Math.abs(para(a.entry.note).length - 150) - Math.abs(para(b.entry.note).length - 150)); return { reader: pub(r), read: rows.filter((x) => x.entry.status === "read").length, notes: rows.filter((x) => x.entry.note).length, pick: notes[0] && { ...notes[0], book: store.book(notes[0].id) }, covers: social.shelfBooks ? social.shelfBooks(r.id, 60).filter(has).slice(0, 5) : [] }; }).filter((r) => r.pick && r.read >= 10).sort((a, b) => b.notes - a.notes);
+  // Fresh reviews: written on the site, or brought by an import (then its day is the import's), one a reader, 3 stars and up.
+  const imp = new Map(store.db.prepare("SELECT reader, max(at) at FROM shelf_imports GROUP BY reader").all().map((r) => [r.reader, r.at]));
+  const cut = new Date(Date.now() - 30 * 864e5).toISOString();
+  const byR = new Map();
+  for (const x of social.all()) {
+    const e = x.entry;
+    if (x.reader.noindex || !e.note || !good(e.note) || (e.rating != null && e.rating < 3) || !has(store.book(x.id))) continue;
+    const own = (e.updated || "").length > 10;
+    const at = own ? e.updated : imp.get(x.reader.id) || "";
+    if (at < cut) continue;
+    const c = { ...x, at, own, book: store.book(x.id) }, p = byR.get(x.reader.id);
+    if (!p || (own && !p.own) || (own === p.own && (own ? at > p.at : Math.abs(para(e.note).length - 180) < Math.abs(para(p.entry.note).length - 180)))) byR.set(x.reader.id, c);
+  }
+  const reviews = [...byR.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).map((x) => ({ ...x, covers: social.shelfBooks(x.reader.id, 60).filter((b) => has(b) && b.id !== x.book.id).slice(0, 4) }));
+  console.log("fresh30", reviews.length, reviews.map((r) => [r.reader.name, r.book.title, r.entry.rating, r.own, r.at.slice(0, 16), para(r.entry.note).slice(0, 90)].join(" | ")).join("\n"));
   console.log("lab", { duels: duels.length, best: best.length, fresh: fresh.length }, duels.map((d) => d.book.title), fresh.map((r) => r.reader.name + r.notes));
-  return { duels, best: best.slice(0, 6), fresh: fresh.slice(0, 3) };
+  return { reviews, duels, best: best.slice(0, 6), fresh: fresh.slice(0, 3) };
 }
 app.get("/new", (req, res) => res.redirect(301, req.query.f ? `/?${new URLSearchParams({ f: String(req.query.f) })}` : "/"));
 app.get("/popular", (req, res) => res.redirect(301, "/")); // «Популярне» became the homepage (Max, 2026-10-28)
