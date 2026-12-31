@@ -55,6 +55,5 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the card went up twice. A tap on the field also focuses it with `preventScroll`, so the page stays where it is.
 - Dragging the sheet «Пояснення і нотатки» by its head: only `transform` moves while the finger does, on a sheet already
   at its tallest; the height (`--panel-top`) is set once, at the end. A new height at each move was a full layout and jerky.
-- A request to translate («переклади англійською») gets only the translation, in the language named (system prompt in
-  src/ai.js, 2026-12-31). A rule «answer the reader's question and stop» was out for a few hours the same day and taken
-  back: Max often writes «Лол» or «Гг» in the field and expects the usual explanation.
+- The explanation prompt is not changed blind (Max 2026-12-31): live answers before and after first, his OK, then main. That
+  day a rule «a request to translate gets only the translation» was added and taken out: «Переклад» does that.
