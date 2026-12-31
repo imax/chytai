@@ -1400,5 +1400,55 @@
     ],
     "wanted": true,
     "source": "https://www.gutenberg.org/ebooks/84"
+  },
+  {
+    "name": "coleridge-the-rime-of-the-ancient-mariner.epub",
+    "title": "The Rime of the Ancient Mariner",
+    "authors": "Samuel Taylor Coleridge",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/151"
+  },
+  {
+    "name": "wilde-salome.epub",
+    "title": "Salome",
+    "authors": "Oscar Wilde",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/62233"
+  },
+  {
+    "name": "scott-scotts-last-expedition.epub",
+    "title": "Scott's Last Expedition",
+    "authors": "Robert Falcon Scott",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/11579"
+  },
+  {
+    "name": "london-the-little-lady-of-the-big-house.epub",
+    "title": "The Little Lady of the Big House",
+    "authors": "Jack London",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/6455"
+  },
+  {
+    "name": "curwood-nomads-of-the-north.epub",
+    "title": "Nomads of the North",
+    "authors": "James Oliver Curwood",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/4704"
   }
 ]
