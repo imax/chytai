@@ -1565,6 +1565,13 @@ app.post("/api/reader-want", (req, res) => {
     const s = social.stats(bid);
     return { reviews: list.slice(0, 20).map(([r, text]) => reviewOut(r, r.entry, text)), ...(s.rated ? { rated: { avg: s.avg, n: s.rated } } : {}) };
   };
+  // A card's «Читають разом» (Max 2027-01-01, social.together): what this book's readers have read too, without what
+  // the reader has read or given up; few shared readers = none.
+  const nearOf = (bid) => {
+    const done = (b) => [b.id, ...(store.translations?.get(store.canonical(b.id)) || [])].some((i) => ["read", "reading", "abandoned"].includes(store.entry(id, store.canonical(i))?.status));
+    const list = social.together(bid, { skip: done }).map((b) => workFor({ user: auth.reader(id) }, b));
+    return list.length ? { near: list.map((b) => ({ title: b.title, author: b.author || "", cover: readerCover(b.cover), href: `${SITE}${store.href(b.id)}`, ...bookYearLine(b) })) } : {};
+  };
   const rows = hrefs ? hrefs.map(byHref).filter(Boolean) : store.library(id).filter((r) => r.status === "want" && !r.kids).slice(0, 300);
   // «Бібліотеки» (Max 2026-11-25): the branches the reader picked in the reader ({lib, branch}, 5 at most); each book
   // says which of them hold it, from the cache only (libraries.picked), and the books not asked yet are asked in the
@@ -1596,7 +1603,7 @@ app.post("/api/reader-want", (req, res) => {
     const libAll = libBook.has(r.id) ? libraries.pickedAll(store.db, libBook.get(r.id), picks) : [];
     const lib = libAll.filter((l) => l.state !== "none");
     const libNone = libAll.filter((l) => l.state === "none").map((l) => l.branch);
-    return { id: store.canonical(r.id), title: book.title, author: book.author || "", ...bookYearLine(book), cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), search: pages.shopSearch(book), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status, ...reviewsOf(r.id) } : {}), ...(r.memo ? { memo: r.memo } : {}) };
+    return { id: store.canonical(r.id), title: book.title, author: book.author || "", ...bookYearLine(book), cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), search: pages.shopSearch(book), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status, ...reviewsOf(r.id), ...(hrefs.length === 1 ? nearOf(r.id) : {}) } : {}), ...(r.memo ? { memo: r.memo } : {}) };
   });
   if (!picks.length) return res.json({ books, shops: shopKinds, places: placesOut });
   const list = [...libBook.values()];

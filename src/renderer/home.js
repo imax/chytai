@@ -1609,6 +1609,14 @@
     if (html) d.querySelector(".pf-card").insertAdjacentHTML("afterend", html);
     M?.rated?.(data.book);
   }
+  // A book of the card's «Читають разом» opens its own card in the same sheet.
+  $("#paper-found").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-near]");
+    const b = btn && window.Mentions?.nearBook?.(Number(btn.dataset.near));
+    if (!b) return;
+    $("#paper-found").scrollTop = 0;
+    catalogCard(null, b);
+  });
   $("#paper-found").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-free-take]");
     if (!btn) return;

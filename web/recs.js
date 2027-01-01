@@ -55,23 +55,33 @@ class Recs {
     const t0 = Date.now();
     const s = this.store;
     const users = []; // [[work, weight]] per reader, latest first
+    const had = []; // Map(work -> weight) per reader: only what they read or are reading, for together()
+    const by = new Map(); // work -> indexes in `had`
     const readers = new Map(); // work -> readers with a signal
     for (const [rid, entries] of s.entries) {
       if (!this.ok(rid)) continue;
       const list = [];
       const seen = new Set();
+      const mine = new Map();
       const rows = Object.entries(entries).sort((a, b) => ((b[1].updated || b[1].added || "") > (a[1].updated || a[1].added || "") ? 1 : -1));
       for (const [id, e] of rows) {
         if (exclude?.(rid, id)) continue;
         const w = signal(e);
-        if (!w) continue;
+        // Read and rated 3 or less is still read, so it counts for together() with little weight.
+        const low = !w && e.rating != null && !e.kids && e.status !== "abandoned";
+        if (!w && !low) continue;
         const k = this.work(id);
         if (seen.has(k)) continue;
         const book = s.book(k);
         if (!book || this.skipBook(book)) continue;
+        if (low || e.status !== "want" || e.rating != null) mine.set(k, Math.max(mine.get(k) || 0, w || 0.2));
+        if (low) continue;
         seen.add(k);
         list.push([k, w]);
       }
+      if (!mine.size && !list.length) continue;
+      for (const k of mine.keys()) (by.get(k) || by.set(k, []).get(k)).push(had.length);
+      had.push(mine);
       if (!list.length) continue;
       users.push(list);
       for (const [k] of list) readers.set(k, (readers.get(k) || 0) + 1);
@@ -102,7 +112,7 @@ class Recs {
       list.sort((x, y) => y[1] - x[1]);
       near.set(a, list.slice(0, NEIGHBOURS));
     }
-    return { at: Date.now(), v: s.entriesV, near, readers, users: users.length, ms: Date.now() - t0 };
+    return { at: Date.now(), v: s.entriesV, near, readers, had, by, users: users.length, ms: Date.now() - t0 };
   }
 
   // Books close to these (ids, or [id, weight]): [{ id, score, because }] best first, the seeds and `skip` left out.
@@ -120,6 +130,34 @@ class Recs {
         if (sim * w > x.best) (x.best = sim * w), (x.because = k);
       }
     return [...score.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+  }
+
+  // «Читають разом» (Max 2027-01-01): what the readers of this one book have read too, [{ id, co }] best first.
+  // Only real overlap: three shared readers, or two when the genres are close (`alike(a, b)`, 0–1); nothing else
+  // fills the list, so a book few have read gives few or none. Close genres also lift a book in the order.
+  together(id, { alike = () => 0, model = null } = {}) {
+    const m = model || this.get();
+    const a = this.work(id);
+    const rs = m.by.get(a) || [];
+    const sum = new Map(); // work -> [co, weight]
+    for (const r of rs) {
+      const mine = m.had[r];
+      const wa = mine.get(a);
+      for (const [b, wb] of mine) {
+        if (b === a) continue;
+        const x = sum.get(b);
+        if (x) x[0]++, (x[1] += wa * wb);
+        else sum.set(b, [1, wa * wb]);
+      }
+    }
+    const out = [];
+    for (const [b, [co, w]] of sum) {
+      if (co < 2) continue;
+      const g = alike(a, b);
+      if (co < 3 && g < 0.4) continue;
+      out.push({ id: b, co, score: (w / Math.sqrt(rs.length * m.by.get(b).length)) * (co / (co + SHRINK)) * (1 + g) });
+    }
+    return out.sort((x, y) => y.score - x.score);
   }
 
   // For a reader: seeds are their own books with a signal, newest first (up to 50).

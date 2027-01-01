@@ -407,6 +407,21 @@ class Social {
     return shuffle([...this.liked().values()].filter((x) => x.avg >= 4.5 && tagsOf(x.book).length && x.book.cover)).slice(0, 3).map((x) => x.book);
   }
 
+  // «Читають разом» (recs.js together): up to `limit` books, one a series, or none when fewer than three came out.
+  // `skip(book)` then leaves out what the reader has already read.
+  together(id, { limit = 6, skip = null } = {}) {
+    const genres = new Map();
+    const of = (x) => genres.get(x) || genres.set(x, new Set(tagsOf(this.store.book(x)))).get(x);
+    const alike = (a, b) => {
+      const [x, y] = [of(a), of(b)];
+      if (!x.size || !y.size) return 0;
+      return [...x].filter((t) => y.has(t)).length / Math.sqrt(x.size * y.size);
+    };
+    const near = this.recs.together(id, { alike }).slice(0, limit * 6).map((x) => x.id);
+    const out = this.bySeries(near, [id]).map((i) => this.store.book(i)).filter(Boolean);
+    return out.length >= 3 ? (skip ? out.filter((b) => !skip(b)) : out).slice(0, limit) : [];
+  }
+
   // «Читали це, сподобалось і це»: what the readers who liked these books rated 4,5 or more, most
   // shared first; topped up with similar books.
   alsoLiked(ids, { limit = 4, skip = new Set() } = {}) {
