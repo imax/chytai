@@ -1044,8 +1044,8 @@ app.get("/sw.js", (_req, res) => {
   res.type("application/javascript").send(serviceWorker.source);
 });
 
-// A file of the reader past an old service worker, which answers its own copy for every other address (web-bridge.js
-// `bringFiles`). Only the worker's own list; the file's address then asks for the sign-in as always.
+// A file of the reader past an old service worker: only the versions of 2027-01-01 ask (they bring the next one by
+// themselves, without a button), so it can go once no device runs them. Only the worker's own list; the file's address then asks for the sign-in as always.
 app.get("/api/reader-file", (req, res) => {
   const file = String(req.query.path || "");
   if (!serviceWorker.assets.includes(file)) return res.status(404).end();

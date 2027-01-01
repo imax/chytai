@@ -53,19 +53,18 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   queue. `keepQueue` in renderer.js: one loading a chapter, a removed one answers, a cut jump goes again.
   Try: `rendition.display("x.xhtml")`, `manager.update()` while its view isn't `displayed`, scroll, look at `rendition.q`.
 
-- Reader's new version comes by itself, no button (Max 2027-01-01; «● Є нова версія» was on Мої книжки 2026-11-20 –
-  2026-12-31). sw.js installs it after a deploy; it takes over while the page is hidden, or on «Мої книжки» at the top of
-  the page, nothing open or being typed and nothing touched for 5 s (`calm`, a `tick` each second while one waits). Never
-  over a book on screen, never, hidden or not, over `unsaved()`: words typed in any field and not sent (`typed`; a new
-  field is covered by itself, one whose text stays after it was saved needs a `typed.delete`), a file or photo being picked,
-  dictation, an explanation or change on its way, `Scratch.unsent` / `Paper.unsent` (drafts kept in memory). «Прочитано»
-  keeps its own draft. A version another tab took over (`stale`) reloads the same way. The
-  settings keep «Версія від … · Оновити» (`#set-update`: asks the server, waits for the install, reloads). A visible page looks for a new version on focus and every 5 min. `window.chytaiUpdate` in web-bridge.js (`ready`, `apply`, `check`, `version`); sw.js answers
+- Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
+  takes over by itself when the page is hidden, unless something is `unsaved()` there (2027-01-01: a half-written note was
+  lost): words typed in any field and not sent (a field whose text stays after it was saved needs a `typed.delete`), a file or
+  photo being picked, dictation, an explanation or change on its way, `Scratch.unsent` / `Paper.unsent`. While it waits (`body.update-ready`), Мої книжки shows a filled «● Є нова
+  версія» button by the phone header's avatar and at the top of the computer's panel (`.r-upd`, Max's variant A,
+  like Chrome: seen at once, never at a page's bottom or only in settings); a tap reloads on the new version. The
+  settings keep «Версія від … · Оновити» (`#set-update`: asks the server, waits for the install, reloads). A new version another tab or window took over while this page stayed on screen also shows the button (`stale`; a tap reloads; Max 2026-11-26, a desktop window ran the day before's scripts), and a visible page looks for a new version on focus and every 30 min. Both on `window.chytaiUpdate` in web-bridge.js (`ready`, `apply`, `check`, `version`); sw.js answers
   the message «version» with its hash and `BUILT` (the first start of that hash, `DATA_DIR/sw-versions.json`, so a
   restart serves the same sw.js). Which version a device runs: the page posts `/api/sw-state` 20 s after a load (and sw.js when an install fails); the reader's Fly log has «sw: owner iphone-app now=<hash> [waiting=… | FAILED …]». The page also asks the server's /sw.js itself (`compare`: on load at 20 s, on focus at most every 2 min, «Оновити»):
   WebKit left register() / update() / unregister() unsettled (Playwright's WebKit always; Max's iPhone 2026-11-28:
   «Оновити» did nothing, a restart did), so `reg` comes from getRegistration() too, and a newer server version sets
-  `newer`; with no worker of it 10 s later, or one that doesn't take over (Chromium waits while the old one has a request hanging), the page brings all the new files itself, whatever is on screen (`bringFiles`, past the old worker by `/api/reader-file?path=`), and once hidden or `calm` puts them in the old worker's cache and reloads (`putFiles`). `bringIn` («Оновити» only) asks update(), waits 8 s for a waiting worker, else deletes the old worker's cache
+  `newer` (the button). `bringIn` asks update(), waits 8 s for a waiting worker, else deletes the old worker's cache
   `chytai-<its version>` and reloads: that worker then serves the server's new files (`chytai:fresh` in localStorage
   says which version the page runs). The log line adds `files=`, `server=` and `NO-REG`.
   / answers `X-Reader-Version`: a worker that lacks / in its cache (installed while / was the landing) and gets a page of

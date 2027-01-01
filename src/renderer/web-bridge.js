@@ -759,12 +759,11 @@
   // the book being read never mixes two versions of the scripts.
   if ("serviceWorker" in navigator) {
     let reg = null;
-    // A new version comes by itself (Max 2027-01-01: «чи можна просто оновлювати»; a button «Є нова версія» before):
-    // while the page is hidden, or on «Мої книжки» once nothing was touched for CALM ms (`calm`), never over a book on
-    // screen and never over `unsaved` words.
+    // A new version that is on the device and waits: the page says so on Мої книжки («Є нова версія · Оновити»,
+    // renderer.js). Max 2026-11-20: on the phone the old version stayed until he killed the app, at a guess.
     // `stale`: a new version took over while this page was on screen (another tab or window swapped it in), so the
     // page runs yesterday's scripts until it reloads. A desktop window that never hides waited for that for a day
-    // with no button (Max 2026-11-26: a topic's counts from the day before), so it takes it on «Мої книжки» like a waiting version.
+    // with no button (Max 2026-11-26: a topic's counts from the day before), so it says so like a waiting version.
     // `newer`: the server has another version than the one this page runs, and the browser hasn't brought it in.
     // Max 2026-11-28: on the iPhone «Оновити» did nothing, only a restart of the app found the new version. WebKit
     // left the service worker's own calls hanging or answering before the new worker showed (register(), update()
@@ -772,85 +771,13 @@
     let stale = false;
     let newer = false;
     const ready = () => stale || newer || !!(reg?.waiting && navigator.serviceWorker.controller);
-    const CALM = 5000;
-    let touched = Date.now();
-    for (const ev of ["pointerdown", "pointermove", "touchmove", "keydown", "wheel", "scroll", "input", "focus"]) addEventListener(ev, () => (touched = Date.now()), { capture: true, passive: true });
-    const calm = () =>
-      document.visibilityState === "visible" &&
-      Date.now() - touched > CALM &&
-      document.body.classList.contains("library-open") &&
-      document.querySelector("#shell:not(.panel-open)")?.dataset.page === "home" &&
-      (document.getElementById("home")?.scrollTop || 0) < 50 &&
-      !document.getElementById("r-pq")?.value &&
-      !document.documentElement.classList.contains("reopening") &&
-      !document.querySelector("dialog[open], .tour, #notice.busy:not(.hidden)") &&
-      !document.activeElement?.matches?.("input, textarea, select") &&
-      !unsaved();
-    // `newer` with no worker of it waiting 10 s later (WebKit, above), or one that doesn't take over: the page brings
-    // the files itself, whatever is on screen (`bringFiles`), and once it is hidden or `calm` puts them in place of the
-    // old worker's (`putFiles`), which then serves the new version, offline too. All are here before the first is
-    // replaced, so a network lost halfway changes nothing. `chytai:fresh` says which version they are (`runs`).
-    // Brought ahead because someone going between the app and others is never calm for long (Max's iPhone stayed 25
-    // minutes behind, 2027-01-01), and a hidden iPhone page has only a few seconds.
-    let newerAt = 0;
-    let bringing = false;
-    let brought = null; // { own, version, built, files } ready to be put
-    let swapAt = 0; // a waiting worker was asked to take over: Chromium holds it back while the old one has a request hanging
-    const bringFiles = async () => {
-      const own = await versionOf(navigator.serviceWorker.controller);
-      const text = await fetch("/sw.js", { cache: "no-store" }).then((r) => (r.ok ? r.text() : ""));
-      const version = text.match(/const VERSION = "(\w+)"/)?.[1];
-      const list = JSON.parse(text.match(/const ASSETS = (\[.*\]);/)?.[1] || "[]");
-      if (!own?.version || !version || !list.includes("/")) return;
-      const files = await Promise.all(
-        list.map(async (url) => {
-          const res = await fetch(`/api/reader-file?path=${encodeURIComponent(url)}`, { cache: "no-cache" });
-          const right = res.ok && new URL(res.url).pathname === url && !res.headers.get("X-Chytai-Landing") && (url !== "/" || res.headers.get("X-Reader-Version") === version);
-          if (!right) throw new Error(`${url} ${res.status}`);
-          return [url, new Response(await res.blob(), { headers: res.headers })];
-        }),
-      );
-      if ((await serverVersion())?.version !== version) return; // deployed again meanwhile
-      brought = { own: own.version, version, built: text.match(/const BUILT = "([^"]*)"/)?.[1] || "", files };
-    };
-    const putFiles = async () => {
-      const { own, version, built, files } = brought;
-      brought = null;
-      localStorage.setItem("chytai:fresh", localStorage.getItem("chytai:fresh") || "null"); // no storage: it throws here, or the page would reload for ever
-      const cache = await caches.open(`chytai-${own}`);
-      // The page goes first and comes last: cut short in between, the worker asks the server for it and, as it is of
-      // another version, drops the mixed files (sw.js, X-Reader-Version).
-      await cache.delete("/");
-      await Promise.all(files.map(([url, res]) => url !== "/" && cache.put(url, res)));
-      await cache.put("/", files.find(([url]) => url === "/")[1]);
-      localStorage.setItem("chytai:fresh", JSON.stringify({ sw: own, version, built }));
-      // Came back to the screen meanwhile: the page waits like one another tab swapped.
-      (stale = true), (reloadWhenHidden = true);
-      if (document.hidden) reloadNow();
-    };
-    const putNow = () => brought && putFiles().catch((err) => console.warn("new version", err.message));
-    document.addEventListener("visibilitychange", () => (touched = Date.now()));
-    let ticking = null;
-    const tick = () => {
-      const late = (newer || reg?.waiting) && Date.now() - newerAt > 10000 && (!reg?.waiting || (swapAt && Date.now() - swapAt > 20000));
-      if (late && !brought && !bringing && !stale && navigator.onLine && document.visibilityState === "visible") {
-        bringing = true;
-        bringFiles()
-          .catch((err) => console.warn("new version", err.message))
-          .finally(() => ((bringing = false), (newerAt = Date.now() + 50000))); // not now: again in a minute
-      }
-      if (!calm()) return;
-      if (stale) return location.reload();
-      if (brought) return putNow();
-      if (reg?.waiting && (!swapAt || Date.now() - swapAt < 20000)) swap(); // then `stale`: the next tick reloads
-    };
-    const tell = () => ready() && (ticking ??= setInterval(tick, 1000));
+    const tell = () => ready() && document.dispatchEvent(new Event("chytai:update"));
     const watch = (w) => w?.addEventListener("statechange", () => w.state === "installed" && (tell(), whenIdle(), swapNow && swap()));
-    const swap = () => reg?.waiting && ((swapAt ||= Date.now()), reg.waiting.postMessage("skipWaiting"));
+    const swap = () => reg?.waiting?.postMessage("skipWaiting");
     // Only while the page is hidden. «No book open» was not enough: the check runs when the app comes
     // back to the front, and a new version found a few seconds later took over while a book was still
     // loading, so its text showed for a second and the page reloaded to white (Max, 2026-11-02).
-    const whenIdle = () => document.hidden && !unsaved() && (brought ? putNow() : swap());
+    const whenIdle = () => document.hidden && !unsaved() && swap();
     const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(r, ms))]);
     // The version the server serves now, straight from its sw.js (never cached: /sw.js is the server's, sw.js lets it
     // through). null = no answer.
@@ -875,14 +802,14 @@
       }
       return mine;
     };
-    // Is the server's version another than this page's? Sets `newer` (its version) when it is.
+    // Is the server's version another than this page's? Sets `newer` (and the button) when it is.
     let looked = 0;
     const compare = async () => {
       looked = Date.now();
       const [there, mine] = await Promise.all([serverVersion(), versionOf(navigator.serviceWorker.controller).then(runs)]);
       if (!there) return "offline";
       if (!mine?.version || there.version === mine.version) return "none";
-      if (!newer) (newer = there.version), (newerAt = Date.now()), tell();
+      if (!newer) (newer = true), tell();
       return "newer";
     };
     // A reload after the server's version was seen: the page takes the new worker as soon as it is installed.
@@ -895,7 +822,6 @@
         return false;
       }
     })();
-    if (swapNow) setTimeout(() => (swapNow = false), 15000); // later the reader may be in a book already: the calm way
     const use = (r) => {
       if (!r || reg) return;
       reg = r;
@@ -916,16 +842,16 @@
     // The browser looks for a new sw.js only on a navigation, and the app never navigates: the
     // page lives for days. So the check is made whenever the app goes to the background or comes
     // back, and when the network returns; a version found in the background takes over there.
-    // The server is asked too (at most every 2 minutes), so a version the browser misses is seen too.
+    // The server is asked too (at most every 2 minutes), so the button shows even when the browser misses it.
     const check = () => {
       reg?.update().catch(() => {});
       if (navigator.serviceWorker.controller && !ready() && Date.now() - looked > 120000) compare();
     };
     document.addEventListener("visibilitychange", () => (check(), whenIdle()));
     window.addEventListener("online", check);
-    // A computer's window may never hide, a phone's reader may stay on screen: looked for on focus and every 5 minutes too.
+    // A computer's window may never hide: looked for on focus and every 30 minutes while on screen too.
     window.addEventListener("focus", check);
-    setInterval(() => document.visibilityState === "visible" && check(), 5 * 60 * 1000);
+    setInterval(() => document.visibilityState === "visible" && check(), 30 * 60 * 1000);
     // Which version this device runs and what waits, once a load, 20 s in (server log «sw: …»; 2026-11-20: Max's
     // iPhone showed the old reader after many restarts, and nothing told why).
     setTimeout(async () => {
@@ -934,7 +860,7 @@
       const body = JSON.stringify({ v: own?.version || "old", files: mine !== own ? mine?.version : "", waiting: next?.version || (reg?.waiting ? "old" : ""), installing: reg?.installing?.state || "", server: there?.version || "", reg: reg ? "" : "none" });
       fetch("/api/sw-state", { method: "POST", body, keepalive: true }).catch(() => {});
       looked = Date.now();
-      if (there && mine?.version && there.version !== mine.version && !newer) (newer = there.version), (newerAt = Date.now()), tell();
+      if (there && mine?.version && there.version !== mine.version && !newer) (newer = true), tell();
     }, 20000);
     let hadController = !!navigator.serviceWorker.controller;
     let reloadWhenHidden = false;
@@ -942,8 +868,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       // The new version takes over with a reload, never in front of the reader's eyes, unless they asked for it.
       if (hadController && swapNow) return location.reload();
-      if (hadController) (reloadWhenHidden = true), (stale = true), tell();
       if (hadController && document.hidden) reloadNow();
+      else if (hadController) (reloadWhenHidden = true), (stale = true), tell();
       hadController = true;
     });
     document.addEventListener("visibilitychange", () => document.hidden && reloadWhenHidden && reloadNow());
@@ -978,7 +904,7 @@
       }
       location.reload();
     };
-    // «Оновити» in the settings (renderer.js).
+    // «Оновити» on Мої книжки and in the settings (renderer.js).
     window.chytaiUpdate = {
       ready,
       version: () => versionOf(navigator.serviceWorker.controller).then(runs),
