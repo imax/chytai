@@ -412,10 +412,19 @@ class Social {
   together(id, { limit = 6, skip = null } = {}) {
     const alike = this.alike();
     const list = (wants) => this.bySeries(this.recs.together(id, { alike, wants }).slice(0, limit * 6).map((x) => x.id), [id]).map((i) => this.store.book(i)).filter(Boolean);
-    let out = list(false);
+    // What Claude kept of these readers' shelves comes first (the pass `together`, catalogpasses.js, Max 2027-01-01).
+    const picked = this.picked(id);
+    let out = picked.length >= 3 ? picked : list(false);
     // Few have read it: «Хочу прочитати» counts too (Max 2027-01-01, «Нацисти-мільярдери»: one reader, three want it).
     if (out.length < 3) out = list(true);
+    if (picked.length && picked.length < 3) out = this.bySeries([...picked, ...out].map((b) => b.id), [id]).map((i) => this.store.book(i)).filter(Boolean);
     return out.length >= 3 ? (skip ? out.filter((b) => !skip(b)) : out).slice(0, limit) : [];
+  }
+  picked(id) {
+    const k = this.recs.work(id);
+    const row = this.store.db.prepare("SELECT answer FROM ai_answer WHERE pass = 'together' AND id > ? AND id < ? ORDER BY at DESC LIMIT 1").get(`${k}|`, `${k}}`);
+    const ids = row ? JSON.parse(row.answer).ids || [] : [];
+    return this.bySeries(ids.map((i) => this.store.canonical(i)), [id]).map((i) => this.store.book(i)).filter((b) => b && !isRussian(b));
   }
   // How close two books' genres are, 0–1.
   alike() {

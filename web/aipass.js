@@ -154,6 +154,7 @@ class AiPass {
       save();
       this.allRunning = false;
     }
+    if (this.quiet) return false; // the pages read its answers from the table themselves
     return todo.length > 0 || !!st.applied; // nothing to ask: no reload of the site, no line on /admin/jobs
   }
 

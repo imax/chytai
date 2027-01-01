@@ -156,7 +156,7 @@ class Recs {
   // Only real overlap: three shared readers, or two when the genres are close (`alike(a, b)`, 0–1); nothing else
   // fills the list, so a book few have read gives few or none. Close genres also lift a book in the order.
   // `wants`: «Хочу прочитати» counts too, then only books of close genres (for books few have read yet).
-  // `least`: shared readers a pair needs (the trial `together` asks Claude to choose among pairs of one).
+  // `least`: shared readers a pair needs (the pass `together` lets Claude choose among pairs of one).
   together(id, { alike = () => 0, wants = false, least = 2, model = null } = {}) {
     const m = model || this.get();
     const a = this.work(id);

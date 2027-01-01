@@ -555,85 +555,49 @@ Each book: «ukrainian_title» as published in Ukrainian (empty when you don't k
       },
     },
     {
-      // Max 2027-01-01: «Якщо немає оцінок, щоб рекомендувати Читають разом, може давай питати Haiku? Та й навіть якщо є».
-      // A trial only, no `apply`: 48 books, 12 each that nobody has, one reader has, with a thin row and with a good one. Two answers
-      // in one call: which books of our readers' shelves (even one shared reader) fit, and what Haiku adds from memory.
+      // «Читають разом» (Max 2027-01-01: «питати Haiku», «дивитися на полицю читача», chose «Полиці + Haiku»): of the books that
+      // stand on our readers' shelves with this one, one shared reader being enough, Haiku keeps those that truly go with it.
+      // Only real shelves, nothing from its memory: a third of what it named itself was not in the catalog, some not real at all.
+      // social.together reads the answers from ai_answer by itself, so a run needs no reload of the site (`quiet`).
       key: "together",
       name: "Читають разом",
       size: 48,
+      parallel: 12,
       maxTokens: 4096,
-      what: "Проба: що Haiku вибрав би з полиць наших читачів і що додав би сам. На сайті нічого не змінює.",
+      quiet: true,
+      what: "З книжок, що стоять на полицях читачів поруч із цією, Haiku лишає ті, що справді до неї пасують.",
       system: `You choose books for the «Читають разом» (read together) row on a book's page on Chytai, a Ukrainian book site: books that people who enjoy this one usually read and enjoy as well. A reader has this book open and wonders what to read next to it or after it.
-You get the book and, when there is one, a numbered list «From readers' shelves»: books that stand on the shelves of our readers together with this one. Many of them are there by chance.
-«picks»: the numbers of the listed books that truly go well with this one, the best first, at most 8. Leave out the chance neighbours: a famous book that everybody has read is not a match by itself. An empty list is a fine answer.
-«books»: up to 12 more books from your own knowledge that are not in the list, the best first.
-What goes together: the same kind of pleasure or the same interest, such as close subject, mood, setting, kind of story, the same literary circle or the same question. For a children's book, books for the same age; for a practical or professional book, books the same professional reads. For Kerouac's «On the Road»: «Fear and Loathing in Las Vegas», «Steppenwolf», «The Catcher in the Rye», «Howl».
-Rules for «books».
-- We show only books our catalog has: mostly books published in Ukrainian, Ukrainian classics and contemporary Ukrainian authors, and well-known books in English. Include books translated into Ukrainian and Ukrainian books wherever they truly fit.
-- No other books by this author, no other volumes of its series, no other edition, retelling or adaptation of it. At most one book by any author. No books by Russian authors. No erotica.
-- Only real books you are sure of, with the right author. Fewer good ones are better than twelve.
-- When you are not sure which book this is and its description doesn't tell you, set «known» to false and leave «books» empty.
-Each book: «ukrainian_title» as published in Ukrainian (empty when you don't know of a translation), «title» in the original language, «author» as on the Ukrainian edition when there is one, else in the original.`,
-      schema: {
-        type: "object",
-        properties: {
-          known: { type: "boolean" },
-          picks: { type: "array", items: { type: "integer" } },
-          books: { type: "array", items: { type: "object", properties: { ukrainian_title: { type: "string" }, title: { type: "string" }, author: { type: "string" } }, required: ["ukrainian_title", "title", "author"], additionalProperties: false } },
-        },
-        required: ["known", "picks", "books"],
-        additionalProperties: false,
-      },
-      candidates: () => {
+You get the book and a numbered list «From readers' shelves»: books that stand on the shelves of our readers together with this one. Many of them are there by chance.
+«picks»: the numbers of the listed books that truly go well with this one, the best first, at most 12. Leave out the chance neighbours: a famous book that everybody has read is not a match by itself, and neither is a book that only shares a broad genre. The same book in another edition or language counts once: pick the Ukrainian one. An empty list is a fine answer.
+What goes together: the same kind of pleasure or the same interest, such as close subject, mood, setting, kind of story, the same literary circle or the same question. For a children's book, books for the same age; for a practical or professional book, books the same professional reads. For Kerouac's «On the Road»: «Fear and Loathing in Las Vegas», «Steppenwolf», «The Catcher in the Rye», «Howl». For a book on the R language: books on statistics, data analysis and charts, not any business bestseller that programmers happen to own. For a medieval romance: other knightly tales, epics and historical adventures, not the school classics next to it on the shelf.
+When you are not sure which book this is, go by its description; when that doesn't tell you either, leave «picks» empty.`,
+      schema: { type: "object", properties: { picks: { type: "array", items: { type: "integer" } } }, required: ["picks"], additionalProperties: false },
+      // A work is asked about again when its readers have doubled: the number after «|».
+      candidates() {
         const m = social.recs.get();
-        // 12 of each kind, picked evenly through the catalog's order; only as many books are looked at as it takes
-        // (a full pass over together() would hold the site for half a minute).
-        const kinds = { none: [], one: [], thin: [], good: [] };
-        const all = works();
-        const asked = all.find((b) => /^Нацисти-мільярдери/.test(b.title));
-        if (asked) kinds.thin.push(asked);
-        const tried = new Set([asked?.id]);
-        const look = (list, want) => {
-          const step = Math.max(1, Math.floor(list.length / 97));
-          for (let i = 0; i < list.length && i < 400 && want.some((k) => kinds[k].length < 12); i++) {
-            const b = list[(i * step) % list.length];
-            if (tried.has(b.id)) continue;
-            tried.add(b.id);
-            const w = social.recs.work(b.id);
-            const kind = !m.byWish.has(w) ? "none" : social.together(b.id).length ? ((m.by.get(w) || []).length >= 5 ? "good" : "thin") : "one";
-            if (want.includes(kind) && kinds[kind].length < 12) kinds[kind].push(b);
-          }
-        };
-        const on = (n) => all.filter((b) => n((m.byWish.get(social.recs.work(b.id)) || []).length));
-        look(on((n) => !n), ["none"]);
-        look(on((n) => n === 1), ["one"]);
-        look(on((n) => n > 1 && n < 5), ["thin"]);
-        look(on((n) => n >= 5), ["good"]);
-        const out = Object.entries(kinds).flatMap(([kind, list]) => list.map((b) => ({ b, kind })));
-        return out.map((s) => ({ ...s, id: `${s.b.id}|1` }));
-      },
-      facts: (s) => {
-        const near = social.recs.together(s.b.id, { alike: social.alike(), wants: true, least: 1 }).slice(0, 60).map((x) => x.id);
-        s.near = social.bySeries(near, [s.b.id]).map((id) => store.book(id)).filter(Boolean).slice(0, 30);
-        return [about(s.b, 500), s.near.length ? `From readers' shelves:\n${s.near.map((b, i) => `${i + 1}. ${b.title}${b.author ? `, ${b.author}` : ""}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
-      },
-      item: (s, a) => {
-        const now = social.together(s.b.id).map((b) => b.id);
-        const taken = new Set([s.b.id, ...store.translationsOf(s.b.id).map((t) => t.id)].map((id) => store.canonical(id)));
-        for (const r of a?.books || []) {
-          r.id = "";
-          for (const title of [r.ukrainian_title, r.title].filter(Boolean)) {
-            const id = store.findWork({ title, author: r.author }) || longer(title, r.author);
-            const c = id && store.canonical(store.ukTwin(store.canonical(id))?.id || id);
-            if (!c || taken.has(c) || isRussian(store.book(c))) continue;
-            r.id = c;
-            for (const x of [c, ...store.translationsOf(c).map((t) => store.canonical(t.id))]) taken.add(x);
-            break;
-          }
+        this.alike = social.alike();
+        const out = [];
+        for (const [k, rs] of m.byWish) {
+          const b = store.book(k);
+          if (b && !isRussian(b)) out.push({ id: `${k}|${Math.ceil(Math.log2(rs.length))}`, k, b, n: rs.length });
         }
-        if (a) Object.assign(a, { kind: s.kind, now, listed: (s.near || []).length, picked: a.picks.map((i) => s.near?.[i - 1]?.id).filter(Boolean) });
+        return out.sort((x, y) => y.n - x.n);
+      },
+      facts(s) {
+        const near = social.recs.together(s.k, { alike: this.alike, wants: true, least: 1 }).slice(0, 60).map((x) => x.id);
+        s.near = social.bySeries(near, [s.k]).map((id) => store.book(id)).filter((b) => b && !isRussian(b)).slice(0, 30);
+        return `${about(s.b, 500)}\n\nFrom readers' shelves:\n${s.near.map((b, i) => `${i + 1}. ${b.title}${b.author ? `, ${b.author}` : ""}`).join("\n") || "none"}`;
+      },
+      // The numbers become ids while the list they point into is at hand; a stored answer has them already.
+      item: (s, a) => {
+        if (a && s.near) a.ids = [...new Set(a.picks.map((i) => s.near[i - 1]?.id).filter(Boolean))].slice(0, 12);
         const names = (ids) => ids.map((id) => store.book(id)?.title || id).join("; ") || "нічого";
-        return { ...book(s.b), before: `${s.kind}: ${names(now)}`, after: a ? `з полиць (${a.listed}): ${names(a.picked)} · сам: ${names(a.books.filter((r) => r.id).map((r) => r.id))} · поза каталогом: ${a.books.filter((r) => !r.id).map((r) => `${r.ukrainian_title || r.title} (${r.author})`).join("; ") || "нічого"}` : "", diff: !!a && a.picked.length + a.books.filter((r) => r.id).length >= 3 };
+        return s.near ? { ...book(s.b), before: names(social.together(s.k).map((b) => b.id)), after: a ? `з ${s.near.length}: ${names(a.ids)}` : "", diff: a?.ids.length >= 3 } : book(s.b);
+      },
+      // Only the last answer of a work stays.
+      apply: () => {
+        db.prepare("DELETE FROM ai_answer WHERE pass = 'together' AND EXISTS (SELECT 1 FROM ai_answer n WHERE n.pass = 'together' AND n.at > ai_answer.at AND n.id > substr(ai_answer.id, 1, instr(ai_answer.id, '|')) AND n.id < substr(ai_answer.id, 1, instr(ai_answer.id, '|') - 1) || '}')").run();
+        return 0;
       },
     },
   ];
