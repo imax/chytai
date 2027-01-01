@@ -426,7 +426,7 @@
     if (b.local) return window.Paper.card({ title: b.title, author: b.author, cover: "", href: "" }, { top: `<p class="r-want-none pf-nrow">Цієї книжки немає на Chytai.</p>`, noAdd: true, foot: `${topics}<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="" data-want-local="${esc(b.title)}" data-want-by="${esc(b.author)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` });
     // No «Додати в мої книжки» here (Max 2026-11-24, bot №52): the book is on one's list already.
     window.Paper.card(
-      { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, pages: b.pages, translator: b.translator || "" },
+      { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, pages: b.pages },
       // «Де взяти» folded on top; «Читати» goes under the rows (Max 2026-12-20: the main button at the bottom), else the
       // grey «✓ У вашому «Хочу прочитати»» as on a mentioned book's card, so the same book reads the same from anywhere.
       { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}<div id="rv-slot"></div>${whereTop(b)}`, noAdd: true, foot: `${topics}${where(b) || `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>`}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },

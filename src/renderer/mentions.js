@@ -477,7 +477,7 @@ window.Mentions = (() => {
       d.mention = m;
       d.mentionCat = cat || null;
       const topic = guest() ? "" : mentionTopics.html();
-      const shown = og ? { title: og.title, author: og.author || m.author, cover: og.cover || "", href: "", year: og.year || null } : { title: cat?.title || m.title, author: cat?.author || m.author, cover: cat?.cover || "", href: cat?.href || "", year: cat?.year || null, pages: cat?.pages || null, translator: cat?.translator || "" };
+      const shown = og ? { title: og.title, author: og.author || m.author, cover: og.cover || "", href: "", year: og.year || null } : { title: cat?.title || m.title, author: cat?.author || m.author, cover: cat?.cover || "", href: cat?.href || "", year: cat?.year || null, pages: cat?.pages || null };
       window.Paper.card(shown, { top, sub, noAdd: true, foot: topic + none + want + page + drop });
       rated(b);
     };

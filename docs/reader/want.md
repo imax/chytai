@@ -6,8 +6,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   The panel shows their count (`#r-n-want`, Max 2026-11-26): want.js asks `/api/want` once 4 s after a signed-in load.
   `GET /api/want` (signed in; 60 s cache, `?again`) → the site's `POST /api/reader-want {id, key}` (`readerKeyOk`):
   per book `bookYearLine` (Max 2026-12-16, «Він точно не 1606 р»: a Ukrainian translation gives `translator`, from the
-  shops' items, ~5% of books, and its Ukrainian edition's `year`, never the original's; the card's line «Автор · пер. … ·
-  рік · N стор.», paper.js; `/api/reader-find` too), `mine` (own file, `readerFileFor`), `free` (free shelf, `freeFileFor`), `online` (openLinks, public-domain
+  shops' items, ~5% of books, and its Ukrainian edition's `year`, never the original's; the card's line «Автор ·
+  рік · N стор.», no translator since 2027-01-01, Max; paper.js; `/api/reader-find` too), `mine` (own file, `readerFileFor`), `free` (free shelf, `freeFileFor`), `online` (openLinks, public-domain
   sources of `freeBooks`, Слухай), `get` (per format the 2 cheapest in stock, no adapted), `rent` (BookFlow). A shelf of
   covers (Max's design B, canvas C4zbe7sBdsPD1z41gChjEj): «У ваших книжках» (own files) / «Вільна полиця» (was «Можна читати зараз»,
   bot №95) / «Купити або напрокат» / «Бібліотеки» /
