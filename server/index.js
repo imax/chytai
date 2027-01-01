@@ -1037,11 +1037,20 @@ const serviceWorker = (() => {
     .replace("__VERSION__", version)
     .replace("__BUILT__", built)
     .replace("__ASSETS__", JSON.stringify(assets));
-  return { source, version };
+  return { source, version, assets };
 })();
 app.get("/sw.js", (_req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.type("application/javascript").send(serviceWorker.source);
+});
+
+// A file of the reader past an old service worker, which answers its own copy for every other address (web-bridge.js
+// `bringFiles`). Only the worker's own list; the file's address then asks for the sign-in as always.
+app.get("/api/reader-file", (req, res) => {
+  const file = String(req.query.path || "");
+  if (!serviceWorker.assets.includes(file)) return res.status(404).end();
+  res.setHeader("Cache-Control", "no-store");
+  res.redirect(302, file);
 });
 
 // Where to go after signing in (a book from «Читати» on the site), kept in a cookie for the round trip.

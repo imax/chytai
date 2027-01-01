@@ -786,25 +786,45 @@
       !document.querySelector("dialog[open], .tour, #notice.busy:not(.hidden)") &&
       !document.activeElement?.matches?.("input, textarea, select") &&
       !unsaved();
-    // `newer` with no worker waiting a minute later (WebKit, above): one plain reload a version, so the browser looks
-    // itself, as on a start of the app. The files kept for offline stay (only «Оновити» in the settings drops them).
+    // `newer` with no worker of it waiting 20 s later (WebKit, above), or one that doesn't take over: the page brings the files itself and puts them in
+    // place of the old worker's, which then serves the new version, offline too. All are here before the first is
+    // replaced, so a network lost halfway changes nothing. `chytai:fresh` says which version they are (`runs`).
     let newerAt = 0;
-    const onceFor = (version) => {
-      try {
-        if (!version || sessionStorage.getItem("chytai:auto") === version) return false;
-        sessionStorage.setItem("chytai:auto", version);
-        return sessionStorage.getItem("chytai:auto") === version;
-      } catch {
-        return false; // no storage: it could reload for ever
-      }
+    let bringing = false;
+    let swapAt = 0; // a waiting worker was asked to take over: Chromium holds it back while the old one has a request hanging
+    const bringFiles = async () => {
+      const own = await versionOf(navigator.serviceWorker.controller);
+      const text = await fetch("/sw.js", { cache: "no-store" }).then((r) => (r.ok ? r.text() : ""));
+      const version = text.match(/const VERSION = "(\w+)"/)?.[1];
+      const list = JSON.parse(text.match(/const ASSETS = (\[.*\]);/)?.[1] || "[]");
+      if (!own?.version || !version || !list.includes("/")) return false;
+      const files = await Promise.all(
+        list.map(async (url) => {
+          const res = await fetch(`/api/reader-file?path=${encodeURIComponent(url)}`, { cache: "no-cache" });
+          const right = res.ok && new URL(res.url).pathname === url && !res.headers.get("X-Chytai-Landing") && (url !== "/" || res.headers.get("X-Reader-Version") === version);
+          if (!right) throw new Error(`${url} ${res.status}`);
+          return [url, new Response(await res.blob(), { headers: res.headers })];
+        }),
+      );
+      if ((await serverVersion())?.version !== version || !calm()) return false;
+      const fresh = JSON.stringify({ sw: own.version, version, built: text.match(/const BUILT = "([^"]*)"/)?.[1] || "" });
+      localStorage.setItem("chytai:fresh", fresh); // no storage: it throws here, or the page would reload for ever
+      if (localStorage.getItem("chytai:fresh") !== fresh) return false;
+      const cache = await caches.open(`chytai-${own.version}`);
+      await Promise.all(files.map(([url, res]) => cache.put(url, res)));
+      return true;
     };
     document.addEventListener("visibilitychange", () => (touched = Date.now()));
     let ticking = null;
     const tick = () => {
       if (!calm()) return;
       if (stale) return location.reload();
-      if (reg?.waiting) return swap(); // then `stale`: the next tick reloads
-      if (newer && navigator.onLine && Date.now() - newerAt > 60000 && onceFor(newer)) location.reload();
+      if (reg?.waiting && Date.now() - (swapAt ||= Date.now()) < 20000) return swap(); // then `stale`: the next tick reloads
+      if (!(newer || reg?.waiting) || bringing || !navigator.onLine || Date.now() - newerAt < 20000) return;
+      bringing = true;
+      bringFiles()
+        .then((ok) => ok && location.reload(), (err) => console.warn("new version", err.message))
+        .finally(() => ((bringing = false), (newerAt = Date.now() + 60000))); // not now: again in a minute or so
     };
     const tell = () => ready() && (ticking ??= setInterval(tick, 1000));
     const watch = (w) => w?.addEventListener("statechange", () => w.state === "installed" && (tell(), whenIdle(), swapNow && swap()));
