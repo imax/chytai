@@ -410,18 +410,22 @@ class Social {
   // «Читають разом» (recs.js together): up to `limit` books, one a series, or none when fewer than three came out.
   // `skip(book)` then leaves out what the reader has already read.
   together(id, { limit = 6, skip = null } = {}) {
-    const genres = new Map();
-    const of = (x) => genres.get(x) || genres.set(x, new Set(tagsOf(this.store.book(x)))).get(x);
-    const alike = (a, b) => {
-      const [x, y] = [of(a), of(b)];
-      if (!x.size || !y.size) return 0;
-      return [...x].filter((t) => y.has(t)).length / Math.sqrt(x.size * y.size);
-    };
+    const alike = this.alike();
     const list = (wants) => this.bySeries(this.recs.together(id, { alike, wants }).slice(0, limit * 6).map((x) => x.id), [id]).map((i) => this.store.book(i)).filter(Boolean);
     let out = list(false);
     // Few have read it: «Хочу прочитати» counts too (Max 2027-01-01, «Нацисти-мільярдери»: one reader, three want it).
     if (out.length < 3) out = list(true);
     return out.length >= 3 ? (skip ? out.filter((b) => !skip(b)) : out).slice(0, limit) : [];
+  }
+  // How close two books' genres are, 0–1.
+  alike() {
+    const genres = new Map();
+    const of = (x) => genres.get(x) || genres.set(x, new Set(tagsOf(this.store.book(x)))).get(x);
+    return (a, b) => {
+      const [x, y] = [of(a), of(b)];
+      if (!x.size || !y.size) return 0;
+      return [...x].filter((t) => y.has(t)).length / Math.sqrt(x.size * y.size);
+    };
   }
 
   // «Читали це, сподобалось і це»: what the readers who liked these books rated 4,5 or more, most

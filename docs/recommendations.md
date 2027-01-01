@@ -31,6 +31,8 @@
 
 ### «Читають разом»
 
+Trial 2027-01-01, pass `together` in `web/catalogpasses.js` (Haiku 5.5, 48 books, no `apply`, changes nothing on the site): what Claude would pick from our readers' shelves, one shared reader being enough, and what it would add itself.
+
 Та сама модель, але чесно лише про спільних читачів: рахуються прочитане й «читаю» (без «хочу»), пара потребує трьох
 спільних читачів, або двох, коли жанри близькі; близький жанр ще й піднімає книжку. Нічим не доповнюється: коли
 набралося менше трьох книжок, те саме рахується ще й з «Хочу прочитати», але лише серед близьких жанрів (від двох
