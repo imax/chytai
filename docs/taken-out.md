@@ -11,7 +11,7 @@ feature's own file in `docs/` says more.
   hearts under readers' notes (2026-12-28; since 2026-12-29 the «Корисно» button on the book page instead);
   the book page's «Цитата» (2026-12-30) with the reader's sending of saved passages for it (`/api/reader-quotes`); the copies on the site were
   deleted the same day (Max's OK); «Для вас» on the homepage (2026-12-31; /start keeps its own).
-- Reader: «Словничок» underlines, proactive hints and words prepared ahead; the recap «Що було досі» (parked on branch
+- Reader: the button «Є нова версія» on «Мої книжки» (2027-01-01, updates come by themselves); «Словничок» underlines, proactive hints and words prepared ahead; the recap «Що було досі» (parked on branch
   claude/project-thread-fnm48i), «Перед главою», «Як читати», «Що ви могли пропустити»; «Розмови»; «Ще почитати»;
   others' passages tinted in the text; minutes and «Цей тиждень», printing, «Дати почитати», OPDS links; the old
   screens (Пошук, Клуб, Бібліотека, the tab bar, the API key field), bottom tabs and the avatar sheet; «Ще читаю»;

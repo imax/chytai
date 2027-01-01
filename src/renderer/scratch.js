@@ -825,5 +825,7 @@
   // The count beside «Згадані книжки» in the panel, for the phone home's block too.
   const mentionsCount = () => (ment ? mentCount(mentBooks()) : 0);
 
-  window.Scratch = { html, enter, back, load, typing, warm, recentMentions, topicsBrief, mentionsCount, openMention, showTopic };
+  // Words or a photo not sent yet (web-bridge.js `unsaved`), kept here while another page is open.
+  const unsent = () => !!(draft.trim() || thought.trim() || photo);
+  window.Scratch = { unsent, html, enter, back, load, typing, warm, recentMentions, topicsBrief, mentionsCount, openMention, showTopic };
 })();

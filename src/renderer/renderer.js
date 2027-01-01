@@ -415,9 +415,9 @@ function openSettings() {
   $("#settings").showModal();
 }
 
-// ---------- A new version of the reader (Max 2026-11-20: «щоб не перезапускати навмання») ----------
-// web-bridge.js keeps the new version on the device and offers it here: «Нова версія Читалки · Оновити» on Мої книжки
-// once it waits, and in the settings «Версія від …» with «Оновити», which asks the server first.
+// ---------- A new version of the reader ----------
+// web-bridge.js takes it by itself (no button on Мої книжки since 2027-01-01). The settings keep «Версія від …» with
+// «Оновити», which asks the server at once.
 const readerUpdate = window.chytaiUpdate;
 const builtText = (v) => (v?.built ? new Date(v.built).toLocaleString("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "");
 async function showVersion() {
@@ -432,19 +432,6 @@ function applyUpdate(where) {
   if (!readerUpdate.apply()) $(where).textContent = "Не вдалося, спробуйте ще";
 }
 if (readerUpdate) {
-  const offer = () => {
-    if (!readerUpdate.ready() || document.body.classList.contains("update-ready")) return;
-    document.body.classList.add("update-ready");
-    window.ReadingTime?.count?.("update-shown");
-  };
-  document.addEventListener("chytai:update", offer);
-  offer();
-  for (const btn of document.querySelectorAll(".r-upd"))
-    btn.onclick = () => {
-      btn.disabled = true;
-      btn.textContent = "Оновлюю…";
-      if (!readerUpdate.apply()) btn.textContent = "Не вдалося";
-    };
   $("#set-update").onclick = async () => {
     const btn = $("#set-update");
     btn.disabled = true;

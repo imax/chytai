@@ -36,7 +36,7 @@
   function draw() {
     const s = STEPS[step];
     const el = s.el();
-    if (!el) return end(false); // the control isn't on screen (a new version's button took its place): later
+    if (!el) return end(false); // the control isn't on screen: later
     const b = ringBox(el);
     const hole = $(".tour-hole", root);
     Object.assign(hole.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, borderRadius: `${b.round}px` });

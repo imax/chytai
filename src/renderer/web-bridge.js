@@ -719,16 +719,52 @@
   window.addEventListener("online", () => sync());
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && sync());
 
+  // Words typed and not sent or saved, a file or photo being picked (the camera hides the page), dictation, an answer
+  // or an upload on its way: no reload for a new version then, not even while the page is hidden (2027-01-01).
+  const unsaved = (() => {
+    const typed = new Map(); // a field's id (a redraw makes a new element), or the field itself → its text before typing
+    const SKIP = /^(search|range|checkbox|radio|file|hidden|button|submit)$/;
+    const field = (t) => t?.matches?.("textarea, input") && !SKIP.test(t.type) && t.id !== "done-note"; // «Прочитано» keeps its own draft
+    const key = (t) => t.id || t;
+    const before = (e) => field(e.target) && !typed.has(key(e.target)) && typed.set(key(e.target), e.target.value);
+    addEventListener("focusin", before, true);
+    addEventListener("beforeinput", before, true);
+    // Dictation writes into a field without focus.
+    addEventListener("input", (e) => field(e.target) && !typed.has(key(e.target)) && typed.set(key(e.target), ""), true);
+    // A note's own field is saved as it is left.
+    addEventListener("change", (e) => e.target?.matches?.(".note-comment") && typed.delete(e.target), true);
+    let picking = 0;
+    const click = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function () {
+      if (this.type === "file") {
+        picking = Date.now();
+        for (const ev of ["change", "cancel"]) this.addEventListener(ev, () => setTimeout(() => (picking = 0), 5000), { once: true });
+      }
+      return click.call(this);
+    };
+    return () => {
+      for (const [k, was] of typed) {
+        const f = typeof k === "string" ? document.getElementById(k) : k;
+        if (!f?.isConnected) typed.delete(k);
+        else if (f.value.trim() && f.value !== was && !f.closest("dialog:not([open]), #sel-toolbar.hidden")) return true;
+      }
+      // «Уточнити» of a paper book's answers: redrawn without an id.
+      if ([...document.querySelectorAll(".pp-fq-in")].some((f) => f.value.trim())) return true;
+      return !!(streams.size || sending || Date.now() - picking < 10 * 60000 || window.Dictation?.field() || window.Scratch?.unsent() || window.Paper?.unsent());
+    };
+  })();
+
   // The reader's own files stay on the device through the service worker. A new version installed by a
   // deploy waits (sw.js) until the page is hidden or no book is open, then takes over with a reload, so
   // the book being read never mixes two versions of the scripts.
   if ("serviceWorker" in navigator) {
     let reg = null;
-    // A new version that is on the device and waits: the page says so on Мої книжки («Є нова версія · Оновити»,
-    // renderer.js). Max 2026-11-20: on the phone the old version stayed until he killed the app, at a guess.
+    // A new version comes by itself (Max 2027-01-01: «чи можна просто оновлювати»; a button «Є нова версія» before):
+    // while the page is hidden, or on «Мої книжки» once nothing was touched for CALM ms (`calm`), never over a book on
+    // screen and never over `unsaved` words.
     // `stale`: a new version took over while this page was on screen (another tab or window swapped it in), so the
     // page runs yesterday's scripts until it reloads. A desktop window that never hides waited for that for a day
-    // with no button (Max 2026-11-26: a topic's counts from the day before), so it says so like a waiting version.
+    // with no button (Max 2026-11-26: a topic's counts from the day before), so it takes it on «Мої книжки» like a waiting version.
     // `newer`: the server has another version than the one this page runs, and the browser hasn't brought it in.
     // Max 2026-11-28: on the iPhone «Оновити» did nothing, only a restart of the app found the new version. WebKit
     // left the service worker's own calls hanging or answering before the new worker showed (register(), update()
@@ -736,13 +772,47 @@
     let stale = false;
     let newer = false;
     const ready = () => stale || newer || !!(reg?.waiting && navigator.serviceWorker.controller);
-    const tell = () => ready() && document.dispatchEvent(new Event("chytai:update"));
+    const CALM = 5000;
+    let touched = Date.now();
+    for (const ev of ["pointerdown", "pointermove", "touchmove", "keydown", "wheel", "scroll", "input", "focus"]) addEventListener(ev, () => (touched = Date.now()), { capture: true, passive: true });
+    const calm = () =>
+      document.visibilityState === "visible" &&
+      Date.now() - touched > CALM &&
+      document.body.classList.contains("library-open") &&
+      document.querySelector("#shell:not(.panel-open)")?.dataset.page === "home" &&
+      (document.getElementById("home")?.scrollTop || 0) < 50 &&
+      !document.getElementById("r-pq")?.value &&
+      !document.documentElement.classList.contains("reopening") &&
+      !document.querySelector("dialog[open], .tour, #notice.busy:not(.hidden)") &&
+      !document.activeElement?.matches?.("input, textarea, select") &&
+      !unsaved();
+    // `newer` with no worker waiting a minute later (WebKit, above): one plain reload a version, so the browser looks
+    // itself, as on a start of the app. The files kept for offline stay (only «Оновити» in the settings drops them).
+    let newerAt = 0;
+    const onceFor = (version) => {
+      try {
+        if (!version || sessionStorage.getItem("chytai:auto") === version) return false;
+        sessionStorage.setItem("chytai:auto", version);
+        return sessionStorage.getItem("chytai:auto") === version;
+      } catch {
+        return false; // no storage: it could reload for ever
+      }
+    };
+    document.addEventListener("visibilitychange", () => (touched = Date.now()));
+    let ticking = null;
+    const tick = () => {
+      if (!calm()) return;
+      if (stale) return location.reload();
+      if (reg?.waiting) return swap(); // then `stale`: the next tick reloads
+      if (newer && navigator.onLine && Date.now() - newerAt > 60000 && onceFor(newer)) location.reload();
+    };
+    const tell = () => ready() && (ticking ??= setInterval(tick, 1000));
     const watch = (w) => w?.addEventListener("statechange", () => w.state === "installed" && (tell(), whenIdle(), swapNow && swap()));
     const swap = () => reg?.waiting?.postMessage("skipWaiting");
     // Only while the page is hidden. «No book open» was not enough: the check runs when the app comes
     // back to the front, and a new version found a few seconds later took over while a book was still
     // loading, so its text showed for a second and the page reloaded to white (Max, 2026-11-02).
-    const whenIdle = () => document.hidden && swap();
+    const whenIdle = () => document.hidden && !unsaved() && swap();
     const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(r, ms))]);
     // The version the server serves now, straight from its sw.js (never cached: /sw.js is the server's, sw.js lets it
     // through). null = no answer.
@@ -767,14 +837,14 @@
       }
       return mine;
     };
-    // Is the server's version another than this page's? Sets `newer` (and the button) when it is.
+    // Is the server's version another than this page's? Sets `newer` (its version) when it is.
     let looked = 0;
     const compare = async () => {
       looked = Date.now();
       const [there, mine] = await Promise.all([serverVersion(), versionOf(navigator.serviceWorker.controller).then(runs)]);
       if (!there) return "offline";
       if (!mine?.version || there.version === mine.version) return "none";
-      if (!newer) (newer = true), tell();
+      if (!newer) (newer = there.version), (newerAt = Date.now()), tell();
       return "newer";
     };
     // A reload after the server's version was seen: the page takes the new worker as soon as it is installed.
@@ -787,6 +857,7 @@
         return false;
       }
     })();
+    if (swapNow) setTimeout(() => (swapNow = false), 15000); // later the reader may be in a book already: the calm way
     const use = (r) => {
       if (!r || reg) return;
       reg = r;
@@ -807,7 +878,7 @@
     // The browser looks for a new sw.js only on a navigation, and the app never navigates: the
     // page lives for days. So the check is made whenever the app goes to the background or comes
     // back, and when the network returns; a version found in the background takes over there.
-    // The server is asked too (at most every 2 minutes), so the button shows even when the browser misses it.
+    // The server is asked too (at most every 2 minutes), so a version the browser misses is seen too.
     const check = () => {
       reg?.update().catch(() => {});
       if (navigator.serviceWorker.controller && !ready() && Date.now() - looked > 120000) compare();
@@ -825,16 +896,16 @@
       const body = JSON.stringify({ v: own?.version || "old", files: mine !== own ? mine?.version : "", waiting: next?.version || (reg?.waiting ? "old" : ""), installing: reg?.installing?.state || "", server: there?.version || "", reg: reg ? "" : "none" });
       fetch("/api/sw-state", { method: "POST", body, keepalive: true }).catch(() => {});
       looked = Date.now();
-      if (there && mine?.version && there.version !== mine.version && !newer) (newer = true), tell();
+      if (there && mine?.version && there.version !== mine.version && !newer) (newer = there.version), (newerAt = Date.now()), tell();
     }, 20000);
     let hadController = !!navigator.serviceWorker.controller;
     let reloadWhenHidden = false;
-    const reloadNow = () => (streams.size ? (reloadWhenHidden = true) : location.reload());
+    const reloadNow = () => (unsaved() ? (reloadWhenHidden = true) : location.reload());
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       // The new version takes over with a reload, never in front of the reader's eyes, unless they asked for it.
       if (hadController && swapNow) return location.reload();
+      if (hadController) (reloadWhenHidden = true), (stale = true), tell();
       if (hadController && document.hidden) reloadNow();
-      else if (hadController) (reloadWhenHidden = true), (stale = true), tell();
       hadController = true;
     });
     document.addEventListener("visibilitychange", () => document.hidden && reloadWhenHidden && reloadNow());
@@ -869,7 +940,7 @@
       }
       location.reload();
     };
-    // «Оновити» on Мої книжки and in the settings (renderer.js).
+    // «Оновити» in the settings (renderer.js).
     window.chytaiUpdate = {
       ready,
       version: () => versionOf(navigator.serviceWorker.controller).then(runs),
@@ -900,7 +971,18 @@
     return j;
   }
 
+  // Changes on their way to the server (`unsaved`).
+  let sending = 0;
   async function api(method, url, body, opts = {}) {
+    if (method === "GET") return request(method, url, body, opts);
+    sending++;
+    try {
+      return await request(method, url, body, opts);
+    } finally {
+      sending--;
+    }
+  }
+  async function request(method, url, body, opts) {
     const given = body;
     const headers = {};
     if (body !== undefined && !(body instanceof Blob || body instanceof ArrayBuffer)) {
@@ -1121,6 +1203,14 @@
   }
 
   async function uploadAll(files) {
+    sending++; // a PDF is made into an EPUB before it is sent
+    try {
+      return await uploadEach(files);
+    } finally {
+      sending--;
+    }
+  }
+  async function uploadEach(files) {
     const notice = (text, busy) => typeof showNotice === "function" && showNotice(text, busy);
     const skipped = files.filter((f) => !BOOK_FILE.test(f.name)).map((f) => f.name);
     const books = files.filter((f) => BOOK_FILE.test(f.name));

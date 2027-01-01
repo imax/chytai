@@ -1267,5 +1267,7 @@
     if (!d.open) d.showModal();
     showCard(b.href || b.cover ? b : null); // a cover with no page: a mentioned book shown by its original (mentions.js)
   }
-  window.Paper = { pageHtml, reveal, add, coverPhoto, current: () => book, pickPhoto, shrink, card };
+  // A photo or a note not sent yet (web-bridge.js `unsaved`).
+  const unsent = () => !!(scan || noteBusy || (adding && noteDraft.trim()));
+  window.Paper = { unsent, pageHtml, reveal, add, coverPhoto, current: () => book, pickPhoto, shrink, card };
 })();

@@ -46,7 +46,6 @@ const FEATURES = [
   ["Підготувати словничок", { use: ["act-gloss-start"] }],
   ["Одне слово (виділили)", { use: ["word"] }],
   ["Ім'я чи місце (виділили)", { use: ["word-name"] }],
-  ["Оновити до нової версії", { seen: ["update-shown"], use: ["update-go", "update-go-panel", "set-update"] }],
   ["Про книжку", { use: ["bm-about", "act-title-about"] }],
   ["Обкладинка: картка «Про книжку» → додали", { seen: ["cover-card"], use: ["cover-card-add"] }],
   ["Обкладинка: картка → Хочу прочитати", { seen: ["cover-card"], use: ["cover-card-want"] }],
