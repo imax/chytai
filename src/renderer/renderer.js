@@ -756,6 +756,7 @@ async function openEpub(payload, { posKey, source }) {
   rendition.hooks.content.register((contents) => window.Pics?.mark(contents));
   rendition.hooks.content.register(askBlocks);
   window.Gloss?.load(payload.path);
+  window.Listen?.offer();
   window.Mentions?.load(payload.path, () => rendition?.getContents());
   window.Readers?.load(payload.path, () => renderAbout());
   // Not rememberReturn itself: epub.js passes the link's href, and taken as the place to go back to it made «← Назад»
@@ -1176,6 +1177,7 @@ function resizeView() {
 }
 
 function closeBook() {
+  window.Listen?.closing(); // the place heard last is saved while the book is still here
   bookUk = false;
   window.Gloss?.load(null);
   window.Mentions?.load(null);

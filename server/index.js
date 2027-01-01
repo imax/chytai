@@ -243,6 +243,12 @@ function readerFlags(acct) {
   return kept ? Promise.resolve(kept.list) : Promise.race([asked, new Promise((r) => setTimeout(() => r([]), 1500))]);
 }
 
+// «Слухати» (Max 2027-01-01: «поки для двох користувачів. Тест для мене і Ольги»): the owner and the site's @olha.
+// Without the key nobody sees it.
+const LISTENERS = new Set(["7deff2f50c7c70f7"]);
+const listen = new (require("./listen").Listen)({ dir: path.join(DATA_DIR, "listen"), state: (state.listen ??= {}), save: () => saveState(), day: () => statsDay() });
+const listens = (req) => !req.guest && !!req.acct && (req.owner || LISTENERS.has(req.acct)) && !!listen.key();
+
 function settingsFor(req) {
   // Notes and kept explanations come by their own calls; they would make every settings answer heavy.
   const { notes, chats, paperChats, posAt, ...u } = req.guest ? guestState(req.guest) : userState(req.acct);
@@ -275,6 +281,8 @@ function settingsFor(req) {
     noFileBooks: freeShelf.filter((f) => !fileAllowed(f.name)).map((f) => f.name),
     // Publishers' books: no print, no copy beyond a quote (server/protected.js).
     protectedBooks: protectedNames(),
+    // «Слухати» (server/listen.js): the voices by the book's language, only for those the trial is for.
+    ...(listens(req) ? { listen: { uk: listen.voices("uk"), en: listen.voices("en") } } : {}),
     ...(req.free ? { free: { signIn: `/login?go=1&next=${encodeURIComponent(`/free/${encodeURIComponent(req.free)}`)}`, download: fileAllowed(req.free) ? `/free-file/${encodeURIComponent(req.free)}` : "" } } : {}),
   };
 }
@@ -5059,6 +5067,18 @@ function earlierExplained(req, ctx) {
   const from = Math.max(0, Math.floor((list.length - EARLIER_MIN) / EARLIER_STEP) * EARLIER_STEP);
   return list.slice(from).map((c) => ({ sel: cut(c.sel, 200), turns: c.turns.filter((t) => t?.a).map((t) => ({ q: cut(t.q, 300), a: cut(t.a, EARLIER_CHARS) })) }));
 }
+
+// A piece of the book as sound (listen.js): { path, text, before, voice, touch } -> audio/mpeg, or { why, error }.
+api.post("/listen", async (req, res) => {
+  if (!listens(req)) return res.status(403).json({ error: "bad request" });
+  const name = safeBookName(req.body?.path);
+  const file = name && readerFile(req.lib, name);
+  // A publisher's text goes to no outside service.
+  if (!file || !fs.existsSync(file) || file.startsWith(prot.dir + path.sep)) return res.status(404).json({ error: "bad request" });
+  const r = await listen.piece(req.acct, { text: req.body.text, before: req.body.before, voice: req.body.voice, touch: req.body.touch === true });
+  if (!r.file) return res.status(r.why === "bad" ? 400 : r.why === "fail" ? 502 : 429).json(r);
+  res.set("Cache-Control", "no-store").type("audio/mpeg").sendFile(r.file);
+});
 
 api.post("/explain", async (req, res) => {
   const request = req.body?.request;

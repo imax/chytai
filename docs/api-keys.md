@@ -32,3 +32,7 @@ Signing secret вебхука Resend (Resend → Webhooks), лише на сай
 
 Лише сайт: `fly secrets set REVIEW_LOGIN=<адреса на .test>:<шість цифр> -a chytai-web`. Листів на таку адресу не шлемо, код
 той самий щоразу (web/auth.js `reviewCode`). Без секрета акаунта немає; після перевірки Apple його можна прибрати.
+
+## Озвучка книжок (`ELEVENLABS_API_KEY`)
+
+Лише читалка: `fly secrets set ELEVENLABS_API_KEY=… -a chytai` (ключ: elevenlabs.io → Developers → API Keys; голоси з бібліотеки працюють через API лише на платному плані). Без ключа «Слухати» ні в кого немає. Ліміти в символах: `LISTEN_DAY_CHARS` (52000 на день на читача), `LISTEN_MONTH_CHARS` (75000 на місяць на всіх).

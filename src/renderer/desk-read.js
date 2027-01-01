@@ -196,6 +196,7 @@
       const d = b.dataset.d;
       if (d === "look") return look();
       if (d === "full") return fullscreen();
+      if (d === "listen") return window.Listen?.start();
       // The book's «⋯» (Max 2026-12-02): its menu with the marks; search keeps its own button here.
       if (d === "more") return window.readerNow?.() && window.Shell?.bookMenu?.(window.readerNow().path, b, { inBook: true });
       if (d === "search") return window.BookSearch?.open(); // «Пошук у книжці» in «Зміст» on the left (Max 2026-12-06)

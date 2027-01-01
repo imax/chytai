@@ -113,12 +113,15 @@
     <div id="m-top" class="m-chrome">
       <button id="m-back" type="button" aria-label="Мої книжки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span class="m-dl">Мої книжки</span></button>
       <div class="m-ttl" data-act="title-about" role="button" tabindex="0" title="Про книжку"><b id="m-title"></b><small id="m-author"></small></div>
+      <!-- «Слухати» (listen.js): a trial, shown only to those the server names. -->
+      <button id="m-listen" type="button" aria-label="Слухати" title="Слухати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1.6"/><rect x="16.5" y="14" width="4" height="6" rx="1.6"/></svg></button>
       <button id="m-more" type="button" aria-label="Ще" title="Ще"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
       <!-- Computer (turn 10): the actions are in the header on the right, with their names. -->
       <nav class="m-dnav">
         <button type="button" data-d="search" class="m-dsearch" title="Пошук у книжці (⌘F)" aria-label="Пошук у книжці"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
         <button type="button" data-d="toc" title="Зміст (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".9"/><circle cx="4.5" cy="12" r=".9"/><circle cx="4.5" cy="18" r=".9"/></svg>Зміст</button>
         <button type="button" data-d="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Нотатки <i id="m-dncount"></i></button>
+        <button type="button" data-d="listen" class="m-dlisten" title="Слухати" aria-label="Слухати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1.6"/><rect x="16.5" y="14" width="4" height="6" rx="1.6"/></svg></button>
         <button type="button" data-d="look" class="m-daa" title="Вигляд" aria-label="Вигляд">Аа</button>
         <button type="button" data-d="more" class="m-dmore" title="Ще" aria-label="Ще"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
         <button type="button" data-d="full" class="m-dfull" title="На весь екран (F)" aria-label="На весь екран"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
@@ -582,6 +585,7 @@
   <script src="readers.js"></script>
   <script src="search.js"></script>
   <script src="phone-read.js"></script>
+  <script src="listen.js"></script>
   <script src="desk-read.js"></script>
   <script src="library-view.js"></script>
   <script src="admin-view.js"></script>

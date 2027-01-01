@@ -58,6 +58,7 @@ check "/api/scratch/topics" 401
 check "/api/notes/book?path=x.epub" 401
 check "/api/search/notes" 401
 check /api/admin 401
+check /listen.js 200
 check /how-paper.jpg 200
 
 if grep -nE "^(TypeError|ReferenceError|SyntaxError|RangeError)|Error: |    at " "$LOG" | head -20 | grep .; then

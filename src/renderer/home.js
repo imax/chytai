@@ -13,6 +13,7 @@
   const isOpen = () => !$("#shell").classList.contains("hidden");
 
   function show() {
+    window.Listen?.stop(); // no sound (and no spending) without its player on screen
     $("#shell").classList.remove("hidden");
     // Keys go to the home screen now, not to the page of the book left focused underneath.
     if (document.activeElement?.tagName === "IFRAME") document.activeElement.blur();
