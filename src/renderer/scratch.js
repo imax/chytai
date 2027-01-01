@@ -698,8 +698,8 @@
         ? `<button type="button" class="r-link nx-drop" data-nx-act="scr-drop" data-scr-ai="${i}">Прибрати з теми</button>`
         : `<span class="nx-acts3"><button type="button" class="r-link nx-add" data-nx-act="scr-add" data-scr-ai="${i}">Додати в тему</button><button type="button" class="r-link nx-no" data-nx-act="scr-no" data-scr-ai="${i}">Не цікаво</button></span>`;
       // «Хочу прочитати» is the card's button; the topic's own are links under it (Max 2026-11-28).
-      topicCard({ title: bookTitle(b), author: bookAuthor(b), cover: b.cover || "", href: b.href || "", year: b.year }, whyOf(b) ? `<p class="nx-cwhy">${esc(whyOf(b))}</p>` : "", acts, true);
-      return window.Mentions?.want({ title: bookTitle(b), author: bookAuthor(b), orig: b.title !== bookTitle(b) ? b.title : "", href: b.href || "" });
+      const draw = () => topicCard({ title: bookTitle(b), author: bookAuthor(b), cover: b.cover || "", href: b.href || "", year: b.year }, whyOf(b) ? `<p class="nx-cwhy">${esc(whyOf(b))}</p>` : "", acts, true);
+      return window.Mentions?.want({ title: bookTitle(b), author: bookAuthor(b), orig: b.title !== bookTitle(b) ? b.title : "", href: b.href || "", cover: b.cover || "" }, draw);
     }
     try {
       if (name === "scr-link") {

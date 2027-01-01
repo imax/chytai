@@ -161,10 +161,14 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   a reader, Ukrainian, 40+ characters. `at` only for a review written here. The reader's `GET /api/community` (2 min
   per account, a kept part offline). Home: three rows (`commRow`), «Усі» = the page `comm` with tabs «Усі відгуки» /
   «За ким стежу» (only for one who follows somebody). A tap = `catalogCard(null, r, r, …)` with that review on top.
-- «Відгуки» (no count on the row) on every catalog book's card (Max 2027-01-01; mentions.js `reviewsHtml`, `rated`, `reviewsFor` for
-  «Хочу прочитати»'s own card): folded above «Де взяти», three and «Ще N»; the one tapped in «Спільнота» is first; no
+- «Відгуки» (no count on the row) on every catalog book's card (Max 2027-01-01; mentions.js `reviewsHtml`, `rated`): folded above «Де взяти», three and «Ще N»; the one tapped in «Спільнота» is first; no
   reviews = no row; «★ 4,6 · 17 оцінок» under the title. Data: `/api/reader-want` with `hrefs` adds `reviews` (20 at
   most, without one's own) and `rated`. Taps `act-reviews-*`, `act-comm-*`.
+- A card is drawn whole (Max 2027-01-01, «прибрати або зменшити flickering»): every opening goes through paper.js
+  `whole(ask, first, full, own)`. The card waits for the site's answer and its covers, half a second at most (an open
+  card changing to another book's stays 1.5 s), the cover tapped is dimmed (`.card-going`); a late answer comes in with
+  the height gliding. A new kind of book card: use `whole`, never draw first and fill in later. The reader's topics are
+  kept between cards (mentions.js `topicsNow`), so the chips don't pop in.
 - «Читають разом» at the very bottom of the card, always seen (Max 2027-01-01; mentions.js `near`, drawn by `rated`): `near`
   of the same answer (web/server.js `nearOf`), what this book's readers have read too (`social.together`, docs/recommendations.md), up to six, without what the reader
   has read; too little overlap = nothing. The card's only block of books (Max: «не хочу два»). A tap = that book's card in the same sheet.

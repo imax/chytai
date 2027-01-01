@@ -384,8 +384,8 @@
     const page = b.h ? `<p class="pf-page"><a href="${esc(b.h)}" target="_blank" rel="noopener" data-act="shelf-page">Сторінка книжки на Chytai ↗</a></p>` : "";
     const drop = mine ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-sh-drop="${i}" data-act="shelf-drop">Прибрати з бібліотеки</button></p>` : "";
     const book = { title: b.t, author: b.a, cover: b.c || "", href: b.h || "" };
-    window.Paper.card(book, { top: top + (mine ? "" : `<div id="mn-fold"></div>`), noAdd: true, foot: `${mine ? "" : `<div id="mn-want"></div>`}${page}${drop}` });
-    if (!mine) window.Mentions?.want(book);
+    const draw = () => window.Paper.card(book, { top: top + (mine ? "" : `<div id="mn-fold"></div>`), noAdd: true, foot: `${mine ? "" : `<div id="mn-want"></div>`}${page}${drop}` });
+    mine ? draw() : window.Mentions?.want(book, draw);
   }
   async function drop(btn) {
     const i = Number(btn.dataset.shDrop);

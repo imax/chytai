@@ -1546,7 +1546,7 @@
   // has (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
   // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
   // A catalog book's card: a row of the panel's search, or a book given (`given`, «Спільнота», with the review tapped on top).
-  async function catalogCard(i, given = null, review = null, why = "") {
+  function catalogCard(i, given = null, review = null, why = "") {
     const b = given || found.get(norm($("#r-pq").value))?.books?.[i];
     if (!b) return;
     const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null, pages: b.pages || null };
@@ -1559,68 +1559,62 @@
     const topics = !settings.guest && !!window.Mentions?.topicsFor;
     const paperRow = settings.guest || comm ? "" : `<p class="mn-dropp"><button type="button" class="r-link" data-pf-add data-act="${act}-paper">Читаю паперову</button></p>`;
     const d = $("#paper-found");
-    if (topics) window.Mentions.topicsFor(book, why);
     // The text rows first, the main button under them (Max 2026-12-20: «кнопка, якщо вона є головна, то вона десь внизу
     // панелі, а не посередині»), as on a mentioned book's card.
     const draw = (acts, where = "", wb = null) => window.Paper.card(book, { top: (window.Mentions?.reviewsHtml?.(wb, review) || "") + where, noAdd: true, foot: (topics ? window.Mentions.topicsHtml() : "") + acts + page });
-    d.searchHref = b.href;
-    draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
-    if (settings.guest) return;
-    let data = null;
-    try {
-      data = await window.reader.mentionCard({ title: b.title, author: b.author, href: b.href });
-    } catch {}
-    if (!d.open || d.searchHref !== b.href) return;
-    const st = data?.book?.status || "";
-    const wb = data?.book ? { ...data.book, href: b.href, title: b.title, author: b.author } : null;
-    const main = (wb && window.Want?.where?.(wb)) || "";
-    // One filled button a card (docs/reader-design.md §3; Max 2027-01-01, two of them stuck together): beside «Читати» /
-    // «Додати в мої книжки», «Хочу прочитати» is text.
-    const wantBtn = (cls) => `<button type="button" class="${cls}" data-mn-want="${esc(b.href)}" data-act="${act}-want">Хочу прочитати</button>`;
-    const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : main ? `<div class="mn-dropp">${wantBtn("r-link")}</div>` : wantBtn("r-pill pf-add");
-    // The second action under the main one is text (docs/reader-design.md §3). No «Де взяти» (Max 2026-12-07): the book's
-    // page on the site has it; `Want.where` gives only «Читати» for a book one has.
-    // «Де взяти» folded under the lead line (Max 2026-12-20, bot №21; the search's card too, «щоб однаково»); not for a
-    // book one has. «Читати» for a book one has is the main button, so it goes first.
-    draw(main + want + paperRow, wb && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "", wb);
-    window.Mentions?.rated?.(wb);
+    const first = () => {
+      if (topics) window.Mentions.topicsFor(book, why);
+      draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
+    };
+    const full = (data) => {
+      const st = data?.book?.status || "";
+      const wb = data?.book ? { ...data.book, href: b.href, title: b.title, author: b.author } : null;
+      const main = (wb && window.Want?.where?.(wb)) || "";
+      // One filled button a card (docs/reader-design.md §3; Max 2027-01-01, two of them stuck together): beside «Читати» /
+      // «Додати в мої книжки», «Хочу прочитати» is text.
+      const wantBtn = (cls) => `<button type="button" class="${cls}" data-mn-want="${esc(b.href)}" data-act="${act}-want">Хочу прочитати</button>`;
+      const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : main ? `<div class="mn-dropp">${wantBtn("r-link")}</div>` : wantBtn("r-pill pf-add");
+      // The second action under the main one is text (docs/reader-design.md §3). No «Де взяти» (Max 2026-12-07): the book's
+      // page on the site has it; `Want.where` gives only «Читати» for a book one has.
+      // «Де взяти» folded under the lead line (Max 2026-12-20, bot №21; the search's card too, «щоб однаково»); not for a
+      // book one has. «Читати» for a book one has is the main button, so it goes first.
+      draw(main + want + paperRow, wb && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "", wb);
+      window.Mentions?.rated?.(wb);
+    };
+    window.Paper.whole(window.Mentions?.answer({ title: b.title, author: b.author, href: b.href }), first, full, b.cover);
   }
   // A book of «Вільна полиця» (the home's block, the shelf, the panel's search) opens its card, not its text (Max
   // 2027-01-01): «Додати в мої книжки», and once it is there the same button is «Читати».
-  async function freeCard(path) {
+  function freeCard(path) {
     const mine = () => lib?.books.some((x) => x.path === path && !x.aside);
     const b = lib?.free?.find((x) => x.path === path) || lib?.books.find((x) => x.path === path);
     if (!b) return;
     const d = $("#paper-found");
     const book = { title: b.title, author: author(b), cover: window.reader.coverUrl?.(b) || "", path };
     const M = window.Mentions;
-    M?.topicsFor?.(book);
-    const draw = (wb = null) => window.Paper.card(book, {
-      top: M?.reviewsHtml?.(wb) || "", noAdd: true,
+    const draw = () => window.Paper.card(book, {
+      noAdd: true,
       foot: `${M?.topicsFor ? M.topicsHtml() : ""}<button type="button" class="r-pill pf-go" ${mine() ? `data-want-open="${esc(path)}" data-act="free-read">Читати` : `data-free-take="${esc(path)}" data-act="free-take">Додати в мої книжки`}</button>
         <p class="pf-page"><a href="https://chytai.org.ua/free-book/${encodeURIComponent(path)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`,
     });
-    d.searchHref = `free:${path}`; // a late answer for another card draws nothing
-    draw();
-    const shown = d.card;
-    let data = null;
-    try {
-      data = await window.reader.mentionCard({ title: b.title, author: author(b), free: path });
-    } catch {}
-    if (!data?.book || !d.open || d.card !== shown) return;
-    if (d.mentionCat == null && d.mention) d.mentionCat = { title: b.title, author: author(b), href: data.cat.href, cover: data.cat.cover || "", year: null };
-    const html = M?.reviewsHtml?.({ ...data.book, href: data.cat.href });
-    if (html) d.querySelector(".pf-card").insertAdjacentHTML("afterend", html);
-    M?.rated?.(data.book);
+    const first = () => {
+      M?.topicsFor?.(book);
+      draw();
+    };
+    const full = (data) => {
+      if (!data?.book) return;
+      if (d.mentionCat == null && d.mention) d.mentionCat = { title: b.title, author: author(b), href: data.cat.href, cover: data.cat.cover || "", year: null };
+      const html = M?.reviewsHtml?.({ ...data.book, href: data.cat.href });
+      if (html) d.querySelector(".pf-card").insertAdjacentHTML("afterend", html);
+      M?.rated?.(data.book);
+    };
+    window.Paper.whole(M?.answer({ title: b.title, author: author(b), free: path }), first, full, book.cover);
   }
   // A book of the card's «Читають разом» opens its own card in the same sheet.
   $("#paper-found").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-near]");
     const b = btn && window.Mentions?.nearBook?.(Number(btn.dataset.near));
-    if (!b) return;
-    $("#paper-found").scrollTop = 0;
-    $("#paper-found").aboutFor = ""; // each card starts with «Про книжку» folded
-    catalogCard(null, b);
+    if (b) catalogCard(null, b);
   });
   $("#paper-found").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-free-take]");

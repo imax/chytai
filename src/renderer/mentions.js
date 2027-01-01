@@ -141,6 +141,15 @@ window.Mentions = (() => {
   const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
   const oops = (err) => window.showNotice?.(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.", false);
   const changed = () => document.dispatchEvent(new CustomEvent("mentions-changed")); // «Нотатки» on screen asks again
+  // One's topics: the last list is shown at once, a fresh one comes in its place; asked once for the same card.
+  let topicsKept = null;
+  let topicsAsk = null;
+  async function topicsNow() {
+    if (guest()) return [];
+    topicsAsk ||= window.reader.scratchTopics().then((r) => r.topics || []).catch(() => topicsKept || []).finally(() => setTimeout(() => (topicsAsk = null), 2000));
+    return (topicsKept = await topicsAsk);
+  }
+  document.addEventListener("mentions-changed", () => (topicsAsk = null));
   // A topic row in a dialog. o: { root (the dialog), has(t), on(id, t), off(id, t), create(text) → the new topic }.
   // The box is root's `.mn-topic`; `key` names what it is for, so a late answer for another book draws nothing.
   function picker(o) {
@@ -175,12 +184,9 @@ window.Mentions = (() => {
       if (focus && matchMedia("(hover: hover)").matches) o.root.querySelector(".mn-pickq")?.focus();
     }
     async function load(key) {
-      tp = { list: null, pick: false, q: "", busy: false, key };
+      tp = { list: topicsKept, pick: false, q: "", busy: false, key };
       if (guest()) return;
-      let list = [];
-      try {
-        list = (await window.reader.scratchTopics()).topics || [];
-      } catch {}
+      const list = await topicsNow();
       if (tp.key === key) (tp.list = list), draw();
     }
     async function into(id) {
@@ -219,7 +225,7 @@ window.Mentions = (() => {
       tp.busy = true;
       draw();
       try {
-        tp.list = [await o.create(text), ...(tp.list || [])];
+        tp.list = topicsKept = [await o.create(text), ...(tp.list || [])];
         tp.pick = false;
         tp.q = "";
         changed();
@@ -352,7 +358,7 @@ window.Mentions = (() => {
     d?.querySelector(".pf-near")?.remove();
     if (!n?.length) return;
     nearNow = n;
-    const tiles = n.map((x, i) => `<button type="button" class="r-want-c" data-near="${i}" data-act="near-book">${window.Shell.rcover({ title: x.title, authors: [x.author] }, x.cover || null)}<span class="r-want-t">${esc(x.title)}</span></button>`).join("");
+    const tiles = n.map((x, i) => `<button type="button" class="r-want-c" data-near="${i}" data-act="near-book">${window.Paper.atOnce(window.Shell.rcover({ title: x.title, authors: [x.author] }, x.cover || null))}<span class="r-want-t">${esc(x.title)}</span></button>`).join("");
     d.querySelector("#pf-body")?.insertAdjacentHTML("beforeend", `<section class="pf-near"><h3>Читають разом</h3><div class="hb-row">${tiles}</div></section>`);
   }
   function rated(b) {
@@ -361,19 +367,8 @@ window.Mentions = (() => {
     if (!x || !b?.rated || x.querySelector(".rv-avg")) return;
     x.insertAdjacentHTML("beforeend", `<span class="rv-avg"><span class="rv-st">★</span> <b>${String(b.rated.avg).replace(".", ",")}</b> · ${b.rated.n} ${plural(b.rated.n, "оцінка", "оцінки", "оцінок")}</span>`);
   }
-  // «Хочу прочитати»'s own card, drawn from the list (want.js): the reviews come into its `#rv-slot`.
-  async function reviewsFor(b) {
-    const d = card();
-    const slot = d?.querySelector("#rv-slot");
-    if (!slot || guest() || !b.href) return;
-    let data = null;
-    try {
-      data = await window.reader.mentionCard({ title: b.title, author: b.author || "", href: b.href });
-    } catch {}
-    if (!data?.book || !slot.isConnected) return;
-    slot.outerHTML = reviewsHtml(data.book);
-    rated(data.book);
-  }
+  // The site's answer about a card's book, with one's topics at hand, so that the card is drawn whole (paper.js `whole`).
+  const answer = (q) => guest() ? null : Promise.all([window.reader.mentionCard(q), topicsNow()]).then(([data]) => data);
   document.addEventListener("click", (e) => {
     const more = e.target.closest("[data-rv-more]");
     if (more) {
@@ -402,19 +397,18 @@ window.Mentions = (() => {
           ? `<p class="mn-on">✓ На вашій полиці</p>`
           : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(cat.href)}" data-act="mention-want">Хочу прочитати</button>`;
   }
-  // The same button on another Paper.card (a topic's book in «Нотатки», Max 2026-11-28): drawn into its `#mn-want`
-  // once the site says where the book is.
-  async function want(book) {
+  // The same button on another Paper.card (a topic's book in «Нотатки», Max 2026-11-28; `draw` = that card): drawn into
+  // its `#mn-want` once the site says where the book is.
+  function want(book, draw) {
     const d = card();
-    if (guest() || !d) return;
     const m = { title: book.title, author: book.author || "", orig: book.orig || "", href: book.href || "" };
-    d.mention = m; // `data-mn-new` reads it; a late answer for another card draws nothing
-    let data = null;
-    try {
-      data = await window.reader.mentionCard(m);
-    } catch {}
-    const slot = d.querySelector("#mn-want");
-    if (!data || !d.open || d.mention !== m || !slot) return;
+    const first = () => {
+      draw();
+      d.mention = m; // `data-mn-new` reads it
+    };
+    window.Paper.whole(guest() ? null : window.reader.mentionCard(m), first, (data) => data && d.querySelector("#mn-want") && wantDrawn(d, d.querySelector("#mn-want"), data), book.cover);
+  }
+  function wantDrawn(d, slot, data) {
     slot.innerHTML = wantHtml(data.cat, data.book, data.pending);
     // «Де взяти» folded in the card's `#mn-fold` (a topic's book, a friend's library), as on every book card.
     const fold = d.querySelector("#mn-fold");
@@ -434,23 +428,10 @@ window.Mentions = (() => {
     const part = (w) => (w === "пояснення" && c ? link(w, `data-mn-go="${esc(c.id)}" data-mn-kind="${esc(c.kind)}"`) : w === "у тексті" && t ? link(w, `data-mn-href="${esc(t.h)}"`) : esc(w));
     return [esc(head), ...how.map(part)].join(" · ");
   }
-  async function loadWhere(m) {
-    try {
-      const r = await window.reader.mentionWhere(m.src, m.id);
-      if (card()?.mention !== m) return;
-      where = { chats: r.chats || [], text: r.text || [] };
-      const slot = card().querySelector(".mn-from");
-      if (slot) slot.innerHTML = fromHtml(card().mentionFrom, m.src);
-    } catch {}
-  }
   // m: { title, author, orig, cat? (the catalog's book, when known), id + src (the list's entry and its book), or src +
   // here (a title tapped in the book open: «Прибрати» by its title) }.
-  async function open(m, from) {
+  function open(m, from) {
     const d = document.querySelector("#paper-found");
-    where = null;
-    d.mentionFrom = from;
-    d.mentionWhy = "";
-    d.mentionCat = m.cat || null;
     const placed = !guest() && m.id && m.src;
     const droppable = !guest() && m.src && (m.id || m.here);
     const draw = (data) => {
@@ -481,15 +462,24 @@ window.Mentions = (() => {
       window.Paper.card(shown, { top, sub, noAdd: true, foot: topic + none + want + page + drop });
       rated(b);
     };
-    draw(null);
-    mentionTopics.load(m);
-    if (placed) loadWhere(m);
-    window.ReadingTime?.count("mention-card");
-    let data = { cat: m.cat ?? null, book: null };
-    try {
-      data = await window.reader.mentionCard(m);
-    } catch {}
-    if (d.open && d.mention === m) draw(data);
+    let met = null;
+    const first = () => {
+      where = null;
+      d.mentionFrom = from;
+      d.mentionWhy = "";
+      d.mention = m;
+      d.mentionCat = m.cat || null;
+      mentionTopics.load(m);
+      draw(null);
+      window.ReadingTime?.count("mention-card");
+    };
+    const full = (data) => {
+      if (met) where = { chats: met.chats || [], text: met.text || [] };
+      draw(data || { cat: m.cat ?? null, book: null });
+    };
+    const ask = guest() ? window.reader.mentionCard(m) : answer(m);
+    const spot = placed ? window.reader.mentionWhere(m.src, m.id).then((r) => (met = r)).catch(() => {}) : null;
+    window.Paper.whole(Promise.allSettled([ask, spot]).then(([a]) => a.value || null), first, full, m.cat?.cover);
   }
   document.querySelector("#paper-found").addEventListener("click", async (e) => {
     const d = e.currentTarget;
@@ -690,5 +680,5 @@ window.Mentions = (() => {
     lit = null;
   }
 
-  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, reviewsHtml, reviewsFor, reviewMeta: rvMeta, nearBook: (i) => nearNow[i], rated, has: () => textOk(book) };
+  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, reviewsHtml, answer, reviewMeta: rvMeta, nearBook: (i) => nearNow[i], rated, has: () => textOk(book) };
 })();

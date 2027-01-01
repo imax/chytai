@@ -141,6 +141,69 @@
     d.found = { seen, top: books.slice(0, 3) };
     showCard(d.found.top[0] || null);
   }
+  // No flicker in the card (Max 2027-01-01, «прибрати або зменшити flickering»): every book's card is drawn whole.
+  // `whole(ask, first, full, own)`: `ask` = a promise of the site's answer ({ cat, book }; null = nothing to wait for),
+  // `first()` draws what is known, `full(data)` adds the answer. Both run in one go once the answer and its covers are
+  // here; if it is late, the card comes with `first` and its height glides to the full one. Until then the cover pressed
+  // is dimmed, and an open card stays as it is. Another tap, a closed card or «назад» calls the wait off.
+  const FIRST_MS = 500; // a card opening
+  const NEXT_MS = 1500; // an open card changing to another book's
+  const COVERS_MS = 400;
+  const atOnce = (html) => html.replaceAll('loading="lazy"', 'loading="eager" decoding="sync"');
+  let keptCovers = []; // the last ones asked for stay in memory until they are drawn
+  function covers(urls) {
+    keptCovers = [...new Set(urls.filter(Boolean))].map((src) => Object.assign(new Image(), { src }));
+    return Promise.race([Promise.allSettled(keptCovers.map((i) => i.decode())), new Promise((r) => setTimeout(r, COVERS_MS))]);
+  }
+  function settle(change) {
+    const d = $("#paper-found");
+    const from = d.open ? d.offsetHeight : 0;
+    change();
+    const to = d.offsetHeight;
+    if (!from || !to || from === to || d.classList.contains("closing") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    d.animate([{ height: `${from}px`, overflowY: "hidden" }, { height: `${to}px`, overflowY: "hidden" }], { duration: 180, easing: "ease-out" });
+  }
+  let asked = 0; // the number of the card asked for last
+  let opening = false; // it isn't on the screen yet, nor is another
+  let pressed = null;
+  function callOff() {
+    if (opening) asked++;
+    opening = false;
+    pressed?.classList.remove("card-going");
+  }
+  addEventListener("click", (e) => (callOff(), (pressed = e.target.closest?.("button, a, [data-open]") || null)), true);
+  addEventListener("popstate", callOff);
+  $("#paper-found").addEventListener("close", () => opening || (asked++, callOff()));
+  async function whole(ask, first, full = null, own = "") {
+    const d = $("#paper-found");
+    const me = ++asked;
+    const leaving = d.classList.contains("closing"); // the card before is on its way out (motion.js): drawn after it
+    const next = d.open && !leaving;
+    let drawn = false;
+    const begin = () => {
+      drawn = true;
+      opening = false;
+      pressed?.classList.remove("card-going");
+      if (next) d.aboutFor = ""; // each card starts with «Про книжку» folded
+      first();
+      d.scrollTop = 0;
+    };
+    if (!ask && !leaving) return begin();
+    opening = !next;
+    pressed?.classList.add("card-going");
+    const late = setTimeout(() => me === asked && settle(begin), next ? NEXT_MS : FIRST_MS);
+    const gone = leaving && new Promise((r) => d.addEventListener("close", r, { once: true }));
+    const data = await ask?.catch(() => null);
+    await gone;
+    clearTimeout(late);
+    if (me !== asked) return;
+    await covers([own, data?.cat?.cover, ...(data?.book?.near || []).slice(0, 5).map((x) => x.cover)]);
+    if (me !== asked) return;
+    settle(() => {
+      if (!drawn) begin();
+      full?.(data);
+    });
+  }
   // The card of one book: a catalog match, or (null) the cover as read.
   function showCard(b) {
     const d = $("#paper-found");
@@ -153,7 +216,7 @@
     // unfolded (Max 2026-11-26, bot №64/№65/№67; always, also when its words are made already, Max 2027-01-01); the card of a new paper book has none (bot №16).
     const fold = !!d.found.fixed;
     const unfolded = fold && d.aboutFor === `${c.title}|${c.author}`; // drawn again while open: stays open
-    $("#pf-body").innerHTML = `<div class="pf-card"><span class="pf-card-c">${window.Shell.rcover({ title: c.title, authors: [c.author] }, c.cover || null)}</span>
+    $("#pf-body").innerHTML = `<div class="pf-card"><span class="pf-card-c">${atOnce(window.Shell.rcover({ title: c.title, authors: [c.author] }, c.cover || null))}</span>
         <span class="pf-x"><span class="pf-t${String(c.title || "").length > 48 ? " long" : ""}">${esc(c.title)}</span><span class="pf-a">${esc([c.author, c.year, c.pages && `${c.pages} стор.`].filter(Boolean).join(" · "))}</span>${more.sub || ""}</span></div>
       ${more.top || ""}
       ${fold ? `<section class="ab-block pf-fold${unfolded ? " open" : ""}"><button type="button" class="pp-row" data-pf-about><span>Про книжку</span><span class="ab-chev">›</span></button><div class="ab-inline pf-about" id="pf-about"${unfolded ? ` data-asked="1"` : " hidden"}></div></section>` : ""}
@@ -1249,5 +1312,5 @@
   }
   // A photo or a note not sent yet (web-bridge.js `unsaved`).
   const unsent = () => !!(scan || noteBusy || (adding && noteDraft.trim()));
-  window.Paper = { unsent, pageHtml, reveal, add, coverPhoto, current: () => book, pickPhoto, shrink, card };
+  window.Paper = { unsent, pageHtml, reveal, add, coverPhoto, current: () => book, pickPhoto, shrink, card, whole, atOnce };
 })();
