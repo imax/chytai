@@ -417,8 +417,10 @@ class Social {
       if (!x.size || !y.size) return 0;
       return [...x].filter((t) => y.has(t)).length / Math.sqrt(x.size * y.size);
     };
-    const near = this.recs.together(id, { alike }).slice(0, limit * 6).map((x) => x.id);
-    const out = this.bySeries(near, [id]).map((i) => this.store.book(i)).filter(Boolean);
+    const list = (wants) => this.bySeries(this.recs.together(id, { alike, wants }).slice(0, limit * 6).map((x) => x.id), [id]).map((i) => this.store.book(i)).filter(Boolean);
+    let out = list(false);
+    // Few have read it: «Хочу прочитати» counts too (Max 2027-01-01, «Нацисти-мільярдери»: one reader, three want it).
+    if (out.length < 3) out = list(true);
     return out.length >= 3 ? (skip ? out.filter((b) => !skip(b)) : out).slice(0, limit) : [];
   }
 
