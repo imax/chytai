@@ -10,6 +10,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   added at all until its real cover comes (Max: «може тоді не додавати такі?», some due «липень 2027»). A new
   shop's stand-in goes into that regex.
 
+## Cut descriptions (`wooBlurb` in catalogs.js)
+
+- Комора's API gives both short and full description cut mid-word with «…» (Max 2027-01-01, «Чому не варто боятися
+  фемінізму»): its enrich reads the book page's `single-product-description-text` as `pageDesc`, which replaces a blurb
+  ending in «…» when longer. A kept blurb still ending in «…» has its page read again at each refresh.
+
 ## Board games (`catalogs.isBoardGame`)
 
 - A shop item called «Настільна гра …» is left out when the shelves are loaded (Max 2026-12-28: MEGOGO's game after

@@ -364,7 +364,8 @@ function pageDetails(parse) {
     const due = [];
     for (const p of products.filter(keep)) {
       const old = previous.get(p.url);
-      if (old && bucket(p.url) !== today) Object.assign(p, { author: old.author, isbn: old.isbn, translator: old.translator });
+      // A blurb still cut with «…» is read again from the page (a few books whose own text ends so stay due).
+      if (old && bucket(p.url) !== today && !/(…|\.\.\.)\s*$/.test(old.blurb || "")) Object.assign(p, { author: old.author, isbn: old.isbn, translator: old.translator, pageDesc: old.blurb });
       else due.push(p);
     }
     let got = 0;
@@ -390,7 +391,13 @@ const unshout = (s) => (s === s.toUpperCase() && /\p{Lu}{3}/u.test(s) ? s.charAt
 // The short description is a teaser on some shops (Комора cuts it mid-word with «…», Max 2026-11-06:
 // «Вони б і мухи не скривдили» showed one line): then the full description is used.
 const teaser = (s) => /(…|\.\.\.)$/.test(s.trim()) && !/[.!?»"]\s*(…|\.\.\.)$/.test(s.trim());
-const wooBlurb = (p) => (p.blurb && !(teaser(p.blurb) && (p.desc || "").length > p.blurb.length) ? p.blurb : p.desc || p.blurb || "");
+// Комора's API cuts both at the same word (2027-01-01, «Чому не варто боятися фемінізму»): the book page's
+// own text (`pageDesc`, read by enrich, else last refresh's blurb) stands in for a teaser.
+const wooBlurb = (p) => {
+  const api = p.blurb && !(teaser(p.blurb) && (p.desc || "").length > p.blurb.length) ? p.blurb : p.desc || p.blurb || "";
+  // Any «…» at the end counts here, a lone «…» line after a whole sentence too (their «Меланхолія опору»).
+  return /(…|\.\.\.)\s*$/.test(api) && (p.pageDesc || "").length > api.length ? p.pageDesc : api;
+};
 const wooBook = (src, p, extra = {}) => ({
   id: `${src.id}-${p.id}`,
   title: p.title,
@@ -1057,7 +1064,8 @@ const SOURCES = [
     // The book's details are «key: value» rows (Автор, Переклад, ISBN…).
     enrich: pageDetails((html) => {
       const rows = Object.fromEntries([...html.matchAll(/info-item-key">([\s\S]*?)<\/div>\s*<div class="single-page-info-item-value">([\s\S]*?)<\/div>/g)].map((m) => [text(m[1]).replace(/:$/, ""), text(m[2])]));
-      return { author: rows["Автор"] || rows["Авторка"] || "", translator: rows["Переклад"] || "", isbn: isbnIn(rows["ISBN"]) };
+      const desc = about((html.match(/single-product-description-text">([\s\S]*?)<\/div>/) || [])[1] || "");
+      return { author: rows["Автор"] || rows["Авторка"] || "", translator: rows["Переклад"] || "", isbn: isbnIn(rows["ISBN"]), pageDesc: desc };
     }),
   },
   // «Твоя підпільна гуманітарка» (Max, 2026-11-13): WooCommerce, about 10 books among merch, music albums, combos and
