@@ -53,6 +53,11 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   queue. `keepQueue` in renderer.js: one loading a chapter, a removed one answers, a cut jump goes again.
   Try: `rendition.display("x.xhtml")`, `manager.update()` while its view isn't `displayed`, scroll, look at `rendition.q`.
 
+- Reader, page mode: a jump deep into a long chapter landed pages early (Max 2027-01-01: the search panel closed at p. 95, the
+  text came back at p. 67). epub.js measured the chapter's frame before our type was in it and stopped the jump at that
+  width's last page; `keepQueue`'s `moveTo` lets the frame take its full size first. desk-read.js `layout` measures the page
+  only when the panel has finished moving. Try: 1240 px wide, the 1.3 MB chapter, search for a word past 60%, close the panel.
+
 - Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
   takes over by itself when the page is hidden, unless something is `unsaved()` there (2027-01-01: a half-written note was
   lost): words typed in any field and not sent (a field whose text stays after it was saved needs a `typed.delete`), a file or

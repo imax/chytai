@@ -1034,6 +1034,14 @@ function keepQueue(r) {
     });
   r.on("attached", () => {
     const m = r.manager;
+    // A jump goes where the chapter's frame already reaches: the frame is measured before our type is in it, half as wide as
+    // it will be in a long chapter, and epub.js stopped at that width's last page (Max 2027-01-01, My Early Life: the
+    // search panel closed at p. 95, the text came back at p. 67). So the frame takes its full size first.
+    const moveTo = m.moveTo.bind(m);
+    m.moveTo = (...args) => {
+      for (const v of m.views.all()) if (v.contents) v.expand();
+      moveTo(...args);
+    };
     const create = m.createView.bind(m);
     m.createView = (...args) => {
       const view = create(...args);

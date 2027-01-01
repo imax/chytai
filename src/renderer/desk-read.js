@@ -51,14 +51,18 @@
     // Pages break in other places at the new width, so opening and closing a panel would drift back a
     // little each time; while the reader has not turned a page, the place from before the first change wins.
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(async () => {
+    const mine = (resizeTimer = setTimeout(async () => {
+      // A long chapter holds the page up and the 200 ms take a second: measured halfway, the pages got a width of their own.
+      const moving = $("#reader").getAnimations?.().map((a) => a.finished) || [];
+      if (moving.length) await Promise.race([Promise.allSettled(moving), new Promise((ok) => setTimeout(ok, 2000))]);
+      if (mine !== resizeTimer) return; // another panel meanwhile: its own turn, with the place kept
       resizeView();
       const cfi = keepCfi;
       keepCfi = null;
       if (!cfi || !frames?.manager) return;
       await frames.display(cfi).catch(() => {});
       anchor = { cfi, shown: frames.currentLocation?.()?.start?.cfi };
-    }, 230);
+    }, 230));
   }
   window.addEventListener("resize", () => desk() && layout(false));
 
