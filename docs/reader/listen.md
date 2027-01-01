@@ -1,7 +1,7 @@
 # «Слухати»: a book read aloud (server/listen.js, server/voices.js, src/renderer/listen.js)
 
-The case (Max 2027-01-01): read, go on listening in the car for 15 minutes, come back and read on. Who has it: `listens` in
-server/index.js (`LISTEN_OPEN`; Max and Olha, `LISTENERS`, always), only while the reader has `ELEVENLABS_API_KEY`.
+The case (Max 2027-01-01): read, go on listening in the car for 15 minutes, come back and read on. Every signed-in reader has it
+since 2027-01-01 (`listens` in server/index.js), only while the reader has `ELEVENLABS_API_KEY`.
 
 Voices: one list «модель · голос» in «Налаштування» → «Озвучка» (Max 2027-01-01: not in the player). Ours are ElevenLabs v4
 (`/v1/text-to-dialogue`) Антон and Віра; a book in another language is read by Джеймс; an id is found by the voice's name

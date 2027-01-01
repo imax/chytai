@@ -243,13 +243,12 @@ function readerFlags(acct) {
   return kept ? Promise.resolve(kept.list) : Promise.race([asked, new Promise((r) => setTimeout(() => r([]), 1500))]);
 }
 
-// «Слухати» (server/listen.js): Max and the site's @olha have an hour a day, others half (Max 2027-01-01). OPEN: for
-// every account; until then only those two. Without our key nobody sees it.
-const LISTEN_OPEN = process.env.LISTEN_OPEN === "1";
+// «Слухати» (server/listen.js) is every account's; Max and the site's @olha have an hour a day, others half (Max
+// 2027-01-01). Without our key nobody sees it.
 const LISTENERS = new Set(["7deff2f50c7c70f7"]);
 const listen = new (require("./listen").Listen)({ dir: path.join(DATA_DIR, "listen"), state: (state.listen ??= {}), save: () => saveState(), day: () => statsDay(), secret: SECRET });
 const listenLong = (req) => !!req.owner || LISTENERS.has(req.acct);
-const listens = (req) => !req.guest && !!req.acct && (LISTEN_OPEN || listenLong(req)) && !!listen.key();
+const listens = (req) => !req.guest && !!req.acct && !!listen.key();
 const listenView = (req) => ({ ...listen.view(req.acct, userState(req.acct).listenVoice), hour: listenLong(req) });
 
 function settingsFor(req) {
@@ -823,7 +822,7 @@ app.use((req, res, next) => {
   const LISTEN_LONG = "Бо життя безупинно і невблаганно іде на мене, як хвиля на берег. Не тільки власне, а й чуже. А врешті — хіба я знаю, де кінчається власне життя, а чуже починається? Я чую, як чуже існування входить в моє, мов повітря крізь вікна і двері, як води притоків у річку. Я не можу розминутись з людиною. Я не можу бути самотнім. Признаюсь — заздрю планетам: вони мають свої орбіти, і ніщо не стає їм на їхній дорозі. Тоді як на своїй я скрізь і завжди стрічаю людину.\nТак, ти стаєш мені на дорозі і уважаєш, що маєш на мене право. Ти скрізь. Се ти одягла землю в камінь й залізо, се ти через вікна будинків — тисячі чорних ротів — вічно дихаєш смородом. Ти бичуєш святу тишу землі скреготом фабрик, громом коліс, брудниш повітря пилом та димом, ревеш від болю, з радості, злості. Як звірина.";
   app.get("/agent/listen", ok, async (req, res) => {
     const { month, chars } = state.listen;
-    if (!req.query.voice) return res.json({ key: !!listen.key(), open: LISTEN_OPEN, month, chars, readers: Object.keys(state.listen.accts || {}).length, ownKeys: Object.keys(state.listen.keys || {}).length, last: listen.last, error: listen.error || "" });
+    if (!req.query.voice) return res.json({ key: !!listen.key(), month, chars, readers: Object.keys(state.listen.accts || {}).length, ownKeys: Object.keys(state.listen.keys || {}).length, last: listen.last, error: listen.error || "" });
     const text = req.query.long ? LISTEN_LONG : req.query.voice === "james" ? "It was a quiet evening, and the last light lay on the fields beyond the river." : "Був тихий вечір, і останнє світло лежало на полях за річкою. Десь далеко озвалася зозуля.";
     const r = await listen.piece("agent", { text, voice: req.query.voice === "james" ? "anton" : String(req.query.voice), lang: req.query.voice === "james" ? "en" : "uk", touch: true, long: true });
     if (!r.file) return res.status(502).json({ ...r, detail: listen.error });
