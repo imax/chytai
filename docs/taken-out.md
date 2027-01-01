@@ -19,4 +19,5 @@ feature's own file in `docs/` says more.
   «Формати» in «Мої книгарні», Kobo / Amazon / Google Books links in «Де взяти» (2026-12-27; the site keeps both);
   a circled passage explained in a sheet right on a paper page's photo (2026-12-28, f0a1148); a page photo attached to
   the question field (2026-12-28: a question typed before the photo goes with it);
-  smileys, then three colours on notes, offered after «В нотатки» (2026-12-30, the same day; code in 1eb7aa8 and d930e4e).
+  smileys, then three colours on notes, offered after «В нотатки» (2026-12-30, the same day; code in 1eb7aa8 and d930e4e);
+  books named in the book's own text, underlined and put into «Згадані книжки» (2027-01-01; those in explanations stay).

@@ -1,12 +1,10 @@
-// «Згадані книжки» (Max 2026-11-26, variants А + 1 of canvas Tr7MtCsSnwRHxpKUgyDuTS): books named in explanations and
-// in the book's text, so they don't get lost.
+// «Згадані книжки» (Max 2026-11-26, variants А + 1 of canvas Tr7MtCsSnwRHxpKUgyDuTS): books named in explanations,
+// so they don't get lost.
 // - Explanations: Opus writes a title as [«Уліссі»](book:Джеймс Джойс|Улісс) (src/ai.js); `prep` / `post` (renderer.js
 //   md) make it a tappable title (a.bk). Explanations kept before the links get theirs from the list the server keeps
 //   (`q` = the words in the answer that name the book; server/mentions.js `fromChats`).
-// - The text: a chapter's titles from the server (Haiku, once a file for every reader), the first place of each in the
-//   chapter underlined with a solid line (a CSS Custom Highlight, as «Словничок»: the book's DOM is not touched).
-//   «Аа» → «Згадані книжки» → «Ні» takes the lines away (`mentions`, per device); the titles are still kept.
-// - A tap on either: the book's card (paper.js Paper.card): where it was met, «Про книжку», «Додати в тему» (a «Нотатки»
+// - Titles in the book's own text were underlined too until 2027-01-01 (Max: «воно не корисно виявилося»).
+// - A tap: the book's card (paper.js Paper.card): where it was met, «Про книжку», «Додати в тему» (a «Нотатки»
 //   topic, below), «Хочу прочитати» (the site's shelf), the page on Chytai, «Прибрати зі згаданих».
 // The list itself is in «Нотатки» (scratch.js): «Згадані книжки» and a book's «Книжки» tab.
 window.Mentions = (() => {
@@ -15,26 +13,16 @@ window.Mentions = (() => {
   const SPIN = `<span class="spinner"></span>`;
   const LINK = /\[([^\]\n]{1,200})\]\(book:([^)\n]{0,300})\)/g;
   const unquote = (s) => String(s || "").replace(/^[\s«“"„*_]+|[\s»”"*_.,;:!?]+$/g, "").trim();
-  // The text as the server read it: no-break spaces as spaces, soft hyphens (renderer.js shyStressed) out.
-  const flatChar = (c) => (c === " " || c === " " ? " " : c);
-
   let book = null; // the e-book open in the reader, by path
   let byChat = new Map(); // explanation id -> [{ q, e }]: the old ones' titles
-  let contentsOf = () => [];
-  const chapters = new Map(); // spine href -> [{ q, title, author, orig }]
-  const asking = new Set();
-  const marked = new WeakMap(); // a chapter's document -> [{ range, m }]
-  let lit = null; // { doc }: the title whose card is open
   // Titles the reader took out of a book (Max 2026-12-20), by the server's key (mentions.js keyOf, without its hash):
-  // no link in its explanations, no line in its text. book path -> Set.
+  // no link in its explanations. book path -> Set.
   const gone = new Map();
   const norm = (x) => String(x || "").normalize("NFC").toLowerCase().replace(/ё/g, "е").replace(/ґ/g, "г").replace(/['’ʼ`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const keyOf = (title, author) => `${norm(title)}|${norm(author).split(" ").filter((w) => w.length > 1).pop() || ""}`;
   const isGone = (src, title, author) => !!gone.get(src)?.has(keyOf(title, author));
 
-  const enabled = () => settings.mentions !== "off";
   const guest = () => document.body.classList.contains("guest");
-  const textOk = (name) => !!name && /\.epub$/i.test(name) && !(settings.protectedBooks || []).includes(name);
 
   // ---------- the book on screen ----------
   // Its explanations' titles found before the links (by explanation id; ids are unique, so a paper book's page adds
@@ -53,11 +41,8 @@ window.Mentions = (() => {
     }
     return n;
   }
-  async function load(name, contentsList) {
+  async function load(name) {
     book = name;
-    chapters.clear();
-    asking.clear();
-    contentsOf = contentsList || (() => []);
     if (!name || guest()) return;
     try {
       await titlesOf(name);
@@ -534,150 +519,18 @@ window.Mentions = (() => {
       document.dispatchEvent(new CustomEvent("mentions-changed"));
     }
   });
-  // Taken out (Max 2026-12-20): its line in the text and its links in the book's explanations go at once.
+  // Taken out (Max 2026-12-20): its links in the book's explanations go at once.
   function dropped(m) {
     if (!gone.has(m.src)) gone.set(m.src, new Set());
     gone.get(m.src).add(keyOf(m.title, m.author));
     if (m.src !== book && m.src !== here()) return;
-    for (const [h, list] of chapters) chapters.set(h, list.filter((x) => !isGone(m.src, x.title, x.author)));
     for (const [id, list] of byChat) byChat.set(id, list.filter((x) => !isGone(m.src, x.e.title, x.e.author)));
-    remark();
     window.relinkAnswers?.();
     if (document.querySelector(".pp") && window.Paper?.current?.()?.path === m.src) window.Shell?.rerender?.();
   }
   document.querySelector("#paper-found").addEventListener("close", (e) => {
     e.currentTarget.mention = null; // a late answer for a closed card draws nothing over the next one
-    unlit();
   });
 
-  // ---------- the book's text ----------
-  const hrefOf = (contents) => {
-    try {
-      return rendition?.book?.spine?.get?.(contents.sectionIndex)?.href || "";
-    } catch {
-      return "";
-    }
-  };
-  function style(contents) {
-    const doc = contents.document;
-    let el = doc.getElementById("chytai-mentions");
-    if (!el) {
-      el = doc.createElement("style");
-      el.id = "chytai-mentions";
-      doc.head.appendChild(el);
-    }
-    const css = getComputedStyle(document.body);
-    const line = css.getPropertyValue("--m-bar").trim() || "#b5803a";
-    const hit = css.getPropertyValue("--m-hit").trim() || "#f0dca9";
-    // A solid line (the «Словничок» has dots).
-    el.textContent = `::highlight(bk){text-decoration:underline solid ${line};text-decoration-thickness:1.5px;text-underline-offset:0.2em}::highlight(bk-on){background-color:${hit}}`;
-  }
-  // Called for every chapter drawn (renderer.js content hook) and when its titles come.
-  function mark(contents) {
-    const doc = contents.document;
-    const win = contents.window;
-    if (!doc?.body) return;
-    win.CSS?.highlights?.delete("bk");
-    marked.delete(doc);
-    if (!textOk(book)) return;
-    const href = hrefOf(contents);
-    if (!href) return;
-    const books = chapters.get(href);
-    if (!books) return ask(href);
-    if (!enabled() || !win.CSS?.highlights || !win.Highlight || !books.length) return;
-    style(contents);
-    // The chapter's text as one string, with where each character is in its text node.
-    const nodes = [];
-    let text = "";
-    const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      const map = [];
-      let s = "";
-      for (let i = 0; i < n.data.length; i++) {
-        if (n.data[i] === "­") continue;
-        s += flatChar(n.data[i]);
-        map.push(i);
-      }
-      if (!s) continue;
-      nodes.push({ n, at: text.length, map });
-      text += s;
-    }
-    const where = (pos) => {
-      let lo = 0;
-      let hi = nodes.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        if (nodes[mid].at <= pos) lo = mid;
-        else hi = mid - 1;
-      }
-      return nodes[lo];
-    };
-    const found = [];
-    const taken = [];
-    for (const m of [...books].sort((a, b) => b.q.length - a.q.length)) {
-      const q = [...m.q].map(flatChar).join("");
-      let i = text.indexOf(q);
-      while (i >= 0 && taken.some(([a, b]) => i < b && i + q.length > a)) i = text.indexOf(q, i + 1);
-      if (i < 0) continue;
-      taken.push([i, i + q.length]);
-      const a = where(i);
-      const b = where(i + q.length - 1);
-      const range = doc.createRange();
-      range.setStart(a.n, a.map[i - a.at]);
-      range.setEnd(b.n, b.map[i + q.length - 1 - b.at] + 1);
-      found.push({ range, m });
-    }
-    marked.set(doc, found);
-    if (found.length) win.CSS.highlights.set("bk", new win.Highlight(...found.map((f) => f.range)));
-  }
-  // The chapter's titles: asked once a chapter while the book is open; Haiku reads a new one in some seconds.
-  async function ask(href) {
-    if (asking.has(href)) return;
-    asking.add(href);
-    const name = book;
-    let c = "";
-    try {
-      c = chapterTitle(href);
-    } catch {}
-    for (let i = 0; i < 12; i++) {
-      let r;
-      try {
-        r = await window.reader.mentionsText(name, href, c);
-      } catch {
-        return asking.delete(href);
-      }
-      if (book !== name) return;
-      if (r?.books) {
-        chapters.set(href, r.books);
-        for (const x of contentsOf() || []) if (hrefOf(x) === href) mark(x);
-        return;
-      }
-      if (!r?.building) return;
-      await new Promise((ok) => setTimeout(ok, i ? 12000 : 6000));
-    }
-  }
-  function remark() {
-    for (const c of contentsOf() || []) mark(c);
-  }
-
-  // A tap or a click at (x, y) inside a chapter's frame: the card when it is on an underlined title.
-  function tap(x, y, doc) {
-    const list = doc && marked.get(doc);
-    if (!list?.length) return false;
-    const inside = (r) => [...r.getClientRects()].some((b) => x >= b.left - 3 && x <= b.right + 3 && y >= b.top - 4 && y <= b.bottom + 4);
-    const hit = list.find((f) => inside(f.range));
-    if (!hit) return false;
-    const win = doc.defaultView;
-    win.CSS.highlights.set("bk-on", new win.Highlight(hit.range));
-    lit = { doc };
-    window.ReadingTime?.count("mention-text");
-    open({ title: hit.m.title, author: hit.m.author, orig: hit.m.orig, src: book, here: true }, `Згадано в ${source()} · у тексті`);
-    return true;
-  }
-  function unlit() {
-    lit?.doc?.defaultView?.CSS?.highlights?.delete("bk-on");
-    lit = null;
-  }
-
-  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, reviewsHtml, answer, reviewMeta: rvMeta, nearBook: (i) => nearNow[i], rated, has: () => textOk(book) };
+  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, open, want, reviewsHtml, answer, reviewMeta: rvMeta, nearBook: (i) => nearNow[i], rated };
 })();

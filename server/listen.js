@@ -59,10 +59,10 @@ class Listen {
     const own = k ? k.models.flatMap((m) => m.voices.map(([v, name]) => ({ id: `${k.service}|${m.model}|${v}`, label: `${m.name} · ${name}`, own: true }))) : [];
     return [...own, ...(this.key() ? OURS.filter((v) => v.lang === "uk").map((v) => ({ id: v.id, label: `ElevenLabs · ${v.name}` })) : [])];
   }
-  // For settingsFor: the list, the one in use and the service of the reader's key.
+  // For settingsFor: the list, the one in use («off»: no «Слухати» for this reader) and the service of the reader's key.
   view(acct, want) {
     const voices = this.voices(acct);
-    return { voices, voice: (voices.find((v) => v.id === want) || voices[0])?.id || "", key: SERVICES[this.state.keys?.[acct]?.service]?.name || "" };
+    return { voices, voice: want === "off" ? "off" : (voices.find((v) => v.id === want) || voices[0])?.id || "", key: SERVICES[this.state.keys?.[acct]?.service]?.name || "" };
   }
   // -> { } or { error }. The key is tried at once: its models and voices are asked with it.
   async setKey(acct, key) {

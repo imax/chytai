@@ -5,9 +5,7 @@
 //   it into a tappable title; a kept explanation's links go into the reader's list when it is saved.
 //   Explanations from before the links: Haiku finds the titles once (`fromChats`, the backfill) and keeps where they
 //   are in the answer (`q`), so the page can make them tappable too without touching the kept text.
-// - In the book's text: Haiku reads a chapter once for every reader of the same file (`chapter`, pieces of the
-//   bookguide.js units), kept by the book's text in DATA_DIR/mentions/text/<key>.json; the page underlines the
-//   first place of each title in the chapter; a chapter opened = its titles go into the reader's list.
+// - In the book's text Haiku looked too until 2027-01-01 (Max took it out); titles kept from it stay in the lists.
 // - The catalog: the site's /api/reader-find by title and author, one answer a title kept for everyone
 //   (DATA_DIR/mentions/cat.json, CAT_MAX titles, the oldest go).
 const fs = require("fs");
@@ -17,7 +15,6 @@ const Anthropic = require("@anthropic-ai/sdk");
 const { measure } = require("./aimeter");
 
 const MODEL = "claude-haiku-5-5";
-const TEXT_V = 1; // a chapter read with an older prompt is read again
 const CAT_MAX = 20000;
 const CAT_DAYS = 7; // a title not in the catalog is asked again after this
 const CARD_AGAIN_MS = 3600000; // a card's tap asks the catalog again for a title it lacked longer ago than this
@@ -71,14 +68,6 @@ const authorFits = (a, sn) => norm(a).split(" ").some((w) => w === sn || (sn.len
 // One title by one author: «Улісс» by Джойс and «Улісс» of Joyce's are one; the same title by two authors two.
 const keyOf = (title, author) => crypto.createHash("sha1").update(`${norm(title)}|${surname(author)}`).digest("hex").slice(0, 16);
 
-const TEXT_PROMPT = `You read a passage of a book and list the written works it names by their title: books, novels, poems, plays, essays, treatises, scriptures, stories, articles, long poems, collections.
-Only works named by their title (with or without quotation marks). Not a work only described («його перший роман»), not authors alone, not characters, places, films, songs, operas, paintings, newspapers or journals, not chapter titles of the book itself. Never the book being read (its title is given).
-For each work once:
-- "q": the title exactly as the passage writes it the first time, letter for letter, in its case form, without the quotation marks around it («Уліссі» → Уліссі);
-- "title": the work's usual title in Ukrainian in the nominative case («Улісс»); the original when there is no Ukrainian one;
-- "author": its author in Ukrainian (first name and surname), or "" when you don't know;
-- "orig": the original title when the work is not Ukrainian, else "".
-Answer with JSON only: {"books": [{"q": "...", "title": "...", "author": "...", "orig": "..."}]}. No works: {"books": []}.`;
 
 const CHATS_PROMPT = `Below are explanations a reading companion gave a reader, numbered. In each, find the written works it names by their title: books, novels, poems, plays, essays, treatises, scriptures, stories, long poems, collections.
 Only works named by their title. Not a work only described, not authors alone, not characters, places, films, songs, operas, paintings, newspapers or journals. Never the book the reader is reading (given as <reading>).
@@ -146,13 +135,12 @@ function tidy(list, text, skip) {
 }
 
 class Mentions {
-  constructor({ dir, apiKey, find, guide, covers = async () => "" }) {
+  constructor({ dir, apiKey, find, covers = async () => "" }) {
     this.dir = dir;
     this.covers = covers; // (title, author) → the site's /t/ copy of a cover, or ""
     this.textDir = path.join(dir, "text");
     this.apiKey = apiKey;
     this.find = find; // catalogFind(q) of server/index.js
-    this.guide = guide; // server/bookguide.js: the book's key and its chapters' pieces
     fs.mkdirSync(this.textDir, { recursive: true });
     this.catFile = path.join(dir, "cat.json");
     try {
@@ -166,8 +154,6 @@ class Mentions {
     this.asking = new Map(); // key -> promise
     this.origAsking = new Map(); // key -> promise (origin)
     this.coverAsking = new Set(); // keys (coverAgain)
-    this.running = new Map(); // book key:piece -> true
-    this.failed = new Map();
     this.catTimer = 0;
   }
   client() {
@@ -265,72 +251,13 @@ class Mentions {
     return work;
   }
 
-  // ---- titles in the book's text ----
-  file(key) {
-    return path.join(this.textDir, `${key}.json`);
-  }
+  // ---- titles in the book's text: not read since 2027-01-01 (Max); the kept answers go by their age ----
   read(key) {
     try {
-      return JSON.parse(fs.readFileSync(this.file(key), "utf8"));
+      return JSON.parse(fs.readFileSync(path.join(this.textDir, `${key}.json`), "utf8"));
     } catch {
       return null;
     }
-  }
-  write(g) {
-    const tmp = `${this.file(g.key)}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(g));
-    fs.renameSync(tmp, this.file(g.key));
-  }
-  // A chapter's titles (spine file `href`): { books: [{q, title, author, orig}] } when every piece of it was read,
-  // { building } while Haiku reads, { none } (no such chapter, a publisher's book), { capped }.
-  async chapter(file, href, { title = "", allow = () => true, spend = () => {} } = {}) {
-    const p = await this.guide.book(file);
-    if (!p) return { none: true };
-    const all = await this.guide.units(file);
-    // The page's href is epub.js's (relative to the OPF, like ours); a different base still ends the same.
-    const h = String(href).split("#")[0];
-    const units = all.filter((u) => u.href && (u.href === h || h.endsWith(`/${u.href}`) || u.href.endsWith(`/${h}`)));
-    if (!units.length) return { none: true };
-    const g = this.read(p.key) || { key: p.key, pieces: {} };
-    const k = (u) => `${u.ch}:${u.piece}`;
-    const missing = units.filter((u) => g.pieces[k(u)]?.v !== TEXT_V);
-    if (!missing.length) {
-      if (Date.now() - (g.used || 0) > 86400000) (g.used = Date.now()), this.write(g);
-      return { books: units.flatMap((u) => g.pieces[k(u)].books) };
-    }
-    if (!this.apiKey) return { none: true };
-    const id = `${p.key}:${k(missing[0])}`;
-    if (this.running.has(id)) return { building: true };
-    if (Date.now() - (this.failed.get(id) || 0) < 600000) return { none: true };
-    if (!allow()) return { capped: true };
-    const skip = title || all.meta?.title || "";
-    for (const u of missing) {
-      const uid = `${p.key}:${k(u)}`;
-      if (this.running.has(uid)) continue;
-      this.running.set(uid, true);
-      this.readPiece(p.key, u, skip, spend)
-        .catch((err) => {
-          this.failed.set(uid, Date.now());
-          if (this.failed.size > 500) this.failed.clear();
-          console.error(`mentions text ${uid}: ${err.message}`);
-        })
-        .finally(() => this.running.delete(uid));
-    }
-    return { building: true };
-  }
-  async readPiece(key, u, skip, spend) {
-    const m = await this.client().messages.create({
-      model: MODEL,
-      max_tokens: 6000,
-      system: [{ type: "text", text: TEXT_PROMPT, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: `<reading>${skip}</reading>\n\n<passage>\n${u.text}\n</passage>` }],
-    });
-    spend(measure(m.model, m.usage).cost);
-    const books = tidy(json(textOf(m)).books, u.text, skip);
-    const g = this.read(key) || { key, pieces: {} };
-    g.pieces[`${u.ch}:${u.piece}`] = { v: TEXT_V, at: Date.now(), books };
-    g.used = Date.now();
-    this.write(g);
   }
   cleanup() {
     let n = 0;

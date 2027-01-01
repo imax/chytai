@@ -91,7 +91,7 @@ function loadDotEnv(file) {
 
 // Explanations on Opus, «Переклад» (translation only) on the cheaper model (Max, 2026-10-26).
 const SHARED_DEFAULTS = { model: "claude-opus-5-6", translateModel: "claude-opus-5-6", language: "українська" };
-const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", mentions: "on", autoTranslate: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, aiConsent: null, folders: null, nowOff: {}, lastBook: null, positions: {} };
+const USER_DEFAULTS = { pageTaps: false, deskScroll: false, font: "literata", margins: "normal", spacing: "normal", column: "normal", pdfMode: "reflow", fontSizes: {}, theme: "auto", explainStyle: "default", customStyle: "", gloss: "on", autoTranslate: "on", glossKnown: [], libraries: [], shops: [], home: null, tour: null, aiConsent: null, folders: null, nowOff: {}, lastBook: null, positions: {} };
 const SHARED_KEYS = new Set(Object.keys(SHARED_DEFAULTS));
 const USER_KEYS = new Set(Object.keys(USER_DEFAULTS));
 
@@ -3585,8 +3585,8 @@ api.delete("/diary/:id", guestsCannot("Без входу щоденника не
   tellDiary(req.acct, { del: req.params.id });
 });
 // «Згадані книжки» (Max 2026-11-26, variants А + 1; server/mentions.js, page src/renderer/mentions.js): the books named
-// in explanations (Opus's links) and in the book's text (Haiku, a chapter once for every reader of the same file),
-// kept per reader as items kind "mentions", one list a book they were met in. Caps for Haiku on the text:
+// in explanations (Opus's links), kept per reader as items kind "mentions", one list a book they were met in (with the
+// titles met in the book's text until 2027-01-01). Caps for the calls about them (originals, whys):
 // MENTIONS_DAY_USD a day for all, MENTIONS_ACCOUNT_USD a reader (guests together), Max none; stats day `mentions`.
 const mentionsLib = require("./mentions");
 // A cover for a mentioned work the catalog lacks, by its original title (mentions.origin): the site's first /t/ copy
@@ -3597,7 +3597,7 @@ async function mentionCover(title, author) {
   const c = ((await r.json()).covers || []).find((x) => typeof x.full === "string" && x.full.startsWith(`${WEB_URL}/t/`));
   return c?.full || "";
 }
-const mentions = new mentionsLib.Mentions({ dir: path.join(DATA_DIR, "mentions"), apiKey: process.env.ANTHROPIC_API_KEY, find: (q) => catalogFind(q), guide, covers: mentionCover });
+const mentions = new mentionsLib.Mentions({ dir: path.join(DATA_DIR, "mentions"), apiKey: process.env.ANTHROPIC_API_KEY, find: (q) => catalogFind(q), covers: mentionCover });
 // The original of a title the catalog lacks, in the background (lists, the card): the account's mentions caps.
 // The original, then the catalog by its titles (viaEnglish), so the list's row has its book or cover before a card asks.
 const mentionOrigin = (acct, f) => {
@@ -3618,7 +3618,7 @@ function mentionCaps(req) {
   const z = (d.mentions ??= { cost: 0, accts: {}, n: 0 });
   const allow = () => {
     if (z.cost >= MENTIONS_DAY_USD) {
-      if (!z.told) (z.told = true), saveState(), telegram(`«Згадані книжки»: сьогодні вже $${MENTIONS_DAY_USD} на пошук назв у текстах, решта завтра.`);
+      if (!z.told) (z.told = true), saveState(), telegram(`«Згадані книжки»: сьогодні вже $${MENTIONS_DAY_USD} на згадані книжки, решта завтра.`);
       return false;
     }
     return !(req.acct && aiOff(req.acct)) && (!!req.owner || (z.accts[who] || 0) < MENTIONS_ACCOUNT_USD);
@@ -4049,35 +4049,6 @@ api.get("/mentions/where", (req, res) => {
   }
   chats.sort((a, b) => b.at - a.at);
   res.json({ chats: chats.slice(0, WHERE_SHOW), more: Math.max(0, chats.length - WHERE_SHOW), text: (e.text || []).slice(0, WHERE_SHOW).map((t) => ({ h: t.h, c: t.c || "" })) });
-});
-// A chapter's titles (spine file `href`, its heading `c`): Haiku once for the file; a signed-in reader's list gets them.
-api.get("/mentions/text", async (req, res) => {
-  const name = safeBookName(req.query.book);
-  const file = guideFile(req.guest ? null : req.lib, name);
-  const href = clean(req.query.href, 300);
-  if (!file || !href) return res.json({ none: true });
-  try {
-    const r = await mentions.chapter(file, href, { title: req.guest ? "" : bookInfo(req.acct, name).title || "", ...mentionCaps(req) });
-    if (r.books) {
-      // Only a catalog book by its author (mentions.textShown); titles the catalog wasn't asked about yet are asked,
-      // a few at a time, while the page waits as for Haiku.
-      const ask = r.books.filter((b) => mentions.textShown(b) === undefined);
-      if (ask.length) {
-        for (const b of ask.slice(0, 8)) mentions.match(b.title, b.author, b.orig).catch(() => {});
-        return res.json({ building: true });
-      }
-      r.books = r.books.filter((b) => mentions.textShown(b));
-      if (!req.guest) {
-        keepMentions(req.acct, name, r.books, { h: href, c: clean(req.query.c, 200) });
-        // Taken out of this book by the reader: not underlined.
-        const gone = new Set(store.items.list(req.acct, "mentions", name).filter((e) => e.gone).map((e) => e.id));
-        if (gone.size) r.books = r.books.filter((b) => !gone.has(mentionsLib.keyOf(b.title, b.author)));
-      }
-    }
-    res.json(r);
-  } catch (err) {
-    res.json({ error: err.message });
-  }
 });
 // A free-shelf file's page in the site's catalog, from the site's own /free-book/<file> (a search page = it has none).
 const freeHrefs = new Map(); // file -> { at, href }; a day for a page, an hour for none

@@ -3,19 +3,15 @@
 Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature updates this file in the same commit.
 
 - Reader «Згадані книжки» (Max 2026-11-26, variant А + 1 of canvas Tr7MtCsSnwRHxpKUgyDuTS; `server/mentions.js`,
-  `src/renderer/mentions.js`): books named in explanations and in the book's text. Opus writes a work's title as
+  `src/renderer/mentions.js`): books named in explanations. Opus writes a work's title as
   `[«Уліссі»](book:Джеймс Джойс|Улісс)` (src/ai.js systemPrompt: text as in the sentence, target author|nominative);
   it also names the book an idea in its answer comes from or is best read in, in that very sentence, 0–2 an answer,
   never a list or a «read more» line (Max 2026-12-13, bot №20, variant А of canvas V4SPsMbR8TjhXasUDsgoS9: Гоббс → «Левіафан»);
   the page turns it into `a.bk` (`Mentions.prep/post` in renderer.js / paper.js `md`), a tap opens the card. A kept
   explanation (`PUT /chats`, paper chats too) without links goes to Haiku (`CHATS_PROMPT`) for `{q, title, author}`;
-  `q` = the words as written, linked on the page at render, the stored text never changes. The book's text: Haiku
-  reads each bookguide piece (`guide.units`) once for all readers (`TEXT_PROMPT`, `DATA_DIR/mentions/text/<guide key>.json`,
-  180 days unused); a title from the text is underlined and kept only when the catalog has that book by its author
-  (`mentions.textShown`; Max 2026-12-08, bot id 148, variant Б of canvas Y2UfYySqW1pEcahyhDbfL3: «читають «Апостолів»»
-  in a church was a book; `/api/mentions/text` answers `building` while it asks the catalog; older text-only titles that
-  fail stay stored, unshown: `mentionShown`); `GET /api/mentions/text?book&href&c` when a chapter opens; the page underlines the first `q` of each
-  book with CSS Highlight `bk` (never the DOM), «Налаштування» → «Згадані книжки» Підкреслювати / Ні (`#set-mentions`, `mentions`, per device; out of «Аа» since Max 2026-12-08: «Аа» is only how the text looks). The
+  `q` = the words as written, linked on the page at render, the stored text never changes. The book's own text was read by Haiku and its titles underlined too until
+  2027-01-01 (Max: «воно не корисно виявилося»; docs/taken-out.md): titles met that way before stay in the lists (only
+  those the catalog has by the author, `mentions.textShown`), `DATA_DIR/mentions/text/` empties itself (180 days). The
   catalog match (`catalogFind`, title start + surname; a title with no author only whole, `fitsTitle`: «біблію» was «Біблія комедії», bot №38) is kept for all in `DATA_DIR/mentions/cat.json` (20k, not found
   asked again after 7 days, and by a card's tap after an hour, `mentions.again`: a book added to the catalog later, Max 2026-12-19; a card whose Cyrillic title found nothing asks Haiku for the English edition once a
   book, `mentions.viaEnglish`, bot №4 2026-12-08). A title still not found gets its original (Max 2026-12-13, bot №17/№21,
@@ -32,8 +28,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `/api/reader-want` with `hrefs`), «Хочу прочитати» `POST /api/mentions/want` (site `/api/reader-wantit`),
   «Прибрати зі згаданих» `DELETE /api/mentions?book&id` on every card, also one opened from a title in the text or an
   explanation (Max 2026-12-20: a wrong one, or one he doesn't like, met while reading; then `?book&title&author`, a title
-  not kept yet is kept as gone): gone for good in that book, its line in the text goes (`/api/mentions/text` leaves it
-  out) and its links in that book's explanations are plain words (`gone` in `GET /api/mentions?book`, mentions.js `prep`). «Додати в тему» on the card (Max 2026-11-28, variant A of canvas
+  not kept yet is kept as gone): gone for good in that book, its links in that book's explanations are plain words (`gone` in `GET /api/mentions?book`, mentions.js `prep`). «Додати в тему» on the card (Max 2026-11-28, variant A of canvas
   4NY9k5VDz5rgvscFk2sGwV, bot №87; «Де взяти ›» folded under where it was met, `Want.buyFold`, Max 2026-12-20, bot №21: the whole block there
   «виглядає жахливо»; the button under the rows): a row under «Про книжку», the topics unfold in the card
   (`GET /api/scratch/topics`: names, counts, hand-added books; the last five, a search, «+ Нова тема» = `POST /api/scratch`
@@ -50,5 +45,5 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (mentions.js `fromHtml`) to the newest explanation and the first chapter (`Shell.go`: `chat` /
   `paperChat` opens the explanation's card, `text` = the chapter's spine href). Caps $3 a day, $0.5 a reader, Max none; stats day `mentions`. Old
   explanations: `POST /agent/mentions {"run":true}` (`acct` for one), status `GET /agent/mentions` (done once 2026-11-26).
-- The card opened from the book being read (a title in its text or in its explanation, `here`) has no «Згадано в …» line
+- The card opened from the book being read (a title in its explanation, `here`) has no «Згадано в …» line
   (Max 2026-12-22, bot №1: the reader is in that book); from the lists, topics and home it stays.

@@ -235,7 +235,7 @@
     const mb = mentBooks();
     let html = `<section class="r-scr nx"><h1 class="r-jh">Згадані книжки</h1>`;
     if (!ment) return `${html}<p class="r-empty">${mentFailed ? "Без мережі згаданих книжок не показати." : `${SPIN}Завантажуємо…`}</p></section>`;
-    if (!mb.length) return `${html}<p class="r-empty">Тут будуть книжки, які згадуються в поясненнях і в тексті ваших книжок.</p></section>`;
+    if (!mb.length) return `${html}<p class="r-empty">Тут будуть книжки, які згадуються в поясненнях.</p></section>`;
     const one = msrc && mb.find(([p]) => p === msrc);
     if (one) {
       // One book's titles, by chapter, the latest first (as the «Книжки» tab of a book in «Нотатки»).

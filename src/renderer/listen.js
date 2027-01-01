@@ -40,7 +40,7 @@
     return said || (/[а-яіїєґ]/i.test(current?.title || "") ? "uk" : "en");
   };
   const speedOf = (path) => (SPEEDS.includes(kept().speed?.[path]) ? kept().speed[path] : 1);
-  const can = () => !!(settings.listen?.voice && rendition && book && current?.path && !current.protected && !current.preview && !current.pdf);
+  const can = () => !!(settings.listen?.voice && settings.listen.voice !== "off" && rendition && book && current?.path && !current.protected && !current.preview && !current.pdf);
 
   // ---------- Text ----------
   // What is read: a block with no block inside it, without notes' numbers, page marks ({103}), soft hyphens and stress

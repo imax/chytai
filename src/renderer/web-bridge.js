@@ -289,9 +289,9 @@
   // How the text looks is kept on each device apart (Max, 2026-11-10: a bigger font on the Android phone
   // made the iPhone's bigger too). The account's copy only starts a device that has none of its own yet,
   // and still takes every change, so a new device opens with the latest choice. The rest stays shared.
-  const LOOK_KEYS = ["theme", "font", "fontSizes", "fontLast", "margins", "spacing", "column", "pageTaps", "deskScroll", "gloss", "mentions"];
+  const LOOK_KEYS = ["theme", "font", "fontSizes", "fontLast", "margins", "spacing", "column", "pageTaps", "deskScroll", "gloss"];
   // The server's defaults for them (USER_DEFAULTS in server/index.js).
-  const LOOK_DEFAULTS = { theme: "auto", font: "literata", fontSizes: {}, fontLast: 100, margins: "normal", spacing: "normal", column: "normal", pageTaps: false, deskScroll: false, gloss: "on", mentions: "on" };
+  const LOOK_DEFAULTS = { theme: "auto", font: "literata", fontSizes: {}, fontLast: 100, margins: "normal", spacing: "normal", column: "normal", pageTaps: false, deskScroll: false, gloss: "on" };
   const LOOK = "chytai-look";
   const pickLook = (from) => Object.fromEntries(LOOK_KEYS.filter((k) => from?.[k] !== undefined).map((k) => [k, from[k]]));
   function deviceLook() {
@@ -1501,10 +1501,9 @@
       if (String(id).startsWith("local-")) return await unqueueCalls((c) => c.local === id || c.url.includes(id)), await drop(), { ok: true };
       return write("DELETE", `/api/scratch/${encodeURIComponent(id)}`, undefined, async (r) => (await drop(), r || { ok: true, queued: true }));
     },
-    // «Згадані книжки» (mentions.js, server/mentions.js): a book's or every book's list, a chapter's titles, a title's
+    // «Згадані книжки» (mentions.js, server/mentions.js): a book's or every book's list, a title's
     // card (the catalog's book, where to get it), «Хочу прочитати» on the site, «Прибрати зі згаданих».
     mentions: (book) => viewed(`/api/mentions${book ? `?book=${encodeURIComponent(book)}` : ""}`),
-    mentionsText: (book, href, c) => viewed(`/api/mentions/text?${new URLSearchParams({ book, href, c: c || "" })}`),
     mentionWhere: (book, id) => viewed(`/api/mentions/where?${new URLSearchParams({ book, id })}`),
     mentionCard: (m) => viewed(`/api/mentions/card?${new URLSearchParams({ title: m.title, author: m.author || "", orig: m.orig || "", ...(m.href ? { href: m.href } : {}), ...(m.free ? { free: m.free } : {}) })}`),
     // «Хочу прочитати» on the site, or off it (`off`); offline it waits in the queue ({ queued }).

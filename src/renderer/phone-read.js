@@ -506,7 +506,6 @@
     }
     body.dataset.margins = settings.margins || "normal";
     applyTheme();
-    if ("mentions" in patch) window.Mentions?.remark();
     if (marginsChanged) resizeView();
     if (columnChanged) window.DeskRead?.columnChanged();
     if (fontChanged || spacingChanged) applyTypography(true);

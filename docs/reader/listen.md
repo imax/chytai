@@ -5,7 +5,8 @@ since 2027-01-01 (`listens` in server/index.js), only while the reader has `ELEV
 
 Voices: one list «модель · голос» in «Налаштування» → «Озвучка» (Max 2027-01-01: not in the player). Ours are ElevenLabs v4
 (`/v1/text-to-dialogue`) Антон and Віра; a book in another language is read by Джеймс; an id is found by the voice's name
-in the Voice Library. A reader's own key (ElevenLabs, Gemini, Cartesia; the service is known by how the key begins, `SERVICES`
+in the Voice Library. «Вимкнено» (`listenVoice: "off"`) takes the
+headphones away. A reader's own key (ElevenLabs, Gemini, Cartesia; the service is known by how the key begins, `SERVICES`
 in voices.js) brings all its speech models: asked once when the key is added, kept as names beside the key. The key is
 sealed with AES-GCM (from `READER_SECRET`) in the state's `listen.keys`, never goes back to the page, and goes with the account.
 OpenAI isn't there: its speech models close on 2027-01-06. Gemini answers in WAV (~3 MB a minute).

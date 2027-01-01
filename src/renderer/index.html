@@ -361,15 +361,18 @@
     <form method="dialog" id="settings-form">
       <h2 tabindex="-1" autofocus>Налаштування</h2>
       <!-- Back on 2026-11-17 for Max only (body.not-owner hides it): his choice is every reader's, fast mode only his. -->
-      <label class="shared-setting">Модель для пояснень
+      <!-- Every reader's too since 2027-01-01 (Max): there it has the one model and «Вимкнено», the reader's word on sending
+           text to Claude (App Store 5.1.2(i); the question itself is #ai-consent below). renderer.js `drawModelSet`. -->
+      <label class="acct-set">Модель для пояснень
         <select id="set-model">
           <option value="claude-opus-5-6">Opus 5.6</option>
           <option value="claude-opus-5-5">Opus 5.5</option>
           <option value="claude-opus-5-5-fast">Opus 5.5, швидкий режим</option>
           <option value="claude-sonnet-5-5">Sonnet 5.5</option>
           <option value="claude-haiku-5-5">Haiku 5.5</option>
+          <option value="off">Вимкнено</option>
         </select>
-        <small>Для всіх читачів. Швидкий режим лише у вас.</small>
+        <small class="shared-setting">Для всіх читачів. Швидкий режим лише у вас.</small>
       </label>
       <label class="shared-setting" id="lang-set">Мова пояснень
         <input type="text" id="set-language" placeholder="українська" />
@@ -381,20 +384,6 @@
           <option value="light">Світла</option>
           <option value="sepia">Сепія</option>
           <option value="dark">Темна</option>
-        </select>
-      </label>
-      <!-- Out of «Аа» into here (Max 2026-12-08: «Вигляд» only about how the text looks). -->
-      <label>Згадані книжки
-        <select id="set-mentions">
-          <option value="on">Підкреслювати</option>
-          <option value="off">Ні</option>
-        </select>
-      </label>
-      <!-- The reader's word on sending text to Claude (App Store 5.1.2(i)); the question itself is #ai-consent below. -->
-      <label class="acct-set">Пояснення від Claude
-        <select id="set-ai">
-          <option value="yes">Увімкнені</option>
-          <option value="no">Вимкнені</option>
         </select>
       </label>
       <!-- «Слухати» (listen.js, Max 2027-01-01): the service and the voice in one list, and a key of one's own. -->

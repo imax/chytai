@@ -406,14 +406,21 @@ async function loadSettings() {
 
 function openSettings() {
   $("#set-theme").value = settings.theme || "auto";
-  $("#set-model").value = settings.model;
+  drawModelSet();
   $("#set-language").value = settings.language;
-  $("#set-mentions").value = settings.mentions === "off" ? "off" : "on";
-  $("#set-ai").value = AiConsent.off() ? "no" : "yes";
   $("#del-no").onclick();
   drawListenSet();
   showVersion();
   $("#settings").showModal();
+}
+
+// «Модель для пояснень»: Max picks every reader's model; a reader sees that one alone. «Вимкнено» is only one's own.
+function drawModelSet() {
+  const sel = $("#set-model");
+  const now = [...sel.options].find((o) => o.value === settings.model);
+  if (!settings.owner) for (const o of sel.options) o.hidden = o.disabled = o !== now && o.value !== "off";
+  if (!settings.owner && now) now.textContent = now.textContent.split(",")[0]; // the fast mode is only Max's
+  sel.value = AiConsent.off() ? "off" : settings.model;
 }
 
 // «Озвучка» (listen.js, server/voices.js): one list «модель · голос», the reader's own key's first. The key goes to the
@@ -430,14 +437,17 @@ function drawListenSet() {
   const own = l.voices.filter((v) => v.own);
   const ours = l.voices.filter((v) => !v.own);
   $("#set-voice").replaceChildren(...(own.length ? [group(`Ваш ключ ${l.key}`, own), group("Від Chytai", ours)] : ours.map((v) => new Option(v.label, v.id))));
+  $("#set-voice").append(new Option("Вимкнено", "off"));
   $("#set-voice").value = l.voice;
   $("#set-voice").onchange = () => {
+    const off = $("#set-voice").value === "off"; // no headphones in the book (Max 2027-01-01)
+    $("#set-key-add").hidden = off || !!l.key;
+    if (off) return ($("#set-voice-note").textContent = "");
     $("#set-voice-note").textContent = own.some((v) => v.id === $("#set-voice").value) ? "Без ліміту, за ваш рахунок." : `${l.hour ? "Година" : "30 хвилин"} на день. Англійські книжки читає Джеймс.`;
   };
   $("#set-voice").onchange();
   $("#set-key").value = "";
   $("#set-key-err").textContent = "";
-  $("#set-key-add").hidden = !!l.key;
   $("#set-key-has").hidden = !l.key;
   $("#set-key-name").textContent = l.key ? `Ваш ключ ${l.key} додано.` : "";
 }
@@ -452,6 +462,7 @@ async function sendListenKey(key) {
     if (!res.ok) throw Object.assign(new Error(j?.error || "Не вдалося зберегти. Спробуйте ще раз."), { said: true });
     settings.listen = j;
     drawListenSet();
+    if (key && $("#set-voice").value === "off") ($("#set-voice").selectedIndex = 0), $("#set-voice").onchange(); // off until now: the first voice, kept with «Зберегти»
     return true;
   } catch (err) {
     $("#set-key-err").textContent = err.said ? err.message : "Немає з'єднання. Спробуйте ще раз.";
@@ -517,17 +528,15 @@ $("#settings").addEventListener("close", async () => {
   if ($("#settings").returnValue !== "save") return;
   const patch = {
     theme: $("#set-theme").value,
-    model: $("#set-model").value,
+    ...($("#set-model").value !== "off" ? { model: $("#set-model").value } : {}),
     language: $("#set-language").value.trim() || "українська",
-    mentions: $("#set-mentions").value,
   };
   if (settings.listen && $("#set-voice").value !== settings.listen.voice) patch.listenVoice = $("#set-voice").value;
-  if ($("#set-ai").value !== (AiConsent.off() ? "no" : "yes")) patch.aiConsent = $("#set-ai").value;
-  const mentionsChanged = patch.mentions !== (settings.mentions === "off" ? "off" : "on");
-  if (mentionsChanged) window.ReadingTime?.count("look-mentions");
+  if (($("#set-model").value === "off") !== AiConsent.off()) patch.aiConsent = AiConsent.off() ? "yes" : "no";
   settings = await window.reader.setSettings(patch);
   applyTheme();
-  if (mentionsChanged) window.Mentions?.remark();
+  if (patch.listenVoice === "off") window.Listen?.stop();
+  window.Listen?.offer();
 });
 $("#btn-logout").onclick = () => window.reader.logout?.();
 $("#del-ask").onclick = () => (($("#del-confirm").hidden = false), ($("#del-ask").hidden = true), $("#del-go").focus());
@@ -704,7 +713,6 @@ function styleContents(contents) {
     doc.head.appendChild(colors);
   }
   colors.textContent = themeCss(resolvedTheme()) + "\n" + askCss(resolvedTheme());
-  window.Mentions?.style(contents);
   window.Pics?.style(contents);
   if (!doc.documentElement.lang) doc.documentElement.lang = book?.packaging?.metadata?.language || "en";
 }
@@ -810,12 +818,11 @@ async function openEpub(payload, { posKey, source }) {
   followFontLoad(rendition);
   rendition.hooks.content.register(styleContents);
   // void: it gives back the chapter's request, and epub.js held its «rendered» (the notes' marks) until that was answered.
-  rendition.hooks.content.register((contents) => void window.Mentions?.mark(contents));
   rendition.hooks.content.register((contents) => window.Pics?.mark(contents));
   rendition.hooks.content.register(askBlocks);
   window.Gloss?.load(payload.path);
   window.Listen?.offer();
-  window.Mentions?.load(payload.path, () => rendition?.getContents());
+  window.Mentions?.load(payload.path);
   window.Readers?.load(payload.path, () => renderAbout());
   // Not rememberReturn itself: epub.js passes the link's href, and taken as the place to go back to it made «← Назад»
   // open the footnote again (from 2026-12-07 till Max's «Троянка», 2026-12-20).
@@ -888,7 +895,7 @@ async function openEpub(payload, { posKey, source }) {
   window.DeskRead?.watchFrames(rendition);
   rendition.on("click", (e) => {
     // A click on a picture, a put-away explanation or a mentioned book; a touch tap comes through onTouchEnd.
-    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) window.Pics?.tap(e.clientX, e.clientY, e.view?.document) || askTap(e.clientX, e.clientY, e.view?.document) || window.Mentions?.tap(e.clientX, e.clientY, e.view?.document);
+    if (!TOUCH.matches && e.view?.getSelection()?.isCollapsed !== false) window.Pics?.tap(e.clientX, e.clientY, e.view?.document) || askTap(e.clientX, e.clientY, e.view?.document);
     // A plain click inside the page clears the selection. Touch taps are handled in onTouchEnd:
     // iOS Safari does not deliver clicks on plain text to the iframe's document listener.
     setTimeout(() => {
@@ -2100,7 +2107,6 @@ function onTouchEnd(e) {
     if (panelOverPage()) return closeSheets();
     if (window.Pics?.tap(t.clientX, t.clientY, e.view?.document)) return;
     if (askTap(t.clientX, t.clientY, e.view?.document)) return;
-    if (window.Mentions?.tap(t.clientX, t.clientY, e.view?.document)) return;
     tapToPage(t, e.view);
   }
 }
