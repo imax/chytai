@@ -34,7 +34,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   explanation (Max 2026-12-20: a wrong one, or one he doesn't like, met while reading; then `?book&title&author`, a title
   not kept yet is kept as gone): gone for good in that book, its line in the text goes (`/api/mentions/text` leaves it
   out) and its links in that book's explanations are plain words (`gone` in `GET /api/mentions?book`, mentions.js `prep`). «Додати в тему» on the card (Max 2026-11-28, variant A of canvas
-  4NY9k5VDz5rgvscFk2sGwV, bot №87; «Де взяти · від N ₴ ›» folded under where it was met, `Want.buyFold`, Max 2026-12-20, bot №21: the whole block there
+  4NY9k5VDz5rgvscFk2sGwV, bot №87; «Де взяти ›» folded under where it was met, `Want.buyFold`, Max 2026-12-20, bot №21: the whole block there
   «виглядає жахливо»; the button under the rows): a row under «Про книжку», the topics unfold in the card
   (`GET /api/scratch/topics`: names, counts, hand-added books; the last five, a search, «+ Нова тема» = `POST /api/scratch`
   with `mention`), then «Тема: … × + ще». The book goes in as a hand-added book (`PATCH /api/scratch/:id {mention, on}`,

@@ -392,17 +392,15 @@
   }
   // The wanted book's card: «Читати», «Де взяти», or that the shops have none.
   // A book already in «Мої книжки»: only «Читати», no «Де взяти» (Max 2026-12-16: «нашо показувати де її взяти»).
-  // «Де взяти» folded into one row like «Про книжку», «· від N ₴» the lowest price (Max 2026-12-20, bot №21, variant Б):
+  // «Де взяти» folded into one row like «Про книжку» (Max 2026-12-20, bot №21, variant Б; no price or count on the rows, 2027-01-01):
   // every book card (its own, «Спільнота», search, a mentioned book's, a topic's); a tap unfolds the same block in place.
   // "" = nowhere to get it.
   const foldOpen = new Set(); // hrefs unfolded, so a card drawn again stays as it was
   function buyFold(b) {
     const body = buy(b).replace(/^<h3 class="pf-wh">Де взяти<\/h3>/, "");
     if (!body) return "";
-    const prices = (b.get || []).flatMap((g) => g.shops.map((x) => uah(x.price))).filter(Boolean);
-    const from = prices.length ? ` <span class="r-want-m">· від ${Math.min(...prices)} ₴</span>` : "";
     const open = foldOpen.has(b.href);
-    return `<section class="ab-block pf-fold${open ? " open" : ""}"><button type="button" class="pp-row" data-want-fold="${esc(b.href || "")}" data-act="where-fold"><span>Де взяти${from}</span><span class="ab-chev">›</span></button><div class="ab-inline"${open ? "" : " hidden"}>${body}</div></section>`;
+    return `<section class="ab-block pf-fold${open ? " open" : ""}"><button type="button" class="pp-row" data-want-fold="${esc(b.href || "")}" data-act="where-fold"><span>Де взяти</span><span class="ab-chev">›</span></button><div class="ab-inline"${open ? "" : " hidden"}>${body}</div></section>`;
   }
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-want-fold]");

@@ -161,7 +161,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   a reader, Ukrainian, 40+ characters. `at` only for a review written here. The reader's `GET /api/community` (2 min
   per account, a kept part offline). Home: three rows (`commRow`), «Усі» = the page `comm` with tabs «Усі відгуки» /
   «За ким стежу» (only for one who follows somebody). A tap = `catalogCard(null, r, r, …)` with that review on top.
-- «Відгуки · N» on every catalog book's card (Max 2027-01-01; mentions.js `reviewsHtml`, `rated`, `reviewsFor` for
+- «Відгуки» (no count on the row) on every catalog book's card (Max 2027-01-01; mentions.js `reviewsHtml`, `rated`, `reviewsFor` for
   «Хочу прочитати»'s own card): folded above «Де взяти», three and «Ще N», unfolded when opened from «Спільнота»; no
   reviews = no row; «★ 4,6 · 17 оцінок» under the title. Data: `/api/reader-want` with `hrefs` adds `reviews` (20 at
   most, without one's own) and `rated`. Taps `act-reviews-*`, `act-comm-*`.

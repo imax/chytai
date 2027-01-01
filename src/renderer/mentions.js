@@ -339,7 +339,7 @@ window.Mentions = (() => {
     const key = b?.href || first?.href || "";
     const open = rvOpen.has(key);
     const one = (r, i) => `<div class="rv-one"${i >= RV ? " hidden" : ""}><p class="rv-t">${esc(r.text)}</p><p class="rv-m"><a href="${esc(r.whoHref)}" target="_blank" rel="noopener" data-act="comm-who">${esc(r.who)}</a>${rvMeta(r)}</p></div>`;
-    return `<section class="ab-block pf-fold rv${open ? " open" : ""}"><button type="button" class="pp-row" data-rv-fold="${esc(key)}" data-act="reviews-fold"><span>Відгуки${b ? ` <span class="r-want-m">· ${list.length}</span>` : ""}</span><span class="ab-chev">›</span></button><div class="ab-inline"${open ? "" : " hidden"}>${list.map(one).join("")}${list.length > RV ? `<button type="button" class="r-link" data-rv-more data-act="reviews-more">Ще ${list.length - RV}</button>` : ""}</div></section>`;
+    return `<section class="ab-block pf-fold rv${open ? " open" : ""}"><button type="button" class="pp-row" data-rv-fold="${esc(key)}" data-act="reviews-fold"><span>Відгуки</span><span class="ab-chev">›</span></button><div class="ab-inline"${open ? "" : " hidden"}>${list.map(one).join("")}${list.length > RV ? `<button type="button" class="r-link" data-rv-more data-act="reviews-more">Ще ${list.length - RV}</button>` : ""}</div></section>`;
   }
   // «★ 4,6 · 17 оцінок» under the title, into the card already drawn.
   function rated(b) {
