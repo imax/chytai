@@ -86,6 +86,7 @@ class Listen {
         a.chars = Math.max(0, a.chars - text.length);
         this.state.chars = Math.max(0, this.state.chars - text.length);
         this.save();
+        this.error = `${new Date(this.now()).toISOString()} ${err.message}`;
         console.error("listen:", err.message);
         return this.no(/quota|credit/i.test(err.message) ? "month" : "fail");
       },

@@ -815,6 +815,15 @@ app.use((req, res, next) => {
   app.get("/agent/health", ok, (req, res) => res.json({ now: new Date().toISOString(), commit: process.env.GIT_SHA || "", image: process.env.FLY_IMAGE_REF || "", started, memoryMb: Math.round(process.memoryUsage().rss / 1048576), storage: storage.now(DATA_DIR, ["reader.db"]), accounts: Object.keys(state.accounts || {}).length }));
   app.all("/agent/sql", ok, express.json(), async (req, res) => res.json(await sql(req.body?.q || req.query.q)));
   // «Словничок» (server/glossary.js): what is made and what runs; POST {"book":"<free-shelf file>"} makes one book's.
+  // «Слухати» with the real key: the counts, and with ?voice=anton|vira|james one fixed sentence as mp3 (made once, kept).
+  app.get("/agent/listen", ok, async (req, res) => {
+    const { month, chars } = state.listen;
+    if (!req.query.voice) return res.json({ key: !!listen.key(), month, chars, error: listen.error || "" });
+    const text = req.query.voice === "james" ? "It was a quiet evening, and the last light lay on the fields beyond the river." : "Був тихий вечір, і останнє світло лежало на полях за річкою. Десь далеко озвалася зозуля.";
+    const r = await listen.piece("agent", { text, voice: String(req.query.voice), touch: true });
+    if (!r.file) return res.status(502).json({ ...r, detail: listen.error });
+    res.type("audio/mpeg").sendFile(r.file);
+  });
   app.get("/agent/glossary", ok, (req, res) => {
     // ?acct=<id>: that library's names (own uploads), what is made and what runs.
     const acct = String(req.query.acct || "");
