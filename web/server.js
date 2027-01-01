@@ -1417,43 +1417,47 @@ app.post("/api/reader-diary", (req, res) => {
   diaryNote(id, { put: Array.isArray(req.body.put) ? req.body.put.slice(0, 50) : [], del: typeof req.body.del === "string" ? req.body.del.slice(0, 60) : "" });
   res.json({ ok: true });
 });
-let communityKept = null;
-function communityRows() {
-  if (communityKept && Date.now() - communityKept.at < 2 * 60 * 1000) return communityKept.rows;
-  const when = (x) => x.entry.updated || x.entry.added || "";
-  const last = new Map();
-  const readersOf = new Map();
-  // A book written into the diary is that reader's «Читаю» as of the entry's time (Max 2026-12-14).
-  const diary = diaryRecent().map((d) => ({ id: d.id, reader: pub(d.reader), entry: { status: "reading", updated: d.at } }));
-  for (const x of [...social.all(), ...diary]) {
-    if (x.entry.status !== "reading" || x.reader.noindex) continue;
-    const id = store.canonical(x.id);
-    (readersOf.get(id) || readersOf.set(id, new Set()).get(id)).add(x.reader.id);
-    const had = last.get(x.reader.id);
-    if (!had || when(x) > when(had)) last.set(x.reader.id, x);
-  }
-  const by = new Map();
-  for (const x of last.values()) {
-    const id = store.canonical(x.id);
-    const book = store.book(id);
-    if (!book) continue;
-    const at = when(x);
-    const had = by.get(id);
-    if (!had) by.set(id, { id, book, at, reader: x.reader, readers: readersOf.get(id) });
-    else if (at > had.at) Object.assign(had, { at, reader: x.reader });
-  }
-  const rows = [...by.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 60);
-  communityKept = { at: Date.now(), rows };
+// Readers' reviews in the reader (Max 2027-01-01): «Спільнота» there and «Відгуки» on its book cards. The words are plain
+// text (a note is markdown). Not a review: words on a wanted book, a note that says it has spoilers, Goodreads' own
+// markup. `at` only for one written here: an import keeps the day the book was read.
+const reviewText = (note) => {
+  if (!note || /спойлер|spoiler|\[(b|a|bc):/i.test(note)) return "";
+  const t = String(note).replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/(\*\*|__|`)/g, "").replace(/(^|[\s«(])[*_](\S[^*_\n]*)[*_](?=$|[\s.,!?:;»)])/gm, "$1$2").replace(/^\s*(>|#+)\s?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+  return t.length > 1500 ? `${t.slice(0, 1500).replace(/\s+\S*$/, "")}…` : t;
+};
+const reviewOut = (reader, e, text) => ({ who: reader.name, whoHref: `${SITE}${reader.href}`, rating: e.rating ?? null, text, at: (e.updated || "").length > 10 ? e.updated : "" });
+let reviewsKept = null;
+function communityReviews() {
+  if (reviewsKept && Date.now() - reviewsKept.at < 2 * 60 * 1000) return reviewsKept.rows;
+  const when = (e) => e.updated || e.added || "";
+  const rows = social.all().filter(({ reader, entry: e }) => e.note && e.status !== "want" && !reader.noindex).sort((a, b) => (when(a.entry) < when(b.entry) ? 1 : when(a.entry) > when(b.entry) ? -1 : 0));
+  reviewsKept = { at: Date.now(), rows };
   return rows;
 }
+// «Спільнота»: others' reviews, the newest first, 40 of everyone's and 40 of those one follows (`f`); `home` = which of
+// them the home shows, one a reader, a few words long at least and in Ukrainian (as the site's «Свіжі відгуки»).
 app.post("/api/reader-community", (req, res) => {
   const id = String(req.body?.id || "");
   if (!readerKeyOk(id, String(req.body?.key || ""))) return res.status(403).json({ error: "key" });
-  const books = communityRows()
-    .filter((r) => !r.readers.has(id) && !store.entry(id, r.id))
-    .slice(0, 20)
-    .map((r) => ({ title: r.book.title, author: r.book.author || "", cover: readerCover(r.book.cover), href: `${SITE}${store.href(r.id)}`, who: r.reader.name, whoHref: `${SITE}${r.reader.href}`, n: r.readers.size, at: r.at.slice(0, 10) }));
-  res.json({ books, all: `${SITE}/community` });
+  const mine = new Set(auth.following(id));
+  const reviews = [];
+  const n = { all: 0, f: 0 };
+  for (const { reader, id: bid, entry } of communityReviews()) {
+    if (n.all >= 40 && (!mine.size || n.f >= 40)) break;
+    if (reader.id === id) continue;
+    const f = mine.has(reader.id);
+    if (n.all >= 40 && !(f && n.f < 40)) continue;
+    const text = reviewText(entry.note);
+    const book = text && store.book(bid);
+    if (!book) continue;
+    const all = n.all < 40;
+    if (all) n.all++;
+    if (f) n.f++;
+    reviews.push({ title: book.title, author: book.author || "", cover: readerCover(book.cover), href: `${SITE}${store.href(bid)}`, ...reviewOut(reader, entry, text), ...(f ? { f: 1 } : {}), ...(all ? {} : { old: 1 }) });
+  }
+  const had = new Set();
+  const home = reviews.map((r, i) => i).filter((i) => ((r) => !r.old && r.text.length >= 40 && /[іїєґ]/i.test(r.text) && !had.has(r.whoHref) && had.add(r.whoHref))(reviews[i])).slice(0, 4);
+  res.json({ reviews, home, follows: mine.size });
 });
 // The line under a book's title in the reader's cards (Max 2026-12-16, «Він точно не 1606 р»): a Ukrainian translation
 // shows its translator and its Ukrainian edition's year, never the original's year; any other book keeps `published`.
@@ -1555,6 +1559,12 @@ app.post("/api/reader-want", (req, res) => {
     const bid = m && store.resolve(decodeURIComponent(m[1]));
     return bid && store.bookPage(bid) ? { id: store.canonical(bid), status: store.entry(id, store.canonical(bid))?.status || "" } : null;
   };
+  // A card's «Відгуки»: others' words about the book, the newest first, and the mean rating.
+  const reviewsOf = (bid) => {
+    const list = newestNotes(readersOf(bid).filter((r) => r.entry.note && r.entry.status !== "want" && !r.entry.kids && r.note?.author !== id)).map((r) => [r, reviewText(publicNote(r.entry.note))]).filter(([r, text]) => r.entry.note && text);
+    const s = social.stats(bid);
+    return { reviews: list.slice(0, 20).map(([r, text]) => reviewOut(r, r.entry, text)), ...(s.rated ? { rated: { avg: s.avg, n: s.rated } } : {}) };
+  };
   const rows = hrefs ? hrefs.map(byHref).filter(Boolean) : store.library(id).filter((r) => r.status === "want" && !r.kids).slice(0, 300);
   // «Бібліотеки» (Max 2026-11-25): the branches the reader picked in the reader ({lib, branch}, 5 at most); each book
   // says which of them hold it, from the cache only (libraries.picked), and the books not asked yet are asked in the
@@ -1586,7 +1596,7 @@ app.post("/api/reader-want", (req, res) => {
     const libAll = libBook.has(r.id) ? libraries.pickedAll(store.db, libBook.get(r.id), picks) : [];
     const lib = libAll.filter((l) => l.state !== "none");
     const libNone = libAll.filter((l) => l.state === "none").map((l) => l.branch);
-    return { id: store.canonical(r.id), title: book.title, author: book.author || "", ...bookYearLine(book), cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), search: pages.shopSearch(book), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status } : {}), ...(r.memo ? { memo: r.memo } : {}) };
+    return { id: store.canonical(r.id), title: book.title, author: book.author || "", ...bookYearLine(book), cover: readerCover(book.cover), href: `${SITE}${store.href(r.id)}`, added: r.added || "", lang: langOf(book), mine: mine?.name || "", free: free ? free.name : "", online, get: shopsOf(book), stock: stockOf(book), rent: rentOf(book), abroad: abroadOf(book, seen), search: pages.shopSearch(book), other, ...(lib.length ? { lib } : {}), ...(libNone.length ? { libNone } : {}), ...(hrefs ? { status: r.status, ...reviewsOf(r.id) } : {}), ...(r.memo ? { memo: r.memo } : {}) };
   });
   if (!picks.length) return res.json({ books, shops: shopKinds, places: placesOut });
   const list = [...libBook.values()];

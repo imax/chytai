@@ -428,8 +428,9 @@
       { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, pages: b.pages, translator: b.translator || "" },
       // «Де взяти» folded on top; «Читати» goes under the rows (Max 2026-12-20: the main button at the bottom), else the
       // grey «✓ У вашому «Хочу прочитати»» as on a mentioned book's card, so the same book reads the same from anywhere.
-      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}${whereTop(b)}`, noAdd: true, foot: `${topics}${where(b) || `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>`}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
+      { top: `${b.memo ? `<p class="r-want-memo"><b>Для себе:</b> ${esc(b.memo)}</p>` : ""}<div id="rv-slot"></div>${whereTop(b)}`, noAdd: true, foot: `${topics}${where(b) || `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>`}<p class="pf-page">${link(b.href, "Сторінка книжки на Chytai ↗")}</p><p class="mn-dropp"><button type="button" class="r-link mn-drop" data-want-drop="${esc(b.href)}" data-act="want-drop">Прибрати з «Хочу прочитати»</button></p>` },
     );
+    M?.reviewsFor?.(b);
   }
   // «Прибрати з «Хочу прочитати»» (Max 2026-11-26, bot №63): off the site's shelf, then the list again.
   document.querySelector("#paper-found").addEventListener("click", async (e) => {

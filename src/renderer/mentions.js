@@ -322,6 +322,58 @@ window.Mentions = (() => {
     });
   }
 
+  // ---------- «Відгуки» on a book's card (Max 2027-01-01) ----------
+  // What other readers of the site wrote about the book (/api/mentions/card → book.reviews, the newest first), folded
+  // like «Де взяти»; no reviews = no row. `first`: the review the card was opened from («Спільнота»): on top, unfolded.
+  const rvOpen = new Set(); // book pages whose reviews are unfolded
+  const RV = 3;
+  const rvDay = (at) => {
+    const ms = Date.parse(at || "");
+    return ms ? ` · ${window.Shell.when(ms)}` : "";
+  };
+  const rvStar = (n) => (n == null ? "" : ` · <span class="rv-st">★</span> ${String(n).replace(".", ",")}`);
+  const rvMeta = (r) => `${rvStar(r.rating)}${rvDay(r.at)}`;
+  function reviewsHtml(b, first = null) {
+    const list = [...(first ? [first] : []), ...(b?.reviews || []).filter((r) => r.whoHref !== first?.whoHref)];
+    if (!list.length) return "";
+    const key = b?.href || first?.href || "";
+    const open = rvOpen.has(key);
+    const one = (r, i) => `<div class="rv-one"${i >= RV ? " hidden" : ""}><p class="rv-t">${esc(r.text)}</p><p class="rv-m"><a href="${esc(r.whoHref)}" target="_blank" rel="noopener" data-act="comm-who">${esc(r.who)}</a>${rvMeta(r)}</p></div>`;
+    return `<section class="ab-block pf-fold rv${open ? " open" : ""}"><button type="button" class="pp-row" data-rv-fold="${esc(key)}" data-act="reviews-fold"><span>Відгуки${b ? ` <span class="r-want-m">· ${list.length}</span>` : ""}</span><span class="ab-chev">›</span></button><div class="ab-inline"${open ? "" : " hidden"}>${list.map(one).join("")}${list.length > RV ? `<button type="button" class="r-link" data-rv-more data-act="reviews-more">Ще ${list.length - RV}</button>` : ""}</div></section>`;
+  }
+  // «★ 4,6 · 17 оцінок» under the title, into the card already drawn.
+  function rated(b) {
+    const x = card()?.querySelector(".pf-x");
+    if (!x || !b?.rated || x.querySelector(".rv-avg")) return;
+    x.insertAdjacentHTML("beforeend", `<span class="rv-avg"><span class="rv-st">★</span> <b>${String(b.rated.avg).replace(".", ",")}</b> · ${b.rated.n} ${plural(b.rated.n, "оцінка", "оцінки", "оцінок")}</span>`);
+  }
+  // «Хочу прочитати»'s own card, drawn from the list (want.js): the reviews come into its `#rv-slot`.
+  async function reviewsFor(b) {
+    const d = card();
+    const slot = d?.querySelector("#rv-slot");
+    if (!slot || guest() || !b.href) return;
+    let data = null;
+    try {
+      data = await window.reader.mentionCard({ title: b.title, author: b.author || "", href: b.href });
+    } catch {}
+    if (!data?.book || !slot.isConnected) return;
+    slot.outerHTML = reviewsHtml(data.book);
+    rated(data.book);
+  }
+  document.addEventListener("click", (e) => {
+    const more = e.target.closest("[data-rv-more]");
+    if (more) {
+      for (const el of more.parentElement.querySelectorAll(".rv-one[hidden]")) el.hidden = false;
+      return more.remove();
+    }
+    const btn = e.target.closest("[data-rv-fold]");
+    if (!btn) return;
+    const sec = btn.closest("section");
+    const open = sec.classList.toggle("open");
+    sec.querySelector(".ab-inline").hidden = !open;
+    open ? rvOpen.add(btn.dataset.rvFold) : rvOpen.delete(btn.dataset.rvFold);
+  });
+
   // ---------- the card ----------
   // «Хочу прочитати»: the site's want shelf; a book the catalog lacks is looked for first (`data-mn-new`).
   function wantHtml(cat, b, pending) {
@@ -352,7 +404,8 @@ window.Mentions = (() => {
     slot.innerHTML = wantHtml(data.cat, data.book, data.pending);
     // «Де взяти» folded in the card's `#mn-fold` (a topic's book, a friend's library), as on every book card.
     const fold = d.querySelector("#mn-fold");
-    if (fold && data.book && data.cat?.href && !data.book.mine && window.Want?.buyFold) fold.outerHTML = window.Want.buyFold({ ...data.book, href: data.cat.href });
+    if (fold && data.book && data.cat?.href) fold.outerHTML = reviewsHtml(data.book) + (!data.book.mine && window.Want?.buyFold ? window.Want.buyFold({ ...data.book, href: data.cat.href }) : "");
+    rated(data.book);
   }
   // Where the title was met (Max 2026-12-02: «як подивитися це пояснення»): the words «пояснення» / «у тексті» in
   // the card's «Згадано в …» line are links (Max 2026-12-16: «клікабельне пояснення краще», no rows «Розділ · Перейти»):
@@ -401,7 +454,7 @@ window.Mentions = (() => {
       // «Де взяти» folded under where it was met (Max 2026-12-20, bot №21); not for a book one has.
       const fold = !guest() && b && cat?.href && !b.mine && window.Want?.buyFold ? window.Want.buyFold({ ...b, href: cat.href }) : "";
       // Met in the book being read: no line about where (Max 2026-12-22, bot №1), the reader is there.
-      let top = `${m.here ? "" : `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>`}${fold}`;
+      let top = `${m.here ? "" : `<p class="mn-from">${placed ? fromHtml(from, m.src) : esc(from)}</p>`}${reviewsHtml(b)}${fold}`;
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
       const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
@@ -412,6 +465,7 @@ window.Mentions = (() => {
       const topic = guest() ? "" : mentionTopics.html();
       const shown = og ? { title: og.title, author: og.author || m.author, cover: og.cover || "", href: "", year: og.year || null } : { title: cat?.title || m.title, author: cat?.author || m.author, cover: cat?.cover || "", href: cat?.href || "", year: cat?.year || null, pages: cat?.pages || null, translator: cat?.translator || "" };
       window.Paper.card(shown, { top, sub, noAdd: true, foot: topic + none + want + page + drop });
+      rated(b);
     };
     draw(null);
     mentionTopics.load(m);
@@ -622,5 +676,5 @@ window.Mentions = (() => {
     lit = null;
   }
 
-  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, has: () => textOk(book) };
+  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, reviewsHtml, reviewsFor, reviewsOpen: (href) => rvOpen.add(href), reviewMeta: rvMeta, rated, has: () => textOk(book) };
 })();

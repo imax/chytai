@@ -153,12 +153,19 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 
 - Reader «Читаю зараз» on the site: after 5 minutes of reading a book today (`readBooks`), not on opening it (bot №72).
 
-- Reader home block «Спільнота» (Max 2026-12-13, «книжки, які читають інші»; key `comm`, on by default after «Згадані»):
-  the site's `POST /api/reader-community {id, key}` = other readers' «Читаю» from `social.all()` (no «Покинуто», kids'
-  shelf, Russian; no noindex reader) and books written into «Щоденник» in 14 days (`diaryRecent`, Max 2026-12-14), newest first, one a book, minus every book on the asker's own shelf, one a reader (the «Читаю» marked last, bot №27); `n` = readers
-  with it on «Читаю»; 2 min cache. The reader's `GET /api/community` (2 min per account, a kept part offline). Tiles carry
-  the reader's name; a tap = home.js `catalogCard(null, book, lead, who)` with «Читає X», «Де взяти» folded (`Want.buyFold`, Max 2026-12-20)
-  and «Додати в тему» as on a mentioned book's card, the button under them (mentions.js `topicsFor`; the topic shows «Читає X» as its why; no «Читаю паперову», Max 2026-12-14, bot №4)
-  (taps `act-comm-*`); «Усі» = the
-  site's /community. Only «Читаю» (Max: rated or wanted books would need explaining). `homeBlocks` puts a key new since
+- Reader home block «Спільнота» (Max 2027-01-01: new reviews in place of others' «Читаю» of 2026-12-13; key `comm`, on by
+  default after «Згадані»): the site's `POST /api/reader-community {id, key}` → `{ reviews, home, follows }` from
+  `social.all()` (`communityReviews`, 2 min cache): others' notes, newest first, 40 of everyone's and 40 of those one
+  follows (`f`; `old` = only for that tab), plain text (`reviewText`: no markdown; a note that names spoilers or has
+  Goodreads' markup is left out, so is a note on a wanted book and a noindex reader). `home` = indexes for the home, one
+  a reader, Ukrainian, 40+ characters. `at` only for a review written here. The reader's `GET /api/community` (2 min
+  per account, a kept part offline). Home: three rows (`commRow`), «Усі» = the page `comm` with tabs «Усі відгуки» /
+  «За ким стежу» (only for one who follows somebody). A tap = `catalogCard(null, r, r, …)` with that review on top.
+- «Відгуки · N» on every catalog book's card (Max 2027-01-01; mentions.js `reviewsHtml`, `rated`, `reviewsFor` for
+  «Хочу прочитати»'s own card): folded above «Де взяти», three and «Ще N», unfolded when opened from «Спільнота»; no
+  reviews = no row; «★ 4,6 · 17 оцінок» under the title. Data: `/api/reader-want` with `hrefs` adds `reviews` (20 at
+  most, without one's own) and `rated`. Taps `act-reviews-*`, `act-comm-*`.
+- «Моя полиця ↗» in the «М» sheet and the avatar's menu (Max 2027-01-01): `<site>/me`, signed in there by the link itself
+  (web-bridge.js «Links to the site»). The shelf isn't drawn in the reader for now.
+  `homeBlocks` puts a key new since
   the saved order after its default predecessor.

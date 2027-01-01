@@ -956,10 +956,11 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-psearch input:placeholder-shown ~ #r-pq-clear, .r-psearch input:not(:placeholder-shown) ~ kbd { display: none; }
 .r-psearch kbd { font: 11px var(--r-sans); color: var(--r-ink2); border: 1px solid var(--r-pline); border-radius: 4px; padding: 1px 5px; }
 .r-pnav { display: flex; flex-direction: column; gap: 2px; margin: 0 -10px; padding-bottom: 18px; border-bottom: 1px solid var(--r-pline); }
-.r-pnav button { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: none; border-radius: 8px; background: none; color: var(--r-ink); font: 15px var(--r-sans); cursor: pointer; }
-.r-pnav button:hover { background: var(--r-pact); }
-.r-pnav button.on { background: var(--r-pact); color: var(--r-ochre); font-weight: 500; }
-.r-pnav button[hidden] { display: none; }
+.r-pnav a { text-decoration: none; box-sizing: border-box; }
+.r-pnav :is(button, a) { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: none; border-radius: 8px; background: none; color: var(--r-ink); font: 15px var(--r-sans); cursor: pointer; }
+.r-pnav :is(button, a):hover { background: var(--r-pact); }
+.r-pnav :is(button, a).on { background: var(--r-pact); color: var(--r-ochre); font-weight: 500; }
+.r-pnav :is(button, a)[hidden] { display: none; }
 /* «Нещодавно видалені» quieter than the rest (Max 2026-11-21, №24). */
 #r-pnav-trash { color: var(--r-ink2); font-size: 13px; }
 .r-pnav-ic { display: inline-flex; align-items: center; gap: 7px; }
@@ -1071,6 +1072,9 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-head-m h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-m, #shell[data-page="mentions"] .r-head:not(.r-head-m) { display: none; }
 #shell[data-page="mentions"] .r-head-m { display: flex; }
+.r-head-c h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
+#shell .r-head-c, #shell[data-page="comm"] .r-head:not(.r-head-c) { display: none; }
+#shell[data-page="comm"] .r-head-c { display: flex; }
 .r-head-n h1 { margin: 0; font: 600 22px/1 var(--r-serif); }
 #shell .r-head-n, #shell[data-page="news"] .r-head:not(.r-head-n) { display: none; }
 #shell[data-page="news"] .r-head-n { display: flex; }
@@ -1533,7 +1537,7 @@ button.nx-th { flex-direction: column; gap: 0; }
 #paper-found .mn-where .nx-note:last-child .nx-acts2 { border-bottom: 0; padding-bottom: 4px; }
 .r-jh { display: none; margin: 0 0 6px; font: 600 32px/1.1 var(--r-serif); letter-spacing: -0.01em; }
 @media (min-width: 761px) {
-  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="notes"] .r-head-o, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="mentions"] .r-head-m, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p, #shell[data-page="lib"] .r-head-l, #shell[data-page="folder"] .r-head-f { display: none; }
+  #shell[data-page="journey"] .r-head-j, #shell[data-page="news"] .r-head-n, #shell[data-page="comm"] .r-head-c, #shell[data-page="notes"] .r-head-o, #shell[data-page="admin"] .r-head-adm, #shell[data-page="scratch"] .r-head-s, #shell[data-page="mentions"] .r-head-m, #shell[data-page="want"] .r-head-w, #shell[data-page="shelves"] .r-head-p, #shell[data-page="lib"] .r-head-l, #shell[data-page="folder"] .r-head-f { display: none; }
   #shell[data-page="how"] .r-head-how { display: none; }
   .r-how-add { align-self: flex-start; }
   .r-jh { display: block; }
@@ -1574,9 +1578,9 @@ button.nx-th { flex-direction: column; gap: 0; }
   .r-psearch { height: 46px; padding: 0 14px; }
   .r-psearch input { font: 17px var(--r-serif); }
   .r-pnav { margin: 0; gap: 0; }
-  .r-pnav button { padding: 11px 0; font-size: 18px; border-radius: 0; }
+  .r-pnav :is(button, a) { padding: 11px 0; font-size: 18px; border-radius: 0; }
   #r-pnav-trash { font-size: 15px; padding: 9px 0; }
-  .r-pnav button:hover, .r-pnav button.on { background: none; }
+  .r-pnav :is(button, a):hover, .r-pnav :is(button, a).on { background: none; }
   .r-prow { grid-template-columns: 26px 1fr auto; gap: 12px; padding: 5px 0; font-size: 15px; }
   .r-prow .r-cover { width: 26px; }
   .r-phit-b { font-size: 13px; }
@@ -3140,7 +3144,34 @@ button.rs-row { cursor: pointer; }
 .hb-b .r-cover:has(img) .r-cover-t, .hb-b .r-cover:has(img) .r-cover-a { display: none; }
 .hb-t { font: 500 14px/1.25 var(--r-serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hb-s { font: 12px/1.25 var(--r-sans); color: var(--r-ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: -3px; }
-.hb-comm .hb-s { -webkit-line-clamp: 1; } /* «Спільнота»: the reader's name, one line */
+/* Others' reviews (Max 2027-01-01): a row of «Спільнота» (home and page) and «Відгуки» on a book's card (mentions.js). */
+.rv-row { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start; width: 100%; padding: 14px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rv-row:last-child { border-bottom: none; }
+.rv-row .r-cover { width: 56px; box-shadow: var(--r-cshadow); }
+.rv-row .r-cover-t, .rv-row .r-cover-a { display: none; }
+.rv-x { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rv-m { font: 13px/1.35 var(--r-sans); color: var(--r-ink2); }
+.rv-m b { font-weight: 500; color: var(--r-ink); }
+.rv-st { color: var(--r-ochre); }
+.rv-b { font: 600 17px/1.25 var(--r-serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rv-a { font: 13px/1.3 var(--r-sans); color: var(--r-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-q { margin-top: 2px; font: 400 16px/1.42 var(--r-serif); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hb-comm .rv-list { margin-top: -8px; }
+:is(.hb-comm, .dk-comm) .rv-q { -webkit-line-clamp: 2; }
+:is(.hb-comm, .dk-comm) .rv-a { display: none; }
+.dk-comm .rv-row { grid-template-columns: 44px minmax(0, 1fr); padding: 12px 0; }
+.dk-comm .rv-row .r-cover { width: 44px; }
+.dk-comm .rv-q { font-size: 15px; }
+.r-comm { width: 100%; max-width: 720px; }
+.r-comm .r-tabs { margin-top: 14px; }
+@media (hover: hover) { .rv-row:hover .rv-b { color: var(--r-ochre); } }
+.rv-one + .rv-one { margin-top: 16px; }
+.ab-inline .rv-t { margin: 0 0 4px; font: 400 16px/1.45 var(--r-serif); white-space: pre-line; overflow-wrap: anywhere; }
+.ab-inline .rv-m { margin: 0; }
+.rv-m a { color: var(--r-ink); font-weight: 500; text-decoration: none; }
+.rv .ab-inline > .r-link { margin-top: 14px; font-size: 14px; }
+.rv-avg { display: block; margin-top: 6px; font: 14px/1.3 var(--r-sans); color: var(--r-ink2); }
+.rv-avg b { font-weight: 600; color: var(--r-ink); }
 .hb-topics .r-scr-item:last-child { border-bottom: none; }
 /* Every block the reader's to order and switch (Max 2026-12-12, canvas 8fje34izivLreAThYFzwSw): «Мої книжки» as a row,
    «Статистика» with the computer's month card's numbers and bars (the phone's too),
@@ -3282,14 +3313,14 @@ body.update-ready #shell .r-head .r-add-btn.dy-hadd { display: flex; }
 .r-hava { width: 32px; height: 32px; flex: none; margin: -8px 0 -8px 6px; border: none; border-radius: 50%; padding: 0; background: var(--r-ink); color: var(--r-paper); font: 600 14px/32px var(--r-sans); text-align: center !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .r-head-home .r-hava, .r-psolo-back { display: none; }
 .as-rows { display: flex; flex-direction: column; }
-.as-rows button { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.as-rows button:last-child { border-bottom: none; }
+.as-rows :is(button, a) { text-decoration: none; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border: none; border-bottom: 1px solid var(--r-rule); background: none; color: var(--r-ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.as-rows :is(button, a):last-child { border-bottom: none; }
 .as-rows span { width: 40px; height: 40px; border-radius: 50%; background: var(--r-track); display: flex; align-items: center; justify-content: center; }
 .as-rows svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .as-rows b { display: flex; flex-direction: column; font: 500 16px/1.25 var(--r-sans); }
 .as-rows small { margin-top: 2px; font: 13px var(--r-sans); color: var(--r-ink2); }
 .as-rows i { font-style: normal; font-size: 18px; color: var(--r-ink2); }
-@media (hover: hover) { .as-rows button:hover b { color: var(--r-ochre); } }
+@media (hover: hover) { .as-rows :is(button, a):hover b { color: var(--r-ochre); } }
 .ms-who { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--r-ink); }
 .ms-who .r-hava { width: 44px; height: 44px; margin: 0; font-size: 18px; line-height: 44px; cursor: default; }
 .ms-who b { font: 500 17px var(--r-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

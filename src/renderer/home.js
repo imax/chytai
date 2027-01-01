@@ -254,7 +254,7 @@
   const phone = () => matchMedia("(max-width: 760px)").matches;
 
   function setPage(next, { push = true } = {}) {
-    if ((next === "mine" || next === "notes" || next === "add" || next === "journey" || next === "news" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves" || next === "folder") && settings.guest) return;
+    if ((next === "mine" || next === "notes" || next === "add" || next === "journey" || next === "news" || next === "comm" || next === "want" || next === "lib" || next === "scratch" || next === "mentions" || next === "shelves" || next === "folder") && settings.guest) return;
     // «Домашня бібліотека» only for Max for now (Max 2026-12-02).
     if ((next === "admin" || next === "lib") && !settings.owner) return;
     if (next === "journey") window.Diary.enter();
@@ -304,13 +304,14 @@
   }
   // «Лише головна» (Max 2026-12-13 as a trial, for every signed-in reader since 2026-12-20): on a phone only the home, no panel,
   // no «+» and no swipes. The avatar «М» in the header, where «+» was, opens a sheet (the «Я» sheet of 2026-11-29 – 12-02)
-  // with Пошук, Додати книжку, Що нового, Налаштування, Видалені книжки (only when any) and Адмінка.
+  // with Пошук, Нотатки, Додати книжку, Моя полиця ↗, Що нового, Налаштування, Видалені книжки (only when any) and Адмінка.
   // «Пошук» is the panel over the whole screen with only its field (style.css `#shell.solo`).
   const solo = () => phone() && !settings.guest;
   const MS_ICON = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
     notes: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
     add: '<path d="M12 5v14M5 12h14"/>',
+    shelf: '<path d="M5 4v16M9.5 4v16M14 4.5l4.5 15M3 20h18"/>',
     news: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
     trash: '<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
@@ -324,6 +325,7 @@
       row("search", "Пошук"),
       row("notes", "Нотатки"),
       row("add", "Додати книжку"),
+      settings.site ? `<a href="${esc(shelfUrl())}" target="_blank" rel="noopener" data-act="my-shelf"><span><svg viewBox="0 0 24 24" aria-hidden="true">${MS_ICON.shelf}</svg></span><b>Моя полиця</b><i>↗</i></a>` : "",
       row("news", "Що нового"),
       row("settings", "Налаштування"),
       trashCount ? row("trash", "Видалені книжки", `${trashCount} ${plural(trashCount, "книжка", "книжки", "книжок")}`) : "",
@@ -331,7 +333,10 @@
     ].join("");
     $("#me-sheet").showModal();
   }
+  // «Моя полиця» is the site's page (Max 2027-01-01): the link signs in there by itself (web-bridge.js «Links to the site»).
+  const shelfUrl = () => `${settings.site}/me`;
   $("#ms-rows").addEventListener("click", (e) => {
+    if (e.target.closest("a")) return void setTimeout(() => $("#me-sheet").close());
     const k = e.target.closest("[data-ms]")?.dataset.ms;
     if (!k) return;
     if (k === "search") {
@@ -406,6 +411,8 @@
     $("#r-avatar").textContent = letter;
     for (const a of document.querySelectorAll(".r-hava")) a.textContent = letter;
     $("#r-me-name").textContent = settings.user || "";
+    $("#r-pnav-shelf").hidden = !settings.site || !!settings.guest;
+    $("#r-pnav-shelf").href = shelfUrl();
   }
   // «Пошук» looks only in one's own (Max 2026-12-17, variant А «Лише моє» of canvas RPuJpUGoRRRUYSpmuyHbL5: it «всюди
   // шукає»): titles, then notes, explanations and mentioned books. The catalog (the free shelf's books one hasn't
@@ -633,7 +640,7 @@
 
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
-  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "notes" ? notesPageHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "mine" ? minePageHtml() : homePageHtml());
+  const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "comm" ? commHtml() : page === "notes" ? notesPageHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "mine" ? minePageHtml() : homePageHtml());
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     widgetSync().catch(() => {});
@@ -902,33 +909,48 @@
     if (!d?.n) return "";
     return dkCard(`Нотатки · ${d.n}`, dkAll("notes"), `<div class="nv-covs">${notesBooks(d).slice(0, 8).map(({ b, n }) => `<button type="button" class="nv-cov" data-act="notes-book" data-p="${esc(b.path)}" aria-label="${esc(b.title)}, ${notesN(n)}">${rcover(b)}<em>${n}</em></button>`).join("")}</div>`);
   }
-  function commCardHtml() {
-    const bs = commBooks();
-    if (!bs?.length) return "";
-    const rows = bs.slice(0, 4).map((b, i) => dkRow(rcover({ title: b.title, authors: [b.author] }, b.cover || null), b.title, b.who, `data-comm="${i}" data-act="dk-comm"`)).join("");
-    return dkCard("Спільнота", commAll(), `<div class="r-home-want">${rows}</div>`);
-  }
-  // «Спільнота» (Max 2026-12-13, «книжки, які читають інші»): other readers' «Читаю» on the site, newest first, the
-  // reader's name under the cover (as the site's homepage «Читають зараз»); a tap = the book's card. «Усі» = the site's
-  // «Спільнота» page. Asked when a home with the block on is drawn: the device's kept answer at once, then the server's.
+  // «Спільнота» (Max 2026-12-13; others' reviews in place of their «Читаю» since 2027-01-01): the newest reviews of the
+  // site's readers (GET /api/community → { reviews, home, follows }): three on the home, one a reader, «Усі» = the page
+  // `comm`; a tap = the book's card with that review on top. Asked when a home with the block on is drawn: the device's
+  // kept answer at once, then the server's; again on the page.
   let comm = null;
-  let commAsked = false;
-  const commBooks = () => (homeOn().includes("comm") ? (commAsk(), comm?.books || null) : null);
+  let commAsked = 0;
+  let commTab = "all"; // all | f (those one follows)
   async function commAsk() {
-    if (commAsked || settings.guest || !window.reader?.community) return;
-    commAsked = true;
-    const redraw = () => page === "home" && isOpen() && ((homeHtml = ""), renderHome());
-    const k = await window.reader.kept?.("/api/community");
-    if (k?.books && !comm) (comm = k), redraw();
+    if (Date.now() - commAsked < 5 * 60 * 1000 || settings.guest || !window.reader?.community) return;
+    commAsked = Date.now();
+    const redraw = () => (page === "home" || page === "comm") && isOpen() && ((homeHtml = ""), renderHome());
+    const k = comm ? null : await window.reader.kept?.("/api/community");
+    if (k?.reviews && !comm) (comm = k), redraw();
     const d = await window.reader.community();
-    if (d?.books && JSON.stringify(d.books) !== JSON.stringify(comm?.books)) (comm = d), redraw();
+    if (!d?.reviews) return void ((commAsked = 0), !comm && ((comm = { off: true }), redraw()));
+    if (JSON.stringify(d) !== JSON.stringify(comm)) (comm = d), redraw();
   }
-  const commAll = () => (comm?.all ? `<a class="r-link r-want-fold" href="${esc(comm.all)}" target="_blank" rel="noopener" data-act="comm-all">Усі</a>` : "");
+  const commHome = () => (homeOn().includes("comm") ? (commAsk(), (comm?.home || []).slice(0, 3)) : []);
+  const commRow = (i, act) => {
+    const r = comm.reviews[i];
+    return `<button type="button" class="rv-row" data-comm="${i}" data-act="${act}">${rcover({ title: r.title, authors: [r.author] }, r.cover || null)}<span class="rv-x"><span class="rv-m"><b>${esc(r.who)}</b>${window.Mentions?.reviewMeta?.(r) || ""}</span><span class="rv-b">${esc(r.title)}</span><span class="rv-a">${esc(r.author)}</span><span class="rv-q">${esc(r.text)}</span></span></button>`;
+  };
+  function commCardHtml() {
+    const is = commHome();
+    return is.length ? dkCard("Спільнота", dkAll("comm"), `<div class="rv-list">${is.map((i) => commRow(i, "dk-comm")).join("")}</div>`, " dk-comm") : "";
+  }
+  function commHtml() {
+    commAsk();
+    const f = commTab === "f" && !!comm?.follows;
+    const is = (comm?.reviews || []).map((r, i) => i).filter((i) => (f ? comm.reviews[i].f : !comm.reviews[i].old));
+    const body = comm?.off
+      ? `<p class="r-empty">Без мережі цього не показати.</p>`
+      : !comm
+        ? `<p class="r-empty"><span class="spinner"></span>Збираємо…</p>`
+        : is.length
+          ? `<div class="rv-list">${is.map((i) => commRow(i, "comm-open")).join("")}</div>`
+          : `<p class="r-empty">Поки нічого.</p>`;
+    return `<section class="r-comm"><h1 class="r-jh">Спільнота</h1>${comm?.follows ? tabs([["all", "Усі відгуки"], ["f", "За ким стежу"]], f ? "f" : "all", "data-comm-tab") : ""}${body}</section>`;
+  }
   function commCard(i) {
-    const b = comm?.books?.[i];
-    if (!b) return;
-    const who = b.n > 1 ? `Читають ${b.who} і ${b.n - 1 === 1 ? "ще один читач" : `ще ${b.n - 1}`}` : `Читає ${b.who}`;
-    catalogCard(null, b, `<p class="pf-who"><a href="${esc(b.whoHref)}" target="_blank" rel="noopener" data-act="comm-who">${esc(who)}</a></p>`, who);
+    const r = comm?.reviews?.[i];
+    if (r) catalogCard(null, r, r, "Зі «Спільноти»");
   }
   function topicsCardHtml() {
     const t = window.Scratch?.topicsBrief?.();
@@ -998,8 +1020,8 @@
         return sec(" hb-notes", `Нотатки · ${d.n}`, all("notes"), row(notesBooks(d).slice(0, 12).map(({ b, n }) => tile(rcover(b), b.title, notesN(n), `data-act="notes-book" data-p="${esc(b.path)}"`))));
       },
       comm() {
-        const bs = commBooks();
-        return bs?.length ? sec(" hb-comm", "Спільнота", commAll(), row(bs.slice(0, 12).map((b, i) => tile(rcover({ title: b.title, authors: [b.author] }, b.cover || null), b.title, b.who, `data-comm="${i}" data-act="hb-comm"`)))) : "";
+        const is = commHome();
+        return is.length ? sec(" hb-comm", "Спільнота", all("comm"), `<div class="rv-list">${is.map((i) => commRow(i, "hb-comm")).join("")}</div>`) : "";
       },
       topics() {
         const topics = window.Scratch?.topicsBrief?.() || [];
@@ -1021,6 +1043,8 @@
   // Crossing 760 px (a window made narrow) draws the other home.
   matchMedia("(max-width: 760px)").addEventListener("change", () => page === "home" && isOpen() && ((homeHtml = ""), renderHome()));
   $("#home-body").addEventListener("click", (e) => {
+    const ct = e.target.closest("[data-comm-tab]");
+    if (ct) return (commTab = ct.dataset.commTab), renderHome();
     const c = e.target.closest("[data-comm]");
     if (c) return commCard(Number(c.dataset.comm));
     const m = e.target.closest("[data-dk-ment]");
@@ -1521,8 +1545,8 @@
   // A catalog book's card (Max 2026-12-01): «Хочу прочитати» (or where it is on one's shelf), «Читати» for a book one
   // has (want.js `where`, from the same /api/mentions/card answer), «Читаю паперову» as text under it,
   // the book's page. The buttons are the other cards' own: mentions.js takes `data-mn-want`, paper.js `data-pf-add`.
-  // A catalog book's card: a row of the panel's search, or a book given (`given`, «Спільнота», with a line on top).
-  async function catalogCard(i, given = null, lead = "", why = "") {
+  // A catalog book's card: a row of the panel's search, or a book given (`given`, «Спільнота», with the review tapped on top).
+  async function catalogCard(i, given = null, review = null, why = "") {
     const b = given || found.get(norm($("#r-pq").value))?.books?.[i];
     if (!b) return;
     const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null, pages: b.pages || null, translator: b.translator || "" };
@@ -1538,7 +1562,8 @@
     if (topics) window.Mentions.topicsFor(book, why);
     // The text rows first, the main button under them (Max 2026-12-20: «кнопка, якщо вона є головна, то вона десь внизу
     // панелі, а не посередині»), as on a mentioned book's card.
-    const draw = (acts, where = "") => window.Paper.card(book, { top: lead + where, noAdd: true, foot: (topics ? window.Mentions.topicsHtml() : "") + acts + page });
+    if (review) window.Mentions?.reviewsOpen?.(b.href);
+    const draw = (acts, where = "", wb = null) => window.Paper.card(book, { top: (window.Mentions?.reviewsHtml?.(wb, review) || "") + where, noAdd: true, foot: (topics ? window.Mentions.topicsHtml() : "") + acts + page });
     d.searchHref = b.href;
     draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
     if (settings.guest) return;
@@ -1554,7 +1579,8 @@
     // «Де взяти» folded under the lead line (Max 2026-12-20, bot №21; the search's card too, «щоб однаково»); not for a
     // book one has. «Читати» for a book one has is the main button, so it goes first.
     const wb = data?.book ? { ...data.book, href: b.href, title: b.title, author: b.author } : null;
-    draw((wb && window.Want?.where ? window.Want.where(wb) : "") + want + paperRow, wb && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "");
+    draw((wb && window.Want?.where ? window.Want.where(wb) : "") + want + paperRow, wb && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "", wb);
+    window.Mentions?.rated?.(wb);
   }
   // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
   document.addEventListener("want-added", (e) => {
@@ -1852,6 +1878,7 @@
       }
       return panel(false), openBook(el.dataset.open);
     }
+    if (el.dataset.act === "my-shelf") return menu(false), panel(false);
     if (el.dataset.act === "add") return window.Library.add();
     if (el.dataset.act === "fd-open") return window.Folders.open(el.dataset.fd);
     if (el.dataset.act === "mine-look") return window.Folders?.fresh(), lookSheet();
