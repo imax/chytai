@@ -1572,13 +1572,17 @@
     } catch {}
     if (!d.open || d.searchHref !== b.href) return;
     const st = data?.book?.status || "";
-    const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : `<button type="button" class="r-pill pf-add" data-mn-want="${esc(b.href)}" data-act="${act}-want">Хочу прочитати</button>`;
+    const wb = data?.book ? { ...data.book, href: b.href, title: b.title, author: b.author } : null;
+    const main = (wb && window.Want?.where?.(wb)) || "";
+    // One filled button a card (docs/reader-design.md §3; Max 2027-01-01, two of them stuck together): beside «Читати» /
+    // «Додати в мої книжки», «Хочу прочитати» is text.
+    const wantBtn = (cls) => `<button type="button" class="${cls}" data-mn-want="${esc(b.href)}" data-act="${act}-want">Хочу прочитати</button>`;
+    const want = st === "want" ? `<p class="mn-on">✓ У вашому «Хочу прочитати»</p>` : st ? `<p class="mn-on">✓ На вашій полиці</p>` : main ? `<div class="mn-dropp">${wantBtn("r-link")}</div>` : wantBtn("r-pill pf-add");
     // The second action under the main one is text (docs/reader-design.md §3). No «Де взяти» (Max 2026-12-07): the book's
     // page on the site has it; `Want.where` gives only «Читати» for a book one has.
     // «Де взяти» folded under the lead line (Max 2026-12-20, bot №21; the search's card too, «щоб однаково»); not for a
     // book one has. «Читати» for a book one has is the main button, so it goes first.
-    const wb = data?.book ? { ...data.book, href: b.href, title: b.title, author: b.author } : null;
-    draw((wb && window.Want?.where ? window.Want.where(wb) : "") + want + paperRow, wb && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "", wb);
+    draw(main + want + paperRow, wb && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "", wb);
     window.Mentions?.rated?.(wb);
   }
   // A book of «Вільна полиця» (the home's block, the shelf, the panel's search) opens its card, not its text (Max
@@ -1615,6 +1619,7 @@
     const b = btn && window.Mentions?.nearBook?.(Number(btn.dataset.near));
     if (!b) return;
     $("#paper-found").scrollTop = 0;
+    $("#paper-found").aboutFor = ""; // each card starts with «Про книжку» folded
     catalogCard(null, b);
   });
   $("#paper-found").addEventListener("click", async (e) => {

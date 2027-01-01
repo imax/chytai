@@ -15,6 +15,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   is «Читати». Reviews and rating come from `GET /api/mentions/card?free=<file>` (the page by the site's
   `/free-book/<file>`, no Claude call); «Про книжку» is the file's own guide (`paperGuide` with `book`). «Читати» in
   «Хочу прочитати» and «Почати читати» on the start screen still open the book. Taps `act-free-take`, `act-free-read`.
+  Any other card of a shelf book (search, «Спільнота», «Читають разом», «Хочу прочитати») has the same button (want.js
+  `where`), «Хочу прочитати» under it as text.
 
 - Reader: a reader's own cover (`PUT /api/cover`, the page cuts it to 900 px JPEG; `DELETE` = the file's again) is set in
   «Назва, автор, обкладинка». No letter to Max for it (Max, 2026-11-15).

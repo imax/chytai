@@ -2784,6 +2784,9 @@ button.rs-row { cursor: pointer; }
 .mn-from { margin: 12px 0; font-size: 14px; color: var(--r-ink2); }
 .mn-on { margin: 16px 0 0; font-size: 15px; color: var(--r-ink2); }
 .mn-dropp { margin: 10px 0 0; font-size: 14px; }
+.pf-fold ~ .pf-add, #mn-want .pf-add { margin-top: 16px; } /* not stuck to the row above it */
+.pf-go + .mn-dropp { margin-top: 16px; } /* «Хочу прочитати» under the card's main button */
+.mn-dropp > .mn-on { margin: 0; }
 /* The card's lead line, why the book is here («Читає …», «Згадано в …», a topic's reason, «Для себе»): one look on every
    book card (Max 2026-12-20: «ті самі картки виглядають трошечки по-різному»). */
 #paper-found :is(.pf-who, .mn-from, .nx-cwhy, .r-want-memo) { margin: 12px 0; font-size: 15px; line-height: 1.45; color: var(--r-ink2); }

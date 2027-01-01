@@ -29,8 +29,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   place «Українською немає» (want.js `none`) = books with no Ukrainian version that no other place shows (English
   books of the shelf were shown nowhere before). A card's failure is said in the card (`mn-err`): `showNotice` sits
   under an open `<dialog>`. Every `Paper.card` from elsewhere (want, «Нотатки»,
-  «Згадані книжки») keeps «Про книжку» folded and asks the guide only once it is unfolded (Max 2026-11-26), but opens it
-  by itself when the guide is made already (Max 2026-12-07; paper.js `peekGuide`, `GET /api/guide?paper=1&peek=1` makes nothing). The other language too (Max 2026-11-24: «іноді я свідомо хочу читати в
+  «Згадані книжки») keeps «Про книжку» folded and asks the guide only once it is unfolded (Max 2026-11-26; also when the
+  guide is made already, Max 2027-01-01: from 2026-12-07 until then it opened by itself). The other language too (Max 2026-11-24: «іноді я свідомо хочу читати в
   оригіналі»): `abroad` (the book page's Gutenberg and Standard Ebooks links; Amazon, Google Books and the Kobo search only on the site since 2026-12-27; no Open
   Library, Max: «це якийсь фейк») and `other`, up to 3
   `twins` (original / Ukrainian translation, never Russian) with their own `get`, `rent`, `abroad`; a translation

@@ -3255,7 +3255,7 @@ api.get("/guide", async (req, res) => {
   if (!file && !pb && !loose) return res.json({ none: true });
   if (req.query.auto) return res.json({ skip: true }); // pages loaded before 2026-11-19 still ask for the recap
   const caps = guideCaps(req);
-  // `peek`: only what is kept, nothing made (a card shows «Про книжку» open when it is there, Max 2026-12-07).
+  // `peek`: only what is kept, nothing made (pages loaded before 2027-01-01 ask so: a card no longer opens «Про книжку» by itself).
   const { allow, spend } = req.query.peek ? { allow: () => false, spend: caps.spend } : caps;
   const title = pb ? clean(pb.title, 300) : clean(req.query.title, 300);
   const author = pb ? clean(pb.author, 300) : clean(req.query.author, 300);

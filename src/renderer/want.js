@@ -370,7 +370,10 @@
   function where(b) {
     const mine = mineOf(b);
     const path = readNow(b);
-    return path ? `<button type="button" class="r-pill pf-go" data-want-open="${esc(mine?.path || path)}" data-act="${b.mine ? "want-mine" : "want-free"}">${b.mine ? "Читати" : "Почати читати"}</button>` : "";
+    if (!path) return "";
+    // A free-shelf book goes into «Мої книжки» first, as on its card from the shelf (home.js `freeCard`, Max 2027-01-01).
+    const own = b.mine || inLib(path)?.aside === false;
+    return `<button type="button" class="r-pill pf-go" ${own ? `data-want-open="${esc(mine?.path || path)}" data-act="${b.mine ? "want-mine" : "free-read"}">Читати` : `data-free-take="${esc(path)}" data-act="free-take">Додати в мої книжки`}</button>`;
   }
   // «Де взяти» on a book's card (gone 2026-12-07, back 2026-12-16, Max: «насправді це зручно»: one tap on a book
   // shows its shops, one's libraries, the free shelf, without going through the blocks; then «викладай на всіх»: every

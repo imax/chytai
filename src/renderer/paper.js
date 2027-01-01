@@ -150,7 +150,7 @@
     // A card from elsewhere (`card`) keeps its own parts also for a book the catalog lacks (Згадані книжки).
     const more = ((b || d.found.fixed) && d.found.more) || {};
     // A card from elsewhere («Хочу прочитати», «Нотатки», «Згадані книжки») keeps «Про книжку» folded, asked only once
-    // unfolded (Max 2026-11-26, bot №64/№65/№67); the card of a new paper book has none (bot №16).
+    // unfolded (Max 2026-11-26, bot №64/№65/№67; always, also when its words are made already, Max 2027-01-01); the card of a new paper book has none (bot №16).
     const fold = !!d.found.fixed;
     const unfolded = fold && d.aboutFor === `${c.title}|${c.author}`; // drawn again while open: stays open
     $("#pf-body").innerHTML = `<div class="pf-card"><span class="pf-card-c">${window.Shell.rcover({ title: c.title, authors: [c.author] }, c.cover || null)}</span>
@@ -161,26 +161,6 @@
       ${!d.found.fixed && (top.length || b) ? `<button type="button" class="r-link pf-asis" data-pf-list>Не та книжка</button>` : ""}`;
     window.ReadingTime?.count("cover-card");
     if (unfolded) cardGuide(c, true);
-    else if (fold) peekGuide(c);
-  }
-  // A folded «Про книжку» whose words are made already opens by itself (Max 2026-12-07: «якщо Про книжку вже є, то
-  // показуй його розгорнутим»); the peek makes nothing, so a card never starts a guide unasked.
-  async function peekGuide(c) {
-    const d = $("#paper-found");
-    let g;
-    try {
-      g = await window.reader.paperGuide?.(c.title, c.author, true, c.path);
-    } catch {
-      return;
-    }
-    const f = g?.before;
-    const box = $("#pf-about");
-    if (!(f?.about || f?.why) || !d.open || d.card !== c || !box || box.dataset.asked) return;
-    box.closest(".pf-fold")?.classList.add("open");
-    box.hidden = false;
-    box.dataset.asked = "1";
-    d.aboutFor = `${c.title}|${c.author}`;
-    box.innerHTML = `<p>${esc(f.about || f.why)}</p>` + (f.worth ? `<section class="ab-sec"><h3>Чому варто читати</h3><p>${esc(f.worth)}</p></section>` : "");
   }
   // «Про книжку» on the card, asked again while it is being made (the kept answer comes at once).
   async function cardGuide(c, folded = false) {
@@ -191,7 +171,7 @@
     for (let i = 0; i < 40 && box(); i++) {
       let g;
       try {
-        g = await window.reader.paperGuide(c.title, c.author, false, c.path);
+        g = await window.reader.paperGuide(c.title, c.author, c.path);
       } catch {
         g = null;
       }

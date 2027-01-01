@@ -1853,7 +1853,7 @@
     },
     // «Про книжку» of a paper book before it is added (the cover's card): { before } / { building } / { none }.
     // `book`: a free-shelf file, whose own guide it is (the one its «Про книжку» shows once it is open).
-    paperGuide: async (title, author, peek = false, book = "") => (await api("GET", `/api/guide?${new URLSearchParams({ ...(book ? { book } : { paper: "1" }), title, author: author || "", ...(peek ? { peek: "1" } : {}) })}`)).json(),
+    paperGuide: async (title, author, book = "") => (await api("GET", `/api/guide?${new URLSearchParams({ ...(book ? { book } : { paper: "1" }), title, author: author || "" })}`)).json(),
     // The search page with nothing typed: every note, the newest first (a part kept on the device).
     searchNotes: () => viewed("/api/search/notes"),
     // «За змістом»: { hits } or { capped }.
