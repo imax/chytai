@@ -2782,7 +2782,9 @@ button.rs-row { cursor: pointer; }
 /* The cover at the title's top, and a long title smaller (Max 2026-12-14, bot №4: a six-line title towered over a cover
    hung at its foot). */
 .pf-card { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: start; padding-bottom: 16px; border-bottom: 1px solid var(--r-rule); }
+.pf-card:has(+ :is(.ab-block, #rv-slot, .pf-nrow)) { margin-bottom: -1px; } /* its line and the first row's are one */
 .pf-card .r-cover { width: 64px; }
+.pf-nrow { margin: 0; padding: 14px 0; border-top: 1px solid var(--r-rule); font: 400 15px var(--r-sans); } /* «У магазинах зараз немає.»: as tall as the rows by it */
 .pf-card .r-cover-t, .pf-card .r-cover-a { display: none; }
 .pf-card .pf-t { font-size: 20px; }
 .pf-card .pf-t.long { font-size: 17px; }

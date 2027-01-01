@@ -789,8 +789,8 @@
   // The home's blocks (Max 2026-12-12: «можеш міняти порядок цих блоків, можеш включати, вимикати»): the reader's
   // order and switches, settings `home` {order, off}; a key the saved order lacks takes its default place and state.
   // «Читаю зараз» is always on top. «Домашня бібліотека» only for Max, as its page.
-  // «Спільнота» (Max 2026-12-13): other readers' «Читаю» on the site.
-  const BLOCKS = [["mine", "Мої книжки"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["notes", "Нотатки"], ["comm", "Спільнота"], ["topics", "Книжкові теми"], ["diary", "Щоденник"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
+  // «Щоденник», then «Спільнота», before «Хочу прочитати» (Max 2027-01-01).
+  const BLOCKS = [["mine", "Мої книжки"], ["diary", "Щоденник"], ["comm", "Спільнота"], ["want", "Хочу прочитати"], ["ment", "Згадані книжки"], ["notes", "Нотатки"], ["topics", "Книжкові теми"], ["lib", "Домашня бібліотека"], ["free", "Вільна полиця"]];
   const BLOCKS_OFF = ["lib", "free"];
   function homeBlocks() {
     const keys = BLOCKS.map(([k]) => k).filter((k) => k !== "lib" || settings.owner);

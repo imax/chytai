@@ -154,7 +154,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - Reader «Читаю зараз» on the site: after 5 minutes of reading a book today (`readBooks`), not on opening it (bot №72).
 
 - Reader home block «Спільнота» (Max 2027-01-01: new reviews in place of others' «Читаю» of 2026-12-13; key `comm`, on by
-  default after «Згадані»): the site's `POST /api/reader-community {id, key}` → `{ reviews, home, follows }` from
+  default after «Щоденник», before «Хочу прочитати»; a saved order stays as the reader left it): the site's `POST /api/reader-community {id, key}` → `{ reviews, home, follows }` from
   `social.all()` (`communityReviews`, 2 min cache): others' notes, newest first, 40 of everyone's and 40 of those one
   follows (`f`; `old` = only for that tab), plain text (`reviewText`: no markdown; a note that names spoilers or has
   Goodreads' markup is left out, so is a note on a wanted book and a noindex reader). `home` = indexes for the home, one
