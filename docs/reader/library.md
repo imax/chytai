@@ -10,6 +10,11 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   The app is about one's own books and explanations (Max 2026-11-17, before the store release): «Вільна полиця» is
   one row there (opens the shelf under the list), no «Каталог Chytai» row, no «Клуб Chytai» link in the panel; the
   catalog search for paper books and «Про книжку» stay.
+  A tap on a free-shelf book (the home's block, the shelf, the panel's search: `data-free-card`) opens its card, never
+  the text (Max 2027-01-01; home.js `freeCard`): «Додати в мої книжки» (`POST /api/library/take`), then the same button
+  is «Читати». Reviews and rating come from `GET /api/mentions/card?free=<file>` (the page by the site's
+  `/free-book/<file>`, no Claude call); «Про книжку» is the file's own guide (`paperGuide` with `book`). «Читати» in
+  «Хочу прочитати» and «Почати читати» on the start screen still open the book. Taps `act-free-take`, `act-free-read`.
 
 - Reader: a reader's own cover (`PUT /api/cover`, the page cuts it to 900 px JPEG; `DELETE` = the file's again) is set in
   «Назва, автор, обкладинка». No letter to Max for it (Max, 2026-11-15).

@@ -4046,6 +4046,22 @@ api.get("/mentions/text", async (req, res) => {
     res.json({ error: err.message });
   }
 });
+// A free-shelf file's page in the site's catalog, from the site's own /free-book/<file> (a search page = it has none).
+const freeHrefs = new Map(); // file -> { at, href }; a day for a page, an hour for none
+async function freeHref(name) {
+  const kept = freeHrefs.get(name);
+  if (kept && Date.now() - kept.at < (kept.href ? 24 : 1) * 3600 * 1000) return kept.href;
+  try {
+    const r = await fetch(`${WEB_URL}/free-book/${encodeURIComponent(name)}`, { redirect: "manual", signal: AbortSignal.timeout(8000) });
+    if (r.status !== 302) return "";
+    const url = new URL(r.headers.get("location") || "/", WEB_URL);
+    const href = url.pathname === "/" || url.pathname === "/search" ? "" : url.href;
+    freeHrefs.set(name, { at: Date.now(), href });
+    return href;
+  } catch {
+    return "";
+  }
+}
 // The card of a title: the catalog's book and, for a signed-in reader, where to get it and whether it is on the
 // «Хочу прочитати» shelf (the site's /api/reader-want with `hrefs`, the same shape «Хочу прочитати» has).
 api.get("/mentions/card", async (req, res) => {
@@ -4055,7 +4071,14 @@ api.get("/mentions/card", async (req, res) => {
   let cat = null;
   // `href`: a book whose catalog page is known already (a topic's book in «Нотатки»): only its shelf state.
   const href = clean(req.query.href, 500);
-  try {
+  // `free`: a free-shelf file, its page named by the site itself; not in the catalog = no card, nothing asked of Claude.
+  const free = clean(req.query.free, 200);
+  if (free) {
+    const at = isFree(free) ? await freeHref(free) : "";
+    if (!at) return res.json({ cat: null, book: null });
+    cat = { href: at };
+  }
+  if (!free) try {
     if (!href) mentions.again(title, author);
     cat = href ? { href } : await mentions.match(title, author, clean(req.query.orig, 200));
     // Not in the catalog: the original (bot №17/№21), whose answer also names the English edition; only in English in

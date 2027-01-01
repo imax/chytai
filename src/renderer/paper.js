@@ -145,7 +145,7 @@
   function showCard(b) {
     const d = $("#paper-found");
     const { seen, top } = d.found;
-    const c = b ? { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, pages: b.pages, translator: b.translator || "" } : { title: seen.title, author: seen.author };
+    const c = b ? { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year, pages: b.pages, translator: b.translator || "", path: b.path || "" } : { title: seen.title, author: seen.author };
     d.card = c;
     // A card from elsewhere (`card`) keeps its own parts also for a book the catalog lacks (Згадані книжки).
     const more = ((b || d.found.fixed) && d.found.more) || {};
@@ -169,7 +169,7 @@
     const d = $("#paper-found");
     let g;
     try {
-      g = await window.reader.paperGuide?.(c.title, c.author, true);
+      g = await window.reader.paperGuide?.(c.title, c.author, true, c.path);
     } catch {
       return;
     }
@@ -191,7 +191,7 @@
     for (let i = 0; i < 40 && box(); i++) {
       let g;
       try {
-        g = await window.reader.paperGuide(c.title, c.author);
+        g = await window.reader.paperGuide(c.title, c.author, false, c.path);
       } catch {
         g = null;
       }

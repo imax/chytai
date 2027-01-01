@@ -1438,7 +1438,7 @@
     mentions: (book) => viewed(`/api/mentions${book ? `?book=${encodeURIComponent(book)}` : ""}`),
     mentionsText: (book, href, c) => viewed(`/api/mentions/text?${new URLSearchParams({ book, href, c: c || "" })}`),
     mentionWhere: (book, id) => viewed(`/api/mentions/where?${new URLSearchParams({ book, id })}`),
-    mentionCard: (m) => viewed(`/api/mentions/card?${new URLSearchParams({ title: m.title, author: m.author || "", orig: m.orig || "", ...(m.href ? { href: m.href } : {}) })}`),
+    mentionCard: (m) => viewed(`/api/mentions/card?${new URLSearchParams({ title: m.title, author: m.author || "", orig: m.orig || "", ...(m.href ? { href: m.href } : {}), ...(m.free ? { free: m.free } : {}) })}`),
     // «Хочу прочитати» on the site, or off it (`off`); offline it waits in the queue ({ queued }).
     mentionWant: (href, off = false) =>
       write("POST", "/api/mentions/want", { href, off }, async (r) => {
@@ -1742,7 +1742,8 @@
       return out;
     },
     // «Про книжку» of a paper book before it is added (the cover's card): { before } / { building } / { none }.
-    paperGuide: async (title, author, peek = false) => (await api("GET", `/api/guide?${new URLSearchParams({ paper: "1", title, author: author || "", ...(peek ? { peek: "1" } : {}) })}`)).json(),
+    // `book`: a free-shelf file, whose own guide it is (the one its «Про книжку» shows once it is open).
+    paperGuide: async (title, author, peek = false, book = "") => (await api("GET", `/api/guide?${new URLSearchParams({ ...(book ? { book } : { paper: "1" }), title, author: author || "", ...(peek ? { peek: "1" } : {}) })}`)).json(),
     // The search page with nothing typed: every note, the newest first (a part kept on the device).
     searchNotes: () => viewed("/api/search/notes"),
     // «За змістом»: { hits } or { capped }.

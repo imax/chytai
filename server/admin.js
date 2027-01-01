@@ -111,6 +111,7 @@ const FEATURES = [
   ["Перша книжка нового акаунта", { use: ["act-welcome-open"], seen: ["welcome-hint"] }],
   ["Як це працює (паперові)", { use: ["page-how"] }],
   ["Вільна полиця", { use: ["act-free-shelf", "act-free-all"] }],
+  ["Вільна полиця: «Додати в мої книжки» / «Читати» на картці", { use: ["act-free-take", "act-free-read"] }],
   ["Позначити прочитаною / Оцінити (у «⋯» книжки)", { use: ["bm-finished"] }],
   ["Позначити покинутою (у «⋯» книжки)", { use: ["bm-abandon", "act-abandon-undo"] }],
   ["Зробити непрочитаною (меню книжки)", { use: ["bm-unread", "act-unread-undo"] }],

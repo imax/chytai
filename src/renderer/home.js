@@ -154,7 +154,7 @@
       <span class="r-cover-t">${esc(b.title)}</span><span class="r-cover-a">${esc((b.authors || [b.author])[0] || "")}</span>
       ${url ? `<img src="${esc(url)}" alt="" loading="lazy" draggable="false" onerror="this.remove()" />` : ""}</span>`;
   const more = (b) => (settings.guest ? "" : `<span class="r-more" role="button" tabindex="0" data-menu="${esc(b.path)}" title="Ще" aria-label="Ще"><i></i><i></i><i></i></span>`);
-  const card = (b, foot, menu = true, cls = "") => `<button class="r-card${cls}${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}${b.paper && !b.finished ? `<span class="pp-ctag">Паперова</span>` : ""}${menu ? more(b) : ""}
+  const card = (b, foot, menu = true, cls = "", attrs = "") => `<button class="r-card${cls}${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}"${attrs}>${rcover(b)}${b.paper && !b.finished ? `<span class="pp-ctag">Паперова</span>` : ""}${menu ? more(b) : ""}
       <span class="r-t">${esc(b.title)}</span><span class="r-a">${esc(author(b))}</span>${foot}</button>`;
   const head = (title, aside = "", plain = false) => `<div class="r-sec-head${plain ? " plain" : ""}">${title ? `<h2>${title}</h2>` : ""}${aside}</div>`;
   const tabs = (list, active, attr) => `<div class="r-tabs">${list.map(([k, label, n]) => `<button class="${k === active ? "on" : ""}" ${attr}="${k}">${label}${n != null ? ` <i>${n}</i>` : ""}</button>`).join("")}</div>`;
@@ -470,7 +470,7 @@
     const catBody = rows ? (rows.length ? rows.slice(0, limit).join("") + (rows.length > limit ? `<button type="button" class="r-link r-pmore" data-act="pcat-all">Ще ${rows.length - limit}</button>` : "") : `<p class="r-pnone">Нічого.</p><p class="r-pnone r-ppaper">Читаєте на папері? <button class="r-link" data-act="cover-photo">Сфотографуйте обкладинку</button></p>`)
       : cat?.error ? `<p class="r-pnone">${navigator.onLine ? "Каталог зараз не відповідає." : "Немає з'єднання."}</p>` : `<p class="r-pnone">Шукаю в каталозі…</p>`;
     return own
-      + (free.length ? `<h3 class="r-phead">Вільна полиця · ${free.length}</h3>` + free.map((b) => `<button type="button" class="r-pcat" data-open="${esc(b.path)}">${rcover(b)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc(author(b))}</span></span></button>`).join("") : "")
+      + (free.length ? `<h3 class="r-phead">Вільна полиця · ${free.length}</h3>` + free.map((b) => `<button type="button" class="r-pcat" data-open="${esc(b.path)}" data-free-card>${rcover(b)}<span class="r-pcat-x"><span class="r-pcat-t">${esc(b.title)}</span><span class="r-pcat-a">${esc(author(b))}</span></span></button>`).join("") : "")
       + `<h3 class="r-phead">Каталог Chytai${rows?.length ? ` · ${rows.length}` : ""}</h3>${catBody}`;
   }
 
@@ -973,7 +973,7 @@
   function freeCardHtml() {
     const bs = freeNew();
     if (!bs.length) return "";
-    const rows = bs.slice(0, 4).map((b) => dkRow(rcover(b), b.title, author(b), `data-open="${esc(b.path)}" data-act="dk-free"`)).join("");
+    const rows = bs.slice(0, 4).map((b) => dkRow(rcover(b), b.title, author(b), `data-open="${esc(b.path)}" data-free-card data-act="dk-free"`)).join("");
     return dkCard(`Вільна полиця · ${bs.length}`, freeAllBtn(), `<div class="r-home-want">${rows}</div>`);
   }
   // The phone's blocks (Max 2026-12-09, variant А of canvas EViGamZi21EQvsc3LBCo7F, «давай А спробуємо»): between
@@ -1035,7 +1035,7 @@
       },
       free() {
         const bs = freeNew();
-        return bs.length ? sec("", `Вільна полиця · ${bs.length}`, freeAllBtn(), row(bs.slice(0, 12).map((b) => tile(rcover(b), b.title, author(b), `data-open="${esc(b.path)}" data-act="hb-free"`)))) : "";
+        return bs.length ? sec("", `Вільна полиця · ${bs.length}`, freeAllBtn(), row(bs.slice(0, 12).map((b) => tile(rcover(b), b.title, author(b), `data-open="${esc(b.path)}" data-free-card data-act="hb-free"`)))) : "";
       },
     };
     return on.map((k) => blocks[k]()).join("");
@@ -1507,7 +1507,7 @@
     const fcls = (b) => (newest.indexOf(b) < 16 ? " g-new" : "") + (b.group === "Для дітей" ? " g-kids" : "") + (/класика/i.test(b.group) ? " g-classics" : "");
     return `<section class="r-free" id="r-free">${head(`Вільна полиця · ${free.length} <span class="r-sub">Можна читати безкоштовно</span>`, tabs([["new", "Нові"], ["kids", "Для дітей"], ["classics", "Класика"], ["all", "Усі"]], freeTab, "data-free-tab"))}
         <p class="r-sub-phone">Можна читати безкоштовно</p>
-        <div class="r-filtered" data-show="${freeTab}"><div class="r-grid r-free-grid">${newest.map((b) => card(b, "", false, fcls(b))).join("")}</div></div></section>`;
+        <div class="r-filtered" data-show="${freeTab}"><div class="r-grid r-free-grid">${newest.map((b) => card(b, "", false, fcls(b), " data-free-card")).join("")}</div></div></section>`;
   }
 
   // A store's row in «Де ще шукаємо»: its name, and «як додати» opens the steps under it.
@@ -1582,6 +1582,57 @@
     draw((wb && window.Want?.where ? window.Want.where(wb) : "") + want + paperRow, wb && !wb.mine && window.Want?.buyFold ? window.Want.buyFold(wb) : "", wb);
     window.Mentions?.rated?.(wb);
   }
+  // A book of «Вільна полиця» (the home's block, the shelf, the panel's search) opens its card, not its text (Max
+  // 2027-01-01): «Додати в мої книжки», and once it is there the same button is «Читати».
+  async function freeCard(path) {
+    const mine = () => lib?.books.some((x) => x.path === path && !x.aside);
+    const b = lib?.free?.find((x) => x.path === path) || lib?.books.find((x) => x.path === path);
+    if (!b) return;
+    const d = $("#paper-found");
+    const book = { title: b.title, author: author(b), cover: window.reader.coverUrl?.(b) || "", path };
+    const M = window.Mentions;
+    M?.topicsFor?.(book);
+    const draw = (wb = null) => window.Paper.card(book, {
+      top: M?.reviewsHtml?.(wb) || "", noAdd: true,
+      foot: `${M?.topicsFor ? M.topicsHtml() : ""}<button type="button" class="r-pill pf-go" ${mine() ? `data-want-open="${esc(path)}" data-act="free-read">Читати` : `data-free-take="${esc(path)}" data-act="free-take">Додати в мої книжки`}</button>
+        <p class="pf-page"><a href="https://chytai.org.ua/free-book/${encodeURIComponent(path)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`,
+    });
+    d.searchHref = `free:${path}`; // a late answer for another card draws nothing
+    draw();
+    const shown = d.card;
+    let data = null;
+    try {
+      data = await window.reader.mentionCard({ title: b.title, author: author(b), free: path });
+    } catch {}
+    if (!data?.book || !d.open || d.card !== shown) return;
+    if (d.mentionCat == null && d.mention) d.mentionCat = { title: b.title, author: author(b), href: data.cat.href, cover: data.cat.cover || "", year: null };
+    const html = M?.reviewsHtml?.({ ...data.book, href: data.cat.href });
+    if (html) d.querySelector(".pf-card").insertAdjacentHTML("afterend", html);
+    M?.rated?.(data.book);
+  }
+  $("#paper-found").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-free-take]");
+    if (!btn) return;
+    const path = btn.dataset.freeTake;
+    btn.disabled = true;
+    $("#paper-found .mn-err")?.remove();
+    try {
+      await window.reader.libraryTake(path);
+    } catch (err) {
+      btn.disabled = false;
+      return btn.insertAdjacentHTML("beforebegin", `<p class="r-want-none mn-err">${esc(err instanceof TypeError ? "Немає з'єднання." : err.message || "Не вийшло.")}</p>`);
+    }
+    delete btn.dataset.freeTake;
+    Object.assign(btn.dataset, { wantOpen: path, act: "free-read" });
+    btn.textContent = "Читати";
+    btn.disabled = false;
+    const own = lib.books.find((x) => x.path === path);
+    const b = lib.free?.find((x) => x.path === path);
+    if (own) Object.assign(own, { aside: false, addedAt: Date.now() });
+    else if (b) lib.books.push({ ...b, addedAt: Date.now(), aside: false });
+    render();
+    window.Library.data(true).then((x) => ((lib = x), render())).catch(() => {});
+  });
   // «Хочу прочитати» pressed on a card (mentions.js): the catalog row and «Хочу прочитати»'s blocks follow.
   document.addEventListener("want-added", (e) => {
     wantSaid.set(e.detail, "✓ У вашому «Хочу прочитати»");
@@ -1609,22 +1660,6 @@
     if (e.key === "Escape") e.preventDefault(), ($("#r-pq").value = ""), renderPanel(), $("#r-pq").blur(), panel(false);
     if (e.key === "Enter") $("#r-pfound [data-open], #r-pfound [data-hit], #r-pfound [data-cat-card]")?.click();
   });
-  // «Додати» on a free-shelf book: it joins your books and the button says so.
-  async function takeBook(path, btn) {
-    btn.disabled = true;
-    try {
-      await window.reader.libraryTake(path);
-    } catch (err) {
-      btn.disabled = false;
-      return showNotice(err instanceof TypeError ? "Немає з'єднання: додати книжку можна лише онлайн." : err.message, false);
-    }
-    const b = (lib.free || []).find((x) => x.path === path);
-    if (b && !lib.books.some((x) => x.path === path)) lib.books.push({ ...b, addedAt: Date.now(), aside: false });
-    homeHtml = "";
-    renderHome();
-    window.Library.data(true).then((d) => ((lib = d), renderHome())).catch(() => {});
-  }
-
   $("#home").addEventListener("click", (e) => {
     const so = e.target.closest("[data-sort]");
     if (so && so.closest(".r-fold")) {
@@ -1843,7 +1878,7 @@
   }
 
   $("#shell").addEventListener("click", (e) => {
-    const el = e.target.closest("[data-menu], [data-hit], [data-open], [data-cat-card], [data-act], [data-page], [data-take]");
+    const el = e.target.closest("[data-menu], [data-hit], [data-open], [data-cat-card], [data-act], [data-page]");
     // #shell itself carries data-page (the page shown): a tap on anything else, the search field in the phone's
     // panel too, came here as «Мої книжки» and closed the panel, so search did nothing on a phone (Max, 2026-11-03).
     if (!el || el.id === "shell") return;
@@ -1851,7 +1886,6 @@
   });
   function tap(el) {
     if (el.dataset.menu) return bookMenu(el.dataset.menu, el);
-    if (el.dataset.take) return takeBook(el.dataset.take, el);
     if (el.dataset.catCard != null) return catalogCard(Number(el.dataset.catCard));
     if (el.dataset.act === "pcat-all") return (catAll = norm($("#r-pq").value)), (panelHtml = ""), renderPanel();
     if (el.dataset.act === "pcat-open") return (catOn = true), askCat(true), renderPanel();
@@ -1870,6 +1904,7 @@
       return to === "home" && page !== "home" ? backHome() : setPage(to);
     }
     if (el.dataset.hit != null) return openHit(Number(el.dataset.hit));
+    if (el.dataset.freeCard != null) return freeCard(el.dataset.open);
     if (el.dataset.open != null) {
       if (el.dataset.act === "welcome-open") {
         try {
