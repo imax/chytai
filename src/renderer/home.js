@@ -1563,10 +1563,13 @@
     const fresh = [];
     for (const r of rows) {
       if (r.day < seenDay) break;
-      for (const p of newsParts(r.t)) if (r.day > seenDay || !old.has(partKey(p))) fresh.push(p);
+      newsParts(r.t).forEach((p, j) => {
+        if (r.day > seenDay || !old.has(partKey(p))) fresh.push({ p, lead: !j });
+      });
     }
-    // A line's first part comes capitalised; in the middle it goes small (not «IT», «Chytai»).
-    const t = fresh.slice(0, 4).map((p, i) => (i && /^\p{Lu}\p{Ll}/u.test(p) ? p[0].toLowerCase() + p.slice(1) : p)).join(", ");
+    // Only a part that opens its day's line is written capitalised for that reason; put in the middle of the card
+    // it goes small. Parts from the middle of a line keep the file's case: names (Підмогильний, Куліш) stay capital.
+    const t = fresh.slice(0, 4).map(({ p, lead }, i) => (i && lead && /^\p{Lu}\p{Ll}/u.test(p) ? p[0].toLowerCase() + p.slice(1) : p)).join(", ");
     return t && t[0].toUpperCase() + t.slice(1);
   }
   function newsDone() {
