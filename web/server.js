@@ -1568,8 +1568,7 @@ app.post("/api/reader-want", (req, res) => {
   // A card's «Читають разом» (Max 2027-01-01, social.together): what this book's readers have read too, without what
   // the reader has read or given up; few shared readers = none.
   const nearOf = (bid) => {
-    const done = (b) => [b.id, ...(store.translations?.get(store.canonical(b.id)) || [])].some((i) => ["read", "reading", "abandoned"].includes(store.entry(id, store.canonical(i))?.status));
-    const list = social.together(bid, { skip: done }).map((b) => workFor({ user: auth.reader(id) }, b));
+    const list = togetherFor({ user: auth.reader(id) }, bid, 6);
     return list.length ? { near: list.map((b) => ({ title: b.title, author: b.author || "", cover: readerCover(b.cover), href: `${SITE}${store.href(b.id)}`, ...bookYearLine(b) })) } : {};
   };
   const rows = hrefs ? hrefs.map(byHref).filter(Boolean) : store.library(id).filter((r) => r.status === "want" && !r.kids).slice(0, 300);
@@ -5022,9 +5021,19 @@ const linkedOverview = (book) => {
   const o = advice.overviewOf(book.id);
   return o && { ...o, text: advice.linkTitles(o.text, book, `${o.book}|${o.created}|${store.canonical(book.id)}`) };
 };
-// «Читали це, сподобалось і це»; when nothing is like this book yet, four of the publishers' new books instead,
+// «Читають разом» (Max 2027-01-01, social.together) for the book's page and the reader's card: without what this reader
+// has read or given up, each in the edition they see.
+function togetherFor(req, id, limit) {
+  const mine = req.user?.id;
+  const done = (b) => [b.id, ...(store.translations?.get(store.canonical(b.id)) || [])].some((i) => ["read", "reading", "abandoned"].includes(store.entry(mine, store.canonical(i))?.status));
+  return social.together(id, { limit, skip: mine ? done : null }).map((b) => workFor(req, b));
+}
+// «Читають разом» where the book's readers share enough books (Max 2027-01-01: in place of «Також сподобалось»);
+// else, as before, «Читали це, сподобалось і це»; when nothing is like this book yet, four of the publishers' new books instead,
 // not tied to it (Max, 2026-10-23: «дефолтний сайдбар для таких книжок», «Новинки видавництв»).
 function alsoFor(req, id) {
+  const together = togetherFor(req, id, 4);
+  if (together.length) return { also: together, alsoTitle: "Читають разом" };
   // In the Ukrainian edition, or the original by the reader's choice (workFor).
   const also = social.alsoForBook(id, { limit: 4 }).map((b) => workFor(req, b));
   // Nobody has liked this book yet, so what is here is matched by genre, not by its readers (usability review

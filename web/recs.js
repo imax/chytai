@@ -86,31 +86,45 @@ class Recs {
       users.push(list);
       for (const [k] of list) readers.set(k, (readers.get(k) || 0) + 1);
     }
-    // Norms and co-occurrence over the books with enough readers.
-    const norm = new Map();
-    const dot = new Map(); // work -> Map(work -> [sum, co])
+    // Norms and co-occurrence over the books with enough readers. Books are numbered and each one's row is summed in
+    // the same two arrays: a Map per pair took over a second and held the whole site (2027-01-01).
+    const num = new Map(); // work -> its number
+    const works = [];
+    const norm = []; // by number
+    const where = []; // by number: [[reader's items, weight of this book]]
     for (const u of users) {
-      const items = u.filter(([k]) => readers.get(k) >= MIN_READERS).slice(0, MAX_PER_READER);
-      for (const [k, w] of items) norm.set(k, (norm.get(k) || 0) + w * w);
-      for (let i = 0; i < items.length; i++) {
-        const [a, wa] = items[i];
-        const row = dot.get(a) || dot.set(a, new Map()).get(a);
-        for (let j = 0; j < items.length; j++) {
-          if (i === j) continue;
-          const [b, wb] = items[j];
-          const x = row.get(b);
-          if (x) (x[0] += wa * wb), x[1]++;
-          else row.set(b, [wa * wb, 1]);
-        }
+      const items = [];
+      for (const [k, w] of u) {
+        if (items.length >= MAX_PER_READER) break;
+        if (readers.get(k) < MIN_READERS) continue;
+        let i = num.get(k);
+        if (i == null) num.set(k, (i = works.push(k) - 1)), (norm[i] = 0), (where[i] = []);
+        norm[i] += w * w;
+        items.push([i, w]);
       }
+      const ids = Int32Array.from(items, (x) => x[0]);
+      const ws = Float64Array.from(items, (x) => x[1]);
+      for (const [i, w] of items) where[i].push([ids, ws, w]);
     }
+    const sum = new Float64Array(works.length);
+    const co = new Int32Array(works.length);
     const near = new Map(); // work -> [[work, sim]] best first
-    for (const [a, row] of dot) {
-      const na = Math.sqrt(norm.get(a));
-      const list = [];
-      for (const [b, [sum, co]] of row) list.push([b, (sum / (na * Math.sqrt(norm.get(b)))) * (co / (co + SHRINK))]);
-      list.sort((x, y) => y[1] - x[1]);
-      near.set(a, list.slice(0, NEIGHBOURS));
+    for (let a = 0; a < works.length; a++) {
+      const met = [];
+      for (const [ids, ws, wa] of where[a])
+        for (let j = 0; j < ids.length; j++) {
+          const b = ids[j];
+          if (b === a) continue;
+          if (!co[b]++) met.push(b);
+          sum[b] += wa * ws[j];
+        }
+      if (!met.length) continue;
+      const na = Math.sqrt(norm[a]);
+      const list = met.map((b) => [b, (sum[b] / (na * Math.sqrt(norm[b]))) * (co[b] / (co[b] + SHRINK))]);
+      for (const b of met) (sum[b] = 0), (co[b] = 0);
+      // Only what can be among the first NEIGHBOURS is sorted.
+      const top = list.length > NEIGHBOURS * 2 ? Float64Array.from(list, (x) => x[1]).sort()[list.length - NEIGHBOURS] : -1;
+      near.set(works[a], list.filter((x) => x[1] >= top).sort((x, y) => y[1] - x[1]).slice(0, NEIGHBOURS).map(([b, sim]) => [works[b], sim]));
     }
     return { at: Date.now(), v: s.entriesV, near, readers, had, by, users: users.length, ms: Date.now() - t0 };
   }

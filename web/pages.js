@@ -608,7 +608,7 @@ function bookPage({ og = "", thin = false, places = null, club = [], ukrlib = nu
     ${authorBlock(authorInfo)}
   </div>
   <aside>
-    ${ru ? "" : `${also.length && !(fresh && alsoTitle === "Новинки видавництв") ? `<div data-block="also">${label(alsoTitle)}${minis(also)}</div>` : ""}
+    ${ru ? "" : `${also.length && !(fresh && alsoTitle === "Новинки видавництв") ? `<div data-block="${alsoTitle === "Читають разом" ? "together" : "also"}">${label(alsoTitle)}${minis(also)}</div>` : ""}
     ${inGenre ? `<div data-block="in-genre">${label(`Ще в жанрі «${esc(nest(cap(inGenre.genre)))}»`, `<a href="/genre/${attr(genreSlug(inGenre.genre))}">усі</a>`)}${minis(inGenre.books)}</div>` : ""}
     ${fresh ? `<div data-block="fresh">${label(`Нове · ${esc(fresh.shelf.name)}`, `<a href="/publishers/${attr(fresh.shelf.id)}">усе</a>`)}${minis(fresh.books)}</div>` : ""}
     ${pick ? `<div data-block="pick">${label("Книжка навмання", "оцінка 4,5+")}${feedList([pick])}</div>` : ""}`}
