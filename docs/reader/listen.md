@@ -21,7 +21,7 @@ recently used go first). The counts are in the state's `listen`.
 Test without a key: `ELEVENLABS_URL` to a small local server that answers `/v1/shared-voices` and
 `/v1/text-to-dialogue` (any mp3), `ELEVENLABS_API_KEY=k`, an account with Olha's id.
 
-On production: `GET /agent/listen` (the counts, the last error), `?voice=anton|vira|james` makes one fixed sentence as mp3.
+On production: `GET /agent/listen` (the counts, the last error), `?voice=anton|vira|james` makes one fixed sentence as mp3, `&long=1` a whole piece.
 
 Ideas: a reader's own key without limits (Max 2027-01-01); a licensed voice of a known person for the free shelf (they clone
 it in their own ElevenLabs account and share a link). Screen-off in the iPhone app would need background audio in app.json

@@ -112,18 +112,26 @@ class Listen {
   }
   async voiceId(v) {
     if (this.ids.has(v.id)) return this.ids.get(v.id);
-    const q = new URLSearchParams({ search: v.find.split(" - ")[0], language: v.lang, page_size: "100" });
-    const list = (await (await this.ask(`/v1/shared-voices?${q}`)).json()).voices || [];
-    const hit = list.find((x) => String(x.name || "").startsWith(v.find));
-    if (!hit) throw new Error(`no voice «${v.find}»`);
+    let hit = null;
+    let seen = [];
+    // The library's search is by words: the whole name first, then the first name within the language.
+    for (const q of [{ search: v.find.replace(/ - | and /g, " ") }, { search: v.find.split(" - ")[1] }, { search: v.find.split(" - ")[0], language: v.lang }]) {
+      const list = (await (await this.ask(`/v1/shared-voices?${new URLSearchParams({ ...q, page_size: "100" })}`)).json()).voices || [];
+      seen = [...seen, ...list.map((x) => String(x.name || ""))];
+      hit = list.find((x) => String(x.name || "").startsWith(v.find));
+      if (hit) break;
+    }
+    if (!hit) throw new Error(`no voice «${v.find}»: ${seen.filter((n) => n.startsWith(v.find.split(" - ")[0])).slice(0, 8).join("; ")}`);
     this.ids.set(v.id, hit.voice_id);
     return hit.voice_id;
   }
   async make(v, text, before, file) {
     const voice_id = await this.voiceId(v);
+    const from = Date.now();
     const res = await this.ask(`/v1/text-to-dialogue?output_format=${FORMAT}`, { model_id: MODEL, language_code: v.lang, inputs: [{ text, voice_id }], ...(before ? { previous_text: before } : {}) });
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length < 500) throw new Error("empty audio");
+    this.last = { chars: text.length, ms: Date.now() - from, sec: Math.round(buf.length / 8000) };
     const tmp = `${file}.${process.pid}.tmp`;
     await fs.promises.writeFile(tmp, buf);
     await fs.promises.rename(tmp, file);
