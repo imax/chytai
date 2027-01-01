@@ -1562,7 +1562,6 @@
     if (topics) window.Mentions.topicsFor(book, why);
     // The text rows first, the main button under them (Max 2026-12-20: «кнопка, якщо вона є головна, то вона десь внизу
     // панелі, а не посередині»), as on a mentioned book's card.
-    if (review) window.Mentions?.reviewsOpen?.(b.href);
     const draw = (acts, where = "", wb = null) => window.Paper.card(book, { top: (window.Mentions?.reviewsHtml?.(wb, review) || "") + where, noAdd: true, foot: (topics ? window.Mentions.topicsHtml() : "") + acts + page });
     d.searchHref = b.href;
     draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);

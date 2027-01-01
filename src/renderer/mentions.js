@@ -324,7 +324,8 @@ window.Mentions = (() => {
 
   // ---------- «Відгуки» on a book's card (Max 2027-01-01) ----------
   // What other readers of the site wrote about the book (/api/mentions/card → book.reviews, the newest first), folded
-  // like «Де взяти»; no reviews = no row. `first`: the review the card was opened from («Спільнота»): on top, unfolded.
+  // like «Де взяти», always folded at first (Max 2027-01-01); no reviews = no row. `first`: the review the card was
+  // opened from («Спільнота»): on top.
   const rvOpen = new Set(); // book pages whose reviews are unfolded
   const RV = 3;
   const rvDay = (at) => {
@@ -676,5 +677,5 @@ window.Mentions = (() => {
     lit = null;
   }
 
-  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, reviewsHtml, reviewsFor, reviewsOpen: (href) => rvOpen.add(href), reviewMeta: rvMeta, rated, has: () => textOk(book) };
+  return { ownTopics, topicsFor, topicsHtml: () => (guest() ? "" : mentionTopics.html()), load, loadPaper, prep, post, plain, mark, remark, style: (c) => enabled() && marked.has(c.document) && style(c), tap, open, want, reviewsHtml, reviewsFor, reviewMeta: rvMeta, rated, has: () => textOk(book) };
 })();
