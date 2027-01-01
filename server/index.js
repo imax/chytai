@@ -5093,6 +5093,14 @@ api.post("/listen", async (req, res) => {
   if (!file || !fs.existsSync(file) || file.startsWith(prot.dir + path.sep)) return res.status(404).json({ error: "bad request" });
   const r = await listen.piece(req.acct, { text: req.body.text, before: req.body.before, voice: String(req.body.voice || ""), lang: req.body.lang, touch: req.body.touch === true, long: listenLong(req) });
   if (!r.file) return res.status(r.why === "bad" ? 400 : r.why === "fail" ? 502 : 429).json(r);
+  // Max hears of each reader's first try at once, one time a reader (Max 2027-01-01).
+  const u = userState(req.acct);
+  if (!u.listenAt) {
+    u.listenAt = Date.now();
+    saveState();
+    const { title, authors } = ownBookInfo()(req.acct, name);
+    if (!listenLong(req)) telegram(`${shelfWho(req.acct)} вперше слухає книжку: «${title || name.replace(/\.\w+$/, "")}»${authors?.length ? `, ${authors.join(", ")}` : ""}`);
+  }
   res.set("Cache-Control", "no-store").type(r.file.endsWith(".wav") ? "audio/wav" : "audio/mpeg").sendFile(r.file);
 });
 // The reader's own key: { key }, "" takes it out. It never comes back to the page, only its service's name and voices.

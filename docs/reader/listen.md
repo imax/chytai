@@ -25,7 +25,7 @@ Spending (server, in characters, ~45,000–52,000 an hour, $0.08 a thousand): on
 request at a time a reader; no new piece 30 minutes after the last touch of the player. Ours also: half an hour a day
 (26,000), an hour for Max and Olha; 275,000 a month for all (ElevenLabs Creator, $22), the last fifth for Max and Olha only.
 At 80% of the
-readers' part Max gets one Telegram message a month (`tell`). A failed piece is given back. With one's own key only the touch counts. Made pieces are kept in `DATA_DIR/listen` (300 MB, the
+readers' part Max gets one Telegram message a month (`tell`), and one for each reader's first try, with the book (`listenAt`). A failed piece is given back. With one's own key only the touch counts. Made pieces are kept in `DATA_DIR/listen` (300 MB, the
 least recently used go first). The counts are in the state's `listen`.
 
 Test without a key: `ELEVENLABS_URL` (`GEMINI_URL`, `CARTESIA_URL`) to a small local server that answers `/v1/shared-voices` and
