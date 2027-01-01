@@ -60,12 +60,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   field is covered by itself, one whose text stays after it was saved needs a `typed.delete`), a file or photo being picked,
   dictation, an explanation or change on its way, `Scratch.unsent` / `Paper.unsent` (drafts kept in memory). «Прочитано»
   keeps its own draft. A version another tab took over (`stale`) reloads the same way. The
-  settings keep «Версія від … · Оновити» (`#set-update`: asks the server, waits for the install, reloads). A visible page looks for a new version on focus and every 30 min. `window.chytaiUpdate` in web-bridge.js (`ready`, `apply`, `check`, `version`); sw.js answers
+  settings keep «Версія від … · Оновити» (`#set-update`: asks the server, waits for the install, reloads). A visible page looks for a new version on focus and every 5 min. `window.chytaiUpdate` in web-bridge.js (`ready`, `apply`, `check`, `version`); sw.js answers
   the message «version» with its hash and `BUILT` (the first start of that hash, `DATA_DIR/sw-versions.json`, so a
   restart serves the same sw.js). Which version a device runs: the page posts `/api/sw-state` 20 s after a load (and sw.js when an install fails); the reader's Fly log has «sw: owner iphone-app now=<hash> [waiting=… | FAILED …]». The page also asks the server's /sw.js itself (`compare`: on load at 20 s, on focus at most every 2 min, «Оновити»):
   WebKit left register() / update() / unregister() unsettled (Playwright's WebKit always; Max's iPhone 2026-11-28:
   «Оновити» did nothing, a restart did), so `reg` comes from getRegistration() too, and a newer server version sets
-  `newer`; with no worker of it 20 s later, or one that doesn't take over (Chromium waits while the old one has a request hanging), the page, when `calm`, brings all the new files itself (`bringFiles`, past the old worker by `/api/reader-file?path=`) and only then puts them in the old worker's cache and reloads. `bringIn` («Оновити» only) asks update(), waits 8 s for a waiting worker, else deletes the old worker's cache
+  `newer`; with no worker of it 10 s later, or one that doesn't take over (Chromium waits while the old one has a request hanging), the page brings all the new files itself, whatever is on screen (`bringFiles`, past the old worker by `/api/reader-file?path=`), and once hidden or `calm` puts them in the old worker's cache and reloads (`putFiles`). `bringIn` («Оновити» only) asks update(), waits 8 s for a waiting worker, else deletes the old worker's cache
   `chytai-<its version>` and reloads: that worker then serves the server's new files (`chytai:fresh` in localStorage
   says which version the page runs). The log line adds `files=`, `server=` and `NO-REG`.
   / answers `X-Reader-Version`: a worker that lacks / in its cache (installed while / was the landing) and gets a page of
