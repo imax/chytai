@@ -322,10 +322,10 @@
     const row = (k, t, sub = "") => `<button type="button" id="me-${k}" data-ms="${k}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${MS_ICON[k]}</svg></span><b>${t}${sub ? `<small>${sub}</small>` : ""}</b><i>›</i></button>`;
     $("#ms-name").textContent = settings.user || "";
     $("#ms-rows").innerHTML = [
+      settings.site ? `<a href="${esc(shelfUrl())}" target="_blank" rel="noopener" data-act="my-shelf"><span><svg viewBox="0 0 24 24" aria-hidden="true">${MS_ICON.shelf}</svg></span><b>Моя полиця</b><i>↗</i></a>` : "",
       row("search", "Пошук"),
       row("notes", "Нотатки"),
       row("add", "Додати книжку"),
-      settings.site ? `<a href="${esc(shelfUrl())}" target="_blank" rel="noopener" data-act="my-shelf"><span><svg viewBox="0 0 24 24" aria-hidden="true">${MS_ICON.shelf}</svg></span><b>Моя полиця</b><i>↗</i></a>` : "",
       row("news", "Що нового"),
       row("settings", "Налаштування"),
       trashCount ? row("trash", "Видалені книжки", `${trashCount} ${plural(trashCount, "книжка", "книжки", "книжок")}`) : "",

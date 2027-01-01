@@ -168,7 +168,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - «Читають разом» inside the card's unfolded «Про книжку» (Max 2027-01-01; mentions.js `near`, drawn by `rated`): `near`
   of the same answer (web/server.js `nearOf`), what this book's readers have read too (`social.together`, docs/recommendations.md), up to six, without what the reader
   has read; too little overlap = nothing. The card's only block of books (Max: «не хочу два»). It stands above the AI words, so it shows at once and doesn't jump when they come. A tap = that book's card in the same sheet.
-- «Моя полиця ↗» in the «М» sheet and the avatar's menu (Max 2027-01-01): `<site>/me`, signed in there by the link itself
+- «Моя полиця ↗», first in the «М» sheet and the avatar's menu (Max 2027-01-01): `<site>/me`, signed in there by the link itself
   (web-bridge.js «Links to the site»). The shelf isn't drawn in the reader for now.
   `homeBlocks` puts a key new since
   the saved order after its default predecessor.
