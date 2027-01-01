@@ -31,9 +31,9 @@ const MESSAGE = {
 
 class Listen {
   // `state`: the saved part ({ month, chars, accts: { id: { day, chars, touched } }, keys: { id: { service, enc, models } } });
-  // `save` writes it. `secret` seals the readers' keys.
-  constructor({ dir, state, save, day, secret, key = () => process.env.ELEVENLABS_API_KEY || "", now = Date.now }) {
-    Object.assign(this, { dir, state, save, day, key, now });
+  // `save` writes it. `tell(chars)`: once a month, at 80% of what the readers have. `secret` seals the readers' keys.
+  constructor({ dir, state, save, day, secret, tell = () => {}, key = () => process.env.ELEVENLABS_API_KEY || "", now = Date.now }) {
+    Object.assign(this, { dir, state, save, day, key, now, tell });
     this.seal = crypto.createHash("sha256").update(`listen-keys:${secret}`).digest();
     this.making = new Set(); // accounts with a piece being made
     this.running = new Map(); // kept name -> its promise
@@ -43,7 +43,7 @@ class Listen {
     const s = this.state;
     const day = this.day();
     const month = day.slice(0, 7);
-    if (s.month !== month) (s.month = month), (s.chars = 0);
+    if (s.month !== month) (s.month = month), (s.chars = 0), (s.told = false);
     s.accts ??= {};
     if (s.day !== day) {
       s.day = day;
@@ -143,6 +143,7 @@ class Listen {
     if (n && this.state.chars + n > MONTH - (long ? 0 : KEEP)) return this.no("month");
     a.chars += n;
     this.state.chars += n;
+    if (n && !this.state.told && this.state.chars >= (MONTH - KEEP) * 0.8) (this.state.told = true), this.tell(this.state.chars);
     this.save();
     this.making.add(acct);
     const job = this.make(what, { text, before: String(before).slice(-100), lang }, name).then(

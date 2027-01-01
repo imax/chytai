@@ -246,7 +246,8 @@ function readerFlags(acct) {
 // «Слухати» (server/listen.js) is every account's; Max and the site's @olha have an hour a day, others half (Max
 // 2027-01-01). Without our key nobody sees it.
 const LISTENERS = new Set(["7deff2f50c7c70f7"]);
-const listen = new (require("./listen").Listen)({ dir: path.join(DATA_DIR, "listen"), state: (state.listen ??= {}), save: () => saveState(), day: () => statsDay(), secret: SECRET });
+const { MONTH: LISTEN_MONTH, KEEP: LISTEN_KEEP } = require("./listen");
+const listen = new (require("./listen").Listen)({ dir: path.join(DATA_DIR, "listen"), state: (state.listen ??= {}), save: () => saveState(), day: () => statsDay(), secret: SECRET, tell: (n) => telegram(`«Слухати»: цього місяця витрачено ${Math.round(n / 1000)} тисяч знаків. У ${Math.round((LISTEN_MONTH - LISTEN_KEEP) / 1000)} тисяч читачі зможуть слухати лише зі своїм ключем, решта до ${Math.round(LISTEN_MONTH / 1000)} лишається вам з Ольгою.`) });
 const listenLong = (req) => !!req.owner || LISTENERS.has(req.acct);
 const listens = (req) => !req.guest && !!req.acct && !!listen.key();
 const listenView = (req) => ({ ...listen.view(req.acct, userState(req.acct).listenVoice), hour: listenLong(req) });
