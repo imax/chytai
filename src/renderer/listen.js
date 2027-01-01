@@ -1,5 +1,5 @@
-/* global $, ePub, book, rendition, current, settings, PHONE, readerMoved, resizeView, toggleChrome, onPage, locNow, topCfi, chapterTitle, chapterNumber, closeSheets, hideSelToolbar */
-// «Слухати» (Max 2027-01-01, a trial for two): the book read aloud from the page on screen, on with the screen off,
+/* global $, IN_APP, ePub, book, rendition, current, settings, PHONE, readerMoved, resizeView, toggleChrome, onPage, locNow, topCfi, chapterTitle, chapterNumber, closeSheets, hideSelToolbar */
+// «Слухати» (Max 2027-01-01): the book read aloud from the page on screen, on with the screen off,
 // and open at the sentence heard last. server/listen.js makes the sound and holds the limits.
 // A chapter's text goes in pieces of about a minute. Their borders don't depend on where one starts, so a piece heard
 // once comes from the server's copy. One piece ahead is asked for, and only while the sound plays.
@@ -9,7 +9,7 @@
   const AHEAD = 40; // seconds left when the next piece is asked for
   const QUIET = 30 * 60000; // no touch this long: stops at the end of a piece (the server refuses a little later)
   const SPEEDS = [0.8, 1, 1.2, 1.5, 2];
-  const STORE = "chytai-listen"; // { voice: { uk, en }, speed: { path: n } }
+  const STORE = "chytai-listen"; // { speed: { path: n }, ok } (ok: the phone app's question was answered)
   const SILENCE = "data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACA";
 
   let run = null; // { path, book, list, at, ready, voice, lang, touched, sent }
@@ -34,10 +34,13 @@
       /* only for this time */
     }
   }
-  const langNow = () => (/^uk/i.test(book?.packaging?.metadata?.language || "") ? "uk" : "en");
-  const voicesOf = (lang) => settings.listen?.[lang] || [];
+  // The book's language; one without it is taken by its letters.
+  const langNow = () => {
+    const said = /^([a-z]{2})\b/i.exec(book?.packaging?.metadata?.language || "")?.[1]?.toLowerCase();
+    return said || (/[а-яіїєґ]/i.test(current?.title || "") ? "uk" : "en");
+  };
   const speedOf = (path) => (SPEEDS.includes(kept().speed?.[path]) ? kept().speed[path] : 1);
-  const can = () => !!(settings.listen && rendition && book && current?.path && !current.protected && !current.preview && !current.pdf);
+  const can = () => !!(settings.listen?.voice && rendition && book && current?.path && !current.protected && !current.preview && !current.pdf);
 
   // ---------- Text ----------
   // What is read: a block with no block inside it, without notes' numbers, page marks ({103}), soft hyphens and stress
@@ -152,7 +155,7 @@
       const before = i > 0 ? r.list[i - 1].text.slice(-100) : "";
       const first = !r.sent;
       r.sent = true;
-      const res = await fetch("/api/listen", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: r.path, text: piece.text, before, voice: r.voice, touch: first }) });
+      const res = await fetch("/api/listen", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: r.path, text: piece.text, before, voice: r.voice, lang: r.lang, touch: first }) });
       if (!res.ok) {
         if (first) r.sent = false;
         const j = await res.json().catch(() => null);
@@ -331,8 +334,7 @@
     box.id = "listen";
     box.setAttribute("aria-label", "Слухати");
     box.innerHTML = `<div class="li-top"><span id="li-say" role="status"></span><button type="button" class="m-x" data-act="listen-close" aria-label="Закрити">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
-      <div class="li-keys"><button type="button" data-act="listen-back" aria-label="Назад на 15 секунд">${jump(false)}</button><button type="button" id="li-play" data-act="listen-play"></button><button type="button" data-act="listen-fwd" aria-label="Вперед на 15 секунд">${jump(true)}</button></div>
-      <div class="li-set"><span id="li-voices" role="group" aria-label="Голос"></span><button type="button" id="li-speed" data-act="listen-speed"></button></div>`;
+      <div class="li-keys"><i></i><button type="button" data-act="listen-back" aria-label="Назад на 15 секунд">${jump(false)}</button><button type="button" id="li-play" data-act="listen-play"></button><button type="button" data-act="listen-fwd" aria-label="Вперед на 15 секунд">${jump(true)}</button><button type="button" id="li-speed" data-act="listen-speed"></button></div>`;
     box.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       const act = b?.dataset.act;
@@ -341,7 +343,6 @@
       else if (act === "listen-back") skip(-15);
       else if (act === "listen-fwd") skip(15);
       else if (act === "listen-speed") speed();
-      else if (act === "listen-voice") voice(b.dataset.voice);
     });
     $("#reader").append(box);
   }
@@ -356,8 +357,6 @@
     $("#li-play").innerHTML = on ? PAUSE : PLAY;
     $("#li-play").setAttribute("aria-label", on ? "Пауза" : "Грати");
     box.classList.toggle("wait", message === "Готую голос…");
-    const voices = voicesOf(run.lang);
-    $("#li-voices").innerHTML = voices.map((v) => `<button type="button" data-act="listen-voice" data-voice="${v.id}" aria-pressed="${v.id === run.voice}">${v.label}</button>`).join("");
     const x = speedOf(run.path);
     $("#li-speed").textContent = `${String(x).replace(".", ",")}×`;
     $("#li-speed").setAttribute("aria-label", `Швидкість ${String(x).replace(".", ",")}`);
@@ -372,14 +371,6 @@
     });
     audio.defaultPlaybackRate = audio.playbackRate = x;
     draw();
-  }
-  // Another voice goes on from the sentence being read.
-  async function voice(id) {
-    const r = run;
-    if (!r || id === r.voice) return;
-    touch();
-    keep((k) => (k.voice = { ...k.voice, [r.lang]: id }));
-    begin(partNow()?.cfi, id);
   }
   // The lock screen, headphones and the car's buttons.
   function session(on) {
@@ -408,15 +399,12 @@
     }
   }
 
-  async function begin(cfi, voiceId) {
+  async function begin(cfi) {
     if (!can()) return;
     if (run) free(run, true);
     const lang = langNow();
-    const voices = voicesOf(lang);
-    if (!voices.length) return;
     const index = new ePub.CFI(cfi).spinePos;
-    const want = voiceId || kept().voice?.[lang];
-    const r = (run = { path: current.path, posKey: current.posKey, book, list: [], at: 0, last: index, lang, voice: (voices.find((v) => v.id === want) || voices[0]).id, sent: false, tried: null });
+    const r = (run = { path: current.path, posKey: current.posKey, book, list: [], at: 0, last: index, lang, voice: settings.listen.voice, sent: false, tried: null });
     shown = null;
     touch();
     unlock();
@@ -446,9 +434,18 @@
       if (run === r) fail(err);
     }
   }
+  // The phone app asks once before the text goes out (App Store 5.1.2(i)); the answer's tap starts the sound.
+  function ask() {
+    const d = $("#listen-consent");
+    $("#lic-name").textContent = settings.listen.voice.includes("|") ? settings.listen.key : "ElevenLabs";
+    $("#lic-no").onclick = () => d.close();
+    $("#lic-yes").onclick = () => (d.close(), keep((k) => (k.ok = 1)), start());
+    d.showModal();
+  }
   function start() {
     if (!can()) return;
     if (run) return toggle();
+    if (IN_APP && !kept().ok) return ask();
     const loc = locNow();
     if (!loc?.start) return;
     toggleChrome(false);

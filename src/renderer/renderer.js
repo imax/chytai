@@ -411,9 +411,66 @@ function openSettings() {
   $("#set-mentions").value = settings.mentions === "off" ? "off" : "on";
   $("#set-ai").value = AiConsent.off() ? "no" : "yes";
   $("#del-no").onclick();
+  drawListenSet();
   showVersion();
   $("#settings").showModal();
 }
+
+// «Озвучка» (listen.js, server/voices.js): one list «модель · голос», the reader's own key's first. The key goes to the
+// server at once and never comes back; the voice is kept with «Зберегти».
+function drawListenSet() {
+  const l = settings.listen;
+  $("#set-listen").hidden = !l;
+  if (!l) return;
+  const group = (name, list) => {
+    const g = Object.assign(document.createElement("optgroup"), { label: name });
+    g.append(...list.map((v) => new Option(v.label, v.id)));
+    return g;
+  };
+  const own = l.voices.filter((v) => v.own);
+  const ours = l.voices.filter((v) => !v.own);
+  $("#set-voice").replaceChildren(...(own.length ? [group(`Ваш ключ ${l.key}`, own), group("Від Chytai", ours)] : ours.map((v) => new Option(v.label, v.id))));
+  $("#set-voice").value = l.voice;
+  $("#set-voice").onchange = () => {
+    $("#set-voice-note").textContent = own.some((v) => v.id === $("#set-voice").value) ? "Без ліміту, за ваш рахунок." : `${l.hour ? "Година" : "30 хвилин"} на день. Англійські книжки читає Джеймс.`;
+  };
+  $("#set-voice").onchange();
+  $("#set-key").value = "";
+  $("#set-key-err").textContent = "";
+  $("#set-key-add").hidden = !!l.key;
+  $("#set-key-has").hidden = !l.key;
+  $("#set-key-name").textContent = l.key ? `Ваш ключ ${l.key} додано.` : "";
+}
+async function sendListenKey(key) {
+  const go = $("#set-key-go");
+  go.disabled = true;
+  go.textContent = "Перевіряю…";
+  $("#set-key-err").textContent = "";
+  try {
+    const res = await fetch("/api/listen/key", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    const j = await res.json().catch(() => null);
+    if (!res.ok) throw Object.assign(new Error(j?.error || "Не вдалося зберегти. Спробуйте ще раз."), { said: true });
+    settings.listen = j;
+    drawListenSet();
+    return true;
+  } catch (err) {
+    $("#set-key-err").textContent = err.said ? err.message : "Немає з'єднання. Спробуйте ще раз.";
+    return false;
+  } finally {
+    go.disabled = false;
+    go.textContent = "Додати";
+  }
+}
+$("#set-key-go").onclick = () => ($("#set-key").value.trim() ? sendListenKey($("#set-key").value.trim()) : $("#set-key").focus());
+$("#set-key").onkeydown = (e) => e.key === "Enter" && (e.preventDefault(), $("#set-key-go").click());
+$("#set-key-drop").onclick = () => sendListenKey("");
+// «Зберегти» with a key typed in and not added yet: added first, and the dialog stays when it doesn't work.
+$("#settings-save").addEventListener("click", async (e) => {
+  const key = !$("#set-listen").hidden && $("#set-key").value.trim();
+  if (!key) return;
+  e.preventDefault();
+  if (await sendListenKey(key)) $("#settings").close("save");
+});
 
 // ---------- A new version of the reader (Max 2026-11-20: «щоб не перезапускати навмання») ----------
 // web-bridge.js keeps the new version on the device and offers it here: «Нова версія Читалки · Оновити» on Мої книжки
@@ -464,6 +521,7 @@ $("#settings").addEventListener("close", async () => {
     language: $("#set-language").value.trim() || "українська",
     mentions: $("#set-mentions").value,
   };
+  if (settings.listen && $("#set-voice").value !== settings.listen.voice) patch.listenVoice = $("#set-voice").value;
   if ($("#set-ai").value !== (AiConsent.off() ? "no" : "yes")) patch.aiConsent = $("#set-ai").value;
   const mentionsChanged = patch.mentions !== (settings.mentions === "off" ? "off" : "on");
   if (mentionsChanged) window.ReadingTime?.count("look-mentions");

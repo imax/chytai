@@ -397,6 +397,20 @@
           <option value="no">Вимкнені</option>
         </select>
       </label>
+      <!-- «Слухати» (listen.js, Max 2027-01-01): the service and the voice in one list, and a key of one's own. -->
+      <div id="set-listen" hidden>
+        <label>Озвучка
+          <select id="set-voice"></select>
+          <small id="set-voice-note"></small>
+        </label>
+        <div class="set-key" id="set-key-add">
+          <label for="set-key">Свій ключ для озвучки</label>
+          <div class="set-key-row"><input type="password" id="set-key" autocomplete="off" spellcheck="false" placeholder="ElevenLabs, Gemini або Cartesia" /><button type="button" class="link" id="set-key-go">Додати</button></div>
+          <small>Будь-яка модель і без ліміту. Платите сервісу самі.</small>
+        </div>
+        <p class="set-key-has" id="set-key-has" hidden><span id="set-key-name"></span><button type="button" class="link" id="set-key-drop">Прибрати</button></p>
+        <p class="del-err" id="set-key-err" role="alert"></p>
+      </div>
       <!-- «Видалити акаунт» (App Store wants it inside the app): a second press confirms. -->
       <div class="acct-set del-set">
         <button type="button" class="link danger" id="del-ask">Видалити акаунт</button>
@@ -415,6 +429,13 @@
         <button value="save" class="primary" id="settings-save">Зберегти</button>
       </menu>
     </form>
+  </dialog>
+
+  <!-- Asked once in the phone app before a book's text goes to a speech service (App Store 5.1.2(i)): listen.js. -->
+  <dialog id="listen-consent" aria-labelledby="lic-t">
+    <h2 id="lic-t" tabindex="-1" autofocus>Слухати книжку</h2>
+    <p>Щоб прочитати книжку вголос, Читалка надсилає її текст сервісу озвучки <span id="lic-name"></span>.</p>
+    <div class="aic-go"><button type="button" class="r-btn" id="lic-yes">Дозволити</button><button type="button" class="r-link" id="lic-no">Не дозволяти</button></div>
   </dialog>
 
   <!-- A book's menu on Головна (Max, 2026-11-01): ⋯ on a cover with a mouse, a long press on a phone. -->

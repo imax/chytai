@@ -35,4 +35,4 @@ Signing secret вебхука Resend (Resend → Webhooks), лише на сай
 
 ## Озвучка книжок (`ELEVENLABS_API_KEY`)
 
-Лише читалка: `fly secrets set ELEVENLABS_API_KEY=… -a chytai` (ключ: elevenlabs.io → Developers → API Keys; голоси з бібліотеки працюють через API лише на платному плані). Без ключа «Слухати» ні в кого немає. Ліміти в символах: `LISTEN_DAY_CHARS` (52000 на день на читача), `LISTEN_MONTH_CHARS` (75000 на місяць на всіх).
+Лише читалка: `fly secrets set ELEVENLABS_API_KEY=… -a chytai` (ключ: elevenlabs.io → Developers → API Keys; голоси з бібліотеки працюють через API лише на платному плані). Без ключа «Слухати» ні в кого немає. Ліміти в символах: `LISTEN_DAY_CHARS` (52000, година на день: Макс і Ольга; решті половина), `LISTEN_MONTH_CHARS` (275000 на місяць на всіх). Ключі читачів лежать у базі зашифровані секретом `READER_SECRET`: новий секрет = ключі доведеться вписати знову.

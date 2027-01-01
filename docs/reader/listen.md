@@ -1,11 +1,16 @@
-# «Слухати»: a book read aloud (server/listen.js, src/renderer/listen.js)
+# «Слухати»: a book read aloud (server/listen.js, server/voices.js, src/renderer/listen.js)
 
-A trial (Max 2027-01-01) for two people, Max and Olha (`LISTENERS` in server/index.js), and only when the reader has
-`ELEVENLABS_API_KEY`; nobody else sees the button. The case: read, go on listening in the car for 15 minutes, come back
-and read on. Engine: ElevenLabs v4 (`/v1/text-to-dialogue`), voices Антон and Віра (uk), Джеймс (other languages); a
-voice's id is found by its name in the Voice Library.
+The case (Max 2027-01-01): read, go on listening in the car for 15 minutes, come back and read on. Who has it: `listens` in
+server/index.js (`LISTEN_OPEN`; Max and Olha, `LISTENERS`, always), only while the reader has `ELEVENLABS_API_KEY`.
 
-Page: headphones in the top bar (phone) or header (computer) open the player under the page: −15, play, +15, voice, speed
+Voices: one list «модель · голос» in «Налаштування» → «Озвучка» (Max 2027-01-01: not in the player). Ours are ElevenLabs v4
+(`/v1/text-to-dialogue`) Антон and Віра; a book in another language is read by Джеймс; an id is found by the voice's name
+in the Voice Library. A reader's own key (ElevenLabs, Gemini, Cartesia; the service is known by how the key begins, `SERVICES`
+in voices.js) brings all its speech models: asked once when the key is added, kept as names beside the key. The key is
+sealed with AES-GCM (from `READER_SECRET`) in the state's `listen.keys`, never goes back to the page, and goes with the account.
+OpenAI isn't there: its speech models close on 2027-01-06. Gemini answers in WAV (~3 MB a minute).
+
+Page: headphones in the top bar (phone) or header (computer) open the player under the page: −15, play, +15, speed
 (0,8 to 2, per book, on the device: `localStorage chytai-listen`). It starts at the sentence on top of the page. A chapter goes in
 pieces of up to 900 characters with the same borders wherever one starts, so the server's copy is used again.
 The first piece after a tap is at most ~350: ElevenLabs takes ~20 s for a whole one, ~10 s for a sentence (2027-01-01). The
@@ -14,16 +19,19 @@ screen off it is saved straight. Where the sentence is inside a piece is a guess
 opening «Мої книжки» stops it. Not for publishers' protected books, PDFs as pages or guests. Listening isn't counted as
 reading minutes.
 
-Spending (server, in characters, ~870 a minute, $0.08 a thousand): one piece ahead and only while the sound plays; one
-request at a time a reader; no new piece 30 minutes after the last touch of the player; 52,000 characters a day a
-reader; 75,000 a month for both. A failed piece is given back. Made pieces are kept in `DATA_DIR/listen` (300 MB, the least
-recently used go first). The counts are in the state's `listen`.
+The phone app asks once before the first sound whether the text may go to the service (`#listen-consent`, App Store 5.1.2(i)).
 
-Test without a key: `ELEVENLABS_URL` to a small local server that answers `/v1/shared-voices` and
+Spending (server, in characters, ~45,000–52,000 an hour, $0.08 a thousand): one piece ahead and only while the sound plays; one
+request at a time a reader; no new piece 30 minutes after the last touch of the player. Ours also: half an hour a day
+(26,000), an hour for Max and Olha; 275,000 a month for all (ElevenLabs Creator, $22), the last fifth for Max and Olha only.
+A failed piece is given back. With one's own key only the touch counts. Made pieces are kept in `DATA_DIR/listen` (300 MB, the
+least recently used go first). The counts are in the state's `listen`.
+
+Test without a key: `ELEVENLABS_URL` (`GEMINI_URL`, `CARTESIA_URL`) to a small local server that answers `/v1/shared-voices` and
 `/v1/text-to-dialogue` (any mp3), `ELEVENLABS_API_KEY=k`, an account with Olha's id.
 
 On production: `GET /agent/listen` (the counts, the last error), `?voice=anton|vira|james` makes one fixed sentence as mp3, `&long=1` a whole piece.
 
-Ideas: a reader's own key without limits (Max 2027-01-01); a licensed voice of a known person for the free shelf (they clone
+Idea: a licensed voice of a known person for the free shelf (they clone
 it in their own ElevenLabs account and share a link). Screen-off in the iPhone app would need background audio in app.json
 and a new build.

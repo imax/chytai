@@ -243,11 +243,14 @@ function readerFlags(acct) {
   return kept ? Promise.resolve(kept.list) : Promise.race([asked, new Promise((r) => setTimeout(() => r([]), 1500))]);
 }
 
-// «Слухати» (Max 2027-01-01: «поки для двох користувачів. Тест для мене і Ольги»): the owner and the site's @olha.
-// Without the key nobody sees it.
+// «Слухати» (server/listen.js): Max and the site's @olha have an hour a day, others half (Max 2027-01-01). OPEN: for
+// every account; until then only those two. Without our key nobody sees it.
+const LISTEN_OPEN = process.env.LISTEN_OPEN === "1";
 const LISTENERS = new Set(["7deff2f50c7c70f7"]);
-const listen = new (require("./listen").Listen)({ dir: path.join(DATA_DIR, "listen"), state: (state.listen ??= {}), save: () => saveState(), day: () => statsDay() });
-const listens = (req) => !req.guest && !!req.acct && (req.owner || LISTENERS.has(req.acct)) && !!listen.key();
+const listen = new (require("./listen").Listen)({ dir: path.join(DATA_DIR, "listen"), state: (state.listen ??= {}), save: () => saveState(), day: () => statsDay(), secret: SECRET });
+const listenLong = (req) => !!req.owner || LISTENERS.has(req.acct);
+const listens = (req) => !req.guest && !!req.acct && (LISTEN_OPEN || listenLong(req)) && !!listen.key();
+const listenView = (req) => ({ ...listen.view(req.acct, userState(req.acct).listenVoice), hour: listenLong(req) });
 
 function settingsFor(req) {
   // Notes and kept explanations come by their own calls; they would make every settings answer heavy.
@@ -281,8 +284,8 @@ function settingsFor(req) {
     noFileBooks: freeShelf.filter((f) => !fileAllowed(f.name)).map((f) => f.name),
     // Publishers' books: no print, no copy beyond a quote (server/protected.js).
     protectedBooks: protectedNames(),
-    // «Слухати» (server/listen.js): the voices by the book's language, only for those the trial is for.
-    ...(listens(req) ? { listen: { uk: listen.voices("uk"), en: listen.voices("en") } } : {}),
+    // «Слухати» (server/listen.js): the voices to choose from, the one chosen, the service of the reader's own key.
+    ...(listens(req) ? { listen: listenView(req) } : {}),
     ...(req.free ? { free: { signIn: `/login?go=1&next=${encodeURIComponent(`/free/${encodeURIComponent(req.free)}`)}`, download: fileAllowed(req.free) ? `/free-file/${encodeURIComponent(req.free)}` : "" } } : {}),
   };
 }
@@ -820,9 +823,9 @@ app.use((req, res, next) => {
   const LISTEN_LONG = "Бо життя безупинно і невблаганно іде на мене, як хвиля на берег. Не тільки власне, а й чуже. А врешті — хіба я знаю, де кінчається власне життя, а чуже починається? Я чую, як чуже існування входить в моє, мов повітря крізь вікна і двері, як води притоків у річку. Я не можу розминутись з людиною. Я не можу бути самотнім. Признаюсь — заздрю планетам: вони мають свої орбіти, і ніщо не стає їм на їхній дорозі. Тоді як на своїй я скрізь і завжди стрічаю людину.\nТак, ти стаєш мені на дорозі і уважаєш, що маєш на мене право. Ти скрізь. Се ти одягла землю в камінь й залізо, се ти через вікна будинків — тисячі чорних ротів — вічно дихаєш смородом. Ти бичуєш святу тишу землі скреготом фабрик, громом коліс, брудниш повітря пилом та димом, ревеш від болю, з радості, злості. Як звірина.";
   app.get("/agent/listen", ok, async (req, res) => {
     const { month, chars } = state.listen;
-    if (!req.query.voice) return res.json({ key: !!listen.key(), month, chars, last: listen.last, error: listen.error || "" });
+    if (!req.query.voice) return res.json({ key: !!listen.key(), open: LISTEN_OPEN, month, chars, readers: Object.keys(state.listen.accts || {}).length, ownKeys: Object.keys(state.listen.keys || {}).length, last: listen.last, error: listen.error || "" });
     const text = req.query.long ? LISTEN_LONG : req.query.voice === "james" ? "It was a quiet evening, and the last light lay on the fields beyond the river." : "Був тихий вечір, і останнє світло лежало на полях за річкою. Десь далеко озвалася зозуля.";
-    const r = await listen.piece("agent", { text, voice: String(req.query.voice), touch: true });
+    const r = await listen.piece("agent", { text, voice: req.query.voice === "james" ? "anton" : String(req.query.voice), lang: req.query.voice === "james" ? "en" : "uk", touch: true, long: true });
     if (!r.file) return res.status(502).json({ ...r, detail: listen.error });
     res.type("audio/mpeg").sendFile(r.file);
   });
@@ -1513,6 +1516,7 @@ api.patch("/settings", (req, res) => {
     // «Підсвітка» for new readers (tour.js): "due" from the start screen, "done" once seen; never back from "done".
     // «Пояснення від Claude» (App Store 5.1.2(i), see aiOff): "ask" from an app that shows the question, then "yes" / "no".
     else if (k === "aiConsent") u[k] = v === "yes" || v === "no" ? v : v === "ask" && !u.aiConsent ? "ask" : u.aiConsent ?? null;
+    else if (k === "listenVoice") u[k] = String(v || "").slice(0, 200);
     else if (k === "tour") u[k] = v === "done" || u.tour === "done" ? "done" : v === "due" ? "due" : u.tour ?? null;
     // «Налаштувати пошук» (home.js `sourcesHtml`): the blocks' order and the ones switched off, by key (a place, or
     // f:<owner>:<library> for a friend's).
@@ -2359,6 +2363,7 @@ function dropAccount(id) {
   delete state.accounts[id];
   delete state.users[id];
   delete state.libs[id];
+  listen.drop(id);
   if (state.glossOpus) delete state.glossOpus[id];
   for (const t of Object.keys(state.opds)) if (state.opds[t].acct === id) delete state.opds[t];
   store.items.dropAccount(id);
@@ -5086,9 +5091,19 @@ api.post("/listen", async (req, res) => {
   const file = name && readerFile(req.lib, name);
   // A publisher's text goes to no outside service.
   if (!file || !fs.existsSync(file) || file.startsWith(prot.dir + path.sep)) return res.status(404).json({ error: "bad request" });
-  const r = await listen.piece(req.acct, { text: req.body.text, before: req.body.before, voice: req.body.voice, touch: req.body.touch === true });
+  const r = await listen.piece(req.acct, { text: req.body.text, before: req.body.before, voice: String(req.body.voice || ""), lang: req.body.lang, touch: req.body.touch === true, long: listenLong(req) });
   if (!r.file) return res.status(r.why === "bad" ? 400 : r.why === "fail" ? 502 : 429).json(r);
-  res.set("Cache-Control", "no-store").type("audio/mpeg").sendFile(r.file);
+  res.set("Cache-Control", "no-store").type(r.file.endsWith(".wav") ? "audio/wav" : "audio/mpeg").sendFile(r.file);
+});
+// The reader's own key: { key }, "" takes it out. It never comes back to the page, only its service's name and voices.
+api.put("/listen/key", async (req, res) => {
+  if (!listens(req)) return res.status(403).json({ error: "bad request" });
+  if (!req.body?.key) listen.dropKey(req.acct);
+  else {
+    const r = await listen.setKey(req.acct, req.body.key);
+    if (r.error) return res.status(400).json(r);
+  }
+  res.json(listenView(req));
 });
 
 api.post("/explain", async (req, res) => {
