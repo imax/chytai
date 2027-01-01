@@ -3172,7 +3172,7 @@ button.rs-row { cursor: pointer; }
 .ab-inline .rv-m { margin: 0; }
 .rv-m a { color: var(--r-ink); font-weight: 500; text-decoration: none; }
 .rv .ab-inline > .r-link { margin-top: 14px; font-size: 14px; }
-.pf-near { padding-bottom: 14px; }
+.pf-near { padding-bottom: 8px; }
 .pf-fold:not(.open) > .pf-near { display: none; }
 .pf-near .hb-row { margin-top: 10px; }
 .pf-near .r-want-c { flex: 0 0 92px; scroll-snap-align: start; }

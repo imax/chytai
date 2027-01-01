@@ -343,8 +343,9 @@ window.Mentions = (() => {
     return `<section class="ab-block pf-fold rv${open ? " open" : ""}"><button type="button" class="pp-row" data-rv-fold="${esc(key)}" data-act="reviews-fold"><span>Відгуки</span><span class="ab-chev">›</span></button><div class="ab-inline"${open ? "" : " hidden"}>${list.map(one).join("")}${list.length > RV ? `<button type="button" class="r-link" data-rv-more data-act="reviews-more">Ще ${list.length - RV}</button>` : ""}</div></section>`;
   }
   // «★ 4,6 · 17 оцінок» under the title, into the card already drawn.
-  // «Читати паралельно» (`near` of the same answer, the site's block): inside «Про книжку», under its words, seen only
-  // once it is unfolded (Max 2027-01-01: «забагато блоків»).
+  // «Читати паралельно» (`near` of the same answer, the site's block): inside «Про книжку», seen only once it is
+  // unfolded (Max 2027-01-01: «забагато блоків»). Above the words: Claude writes those on the first unfolding, and the
+  // covers must neither wait for them nor be pushed down by them (Max, same day).
   let nearNow = [];
   function near(b) {
     const d = card();
@@ -353,7 +354,7 @@ window.Mentions = (() => {
     if (!n?.length) return;
     nearNow = n;
     const tiles = n.map((x, i) => `<button type="button" class="r-want-c" data-near="${i}" data-act="near-book">${window.Shell.rcover({ title: x.title, authors: [x.author] }, x.cover || null)}<span class="r-want-t">${esc(x.title)}</span></button>`).join("");
-    d.querySelector("#pf-about")?.insertAdjacentHTML("afterend", `<section class="ab-sec pf-near"><h3>Читати паралельно</h3><div class="hb-row">${tiles}</div></section>`);
+    d.querySelector("#pf-about")?.insertAdjacentHTML("beforebegin", `<section class="ab-sec pf-near"><h3>Читати паралельно</h3><div class="hb-row">${tiles}</div></section>`);
   }
   function rated(b) {
     near(b);
