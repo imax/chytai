@@ -5643,8 +5643,8 @@ app.get("/newbie-mail/preview", owner, (req, res) => {
 // ---- /admin/mail: every letter's words (letters.js, Max 2026-12-31) ----
 // The newcomers' letters can be switched off whole; the rest each reader switches off alone.
 const mailSwitch = (key) =>
-  key === "welcome" ? { on: welcomeMail.on, set: (on) => welcomeMail.setOn(on), what: "Вітальний лист", ask: "Надсилати вітальний лист усім, хто зареєструється відтепер?" }
-  : key.startsWith("tip-") ? { on: !!tipMail.since, set: (on) => tipMail.setOn(on), what: "Три листи новачкам", ask: "Надсилати ці три листи всім, хто зареєструється відтепер?" }
+  key === "welcome" ? { on: welcomeMail.on, set: (on) => welcomeMail.setOn(on), what: "Вітальний лист", ask: "Надсилати вітальний лист усім, хто зареєструється відтепер? Перші два підуть і тим, хто прийшов за останній тиждень." }
+  : key.startsWith("tip-") ? { on: !!tipMail.since, set: (on) => tipMail.setOn(on), what: "Три листи новачкам", ask: "Надсилати ці три листи всім, хто зареєструється відтепер? Перші два підуть і тим, хто прийшов за останній тиждень." }
   : null;
 // The letter with these words, as the owner would get it; the letters about someone else's doings have a made-up one.
 function mailSample(key, w, me) {
