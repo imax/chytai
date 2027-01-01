@@ -13,6 +13,7 @@
   const isOpen = () => !$("#shell").classList.contains("hidden");
 
   function show() {
+    newsNow();
     window.Listen?.stop(); // no sound (and no spending) without its player on screen
     $("#shell").classList.remove("hidden");
     // Keys go to the home screen now, not to the page of the book left focused underneath.
@@ -59,9 +60,118 @@
       .finally(() => {
         loadingAll = null;
         clearTimeout(waitTimer);
-        render();
+        soon();
       });
     return loadingAll;
+  }
+
+  // ---------- The first seconds, calmly (Max 2027-01-01: «чи можна позбутися цього flickering?») ----------
+  // The home used to grow on screen: the books, then each block as its answer came, pushing the rest down, every draw
+  // making every cover anew. Now the device's copies of all its parts are read first and it is drawn whole, once, before
+  // the server answers anything (`early`); a block never kept here holds its place (`waitRow`); the server's answers
+  // change only the blocks that differ, a few at a time (`soon`, `put`).
+  const scriptsIn = new Promise((done) => (function look() { window.Folders ? done() : setTimeout(look, 4); })());
+  let hydrated = null;
+  const hydrate = () => (hydrated ??= scriptsIn.then(() => Promise.all([
+    window.Want.kept(), window.Scratch.kept(), window.Diary.kept(), window.Shelves.kept(),
+    window.reader.kept?.("/api/search/notes").then((d) => Array.isArray(d?.notes) && (notesAll ??= d.notes)),
+    window.reader.kept?.("/api/community").then((d) => d?.reviews && (comm ??= d)),
+    window.reader.kept?.("/api/news").then((d) => d?.rows && !news && newsTake(d)),
+  ])).catch((err) => console.warn("hydrate", err)));
+  // true = the home stands drawn from the last visit before the settings came. Not when the address asks for
+  // something else (a book, «Адмінка»).
+  const early = (async () => {
+    if (location.search || !window.reader.keptStart) return false;
+    const k = await window.reader.keptStart();
+    if (!k) return false;
+    await hydrate();
+    if (settings?.guest || lib || !isOpen()) return false;
+    if (!Object.keys(settings).length) settings = k.settings; // renderer.js starts with {}
+    lib = k.library;
+    document.body.classList.add("library-open");
+    renderHome();
+    return true;
+  })().catch((err) => (console.warn("early home", err), false));
+  // Answers that come within a moment of each other are drawn together in the first seconds after the home opens.
+  const openedAt = Date.now();
+  let soonTimer = 0;
+  let soonFrom = 0;
+  function soon() {
+    if (page !== "home" || drawn.page !== "home" || Date.now() - openedAt > 8000) return renderHome();
+    soonFrom ||= Date.now();
+    clearTimeout(soonTimer);
+    soonTimer = setTimeout(() => ((soonFrom = 0), renderHome()), Math.max(0, Math.min(200, soonFrom + 800 - Date.now())));
+  }
+  // The covers the first screen shows are fetched before the page is swapped in for its skeleton, 250 ms at most.
+  const ahead = new Map(); // address -> the picture, loaded
+  let aheadDone = false;
+  async function firstCovers(html) {
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    const n = phone() ? 4 : 8;
+    const urls = [...t.content.querySelectorAll("section")].slice(0, phone() ? 4 : 6)
+      .flatMap((s) => [...s.querySelectorAll(".r-cover img")].slice(0, s.matches(".r-now-swipe") ? 1 : n)).map((i) => i.getAttribute("src"));
+    const all = [...new Set(urls)].map((src) => new Promise((done) => {
+      const i = new Image();
+      i.onload = () => ((i.onload = i.onerror = null), ahead.set(src, i), i.decode ? i.decode().then(done, done) : done());
+      i.onerror = done;
+      i.src = src;
+    }));
+    await Promise.race([Promise.all(all), new Promise((r) => setTimeout(r, 250))]);
+    aheadDone = true;
+    renderHome();
+    setTimeout(() => ahead.clear(), 5000);
+  }
+  // The home drawn into what is on screen: a block whose html is the same stays the very element it was (its covers,
+  // its sideways scroll); a changed one takes the pictures already loaded in the old one.
+  const made = new WeakMap(); // a block on screen -> the html it was made from
+  const keyOf = (n) => n.className + "|" + (n.querySelector("h2")?.textContent || "").split(" ·")[0];
+  function put(live, html) {
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    const a = live.firstElementChild;
+    const b = t.content.firstElementChild;
+    const desk = (n) => !!n?.matches(".dk");
+    if (desk(a) && desk(b)) return [...b.children].forEach((col, i) => blocks(a.children[i], col));
+    if (desk(b)) for (const col of b.children) for (const n of col.children) made.set(n, n.outerHTML);
+    blocks(live, t.content);
+  }
+  function blocks(live, next) {
+    const olds = new Map();
+    for (const n of live.children) if (made.has(n)) olds.set(made.get(n), n);
+    const want = [...next.children].map((n) => {
+      const s = n.outerHTML;
+      const old = olds.get(s);
+      if (old) return olds.delete(s), old;
+      document.adoptNode(n); // out of the template's document first: a picture moved through it loads again
+      return made.set(n, s), n;
+    });
+    const stay = new Set(want);
+    const gone = [...live.childNodes].filter((n) => !stay.has(n));
+    const pics = new Map(ahead);
+    const sides = new Map();
+    for (const g of gone) {
+      if (g.nodeType !== 1) continue;
+      for (const i of g.querySelectorAll(".r-cover img")) if (i.complete && i.naturalWidth) pics.set(i.getAttribute("src"), i);
+      const x = g.querySelector(".hb-row")?.scrollLeft;
+      if (x) sides.set(keyOf(g), x);
+    }
+    for (const n of want) {
+      if (n.isConnected) continue;
+      for (const i of n.querySelectorAll(".r-cover img")) {
+        const src = i.getAttribute("src");
+        const had = pics.get(src);
+        if (!had) continue;
+        pics.delete(src);
+        ahead.delete(src);
+        for (const at of i.attributes) if (at.name !== "src" && at.name !== "loading") had.setAttribute(at.name, at.value);
+        i.replaceWith(had);
+      }
+    }
+    for (const g of gone) g.remove();
+    let at = live.firstChild;
+    for (const n of want) n === at ? (at = at.nextSibling) : live.insertBefore(n, at);
+    for (const n of want) if (sides.has(keyOf(n))) { const r = n.querySelector(".hb-row"); if (r && !r.scrollLeft) r.scrollLeft = sides.get(keyOf(n)); }
   }
 
   // ---------- Helpers ----------
@@ -151,9 +261,19 @@
   // A paper book has a page, not a percentage (bot №23, 2026-12-25: «не почато» on one being read).
   const statusText = (b) => (b.finished ? "прочитано" : b.abandoned ? "покинуто" : b.paper && b.page ? `стор. ${b.page}` : b.paper && isReading(b) ? "читаю" : b.pct > 0 ? `${b.pct}%` : "не почато");
   // A cover: the picture when there is one, the site's typographic stand-in under it otherwise.
+  // An address that answered «no cover» is remembered, or the iPhone shows its broken picture for a moment at each start.
+  let noCover = (() => { try { return new Set(JSON.parse(localStorage.getItem("chytai-no-cover")) || []); } catch { return new Set(); } })();
+  document.addEventListener("error", async (e) => {
+    const src = e.target?.matches?.(".r-cover img") && e.target.getAttribute("src");
+    if (!src?.startsWith("/api/cover") || noCover.has(src)) return;
+    const r = await caches.open("chytai-covers").then((c) => c.match(src)).catch(() => null);
+    if (r?.status !== 404) return; // no network, a slow server: it may well have one
+    noCover = new Set([...noCover, src].slice(-300));
+    try { localStorage.setItem("chytai-no-cover", JSON.stringify([...noCover])); } catch {}
+  }, true);
   const rcover = (b, url = window.reader.coverUrl?.(b)) => `<span class="r-cover" style="--h:${hue(b.title)}" lang="${esc(b.language || "uk")}">
       <span class="r-cover-t">${esc(b.title)}</span><span class="r-cover-a">${esc((b.authors || [b.author])[0] || "")}</span>
-      ${url ? `<img src="${esc(url)}" alt="" loading="lazy" draggable="false" onerror="this.remove()" />` : ""}</span>`;
+      ${url && !noCover.has(url) ? `<img src="${esc(url)}" alt="" loading="lazy" draggable="false" onerror="this.remove()" />` : ""}</span>`;
   const more = (b) => (settings.guest ? "" : `<span class="r-more" role="button" tabindex="0" data-menu="${esc(b.path)}" title="Ще" aria-label="Ще"><i></i><i></i><i></i></span>`);
   const card = (b, foot, menu = true, cls = "", attrs = "") => `<button class="r-card${cls}${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}"${attrs}>${rcover(b)}${b.paper && !b.finished ? `<span class="pp-ctag">Паперова</span>` : ""}${menu ? more(b) : ""}
       <span class="r-t">${esc(b.title)}</span><span class="r-a">${esc(author(b))}</span>${foot}</button>`;
@@ -268,7 +388,7 @@
     if (next === "lib") window.Shelves?.ensure?.();
     if (next === "shelves") window.Shelves.enter();
     if (next === "admin") loadAdmin();
-    if (next === "home" && page !== "home") homeFresh();
+    if (next === "home" && page !== "home") homeFresh(), newsNow();
     const was = page;
     if (was !== next && !(was === "folder" && next === "mine")) delete pageQ[next]; // a page opened anew starts with no search
     page = next;
@@ -411,6 +531,7 @@
     const letter = (settings.user || "Ч").trim()[0].toUpperCase();
     $("#r-avatar").textContent = letter;
     for (const a of document.querySelectorAll(".r-hava")) a.textContent = letter;
+    try { localStorage.setItem("chytai-ava", settings.guest ? "" : letter); } catch {} // the header before the settings come (index.html)
     $("#r-me-name").textContent = settings.user || "";
     $("#r-pnav-shelf").hidden = !settings.site || !!settings.guest;
     $("#r-pnav-shelf").href = shelfUrl();
@@ -560,6 +681,7 @@
   let notesBook = "";
   let notesLimit = 60;
   let notesAsking = false;
+  let notesFailed = false; // asked, nothing came
   function loadNotes() {
     if (settings.guest || notesAsking || !window.reader.searchNotes || Date.now() - notesAt < 60000) return;
     notesAsking = true;
@@ -567,13 +689,12 @@
       if (!Array.isArray(d?.notes)) return;
       notesAll = d.notes;
       renderPanel();
-      if (isOpen() && (page === "notes" || page === "home")) renderHome();
+      if (isOpen() && (page === "notes" || page === "home")) soon();
     };
-    if (!notesAll) window.reader.kept?.("/api/search/notes").then(fill);
     window.reader.searchNotes()
       .then((d) => (fill(d), (notesAt = Date.now())))
       .catch(() => {})
-      .finally(() => (notesAsking = false));
+      .finally(() => ((notesAsking = false), !notesAll && !notesFailed && ((notesFailed = true), page === "home" && isOpen() && soon())));
   }
   function wallHtml(books, q = false) {
     if (!notesAll) return loadNotes(), "";
@@ -642,6 +763,7 @@
   const prow = (b) => `<button type="button" class="r-prow${b.unavailable ? " unavailable" : ""}" data-open="${esc(b.path)}">${rcover(b)}<span class="r-prow-t">${esc(b.title)}</span><span class="r-prow-p">${b.finished ? "✓" : b.paper ? (b.page ? `стор. ${b.page}` : "") : b.pct != null ? `${b.pct}%` : ""}</span></button>`;
 
   const pageHtml = () => (page === "add" ? addPageHtml() : page === "want" ? wantHtml() : page === "lib" ? libPageHtml() : page === "journey" ? window.Diary.html() : page === "news" ? newsHtml() : page === "comm" ? commHtml() : page === "notes" ? notesPageHtml() : page === "scratch" || page === "mentions" ? window.Scratch.html() : page === "shelves" ? window.Shelves.html() : page === "admin" ? adminHtml() : page === "how" ? howHtml() : page === "folder" ? window.Folders.pageHtml() : page === "mine" ? minePageHtml() : homePageHtml());
+  let firstAsked = null;
   function renderHome() {
     if (!lib) return; // the skeleton stays until the library arrives
     widgetSync().catch(() => {});
@@ -660,20 +782,23 @@
     if (html === homeHtml) return page === "home" && (nowSync(true), nowOutOfMine()), tourLater();
     // Typing in the page's search (`qField`): only what is under the field changes.
     if (drawn.page === page && document.activeElement?.matches?.(".r-pgq-in") && patchQ(html)) return;
+    if (page === "home" && !drawn.page && !aheadDone) return void (firstAsked ||= firstCovers(html));
     homeHtml = html;
     // Going to «Додати книжку» and back drew every cover anew: each one showed its typographic stand-in for a
     // moment before the picture came (Max 2026-11-05, «подьоргування»). The page left is kept as it was and put
     // back when it comes back unchanged.
     const body = $("#home-body");
-    if (drawn.html && drawn.page !== "paper" && body.firstChild) {
+    const same = page === "home" && drawn.page === "home"; // only the blocks that changed
+    if (!same && drawn.html && drawn.page !== "paper" && body.firstChild) {
       const f = document.createDocumentFragment();
       f.append(...body.childNodes);
       kept.set(drawn.page, { html: drawn.html, f });
     }
     const k = kept.get(page);
     // replaceChildren, not append: coming back from a paper book its page is still in the body (Max 2026-11-06).
-    if (k && k.html === html) body.replaceChildren(k.f);
-    else body.innerHTML = html;
+    if (k && (k.html === html || page === "home")) body.replaceChildren(k.f);
+    if (page === "home") (!k || k.html !== html) && put(body, html);
+    else if (k?.html !== html) body.innerHTML = html;
     kept.delete(page);
     drawn = { page, html };
     if (page === "home") nowSync(true), nowOutOfMine();
@@ -833,12 +958,13 @@
   function deskHtml(books, cur, mine) {
     const on = homeOn();
     if (!deskAsked) (deskAsked = true), window.Scratch?.warm?.(), window.Want?.warm?.();
-    const cards = { want: wantCardHtml, ment: mentCardHtml, notes: notesCardHtml, comm: commCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || "", lib: libCardHtml, free: freeCardHtml };
+    const cards = { want: wantCardHtml, ment: mentCardHtml, notes: notesCardHtml, comm: commCardHtml, topics: topicsCardHtml, diary: () => window.Diary?.card() || (window.Diary?.waiting() ? waitCard("Щоденник") : ""), lib: libCardHtml, free: freeCardHtml };
     return `<div class="dk"><div class="dk-main">${newsCardHtml()}${nowRowHtml(books, cur)}${on.includes("mine") ? mine : ""}</div>
       <aside class="dk-side">${on.map((k) => cards[k]?.() || "").join("")}${homeSetHtml}</aside></div>`;
   }
   let deskAsked = false;
   const dkCard = (title, all, inner, cls = "") => `<section class="dk-card${cls}"><div class="dk-ch"><h2>${title}</h2>${all}</div>${inner}</section>`;
+  const waitCard = (title) => dkCard(title, "", `<p class="dk-none"><span class="spinner"></span></p>`);
   const dkAll = (to, label = "Усі") => `<button type="button" class="r-link r-want-fold" data-page="${to}" data-act="dk-all-${to}">${label}</button>`;
   const dkRow = (cover, t, sub, attrs) => `<button type="button" class="dk-row" ${attrs}>${cover}<span><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
   // Every book being read, the last opened first (only the first has «Продовжити», Max 2026-12-10: no hover buttons).
@@ -907,6 +1033,7 @@
   const notesN = (n) => `${n} ${plural(n, "нотатка", "нотатки", "нотаток")}`;
   function notesCardHtml() {
     const d = notesNew(0);
+    if (!d && !notesFailed) return waitCard("Нотатки");
     if (!d?.n) return "";
     return dkCard(`Нотатки · ${d.n}`, dkAll("notes"), `<div class="nv-covs">${notesBooks(d).slice(0, 8).map(({ b, n }) => `<button type="button" class="nv-cov" data-act="notes-book" data-p="${esc(b.path)}" aria-label="${esc(b.title)}, ${notesN(n)}">${rcover(b)}<em>${n}</em></button>`).join("")}</div>`);
   }
@@ -920,9 +1047,7 @@
   async function commAsk() {
     if (Date.now() - commAsked < 5 * 60 * 1000 || settings.guest || !window.reader?.community) return;
     commAsked = Date.now();
-    const redraw = () => (page === "home" || page === "comm") && isOpen() && ((homeHtml = ""), renderHome());
-    const k = comm ? null : await window.reader.kept?.("/api/community");
-    if (k?.reviews && !comm) (comm = k), redraw();
+    const redraw = () => (page === "home" || page === "comm") && isOpen() && soon();
     const d = await window.reader.community();
     if (!d?.reviews) return void ((commAsked = 0), !comm && ((comm = { off: true }), redraw()));
     if (JSON.stringify(d) !== JSON.stringify(comm)) (comm = d), redraw();
@@ -934,6 +1059,7 @@
   };
   function commCardHtml() {
     const is = commHome();
+    if (!comm) return waitCard("Спільнота");
     return is.length ? dkCard("Спільнота", dkAll("comm"), `<div class="rv-list">${is.map((i) => commRow(i, "dk-comm")).join("")}</div>`, " dk-comm") : "";
   }
   function commHtml() {
@@ -993,6 +1119,8 @@
     const sec = (cls, title, aside, inner) => `<section class="hb${cls}">${head(title, aside)}${inner}</section>`;
     const tile = (cover, t, sub, attrs, cls = "") => `<button type="button" class="hb-b${cls}" ${attrs}>${cover}<span class="hb-t">${esc(t)}</span>${sub ? `<span class="hb-s">${esc(sub)}</span>` : ""}</button>`;
     const row = (tiles) => `<div class="hb-row">${tiles.join("")}</div>`;
+    // A block whose answer never came to this device yet (the first start here): its title and shape.
+    const waitRow = (title) => `<section class="hb hb-wait r-skel" aria-hidden="true">${head(title)}<div class="hb-row">${`<span class="hb-b"><i class="sk-c"></i><i class="sk-l"></i><i class="sk-l"></i></span>`.repeat(4)}</div></section>`;
     const blocks = {
       // The books «Читаю зараз» shows are left out (as from the grid before), unless nothing else would show.
       mine() {
@@ -1008,28 +1136,33 @@
       want() {
         const W = window.Want;
         const want = W?.books() || [];
+        if (W && !W.loaded()) return waitRow("Хочу прочитати");
         return want.length ? sec(" r-home-want", `Хочу прочитати · ${W.count()}`, all("want"), row(want.slice(0, 12).map((b, i) => tile(rcover({ title: b.title, authors: [b.author] }, b.cover || null), b.title, "", `data-want="${i}" data-act="hb-want"`)))) : "";
       },
       ment() {
+        if (window.Scratch?.waiting?.("ment")) return waitRow("Згадані книжки");
         const ment = window.Scratch?.recentMentions?.(12) || [];
         const n = window.Scratch?.mentionsCount?.() || 0;
         return ment.length ? sec("", `Згадані книжки${n ? ` · ${n}` : ""}`, all("mentions"), row(ment.map(({ p, e }) => tile(rcover({ title: e.title, authors: [e.author || e.cat?.author || ""] }, e.cat?.cover || e.original?.cover || null), e.title, "", `data-dk-ment="${esc(p)}" data-dk-mid="${esc(e.id)}"`)))) : "";
       },
       notes() {
         const d = notesNew();
+        if (!d && !notesFailed) return waitRow("Нотатки");
         if (!d?.n) return "";
         return sec(" hb-notes", `Нотатки · ${d.n}`, all("notes"), row(notesBooks(d).slice(0, 12).map(({ b, n }) => tile(rcover(b), b.title, notesN(n), `data-act="notes-book" data-p="${esc(b.path)}"`))));
       },
       comm() {
         const is = commHome();
+        if (!comm) return waitRow("Спільнота");
         return is.length ? sec(" hb-comm", "Спільнота", all("comm"), `<div class="rv-list">${is.map((i) => commRow(i, "hb-comm")).join("")}</div>`) : "";
       },
       topics() {
+        if (window.Scratch?.waiting?.("topics")) return waitRow("Книжкові теми");
         const topics = window.Scratch?.topicsBrief?.() || [];
         const rows = topics.slice(0, 3).map((x) => `<button type="button" class="r-scr-item" data-dk-topic="${esc(x.id)}"><span class="r-scr-x"><b>${esc(x.title)}</b>${x.sub ? `<span class="r-scr-m">${x.sub}</span>` : ""}</span>${x.fan || ""}</button>`).join("");
         return topics.length ? sec(" hb-topics", `Книжкові теми · ${topics.length}`, all("scratch"), rows) : "";
       },
-      diary: () => window.Diary?.block() || "",
+      diary: () => window.Diary?.block() || (window.Diary?.waiting() ? waitRow("Щоденник") : ""),
       lib() {
         const bs = libBooks();
         return bs?.length ? sec("", `Домашня бібліотека · ${bs.length}`, all("lib"), row(bs.slice(0, 12).map((b, i) => tile(rcover({ title: b.t, authors: [b.a] }, b.c || null), b.t, "", `data-sh-lib="${i}" data-act="hb-lib"`)))) : "";
@@ -1389,16 +1522,23 @@
     const was = news;
     news = was || "…";
     window.reader.news?.().then((n) => {
-      news = n?.rows ? n : was && was !== "…" ? was : null;
-      const top = news?.rows?.[0];
-      let seen = null;
-      try { seen = localStorage.getItem("chytai-news-seen"); } catch {}
-      if (top && (!seen || page === "news")) newsDone(), (seen = newsKey(top));
-      const t = top && seen !== newsKey(top) ? newsFresh(news.rows, seen) : "";
-      if (top && seen !== newsKey(top) && !t) newsDone(), (seen = newsKey(top));
-      newsCard = t ? { t } : null;
-      if (page === "news" || (page === "home" && newsCard)) (homeHtml = ""), renderHome();
+      // The home already on screen isn't pushed down by a card: it comes the next time the home is opened.
+      if (page === "home" && isOpen() && n?.rows && !newsCard) return void ((newsLate = n), (news = was === "…" ? null : was));
+      newsTake(n?.rows ? n : was && was !== "…" ? was : null);
+      if (page === "news" || (page === "home" && newsCard)) renderHome();
     });
+  }
+  let newsLate = null;
+  const newsNow = () => newsLate && (newsTake(newsLate), (newsLate = null));
+  function newsTake(n) {
+    news = n;
+    const top = news?.rows?.[0];
+    let seen = null;
+    try { seen = localStorage.getItem("chytai-news-seen"); } catch {}
+    if (top && (!seen || page === "news")) newsDone(), (seen = newsKey(top));
+    const t = top && seen !== newsKey(top) ? newsFresh(news.rows, seen) : "";
+    if (top && seen !== newsKey(top) && !t) newsDone(), (seen = newsKey(top));
+    newsCard = t ? { t } : null;
   }
   // Only what this device hasn't seen (Max 2026-12-03: the day's line grows by commas, so the card kept showing the
   // whole day after each deploy): the days after the one seen, and of that day's line the parts that weren't in it.
@@ -2639,10 +2779,10 @@
     books: () => lib?.books || [],
     free: () => lib?.free || [],
     touched: (b) => lastTouched(b),
-    rerender: () => ((homeHtml = ""), renderHome()),
+    rerender: () => ((homeHtml = ""), soon()),
     // «Читаю зараз»: every book being read (diary.js: the covers to write for).
     nowBooks: () => (lib ? nowList(myBooks(), nowBook(myBooks())) : []),
-    render: () => renderHome(), // only when the page's HTML changed (no flicker)
+    render: () => soon(), // only when the page's HTML changed (no flicker)
     setPage: (p) => setPage(p),
     showLib,
     go,
@@ -2658,7 +2798,14 @@
       if (settings.guest) return hide();
       if (settings.owner && new URLSearchParams(location.search).has("admin")) history.replaceState(history.state, "", "/"), setPage("admin", { push: false });
       // The book on screen before a reload opens again by itself (web-bridge.js `reopen`): no home in between.
-      return window.reader.reopened().then((ok) => ok || show("home"));
+      // Drawn already from the last visit (`early`): only its parts are asked; a book opened from it meanwhile stays.
+      return window.reader.reopened().then(async (ok) => {
+        if (ok) return;
+        if (drawn.page) return isOpen() && (load(), page === "home" && homeFresh());
+        await hydrate();
+        await early;
+        if (isOpen()) show("home");
+      });
     })
     .catch(() => (window.reader.unveil(), show("home")));
 })();

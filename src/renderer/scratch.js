@@ -796,19 +796,21 @@
   // The computer's home (home.js `deskHtml`): its cards «Згадані нещодавно» and «Книжкові теми» from the same lists,
   // asked once when the home is first drawn.
   let warming = false;
+  let answered = false; // the server was asked once: a list still missing won't come
+  // The device's kept lists, read before the home's first draw (home.js `hydrate`).
+  async function kept() {
+    const [r, m] = await Promise.all([window.reader?.kept?.("/api/scratch"), window.reader?.kept?.("/api/mentions")]);
+    if (r?.items && !items) (items = r.items), (byBook = r.books || {});
+    if (m?.books && !ment) ment = m.books;
+  }
+  // Nothing to show yet, but the answer is on its way: the home keeps the block's place.
+  const waiting = (what) => !answered && !(what === "ment" ? ment : items);
   async function warm() {
     if (warming || document.body.classList.contains("guest")) return;
     warming = true;
-    // The device's kept lists at once (the home's blocks), then the server's.
-    if (!items || !ment) {
-      const [r, m] = await Promise.all([window.reader.kept?.("/api/scratch"), window.reader.kept?.("/api/mentions")]);
-      let got = false;
-      if (r?.items && !items) (items = r.items), (byBook = r.books || {}), (got = true);
-      if (m?.books && !ment) (ment = m.books), (got = true);
-      if (got) count(), shown() ? redraw() : window.Shell.render();
-    }
     await load();
     warming = false;
+    answered = true;
     if (!shown()) window.Shell.render();
   }
   function recentMentions(n) {
@@ -826,5 +828,5 @@
 
   // Words or a photo not sent yet (web-bridge.js `unsaved`), kept here while another page is open.
   const unsent = () => !!(draft.trim() || thought.trim() || photo);
-  window.Scratch = { unsent, html, enter, back, load, typing, warm, recentMentions, topicsBrief, mentionsCount, openMention, showTopic };
+  window.Scratch = { unsent, html, enter, back, load, typing, warm, kept, waiting, recentMentions, topicsBrief, mentionsCount, openMention, showTopic };
 })();

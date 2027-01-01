@@ -176,3 +176,19 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (web-bridge.js «Links to the site»). The shelf isn't drawn in the reader for now.
   `homeBlocks` puts a key new since
   the saved order after its default predecessor.
+- The start without flicker (Max 2027-01-01, «чи можна позбутися цього flickering?»: blocks came one by one and pushed
+  the rest down, each draw made every cover anew, the one on top turned into its stand-in and back). home.js:
+  - `early`: the home is drawn whole from the device's copies (`reader.keptStart`: settings and library; `hydrate`: each
+    part's `kept()`), before the server answers anything. Not with an address that asks for something (`?open`, `?admin`),
+    a guest, an empty library or a book coming back on screen. Settings that come later don't send a reader back home.
+  - `firstCovers`: the first screen's covers are loaded before the skeleton gives way, 250 ms at most. The skeleton itself
+    fades in only after 350 ms, its header is the signed-in one (localStorage `chytai-ava`, index.html).
+  - `waitRow` / `waitCard`: a block whose answer never came to this device holds its place. A new block needs a `kept()`
+    in `hydrate` and a way to say it still waits.
+  - `put` / `blocks`: a draw of the home changes only the blocks whose html differs, pictures already loaded are moved
+    into the new block, a row keeps its sideways scroll. `homeHtml = ""` doesn't rebuild an unchanged block any more.
+  - `soon`: in the first 8 s answers close together are drawn at once (`Shell.render` / `rerender`).
+  - A cover still loading is a block of the page's colour; «no cover» (404) is remembered (`chytai-no-cover`).
+  - The card «Нове в Читалці» comes the next time the home opens, never into one already on screen.
+  - Signing out, or another account on the device, clears the kept settings and library.
+  Try: a proxy that delays each part differently, log the sections' tops and the covers on every frame.

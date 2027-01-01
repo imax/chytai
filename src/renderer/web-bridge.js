@@ -514,7 +514,12 @@
     const was = me || (await kvGet("me")) || "";
     me = value;
     if (was && was !== value) await forget();
-    kvSet("me", value);
+    await kvSet("me", value);
+    // The home may already stand there from the last account's copies (`keptStart`): the page starts again without them.
+    if (was && was !== value && (await kvGet("library"))) {
+      await Promise.all([kvSet("library", null), kvSet("settings", null)]);
+      location.reload();
+    }
   }
   const waiting = async () => ((await idb("queue", "readonly", (st) => st.count()).catch(() => 0)) || 0) > 0;
 
@@ -565,6 +570,13 @@
     viewChain = step.catch(() => {});
     return step.catch(() => undefined);
   }
+  // The library as the device kept it; `away` greys the books whose file isn't here.
+  const fromDevice = (lib, onDevice, s, away) => ({
+    ...lib,
+    lastBook: s.lastBook || lib.lastBook,
+    books: lib.books.map((b) => ({ ...b, onDevice: onDevice.has(b.path), ...(away ? { unavailable: !b.paper && !onDevice.has(b.path) } : {}), started: b.started || (!b.aside && (!!s.positions?.[b.path] || !!s.positions?.[`${b.path}#reflow`])) })),
+    free: (lib.free || []).map((b) => ({ ...b, onDevice: onDevice.has(b.path), ...(away ? { unavailable: !onDevice.has(b.path) } : {}) })),
+  });
   const paperChatsUrl = (name) => `/api/paper/${encodeURIComponent(name)}/chats`;
   let queuedSaid = false;
   window.addEventListener("online", () => (queuedSaid = false));
@@ -1314,6 +1326,14 @@
       idb("books", "readwrite", (s) => s.put({ data, savedAt: Date.now() }, `${bookPath}#reflow@${version}`)).catch(() => {});
       return api("PUT", `/api/reflow?path=${encodeURIComponent(bookPath)}&version=${encodeURIComponent(version)}`, new Blob([data])).catch(() => {});
     },
+    // The last visit's settings and library from the device, before the server answers: the home is drawn from them at
+    // once (home.js `early`, Max 2027-01-01). null = nothing here yet, a guest, or a book comes back on screen instead.
+    keptStart: async () => {
+      const [s, lib, keys] = await Promise.all([localSettings(), kvGet("library"), idb("books", "readonly", (st) => st.getAllKeys()).catch(() => [])]);
+      if (!s || s.guest || !deviceLook() || !lib?.books?.length || document.documentElement.classList.contains("reopening")) return null;
+      document.body.classList.toggle("not-owner", !s.owner);
+      return { settings: withLook(s), library: fromDevice(lib, new Set(keys || []), s, navigator.onLine === false) };
+    },
     libraryList: async () => {
       const onDevice = new Set((await idb("books", "readonly", (s) => s.getAllKeys()).catch(() => [])) || []);
       let late = false;
@@ -1336,13 +1356,7 @@
         const lib = await kvGet("library");
         if (!lib) throw new Error("Немає з'єднання, а бібліотека ще не збережена на пристрої.");
         // Offline the books kept here open; the others are shown, but greyed out.
-        const s = (await localSettings()) || {};
-        return {
-          ...lib,
-          lastBook: s.lastBook || lib.lastBook,
-          books: lib.books.map((b) => ({ ...b, onDevice: onDevice.has(b.path), unavailable: !b.paper && !onDevice.has(b.path), started: b.started || (!b.aside && (!!s.positions?.[b.path] || !!s.positions?.[`${b.path}#reflow`])) })),
-          free: (lib.free || []).map((b) => ({ ...b, onDevice: onDevice.has(b.path), unavailable: !onDevice.has(b.path) })),
-        };
+        return fromDevice(lib, onDevice, (await localSettings()) || {}, true);
       }
     },
     libraryAddFolder: async () => {
@@ -1360,7 +1374,7 @@
     want: (again) => viewed("/api/want", `/api/want${again ? "?again=1" : ""}`).catch(() => null),
     // The kept answer of a top part at once, no server (the home's blocks draw it while the server is asked; Max
     // 2026-12-13: «Хочу прочитати» came only seconds after the home). undefined = none kept here.
-    kept: (url) => (CORE.test(url) ? kvGet(`view:${url}`).catch(() => undefined) : Promise.resolve(undefined)),
+    kept: (url) => (CORE.test(url) || url === "/api/news" ? kvGet(`view:${url}`).catch(() => undefined) : Promise.resolve(undefined)),
     // «Домашня бібліотека» (shelves.js, server/shelves.js): one's own library and friends' ones added by their links.
     shelves: () => viewed("/api/shelves"),
     shelfNew: () => ok(api("POST", "/api/shelves", {})),
@@ -1881,7 +1895,8 @@
       } catch {}
     },
     logout: async () => {
-      await Promise.race([forget(), new Promise((r) => setTimeout(r, 1500))]);
+      // With the settings and the library: the next one to sign in here must not see this home first (`keptStart`).
+      await Promise.race([Promise.all([forget(), kvSet("library", null), kvSet("settings", null)]), new Promise((r) => setTimeout(r, 1500))]);
       const f = document.createElement("form");
       f.method = "post";
       f.action = "/logout";

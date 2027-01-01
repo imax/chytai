@@ -528,14 +528,15 @@
   // The home's block (home.js, phone and computer) asks it as soon as the home is drawn (Max 2026-12-13: it came only
   // seconds later): the device's kept answer at once, then the server's.
   let warmed = false;
-  async function warm() {
+  function warm() {
     if (warmed || document.body.classList.contains("guest") || !window.reader?.want) return;
     warmed = true;
-    if (!books) {
-      const k = await window.reader.kept?.("/api/want");
-      if (k?.books && !books) take(k), drawn();
-    }
     load();
+  }
+  // The device's copy, read before the home's first draw (home.js `hydrate`).
+  async function kept() {
+    const k = await window.reader?.kept?.("/api/want");
+    if (k?.books && !books) take(k);
   }
 
   // Asked once a few seconds after the page loads, for the panel's count (and so the page opens at once); the reader's
@@ -545,5 +546,5 @@
   // Asked when «Мої книжки» first draws its parts; nothing until the list is here.
   const ask = () => !books && !asking && !failed && window.reader?.want && setTimeout(() => load(), 0);
 
-  window.Want = { blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, buy, buyFold, books: () => books || [], refresh: () => load(), warm };
+  window.Want = { blocks, found, blockList, pickLibs: () => pick(), pickShops: (tab) => pickShops(tab), shops: () => myShops, libNames: () => picks.map((p) => short(p.branch)), count: () => books?.length || 0, loaded: () => !!books || failed, enter, where, buy, buyFold, books: () => books || [], refresh: () => load(), warm, kept };
 })();

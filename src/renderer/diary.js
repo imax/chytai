@@ -58,6 +58,11 @@
     }
     redraw();
   }
+  // The device's copy, read before the home's first draw (home.js `hydrate`).
+  async function kept() {
+    const k = await window.reader?.kept?.("/api/diary");
+    if (Array.isArray(k?.entries) && data === null) data = k.entries;
+  }
   document.addEventListener("chytai:view", (e) => e.detail === "/api/diary" && load());
   document.addEventListener("chytai:synced", () => asked && load());
   // Asked again when drawn a minute after the last ask, and when the app comes back to the screen.
@@ -589,5 +594,5 @@
     requestAnimationFrame(go);
   });
 
-  window.Diary = { block, card, html, enter, open };
+  window.Diary = { kept, waiting: () => data === null, block, card, html, enter, open };
 })();

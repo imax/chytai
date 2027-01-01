@@ -31,6 +31,11 @@
   let q = ""; // the search on a shelf
   let rev = null; // books for the library: { target, books, wait, done, total, errors }
 
+  // The device's copy, read before the home's first draw (home.js `hydrate`).
+  async function kept() {
+    const k = await window.reader?.kept?.("/api/shelves");
+    if (k && !data) data = k;
+  }
   async function load(fresh = false) {
     try {
       data = await window.reader.shelves();
@@ -63,7 +68,7 @@
   document.addEventListener("chytai:view", (e) => /^\/api\/shelves/.test(e.detail) && fresh(e.detail));
   // Asked by «Хочу прочитати» when it opens, once.
   let ensured = false;
-  const ensure = () => !data && !ensured && !settings.guest && window.reader?.shelves && ((ensured = true), load(true));
+  const ensure = () => !ensured && !settings.guest && window.reader?.shelves && ((ensured = true), load(true));
   const redraw = () => {
     const el = document.activeElement?.matches?.(".sh-q") ? document.activeElement : null;
     const caret = el ? [el.selectionStart, el.selectionEnd] : null;
@@ -499,5 +504,5 @@
     return l?.link || "";
   }
 
-  window.Shelves = { html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, link, COPY, DONE, BIN, PEN, from: () => from };
+  window.Shelves = { kept, waiting: () => !data && !failed, html, enter, back, go, cap, cardRow, follows, friendRows, ensure, label, lib, ready, link, COPY, DONE, BIN, PEN, from: () => from };
 })();

@@ -9,7 +9,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   page its answer; the change waits in the IDB queue as type `call` and is sent in order (`chytai:synced` after).
   A part only late (`inTime`, 3 s) uses the copy but says nothing: «Немає з'єднання» and `body.offline` only after a
   request failed or `navigator.onLine` is false (`setOffline(v, slow)`, bot №100).
-  The home's blocks draw a part's kept copy at once (`reader.kept(url)`, want.js / scratch.js `warm`, Max 2026-12-13: «Хочу прочитати» came seconds late), then the server's. No `apply` = online only. A topic made offline is `local-…` until the server's id comes (`renamed`, event
+  The home's blocks draw a part's kept copy at once (`reader.kept(url)`, read by home.js `hydrate` before the first draw, home.md «The start without flicker»), then the server's. No `apply` = online only. A topic made offline is `local-…` until the server's id comes (`renamed`, event
   `chytai:renamed`). Suggested books and shelf books are sent with their title (`title`, `dropBooks`), the server goes
   by it (scratch `indexOf`, shelves `change`). `warmViews` fetches the parts, every shelf and their covers 8 s after a
   load, every 6 h. sw.js keeps the site's /t/ covers in `chytai-thumbs` (1,500; /t/ sends ACAO *). Copies: the parts'
