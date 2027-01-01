@@ -7,7 +7,8 @@ voice's id is found by its name in the Voice Library.
 
 Page: headphones in the top bar (phone) or header (computer) open the player under the page: −15, play, +15, voice, speed
 (0,8 to 2, per book, on the device: `localStorage chytai-listen`). It starts at the sentence on top of the page. A chapter goes in
-pieces of up to 900 characters with the same borders wherever one starts, so the server's copy is used again. The
+pieces of up to 900 characters with the same borders wherever one starts, so the server's copy is used again.
+The first piece after a tap is at most ~350: ElevenLabs takes ~20 s for a whole one, ~10 s for a sentence (2027-01-01). The
 paragraph read has an attribute (`data-listen`, never a node: CFIs), the page follows, and the place is saved as if read; with the
 screen off it is saved straight. Where the sentence is inside a piece is a guess by its share of characters. Leaving the book or
 opening «Мої книжки» stops it. Not for publishers' protected books, PDFs as pages or guests. Listening isn't counted as

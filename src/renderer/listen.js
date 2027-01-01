@@ -5,6 +5,7 @@
 // once comes from the server's copy. One piece ahead is asked for, and only while the sound plays.
 (() => {
   const MAX = 900; // characters in a piece
+  const FIRST = 350; // the first piece: the voice takes ~20 s to make a whole one, ~12 s this much
   const AHEAD = 40; // seconds left when the next piece is asked for
   const QUIET = 30 * 60000; // no touch this long: stops at the end of a piece (the server refuses a little later)
   const SPEEDS = [0.8, 1, 1.2, 1.5, 2];
@@ -117,8 +118,8 @@
     }
   }
   // Pieces of a chapter, the same ones wherever the listening starts. `from`: the sentence it starts at, which only
-  // shortens the first piece.
-  function pieces(list, index, from = 0) {
+  // shortens the first piece; `start`: that one is cut at FIRST, so the sound comes sooner.
+  function pieces(list, index, from = 0, start = false) {
     const out = [];
     let size = 0;
     list.forEach((s, i) => {
@@ -126,7 +127,13 @@
       out.at(-1).push(i);
       size += s.text.length + 1;
     });
-    return out.map((ids) => ids.filter((i) => i >= from)).filter((ids) => ids.length).map((ids) => {
+    const todo = out.map((ids) => ids.filter((i) => i >= from)).filter((ids) => ids.length);
+    if (start && todo.length) {
+      let n = 1;
+      for (let sum = list[todo[0][0]].text.length; n < todo[0].length && (sum += list[todo[0][n]].text.length + 1) <= FIRST; ) n++;
+      if (n < todo[0].length) todo.unshift(todo[0].splice(0, n));
+    }
+    return todo.map((ids) => {
       const parts = ids.map((i) => list[i]);
       return { index, parts, text: parts.map((s, i) => (i && s.block !== parts[i - 1].block ? "\n" : i ? " " : "") + s.text).join("") };
     });
@@ -427,7 +434,7 @@
       // The sentence at the top of the page; on pages cut by the turn, the one that runs onto this page.
       let from = list.findIndex((s) => c.compare(s.cfi, cfi) > 0);
       from = from < 0 ? list.length - 1 : Math.max(0, from - 1);
-      r.list = pieces(list, index, Math.max(0, from));
+      r.list = pieces(list, index, Math.max(0, from), true);
       if (!r.list.length) {
         r.at = -1;
         if (!(await nextPiece(r))) return stop();
