@@ -748,6 +748,7 @@ async function openEpub(payload, { posKey, source }) {
     doneNext(from, turned);
     return turned;
   };
+  keepQueue(rendition);
   followFontLoad(rendition);
   rendition.hooks.content.register(styleContents);
   // void: it gives back the chapter's request, and epub.js held its «rendered» (the notes' marks) until that was answered.
@@ -940,6 +941,52 @@ async function openEpub(payload, { posKey, source }) {
     window.PhoneRead?.tocFollow?.(true);
   }, (err) => {
     if (book === opened) throw err;
+  });
+}
+
+// epub.js does everything to a book in one queue, and «relocated» (the page number, the kept place) waits in it too. One
+// task that never ends stops them all: the text scrolls on, «стор. 63» and the saved place stay where the book opened
+// (Max 2026-12-31, bot №20/21, My Early Life: a big chapter loads long enough to be caught). Two ways into it: a
+// scroll shows a chapter that is still loading once more, and the second loading takes the first one's answer away; a
+// resize removes a chapter while it loads, and its answer never comes. So a chapter loading is loaded once, one removed
+// answers with an error, and a jump cut short that way goes again. A resize in the middle of a jump keeps to where the jump
+// goes (`going`), not to the page before it.
+function keepQueue(r) {
+  const goTo = r._display.bind(r);
+  let going = null;
+  const resized = r.onResized.bind(r);
+  r.onResized = (size, cfi) => resized(size, cfi || going);
+  r._display = (target) =>
+    new Promise((ok, no) => {
+      let left = 3;
+      going = target || null;
+      const end = (fn, x) => ((going = null), r.off("displayerror", failed), fn(x));
+      const go = () => Promise.resolve(goTo(target)).then((x) => end(ok, x), (e) => end(no, e));
+      const failed = (e) => (e?.removed && left-- && rendition === r ? go() : end(no, e));
+      r.on("displayerror", failed);
+      go();
+    });
+  r.on("attached", () => {
+    const m = r.manager;
+    const create = m.createView.bind(m);
+    m.createView = (...args) => {
+      const view = create(...args);
+      const display = view.display.bind(view);
+      let loading = null;
+      view.display = (request) => {
+        if (view.displayed) return display(request);
+        return (loading ??= new Promise((ok, no) => {
+          view.removed = () => no(Object.assign(new Error("chapter removed while loading"), { removed: true }));
+          display(request).then(ok, no);
+        }).finally(() => (loading = view.removed = null)));
+      };
+      return view;
+    };
+    const drop = m.views.destroy.bind(m.views);
+    m.views.destroy = (view) => {
+      drop(view);
+      view.removed?.();
+    };
   });
 }
 
@@ -1632,6 +1679,37 @@ async function onPdfMouseUp() {
 // «Розділ 1», «ПРО АВТОРА» is «Про автора», «***» inside a file is «Частина N». A run of tiny files whose only heading
 // is a number and that link back (translator's notes, link1.xhtml…) is one «Примітки» entry. A heading further into
 // a file is found by its CFI (`cfi`), so nothing is added to the book's DOM. Chapters loaded for it are let go again.
+// A file whose one top heading is the book's own title over its first chapters gives those too (Max 2026-12-31, bot №19:
+// «My Early Life», chapters I–VI in one file under it, and the contents began with VII).
+const CHAPTER = /^(chapter|part|book|розділ|глава|частина|книга)(?![\p{L}])/iu;
+function topHeadings(doc) {
+  const all = [...doc.querySelectorAll("h1, h2, h3")];
+  const levels = [...new Set(all.map((h) => Number(h.localName[1])))].sort();
+  const at = (n) => all.filter((h) => Number(h.localName[1]) === levels[n]);
+  const heads = at(0);
+  const under = levels.length > 1 ? at(1) : [];
+  if (heads.length !== 1 || under.length < 2 || CHAPTER.test(heads[0].textContent.trim())) return heads;
+  if (under.filter((h) => CHAPTER.test(h.textContent.trim())).length < 2) return heads;
+  return all.filter((h) => h === heads[0] || under.includes(h));
+}
+// A heading in capitals: Ukrainian as a sentence, English with its words capital («Chapter VII Hounslow»; Max 2026-12-31:
+// «чому lower case»); a Roman number keeps its capitals in both.
+const ROMAN = /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+const NUMBERED = /^(chapter|part|book|розділ|глава|частина|книга)\s+$/i;
+const SMALL = new Set("a an and as at but by for from in nor of on or the to with".split(" "));
+function fromCapitals(label) {
+  const latin = !/[\u0400-\u04FF]/.test(label);
+  let first = true; // the first word, of the heading or after its number
+  return label.replace(/[\p{L}\p{M}'’]+/gu, (w, at) => {
+    // I, V and X anywhere («Henry VIII»); «MIX», «DIM» and a number typed with Ukrainian «І» only right after «Chapter».
+    const numbered = NUMBERED.test(label.slice(0, at));
+    if ((ROMAN.test(w) && (/^[IVX]+$/.test(w) || numbered)) || (numbered && /^[ІХ]+$/.test(w))) return (first = true), w;
+    const low = w.toLowerCase();
+    const up = first || (latin && !SMALL.has(low));
+    first = false;
+    return up ? low[0].toUpperCase() + low.slice(1) : low;
+  });
+}
 async function ownToc(forBook, toc) {
   const count = (items) => items.reduce((n, i) => n + 1 + count(i.subitems || []), 0);
   const sections = forBook.spine.spineItems || [];
@@ -1646,9 +1724,7 @@ async function ownToc(forBook, toc) {
     const had = !!section.contents;
     try {
       const doc = await section.load(forBook.load.bind(forBook)); // the <html> element
-      const all = [...doc.querySelectorAll("h1, h2, h3")];
-      const top = all.length ? Math.min(...all.map((h) => Number(h.localName[1]))) : 0;
-      const heads = all.filter((h) => Number(h.localName[1]) === top);
+      const heads = topHeadings(doc);
       const chars = (doc.querySelector("body")?.textContent || "").replace(/\s+/g, " ").trim().length;
       if (heads.length === 1 && /^\d+$/.test(name(heads[0])) && chars < 2000 && doc.querySelector("a[href]")) {
         if (!notes) out.push({ label: "Примітки", href: section.href });
@@ -1659,7 +1735,7 @@ async function ownToc(forBook, toc) {
         let label = name(h);
         if (!/[\p{L}\d]/u.test(label)) label = `Частина ${++part}`;
         else if (/^\d+$/.test(label)) label = `Розділ ${label}`;
-        else if (label === label.toUpperCase()) label = label[0] + label.slice(1).toLowerCase();
+        else if (label === label.toUpperCase()) label = fromCapitals(label);
         if (i === 0 && !h.previousElementSibling?.textContent.trim()) return out.push({ label, href: section.href });
         // A place at the heading's first letter: epub.js turns an element's CFI into a broken range.
         const text = h.ownerDocument.createTreeWalker(h, NodeFilter.SHOW_TEXT).nextNode();

@@ -4,7 +4,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 
 - Reader: a book whose own table of contents has one entry («Start», «Початок») gets one from its headings (`ownToc` in
   renderer.js, Max 2026-11-22, variant A of bug report №28): the top level of h1–h3 in each spine file; a number →
-  «Розділ N», «***» → «Частина N», capitals → sentence case; short files with only a number and a link (translator's
+  «Розділ N», «***» → «Частина N», capitals → sentence case, in an English book each word capital, Roman numbers
+  stay (`fromCapitals`, Max 2026-12-31, bot №19); a file with one top heading over two or more «Chapter …» / «Розділ …» of the next level
+  gives those too (`topHeadings`: «My Early Life» began with chapter VII); short files with only a number and a link (translator's
   notes) → one «Примітки». It replaces `book.navigation.toc`, so the running head and «стор.» follow. `stripScripts`
   keeps `<base>`: epub.js sets it, and every link between files (footnotes) resolves by it (№28).
   Following a link in the book shows «← Назад» to the page the link was on (`rememberReturn`, called with no argument:

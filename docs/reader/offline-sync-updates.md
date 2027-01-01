@@ -47,6 +47,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   A move of 2+ pages with no touch in 15 s is counted (`noteJump`, `/api/place-jump`): `docs/ops/production.md`.
   Try: an EPUB with one 1.3 MB chapter, 64 chats answered 2–5 s late by Playwright's `route`, compare the top line.
 
+- Reader: «стор. N» and the kept place stood still while the text scrolled, and the book opened again there (Max 2026-12-31, bot
+  №20/21, «My Early Life» again). epub.js's queue had stopped for good: a chapter still loading was loaded a second time by
+  a scroll (`manager.update`), or removed by a resize, and the jump waited for an answer that never came; «relocated» waits in the same
+  queue. `keepQueue` in renderer.js: one loading a chapter, a removed one answers, a cut jump goes again.
+  Try: `rendition.display("x.xhtml")`, `manager.update()` while its view isn't `displayed`, scroll, look at `rendition.q`.
+
 - Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
   takes over by itself when the page is hidden; while it waits (`body.update-ready`), Мої книжки shows a filled «● Є нова
   версія» button by the phone header's avatar and at the top of the computer's panel (`.r-upd`, Max's variant A,
