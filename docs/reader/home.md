@@ -165,9 +165,6 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   «Хочу прочитати»'s own card): folded above «Де взяти», three and «Ще N»; the one tapped in «Спільнота» is first; no
   reviews = no row; «★ 4,6 · 17 оцінок» under the title. Data: `/api/reader-want` with `hrefs` adds `reviews` (20 at
   most, without one's own) and `rated`. Taps `act-reviews-*`, `act-comm-*`.
-- «Читати паралельно» inside the card's unfolded «Про книжку» (Max 2027-01-01; mentions.js `near`, drawn by `rated`): `near`
-  of the same answer (web/server.js `nearOf`), the set the book's page on the site has (`parallel.js forBook`, two to six);
-  no set = nothing. It stands above the AI words, so it shows at once and doesn't jump when they come. A tap = that book's card in the same sheet.
 - «Моя полиця ↗» in the «М» sheet and the avatar's menu (Max 2027-01-01): `<site>/me`, signed in there by the link itself
   (web-bridge.js «Links to the site»). The shelf isn't drawn in the reader for now.
   `homeBlocks` puts a key new since
