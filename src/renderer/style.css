@@ -1523,15 +1523,13 @@ button.nx-th { flex-direction: column; gap: 0; }
 .r-want-v > span { grid-column: 1 / -1; padding-top: 18px !important; font-weight: 500; }
 .r-want-where .sh-to { padding: 0; font: inherit; text-align: left; }
 .sh-ask { font-size: 13px; }
-.r-want-where a, .pf-page a, .r-want-none a { color: var(--r-ochre); text-decoration: none; }
+.r-want-where a, .pf-site, .r-want-none a { color: var(--r-ochre); text-decoration: none; }
 .r-want-none { margin: 14px 0 0; font-size: 14px; color: var(--r-ink2); }
 .r-want-memo { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--r-ink2); white-space: pre-line; user-select: text; -webkit-user-select: text; }
 .r-want-memo b { font-weight: 600; color: var(--r-ink); }
-.pf-page { margin: 14px 0 0; font-size: 15px; }
 /* «Спільнота»: who reads the book, over the card's buttons. */
 .pf-who { margin: 0 0 14px; font-size: 15px; color: var(--r-ink2); }
 .pf-who a { color: inherit; text-decoration: none; }
-#paper-found .pf-add + .pf-page { margin-top: 16px; }
 #paper-found .pf-add + .mn-on { margin-top: 10px; text-align: center; }
 /* Where a mentioned book was met (mentions.js `whereHtml`): the explanations as in «Нотатки», the card's rule after them. */
 #paper-found .mn-where .nx-note:last-child .nx-acts2 { border-bottom: 0; padding-bottom: 4px; }
@@ -3181,6 +3179,10 @@ button.rs-row { cursor: pointer; }
 .hb-b, .rv-row, .r-want-c, .r-frow-cat { -webkit-tap-highlight-color: transparent; }
 .card-going { opacity: .5; transition: opacity .15s .12s; } /* its card is loading (paper.js whole) */
 .rv-avg { display: block; margin-top: 6px; font: 14px/1.3 var(--r-sans); color: var(--r-ink2); }
+.pf-line { display: flex; align-items: baseline; gap: 12px; margin-top: 6px; font: 14px/1.3 var(--r-sans); }
+.pf-line .rv-avg { margin: 0; }
+.pf-site { white-space: nowrap; padding: 10px 0 10px 10px; margin: -10px 0 -10px -10px; } /* a finger's height */
+.rv-avg + .pf-site { margin-left: auto; }
 .rv-avg b { font-weight: 600; color: var(--r-ink); }
 .hb-topics .r-scr-item:last-child { border-bottom: none; }
 /* Every block the reader's to order and switch (Max 2026-12-12, canvas 8fje34izivLreAThYFzwSw): «Мої книжки» as a row,

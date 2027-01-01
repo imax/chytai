@@ -217,7 +217,7 @@
     const fold = !!d.found.fixed;
     const unfolded = fold && d.aboutFor === `${c.title}|${c.author}`; // drawn again while open: stays open
     $("#pf-body").innerHTML = `<div class="pf-card"><span class="pf-card-c">${atOnce(window.Shell.rcover({ title: c.title, authors: [c.author] }, c.cover || null))}</span>
-        <span class="pf-x"><span class="pf-t${String(c.title || "").length > 48 ? " long" : ""}">${esc(c.title)}</span><span class="pf-a">${esc([c.author, c.year, c.pages && `${c.pages} стор.`].filter(Boolean).join(" · "))}</span>${more.sub || ""}</span></div>
+        <span class="pf-x"><span class="pf-t${String(c.title || "").length > 48 ? " long" : ""}">${esc(c.title)}</span><span class="pf-a">${esc([c.author, c.year, c.pages && `${c.pages} стор.`].filter(Boolean).join(" · "))}</span>${more.sub || ""}${more.site ? `<span class="pf-line"><a class="pf-site" href="${esc(more.site)}" target="_blank" rel="noopener" data-act="card-site">На Chytai ↗</a></span>` : ""}</span></div>
       ${more.top || ""}
       ${fold ? `<section class="ab-block pf-fold${unfolded ? " open" : ""}"><button type="button" class="pp-row" data-pf-about><span>Про книжку</span><span class="ab-chev">›</span></button><div class="ab-inline pf-about" id="pf-about"${unfolded ? ` data-asked="1"` : " hidden"}></div></section>` : ""}
       ${more.noAdd ? "" : `<button type="button" class="r-pill pf-add" data-pf-add>${fold ? "Додати в мої книжки" : "Почати читати"}</button>`}${more.foot || ""}
@@ -1300,7 +1300,8 @@
 
   // A book's card from elsewhere (Scratchpad, scratch.js; «Хочу прочитати», want.js): «Про книжку», «Чому варто
   // читати» and «Додати». `more`: `top` (HTML under the title: «Читати», where to get it), `foot` (HTML at the end),
-  // `noAdd` (no «Додати в мої книжки»), `sub` (HTML lines under the author: a mentioned book's Ukrainian title).
+  // `noAdd` (no «Додати в мої книжки»), `sub` (HTML lines under the author: a mentioned book's Ukrainian title),
+  // `site` (the book's page on the site: «На Chytai ↗» beside the rating, Max 2027-01-01).
   function card(b, more = null) {
     const d = $("#paper-found");
     if (!d.open) d.aboutFor = "";

@@ -1550,7 +1550,6 @@
     const b = given || found.get(norm($("#r-pq").value))?.books?.[i];
     if (!b) return;
     const book = { title: b.title, author: b.author, cover: b.cover || "", href: b.href, year: b.year || null, pages: b.pages || null };
-    const page = `<p class="pf-page"><a href="${esc(b.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`;
     const act = given ? "comm" : "search";
     // Another reader's book («Спільнота») goes into a topic, as a mentioned book does, not onto one's paper shelf
     // (Max 2026-12-14, bot №4: «до чого тут читаю паперову»); the panel search's card keeps «Читаю паперову».
@@ -1561,7 +1560,7 @@
     const d = $("#paper-found");
     // The text rows first, the main button under them (Max 2026-12-20: «кнопка, якщо вона є головна, то вона десь внизу
     // панелі, а не посередині»), as on a mentioned book's card.
-    const draw = (acts, where = "", wb = null) => window.Paper.card(book, { top: (window.Mentions?.reviewsHtml?.(wb, review) || "") + where, noAdd: true, foot: (topics ? window.Mentions.topicsHtml() : "") + acts + page });
+    const draw = (acts, where = "", wb = null) => window.Paper.card(book, { top: (window.Mentions?.reviewsHtml?.(wb, review) || "") + where, site: b.href, noAdd: true, foot: (topics ? window.Mentions.topicsHtml() : "") + acts });
     const first = () => {
       if (topics) window.Mentions.topicsFor(book, why);
       draw(settings.guest ? "" : `<p class="pf-wait"><span class="spinner"></span></p>${paperRow}`);
@@ -1593,9 +1592,8 @@
     const book = { title: b.title, author: author(b), cover: window.reader.coverUrl?.(b) || "", path };
     const M = window.Mentions;
     const draw = () => window.Paper.card(book, {
-      noAdd: true,
-      foot: `${M?.topicsFor ? M.topicsHtml() : ""}<button type="button" class="r-pill pf-go" ${mine() ? `data-want-open="${esc(path)}" data-act="free-read">Читати` : `data-free-take="${esc(path)}" data-act="free-take">Додати в мої книжки`}</button>
-        <p class="pf-page"><a href="https://chytai.org.ua/free-book/${encodeURIComponent(path)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>`,
+      site: `https://chytai.org.ua/free-book/${encodeURIComponent(path)}`, noAdd: true,
+      foot: `${M?.topicsFor ? M.topicsHtml() : ""}<button type="button" class="r-pill pf-go" ${mine() ? `data-want-open="${esc(path)}" data-act="free-read">Читати` : `data-free-take="${esc(path)}" data-act="free-take">Додати в мої книжки`}</button>`,
     });
     const first = () => {
       M?.topicsFor?.(book);

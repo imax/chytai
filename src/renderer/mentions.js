@@ -365,7 +365,7 @@ window.Mentions = (() => {
     near(b);
     const x = card()?.querySelector(".pf-x");
     if (!x || !b?.rated || x.querySelector(".rv-avg")) return;
-    x.insertAdjacentHTML("beforeend", `<span class="rv-avg"><span class="rv-st">★</span> <b>${String(b.rated.avg).replace(".", ",")}</b> · ${b.rated.n} ${plural(b.rated.n, "оцінка", "оцінки", "оцінок")}</span>`);
+    (x.querySelector(".pf-line") || x).insertAdjacentHTML("afterbegin", `<span class="rv-avg"><span class="rv-st">★</span> <b>${String(b.rated.avg).replace(".", ",")}</b> · ${b.rated.n} ${plural(b.rated.n, "оцінка", "оцінки", "оцінок")}</span>`);
   }
   // The site's answer about a card's book, with one's topics at hand, so that the card is drawn whole (paper.js `whole`).
   const answer = (q) => guest() ? null : Promise.all([window.reader.mentionCard(q), topicsNow()]).then(([data]) => data);
@@ -453,13 +453,12 @@ window.Mentions = (() => {
       // «Немає на Chytai» under «Про книжку», not above it (Max 2026-11-26, bot №66).
       const none = data && !cat && !b && !data.pending ? `<p class="r-want-none mn-none">${og && og.lang !== "uk" ? "Українського видання не знайшли." : "Цієї книжки немає на Chytai."}</p>` : "";
       const want = guest() || !data ? "" : wantHtml(cat, b, data.pending);
-      const page = cat?.href ? `<p class="pf-page"><a href="${esc(cat.href)}" target="_blank" rel="noopener">Сторінка книжки на Chytai ↗</a></p>` : "";
       const drop = droppable ? `<p class="mn-dropp"><button type="button" class="r-link mn-drop" data-mn-drop data-act="mention-drop">Прибрати зі згаданих</button></p>` : "";
       d.mention = m;
       d.mentionCat = cat || null;
       const topic = guest() ? "" : mentionTopics.html();
       const shown = og ? { title: og.title, author: og.author || m.author, cover: og.cover || "", href: "", year: og.year || null } : { title: cat?.title || m.title, author: cat?.author || m.author, cover: cat?.cover || "", href: cat?.href || "", year: cat?.year || null, pages: cat?.pages || null };
-      window.Paper.card(shown, { top, sub, noAdd: true, foot: topic + none + want + page + drop });
+      window.Paper.card(shown, { top, sub, site: cat?.href, noAdd: true, foot: topic + none + want + drop });
       rated(b);
     };
     let met = null;
