@@ -1450,5 +1450,164 @@
     ],
     "wanted": true,
     "source": "https://www.gutenberg.org/ebooks/4704"
+  },
+  {
+    "name": "pidmohylnyi-misto.epub",
+    "title": "Місто",
+    "authors": "Валер'ян Підмогильний",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://uk.wikisource.org/"
+  },
+  {
+    "name": "pidmohylnyi-nevelychka-drama.epub",
+    "title": "Невеличка драма",
+    "authors": "Валер'ян Підмогильний",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://osvita.ua/school/literature/p/73092/"
+  },
+  {
+    "name": "pidmohylnyi-povist-bez-nazvy.epub",
+    "title": "Повість без назви",
+    "authors": "Валер'ян Підмогильний",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://osvita.ua/school/literature/p/73094/"
+  },
+  {
+    "name": "pidmohylnyi-problema-khliba.epub",
+    "title": "Проблема хліба",
+    "authors": "Валер'ян Підмогильний",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://uk.wikisource.org/"
+  },
+  {
+    "name": "pluzhnyk-neduha.epub",
+    "title": "Недуга",
+    "authors": "Євген Плужник",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://osvita.ua/school/literature/p/73777/"
+  },
+  {
+    "name": "pluzhnyk-dni-rannia-osin.epub",
+    "title": "Дні. Рання осінь",
+    "authors": "Євген Плужник",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://uk.wikisource.org/"
+  },
+  {
+    "name": "pluzhnyk-dni-rannia-osin.epub",
+    "title": "Дні",
+    "authors": "Євген Плужник",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://uk.wikisource.org/"
+  },
+  {
+    "name": "pluzhnyk-dni-rannia-osin.epub",
+    "title": "Рання осінь",
+    "authors": "Євген Плужник",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://uk.wikisource.org/"
+  },
+  {
+    "name": "kulish-myna-mazailo.epub",
+    "title": "Мина Мазайло",
+    "authors": "Микола Куліш",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://uk.wikisource.org/"
+  },
+  {
+    "name": "kulish-narodnyi-malakhii.epub",
+    "title": "Народний Малахій",
+    "authors": "Микола Куліш",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://osvita.ua/school/literature/k/70450/"
+  },
+  {
+    "name": "kulish-patetychna-sonata.epub",
+    "title": "Патетична соната",
+    "authors": "Микола Куліш",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://osvita.ua/school/literature/k/70452/"
+  },
+  {
+    "name": "dovzhenko-zacharovana-desna.epub",
+    "title": "Зачарована Десна",
+    "authors": "Олександр Довженко",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://osvita.ua/school/literature/d/63905/"
+  },
+  {
+    "name": "frans-tais.epub",
+    "title": "Таїс",
+    "authors": "Анатоль Франс",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ],
+    "source": "https://uk.wikisource.org/"
+  },
+  {
+    "name": "milne-winnie-the-pooh.epub",
+    "title": "Winnie-the-Pooh",
+    "authors": "A. A. Milne",
+    "tags": [
+      "Англійською",
+      "Для дітей"
+    ],
+    "source": "https://standardebooks.org/ebooks/a-a-milne/winnie-the-pooh"
+  },
+  {
+    "name": "milne-house-at-pooh-corner.epub",
+    "title": "The House at Pooh Corner",
+    "authors": "A. A. Milne",
+    "tags": [
+      "Англійською",
+      "Для дітей"
+    ],
+    "source": "https://standardebooks.org/ebooks/a-a-milne/the-house-at-pooh-corner"
+  },
+  {
+    "name": "vyshnia-myslyvski-usmishky.epub",
+    "title": "Мисливські усмішки",
+    "authors": "Остап Вишня",
+    "tags": [
+      "Українською",
+      "Українська класика"
+    ]
   }
 ]
