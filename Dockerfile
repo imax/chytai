@@ -10,7 +10,7 @@ RUN npm ci --omit=dev --no-audit --no-fund
 
 COPY src ./src
 COPY server ./server
-COPY build/icon.png build/landing-*.jpg ./build/
+COPY build/icon.png build/landing-* ./build/
 COPY demo ./demo
 COPY free ./free
 

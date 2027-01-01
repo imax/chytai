@@ -780,15 +780,15 @@ function appSignInPage() {
 </script>`);
 }
 
-// The first thing someone not signed in sees (Max, 2026-11-04; the nonfiction page since 2026-12-07): signing in
-// right there, the features, the phone app by e-mail (server/landing.js).
+// The first thing someone not signed in sees (Max, 2026-11-04, and again since 2027-01): one screen, signing in
+// right there, the stores' badges, the reader at work (server/landing.js).
 function landingPage(req) {
   const ua = req.get("user-agent") || "";
   const inside = /Chytai(Mac|App)\//.test(ua);
   // Google refuses sign-in inside an app's embedded browser, so the button is for real browsers only, and for the
   // Mac app from 2.0 (Swift), which opens it in the browser and gets the ticket back by chytai:// (mac/Chytai.swift).
   const google = (!inside || /ChytaiMac\/([2-9]|\d\d)/.test(ua)) && !/; wv\)/.test(ua);
-  return renderLanding({ webUrl: WEB_URL, origin: publicOrigin(req), google });
+  return renderLanding({ webUrl: WEB_URL, origin: publicOrigin(req), apps: !inside, google });
 }
 
 // ---------- App ----------
