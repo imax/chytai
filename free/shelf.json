@@ -1420,5 +1420,55 @@
     "group": "Англійською",
     "wanted": true,
     "source": "https://www.gutenberg.org/ebooks/4704"
+  },
+  {
+    "name": "mandeville-the-fable-of-the-bees.epub",
+    "title": "The Fable of the Bees",
+    "authors": [
+      "Bernard Mandeville"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/57260"
+  },
+  {
+    "name": "shevchenko-kobzar.epub",
+    "title": "Кобзар.",
+    "authors": [
+      "Тарас Шевченко"
+    ],
+    "group": "Українська класика",
+    "wanted": true,
+    "source": "https://uk.wikisource.org/wiki/%D0%9A%D0%BE%D0%B1%D0%B7%D0%B0%D1%80"
+  },
+  {
+    "name": "twain-a-tramp-abroad.epub",
+    "title": "A Tramp Abroad",
+    "authors": [
+      "Mark Twain"
+    ],
+    "group": "Англійською",
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/119"
+  },
+  {
+    "name": "kotsiubynskyi-vybrani-tvory.epub",
+    "title": "Вибрані твори",
+    "authors": [
+      "Михайло Коцюбинський"
+    ],
+    "group": "Українська класика",
+    "wanted": true,
+    "source": "https://uk.wikisource.org/wiki/%D0%92%D0%B8%D0%B1%D1%80%D0%B0%D0%BD%D1%96_%D1%82%D0%B2%D0%BE%D1%80%D0%B8_(%D0%9A%D0%BE%D0%BD%D0%B8%D1%81%D1%8C%D0%BA%D0%B8%D0%B9%2C_1927)%2F1"
+  },
+  {
+    "name": "turianskyi-poza-mezhamy-boliu.epub",
+    "title": "Поза межами болю",
+    "authors": [
+      "Осип Турянський"
+    ],
+    "group": "Українська класика",
+    "wanted": true,
+    "source": "https://uk.wikisource.org/wiki/%D0%9F%D0%BE%D0%B7%D0%B0_%D0%BC%D0%B5%D0%B6%D0%B0%D0%BC%D0%B8_%D0%B1%D0%BE%D0%BB%D1%8E"
   }
 ]
