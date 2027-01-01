@@ -635,8 +635,14 @@ $("#btn-search").onclick = () => window.BookSearch?.open();
 
 // On a phone the book scrolls as one continuous column unless page turns were chosen in settings;
 // on a computer it turns pages unless continuous scrolling was chosen.
-function scrolled() {
+// An open book stays as it was opened: a phone turned on its side is wider than PHONE, and the pages took the other mode's
+// column (half of two pages on screen) while epub.js still turned them, or a scrolled text lost what keeps its place.
+function wantScroll() {
   return PHONE.matches ? !settings.pageTaps : !!settings.deskScroll;
+}
+let openScroll = false; // how `rendition` was opened
+function scrolled() {
+  return rendition ? openScroll : wantScroll();
 }
 
 // Opens the current book again at the place we are reading, e.g. after switching scroll/pages.
@@ -786,11 +792,12 @@ async function openEpub(payload, { posKey, source }) {
 
   window.DeskRead?.layout(false); // the column and the spread for this mode, before the first layout
   readerMoved = { at: 0, input: 0, cfi: null };
+  openScroll = wantScroll();
   rendition = book.renderTo("viewer", {
     width: "100%",
     height: "100%",
     // A computer turns a spread of two 440px pages, 96px apart, once the window has room for it (turn 10, 10k).
-    ...(scrolled() ? { flow: "scrolled", manager: "continuous" } : PHONE.matches ? { flow: "paginated", spread: "auto", minSpreadWidth: 960 } : { flow: "paginated", spread: "auto", minSpreadWidth: 1000, gap: 96 }),
+    ...(openScroll ? { flow: "scrolled", manager: "continuous" } : PHONE.matches ? { flow: "paginated", spread: "auto", minSpreadWidth: 960 } : { flow: "paginated", spread: "auto", minSpreadWidth: 1000, gap: 96 }),
     // WebKit (iOS Safari) does not run our touch/selection listeners inside an iframe sandboxed
     // without allow-scripts, so allow scripts and strip the book's own ones in stripScripts.
     allowScriptedContent: true,
@@ -933,7 +940,9 @@ async function openEpub(payload, { posKey, source }) {
     // Scroll mode: the first line on screen even when cut (topCfi, kept at the last relocation): epub.js's own start
     // skipped it, so every resize (the panel, the app back on screen) took the reader a line or two on (bot №6).
     const start = mine.location?.start?.cfi || null;
-    if (now - resizedAt > 1500) anchor = (start && placeTop?.cfi === start && placeTop.top) || start;
+    // Page mode: the page that holds the place starts a little before it, so a phone turned on its side and back went a
+    // page back each time. The first place stays while it is on the page shown.
+    if (now - resizedAt > 1500 && !(anchor && !scrolled() && onPageNow(mine, anchor))) anchor = (start && placeTop?.cfi === start && placeTop.top) || start;
     resizedAt = now;
     if (!mine.location?.start) mine.display(payload.position || undefined);
     else if (anchor) mine.location.start.cfi = anchor; // epub.js shows location.start.cfi right after this event
@@ -1610,6 +1619,12 @@ function topCfi(location) {
   }
 }
 window.readerPlace = () => topCfi(locNow());
+function onPageNow(r, place) {
+  const { start, end } = r.location || {};
+  if (!start?.cfi || !end?.cfi) return false;
+  const cfi = new ePub.CFI();
+  return cfi.compare(place, start.cfi) >= 0 && cfi.compare(place, end.cfi) <= 0;
+}
 let placeTop = null; // { cfi: epub.js's start, top: topCfi } at the last relocation
 function onPage(cfi) {
   const loc = locNow();

@@ -57,6 +57,11 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   text came back at p. 67). epub.js measured the chapter's frame before our type was in it and stopped the jump at that
   width's last page; `keepQueue`'s `moveTo` lets the frame take its full size first. desk-read.js `layout` measures the page
   only when the panel has finished moving. Try: 1240 px wide, the 1.3 MB chapter, search for a word past 60%, close the panel.
+  The same showed a phone in page mode a page 3-7 pages off for a frame or two at every turn of the screen (the `jumps` of
+  2027-01-01, a pair there and back within 0.1 s). Turning it also took the text back a page each time: the `resized`
+  handler keeps the first place while it is on the page shown. Try: 393x780 to 850x393 and back six times, the top line stays.
+  `scrolled()` says how the open book was opened, `wantScroll()` what the settings ask at this width: a phone on its side is
+  wider than 760 px, and with «Сторінки» on the phone and «Прокрутка» on the computer it showed halves of two pages.
 
 - Reader's new version (Max 2026-11-20, «щоб не перезапускати навмання»): sw.js installs it after a deploy and it still
   takes over by itself when the page is hidden, unless something is `unsaved()` there (2027-01-01: a half-written note was

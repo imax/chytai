@@ -1,6 +1,6 @@
 /* global $, ePub, book, rendition, pdfView, current, settings, notes, conversations, PHONE, BASE_SCALE,
    chapterTitle, toggleChrome, showPanel, addNote, openConvCard, startExplanation, noteContext, goToNote, noteReachable,
-   notesStore, isMine, noteTarget, copyNote, dropNote, markNote, unmarkNote, redrawNote, renderNotes, showNotice, fitComment, scrolled, reopenBook, applyTheme, resizeView,
+   notesStore, isMine, noteTarget, copyNote, dropNote, markNote, unmarkNote, redrawNote, renderNotes, showNotice, fitComment, scrolled, wantScroll, reopenBook, applyTheme, resizeView,
    applyTypography, setFont, bookFontSize, closeSheets, rememberReturn */
 // The reading screen, turn 9 (phone) and turn 10 (computer) from Claude Design (2026-11-02).
 // Phone: two bars around the text (tap in the middle shows them), one sheet look for the explanation, notes,
@@ -496,12 +496,11 @@
     const marginsChanged = patch.margins && patch.margins !== (settings.margins || "normal");
     const columnChanged = patch.column && patch.column !== (settings.column || "normal");
     const spacingChanged = "spacing" in patch && patch.spacing !== settings.spacing;
-    const wasScrolled = scrolled();
     settings = await window.reader.setSettings(patch);
-    if (wasScrolled !== scrolled()) {
+    if (("pageTaps" in patch || "deskScroll" in patch) && scrolled() !== wantScroll()) {
       if (on()) closeSheet();
       else renderLook();
-      body.classList.toggle("m-paged", !scrolled());
+      body.classList.toggle("m-paged", !wantScroll());
       return reopenBook();
     }
     body.dataset.margins = settings.margins || "normal";
