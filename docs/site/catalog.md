@@ -87,7 +87,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 ## Year
 
 - One year everywhere, site and reader, with no label: the work's first publication, never an edition's (Max 2027-01-02).
-  `store.book().published`: the owner's edit, else the import's year as checked by Haiku (`firstyear`), else the one it filled in
+  `store.book().published`: the owner's edit, else the import's year as checked by Sonnet (`firstyear`; Haiku guessed wrong years for recent books), else the one it filled in
   (`year`). Imports bring edition years (Google Books) and stray Open Library records. Collected works («Вибрані твори») show none.
 
 ## AI passes over the catalog (`web/catalogpasses.js` on `web/aipass.js`)

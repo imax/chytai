@@ -2743,7 +2743,7 @@ class Store {
       const y = this.aiAnswers("year").get(id);
       if (y?.known === "yes" && y.year > 0) out.published = y.year;
     }
-    // A year an import brought may be an edition's (Google Books) or a stray record's: Haiku's check of it wins
+    // A year an import brought may be an edition's (Google Books) or a stray record's: the check of it wins
     // (catalogpasses.js firstyear; Max 2027-01-02). «Вибрані твори» are no one work: their year is only an edition's.
     if (out.published && edited) {
       const y = this.aiAnswers("firstyear").get(id);
