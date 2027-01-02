@@ -20,12 +20,13 @@ class NewsMail {
     const [first, ...rest] = fs.readFileSync(DRAFT, "utf8").trim().split("\n");
     return { id: "first", rev: "file", subject: first.replace(/^Тема:\s*/, ""), text: rest.join("\n").trim() };
   }
-  setDraft({ subject = "", text = "" }) {
+  // `id`: a letter with an id of its own (the giveaway's week, giveaway.js), so the same one never reaches anyone twice.
+  setDraft({ subject = "", text = "", id = "" }) {
     const cur = this.draft();
     const now = new Date().toISOString();
     subject = subject.replace(/\s+/g, " ").trim();
     text = text.replace(/\r\n/g, "\n").trim();
-    this.store.db.set("newsmail:draft", subject && text ? JSON.stringify({ id: cur?.id || now, rev: now, subject, text }) : "null");
+    this.store.db.set("newsmail:draft", subject && text ? JSON.stringify({ id: id || cur?.id || now, rev: now, subject, text }) : "null");
   }
   sent() {
     return JSON.parse(this.store.db.get("newsmail:sent") || "[]");
@@ -71,7 +72,7 @@ class NewsMail {
       }
       const n = db.prepare("SELECT COUNT(*) AS n FROM news_mail WHERE letter = ?").get(d.id).n;
       if (!failed) {
-        db.set("newsmail:sent", JSON.stringify([{ subject: d.subject, text: d.text, sent: new Date().toISOString(), readers: n }, ...this.sent()].slice(0, 50)));
+        db.set("newsmail:sent", JSON.stringify([{ id: d.id, subject: d.subject, text: d.text, sent: new Date().toISOString(), readers: n }, ...this.sent()].slice(0, 50)));
         db.set("newsmail:draft", "null");
         db.prepare("DELETE FROM news_mail WHERE letter <> ?").run(d.id);
       }

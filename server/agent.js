@@ -94,7 +94,7 @@ function mask(row) {
   for (const [k, v] of Object.entries(row)) {
     if (v == null || typeof v === "number" || typeof v === "bigint") out[k] = typeof v === "bigint" ? Number(v) : v;
     else if (typeof v !== "string") out[k] = `<${v.byteLength ?? "?"} bytes>`;
-    else if ((SECRET_COL.test(k) && /^[A-Za-z0-9_\-+/=.]{16,}$/.test(v)) || (k === "value" && metaSecret)) out[k] = v ? "•••" : v;
+    else if (k === "certificate" || (SECRET_COL.test(k) && /^[A-Za-z0-9_\-+/=.]{16,}$/.test(v)) || (k === "value" && metaSecret)) out[k] = v ? "•••" : v;
     else if (/^[[{]/.test(v)) out[k] = maskJson(v);
     else out[k] = v.replace(MAIL, keepMail);
   }

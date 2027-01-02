@@ -2036,8 +2036,9 @@ app.post(`${pages.DRAW_PATH}/join`, signed, (req, res) => (draw.setJoined(req.us
 app.post(`${pages.DRAW_PATH}/leave`, signed, (req, res) => (draw.setJoined(req.user.id, false), res.redirect(pages.DRAW_PATH)));
 // The giveaway (giveaway.js, Max 2026-12-14/21): a short landing to share with the reader's progress, no opt-in. A guest
 // types a mail on the page itself (the /login form, next = /do/readcember-join, which skips /welcome) or goes by Google. The diary lives in the reader: counted there in one call.
-const { Giveaway, GIVEAWAY } = require("./giveaway");
+const { Giveaway, GIVEAWAY, fillWeek } = require("./giveaway");
 const giveaway = new Giveaway({ store, auth, ownerId: OWNER_ID, diaryCounts: async (ids, from, to) => (await readerAdmin("/diary-count", { ids, from, to })).counts || {} });
+pages.setPromo(() => giveaway.open); // the bar over every page
 let giveawayOgAt = null;
 function giveawayOg() {
   if (!giveawayOgAt || Date.now() - giveawayOgAt.at > 60 * 60 * 1000) {
@@ -2048,11 +2049,12 @@ function giveawayOg() {
     }
     giveawayOgAt = { at: Date.now(), covers };
   }
-  return giveawayOgAt.covers.length >= 3 ? ogUrl("giveaway", { covers: giveawayOgAt.covers, v: 4 }) : "";
+  return giveawayOgAt.covers.length >= 3 ? ogUrl("giveaway", { covers: giveawayOgAt.covers, v: 5 }) : "";
 }
 app.get(GIVEAWAY.path, async (req, res) => {
+  const g = giveaway.g;
   const st = await giveaway.status(req.user);
-  res.send(pages.giveawayPage({ user: req.user, g: GIVEAWAY, st, open: giveaway.open, winners: giveaway.announced(), past: GIVEAWAY.past ? giveaway.announced(GIVEAWAY.past.key) : [], stamp: auth.formStamp(), google: google.on(req.get("user-agent") || ""), og: giveawayOg() }));
+  res.send(pages.giveawayPage({ user: req.user, g, st, open: giveaway.open, winners: giveaway.announced(), past: g.past ? giveaway.announced(g.past.key) : [], stamp: auth.formStamp(), google: google.on(req.get("user-agent") || ""), og: giveawayOg() }));
 });
 // No opt-in since 2026-12-21 (Max: «без галочки»): the old sign-in return address just comes back here.
 app.get(`/do${GIVEAWAY.path}-join`, (req, res) => res.redirect(`${GIVEAWAY.path}#me`));
@@ -5661,6 +5663,10 @@ function mailSample(key, w, me) {
   if (key.startsWith("tip-")) return tipMail.render(me, key.slice(4), md);
   if (key === "applink") return require("./welcome-mail").renderLetter(null, {}, SITE, "applink", undefined, { src: md });
   if (key === "giveaway") return giveaway.letter("ABCD-1234", SITE, md);
+  if (key === "giveaway-week") {
+    const d = fillWeek(w, ["Олена", "Марко", "Софія"].map((name, i) => ({ name, href: `/@${["olena", "marko", "sofiia"][i]}` })), giveaway.g);
+    return newsMail.letter(me, d);
+  }
   if (key === "code") return letters.code({ code: "123456" }, w);
   if (key === "follow") return letters.follow({ follower: by, off, site: SITE }, w);
   if (key === "mention") return letters.mention({ by, mentioned: "згадала", where: `у темі «${topic.title}»`, said: `@${me.username}, а ви це вже читали?`, href: "/club", off, site: SITE }, w);
@@ -5954,16 +5960,34 @@ async function readerStats() {
 }
 // The reader's stats are in the reader itself, its «Адмінка» (Max 2026-11-20); old links go there.
 app.get("/admin/reader", (_req, res) => res.redirect(`${READER_URL}/admin`));
-app.get("/admin/readers", owner, async (req, res) => res.send(readersPage({ user: req.user, stats: admin.stats(), layout: pages.layout, q: req.query.q, min: Number(req.query.books) || 0, sort: String(req.query.sort || "created"), page: req.query.page, giveaway: await giveaway.entrants(), g: GIVEAWAY, winners: giveaway.winners(), giveawayErr: String(req.query.gw || "").slice(0, 300) })));
-// The giveaway's winners and their letter (giveaway.js, Max 2026-12-27).
+app.get("/admin/readers", owner, async (req, res) => {
+  const g = giveaway.drawing;
+  const news = giveaway.weekNews();
+  const draft = newsMail.draft();
+  const gw = {
+    g, list: await giveaway.entrants(g), winners: giveaway.winners(g.key), history: giveaway.history(), err: String(req.query.gw || "").slice(0, 400),
+    now: giveaway.g, stopped: !!giveaway.last,
+    news: news && { ...news, sent: newsMail.sent().find((x) => x.id === news.id)?.sent || "", ready: draft?.id === news.id, other: draft && draft.rev !== "file" ? draft.subject : "" },
+  };
+  res.set("Cache-Control", "no-store").send(readersPage({ user: req.user, stats: admin.stats(), layout: pages.layout, q: req.query.q, min: Number(req.query.books) || 0, sort: String(req.query.sort || "created"), page: req.query.page, gw }));
+});
+// The giveaway's winners and their letters (giveaway.js, Max 2026-12-27, all codes at once 2027-01-02).
 const toWinners = (res, err = "") => res.redirect(303, `/admin/readers${err ? `?gw=${encodeURIComponent(err)}` : ""}#winners`);
 app.post("/admin/giveaway/add", owner, (req, res) => toWinners(res, giveaway.addWinner(req.body.who)));
+app.post("/admin/giveaway/send", owner, async (req, res) => toWinners(res, await giveaway.sendCodes(req.body.codes, req.body.ids, SITE)));
+app.post("/admin/giveaway/stop", owner, (req, res) => (giveaway.stop(req.body.on === "1"), toWinners(res)));
+// The letter to everyone: from the template into «Окремий лист», which is sent only from its preview.
+app.post("/admin/giveaway/news", owner, (req, res) => {
+  const news = giveaway.weekNews();
+  if (!news || news.id !== req.body.id) return toWinners(res, "Цей лист уже не на часі.");
+  if (newsMail.running || newsMail.sent().some((x) => x.id === news.id)) return toWinners(res, "Цей лист уже надіслано.");
+  if (newsMail.draft()?.id !== news.id) newsMail.setDraft({ ...giveaway.weekWords(news), id: news.id });
+  res.redirect(303, "/news-mail/preview");
+});
 app.post("/admin/giveaway/:id/remove", owner, (req, res) => {
   giveaway.removeWinner(req.params.id);
   toWinners(res);
 });
-app.post("/admin/giveaway/:id/preview", owner, (req, res) => res.set("Cache-Control", "no-store").send(giveaway.letter(req.body.certificate, SITE).html));
-app.post("/admin/giveaway/:id/send", owner, async (req, res) => toWinners(res, await giveaway.sendWinner(req.params.id, req.body.certificate, SITE)));
 // What the readers do on the site, in time order (Max, 2026-10-30), with the books' titles for book addresses.
 // What readers did (reader_log), for /admin/activity and, the last day of it, for Огляд.
 function activityFor(who, days) {

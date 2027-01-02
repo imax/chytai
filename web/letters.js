@@ -57,7 +57,8 @@ const LETTERS = [
     key: "summary", group: "auto", name: "Решта новин за день", when: "Листів про своє назбиралося понад 4 за день", vars: { news: "«3 новини»" },
     fields: [["subject", "Тема й заголовок", "Ще {news} для вас на Chytai"], ["text", "Текст", "Щоб не слати багато листів за день, решту зібрали в один."]],
   },
-  { key: "giveaway", group: "auto", name: "Переможцю розіграшу", when: "Надсилаєш його сам після розіграшу", file: "giveaway-mail.md", vars: { certificate: "код сертифіката", site: "адреса сайту" }, note: "Абзац «З кодом:» іде, коли код є, «Без коду:», коли його немає." },
+  { key: "giveaway", group: "auto", name: "Переможцю розіграшу", when: "Надсилаєш його сам після розіграшу", file: "giveaway-mail.md", vars: { certificate: "код сертифіката", site: "адреса сайту" }, must: "certificate" },
+  { key: "giveaway-week", group: "auto", name: "Розіграш триває", when: "Після розіграшу, усім. Надсилаєш його сам зі сторінки «Читачі»", file: "giveaway-week.md", vars: { winners: "переможці з посиланнями", draw: "«неділю, 10 січня, о 19:00»", ...READER } },
 ];
 const get = (key) => LETTERS.find((l) => l.key === key) || null;
 const fieldsOf = (l) => l.fields || [["subject", "Тема"], ["text", "Текст"]];
@@ -87,6 +88,7 @@ function read(l, body) {
     if (odd) return { error: `У полі «${label}» невідома вставка ${odd[0]}. Можна: ${Object.keys(l.vars).map((x) => `{${x}}`).join(", ")}.` };
     out[k] = v;
   }
+  if (l.must && !out.text.includes(`{${l.must}}`)) return { error: `У тексті немає {${l.must}}, без нього лист не має сенсу.` };
   return { words: out };
 }
 // Published: the same words as in the code are not kept, so a later change there is seen again.

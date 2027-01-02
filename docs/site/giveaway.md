@@ -1,16 +1,23 @@
-# Новорічний розіграш, /readcember (`web/giveaway.js`, `giveawayPage` in pages.js)
+# Щотижневий розіграш, /readcember (`web/giveaway.js`, `giveawayPage` in pages.js)
 
 Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature updates this file in the same commit.
 
-- Now, the second one (Max 2026-12-28: «повторимо акцію ще на тиждень»), key `week2027`: 28.12–3.01, 3 certificates, the
-  draw on Sunday 3.01 at 19:00. In: 5+ books that got their first rating or first review in these days (one with both
-  counts once). First reviews are the table `reviewed` (store.logReview, written since the deploy of 2026-12-28; an edit
-  adds nothing). Winners of `GIVEAWAY.past` are out, by mailbox, and stay on the page under the rules. To repeat: a new
-  `key`, days and `past` in `GIVEAWAY`, `PROMO.until` and the two leads in pages.js, giveaway.md, the og card's date
-  (listimage.js, raise its `v` in server.js). The rest below is about the first one, whose mechanics it shares.
-- The letter to all about the second week: «Окремий лист» on /admin/digest (`web/newsmail.js`, any one-off letter): Max edits
-  the text there (`web/newsmail.md` is only the first draft), looks at /news-mail/preview, sends it to himself, then to
-  everyone with the Friday letter on. Kind `news`; table `news_mail` keeps who got it, so nobody gets it twice.
+- Every week by itself since 2027-01-04 (Max 2027-01-02: «на постійній основі … я поки не планую зупиняти»): Monday to the
+  draw on Sunday 19:00 Kyiv, 3 certificates; nothing to change in the code. `roundOf(day)` gives a round's key
+  (`w<Monday>`; the first two are `ny2027`, `week2027`), days and words; the page, the rules ({from}, {to}, {past} in
+  giveaway.md), the green bar and the admin block take them from it. Ratings after Sunday's draw count for the next week.
+  In: 5+ books that got their first rating or first review in these days (one with both counts once). First reviews are
+  the table `reviewed` (store.logReview, since 2026-12-28; an edit adds nothing). The winners of the draw before sit out
+  one week, by mailbox, and stay on the page under the rules. «Зупинити» / «Продовжити» on /admin/readers (meta
+  `giveaway:last`): this week's draw is the last, then the bar goes and the page keeps its winners.
+- Sunday, on /admin/readers: Max picks the winners, pastes all the codes into one field (one a line, in the order of the
+  list; each row shows the code it will get) and sends every letter with one button. Who got which code stays in the row
+  (`giveaway_winners.certificate`; masked in /agent/sql, the table is not in the test DB). A letter that failed
+  keeps its code in the field for another try. Until all three letters are out the block stays on last week's round.
+- Monday, same page, «Лист усім»: «Переглянути лист» makes a draft of «Окремий лист» (`web/newsmail.js`) from the template
+  `giveaway-week` (/admin/mail, Max's words of 2026-12-28; {winners} and {draw} fill in) and opens its preview; only Max
+  sends it. Its id is `giveaway:<round>`, so a reader never gets the same one twice. Both templates are on /admin/mail.
+- Below: how the first one was built, whose mechanics it all shares.
 - Max 2026-12-14/16, reworked 2026-12-21 under his Threads post («тестовий розіграш»): 3 Yakaboo e-certificates of
   1000 ₴, the draw on Sunday 27.12 at 19:00 Kyiv (`GIVEAWAY.until`: the last day ends then). In: every reader who, from
   1 December, gave a first rating to 5+ books (table `rated`, a book whose FIRST `rated` row falls in the days and is
@@ -34,8 +41,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   the days and both counts: a block on /admin/readers. og card `giveaway` (letter r).
 - The draw is Max's own, by random number (2026-12-27): the block on /admin/readers numbers those who met the conditions
   (№). «Обрати» in a row, or a username / any address in the field, adds a winner (`giveaway_winners`; an address with no
-  account works too). In a winner's row: the certificate's code or link, «Переглянути», «Надіслати» (once; «прибрати»
-  and adding again allows another). The letter is `web/giveaway-mail.md`: paragraph «З кодом:» goes with a certificate,
-  «Без коду:» without. The certificate is never stored or logged; the table is left out of the test DB.
+  account works too). The letter is `web/giveaway-mail.md`, it always has the code (/admin/mail refuses words without
+  {certificate}).
   A winner whose letter is sent stands on /readcember by name with a link to the profile, in place of the card (Max
   2026-12-27); one with no account is not shown.

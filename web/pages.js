@@ -143,8 +143,9 @@ const NAV = [
 // `wide`: the image is a wide picture (a list's), shown big in a shared link.
 // A bar over every page while the giveaway runs, to its page (Max 2026-12-21: «плашку зверху, яка цей тиждень буде там
 // висіти і вести на сторінку»); gone by itself at the draw.
-const PROMO = { href: "/readcember", text: "Розігруємо сертифікати Yakaboo серед читачів", until: Date.parse("2027-01-03T17:00:00Z") };
-const promoBar = (path) => (Date.now() < PROMO.until && path !== PROMO.href && !/^\/(login|add|welcome|start|import)/.test(path) ? `<a class="promo-bar" href="${PROMO.href}" data-ev="promo">${PROMO.text}<span>Умови →</span></a>\n` : "");
+const PROMO = { href: "/readcember", text: "Розігруємо сертифікати Yakaboo серед читачів", on: () => false };
+const setPromo = (on) => (PROMO.on = on); // giveaway.open, from server.js
+const promoBar = (path) => (PROMO.on() && path !== PROMO.href && !/^\/(login|add|welcome|start|import)/.test(path) ? `<a class="promo-bar" href="${PROMO.href}" data-ev="promo">${PROMO.text}<span>Умови →</span></a>\n` : "");
 function layout({ title, body, user, path = "", description = "", q = "", home = false, canonical = "", image = "", imageSize = null, wide = false, og = "", noindex = false, jsonld = null, type = "website", join = true, brand = true }) {
   // og: our own 1200×630 picture for the link (listimage.js cardFile, Max 2026-12-02).
   if (og) (image = abs(og)), (imageSize = [1200, 630]), (wide = true);
@@ -3938,11 +3939,12 @@ ${past}`;
 // ---- The giveaway (giveaway.js, Max 2026-12-14/21): a short landing to share, no opt-in («без галочки … скороти
 // максимально»). A guest's card is the sign-in form (its next comes back here); a reader sees the status line and both
 // counts with where to do each. The rules are giveaway.md, folded.
-let giveawayRulesCache = { mtime: 0, html: "" };
+let giveawayRulesCache = { at: "", html: "" };
 function giveawayPage({ user, g, st, open, winners = [], past = [], stamp = "", google = false, og = "" }) {
   const file = path.join(__dirname, "giveaway.md");
-  const mtime = fs.statSync(file).mtimeMs;
-  if (mtime !== giveawayRulesCache.mtime) giveawayRulesCache = { mtime, html: marked.parse(fs.readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "")) };
+  const at = `${fs.statSync(file).mtimeMs} ${g.key}`;
+  const days = { from: g.fromText, to: g.toText, past: g.past?.text };
+  if (at !== giveawayRulesCache.at) giveawayRulesCache = { at, html: marked.parse(fs.readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "").replace(/\{(from|to|past)\}/g, (_, k) => days[k])) };
   const back = `/do${g.path}-join`;
   // Each row keeps its link even when done (Max 2026-12-21: «лінки на дії — додати, щоденник»).
   const row = (ok, what, have, need, href, link) => `<li class="${ok ? "ok" : ""}"><span class="gw-what">${what}</span><b>${have == null ? "…" : `${Math.min(have, need)} з ${need}`}</b><a class="text-link" href="${href}">${link}</a></li>`;
@@ -3967,9 +3969,9 @@ function giveawayPage({ user, g, st, open, winners = [], past = [], stamp = "", 
   <p class="kicker">Читай більше</p>
   <h1>Вигравай сертифікат 1000 грн від Yakaboo</h1>
   ${user // a signed-in reader gets the short line (Max 2026-12-21), a guest Max's full text
-    ? `<p class="lead">Оцініть цього тижня 5 прочитаних книжок або напишіть про них відгуки. Розіграш у неділю, 3 січня, о 19:00.</p>`
+    ? `<p class="lead">Оцініть цього тижня 5 прочитаних книжок або напишіть про них відгуки. Розіграш ${g.drawText}.</p>`
     : `<div class="gw-text"><p><b>Умови:</b><br>Створіть профіль Chytai, додайте пʼять або більше книжок з оцінками чи відгуками. Все!</p>
-  <p>Розіграш в неділю, 3-го січня о 19:00.</p></div>`}
+  <p>Розіграш в неділю, ${g.toText.replace(" ", "-го ")} о 19:00.</p></div>`}
   <div class="draw-card gw-card" id="me">${card}</div>
   <section class="gw-rules" id="rules"><h2>Правила розіграшу</h2><div class="prose">${giveawayRulesCache.html}</div></section>
   ${past.length ? `<section class="gw-rules"><h2>Переможці ${g.past.text}</h2>${names(past)}</section>` : ""}
@@ -5151,5 +5153,5 @@ module.exports = {
   addPage, addReviewPage, addFindResults, addPageResult, ukFindPage,
   layout, noteGo, bookPage, bookEditPage, russianPage, editPage, libraryPage, readersPage, readPage, genrePage, genreTrialPage, langTrialPage, origTrialPage, catalogAdminPage, aiPassPage, publishersPage, publisherPage, publisherFavouritesPage, searchPage, searchResults, authorPage,
   loginPage, codePage, signupPage, settingsPage, privacyPage, macPage, androidPage, macBackPage, updatesPage, marketPage, projectsPage, drawPage, DRAW_PATH, giveawayPage, messagePage, digestPage, followMailPage, helpfulMailPage, wantMailPage, tipMailPage, importPage, importPreviewPage, importDonePage,
-  GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote,
+  GENRES, esc, mdHtml, byline, STATUS, COPY, inline, isUk, setTitleLinks, setAuthorLinks, setThumbs, setStats, setReadersWithNote, setPromo,
 };

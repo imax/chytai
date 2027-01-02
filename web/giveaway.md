@@ -1,6 +1,6 @@
-<!-- The rules of the giveaway (giveaway.js, /readcember). Max's text: change only what he asks. 2026-12-21: dictated by Max point by point, five points. 2026-12-28: repeated for a week, only dates and conditions changed. -->
-1. Розігруємо три сертифікати Yakaboo на 1000 грн для читачів Chytai. Акція діє з 28 грудня по 3 січня, рахуються нові оцінки й відгуки за ці дні. Розіграш 3 січня о 19:00.
-2. Одна людина — один акаунт; кілька акаунтів на одну пошту і тимчасові пошти участі не беруть. Переможці розіграшу 27 грудня цього разу теж.
+<!-- The rules of the giveaway (giveaway.js, /readcember). Max's text: change only what he asks. 2026-12-21: dictated by Max point by point, five points. 2026-12-28: repeated for a week, only dates and conditions changed. 2027-01-02: every week, the dates fill themselves in. -->
+1. Розігруємо три сертифікати Yakaboo на 1000 грн для читачів Chytai. Акція діє з {from} по {to}, рахуються нові оцінки й відгуки за ці дні. Розіграш {to} о 19:00.
+2. Одна людина — один акаунт; кілька акаунтів на одну пошту і тимчасові пошти участі не беруть. Переможці розіграшу {past} цього разу теж.
 3. Оцінюйте лише книжки, які справді прочитали. Акаунт із вигаданими оцінками знімаємо з розіграшу.
 4. Призи — електронні сертифікати Yakaboo номіналом 1000 гривень. На гроші не обмінюються.
 5. Переможців обираємо випадково. Сертифікат надсилаємо на пошту акаунта. Список переможців публікуємо на цій сторінці.

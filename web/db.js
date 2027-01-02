@@ -87,8 +87,8 @@ CREATE TABLE IF NOT EXISTS reviewed (reader TEXT NOT NULL, book TEXT NOT NULL, a
 CREATE TABLE IF NOT EXISTS draws (week TEXT PRIMARY KEY, data TEXT NOT NULL);
 -- Who pressed «Беру участь» in a one-off giveaway (giveaway.js; the New Year one of 2026-12, Max 2026-12-14).
 CREATE TABLE IF NOT EXISTS giveaway (key TEXT NOT NULL, reader TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (key, reader));
--- Who won it, picked by hand on /admin/readers (Max 2026-12-27): a reader, or only an address. The certificate itself is never stored.
-CREATE TABLE IF NOT EXISTS giveaway_winners (id INTEGER PRIMARY KEY, key TEXT NOT NULL, reader TEXT, email TEXT NOT NULL, added TEXT NOT NULL, sent TEXT, UNIQUE (key, email));
+-- Who won it, picked by hand on /admin/readers (Max 2026-12-27): a reader, or only an address. certificate: the code sent to them (Max 2027-01-02: «ти його не показуєш»).
+CREATE TABLE IF NOT EXISTS giveaway_winners (id INTEGER PRIMARY KEY, key TEXT NOT NULL, reader TEXT, email TEXT NOT NULL, added TEXT NOT NULL, sent TEXT, certificate TEXT, UNIQUE (key, email));
 CREATE TABLE IF NOT EXISTS book_queue (id TEXT PRIMARY KEY, source TEXT NOT NULL, added TEXT NOT NULL, done TEXT, steps TEXT NOT NULL DEFAULT '{}', cost REAL NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS book_queue_done ON book_queue (done, added);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5 (id UNINDEXED, title, alt, author, series, extra, tokenize = 'unicode61 remove_diacritics 2');
@@ -103,6 +103,7 @@ function open(dataDir) {
   db.exec("PRAGMA busy_timeout = 10000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;"); // the wait first: switching to WAL locks too
   db.exec(SCHEMA);
   // A reader's file's language and whether its title is only the file's name (readerbooks.js, 2026-11-10).
+  if (!db.prepare("PRAGMA table_info(giveaway_winners)").all().some((c) => c.name === "certificate")) db.exec("ALTER TABLE giveaway_winners ADD COLUMN certificate TEXT");
   if (!db.prepare("PRAGMA table_info(reader_files)").all().some((c) => c.name === "lang")) db.exec("ALTER TABLE reader_files ADD COLUMN lang TEXT NOT NULL DEFAULT ''; ALTER TABLE reader_files ADD COLUMN from_name INTEGER NOT NULL DEFAULT 0");
   // The blocks seen on an opened page, «,acts,where,» (Max 2026-12-28).
   if (!db.prepare("PRAGMA table_info(page_views)").all().some((c) => c.name === "blocks")) db.exec("ALTER TABLE page_views ADD COLUMN blocks TEXT NOT NULL DEFAULT ''");

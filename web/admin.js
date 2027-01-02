@@ -1182,33 +1182,71 @@ const readerRow = (r) => `<tr${r.owner ? ' class="owner"' : ""}>
 const PAGE = 50;
 // The giveaway (giveaway.js, Max 2026-12-14/21, no opt-in): every reader with a rating in its days, both counts, those who met the
 // conditions first; null = the reader didn't answer the diary counts.
-const GW_WHY = { owner: "організатор", "no mail": "без пошти", "throwaway mail": "тимчасова пошта", "same mailbox": "та сама пошта, що в іншого", won: "переможець 27 грудня" };
+const GW_WHY = { owner: "організатор", "no mail": "без пошти", "throwaway mail": "тимчасова пошта", "same mailbox": "та сама пошта, що в іншого" };
+const gwWho = (w) => `<b>${w.reader ? `<a href="/@${esc(w.reader.username)}">${esc(w.reader.name)}</a>` : esc(w.email)}</b>${w.reader ? ` <span class="muted">${esc(w.email)}</span>` : ""}`;
+const gwSent = (w) => (w.sent ? ` · код <b>${w.certificate ? esc(w.certificate) : "не записано"}</b> · надіслано ${new Date(w.sent).toLocaleString("uk-UA", { timeZone: "Europe/Kyiv", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "");
 // Max draws by random number himself (2026-12-27): № is the place among those who met the conditions; «Обрати» or the
-// field puts a winner on the list, and each one's letter goes from its row.
+// field puts a winner on the list. Then all the codes go into one field (Max 2027-01-02), each winner's row shows the
+// code meant for them as he types, and one button sends every letter.
 function winnersBlock(winners, err) {
-  const row = (w) => `<li><p><b>${w.reader ? `<a href="/@${esc(w.reader.username)}">${esc(w.reader.name)}</a>` : esc(w.email)}</b>${w.reader ? ` <span class="muted">${esc(w.email)}</span>` : ""}${w.sent ? ` · надіслано ${new Date(w.sent).toLocaleString("uk-UA", { timeZone: "Europe/Kyiv", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""} · <button class="text-link small muted" form="gw-del-${w.id}">прибрати</button></p>
-<form method="post" action="/admin/giveaway/${w.id}/remove" id="gw-del-${w.id}" onsubmit="return confirm('Прибрати зі списку переможців?')"></form>
-${w.sent ? "" : `<form method="post" action="/admin/giveaway/${w.id}/send" class="gw-send"><input name="certificate" placeholder="код або посилання на сертифікат" autocomplete="off" aria-label="Сертифікат"><button class="btn small" formaction="/admin/giveaway/${w.id}/preview" formtarget="_blank">Переглянути</button><button class="btn small primary" onclick="return confirm(this.form.certificate.value.trim() ? 'Надіслати лист на ${esc(w.email.replace(/['\\]/g, ""))}?' : 'Коду немає: у листі буде, що сертифікат прийде окремо. Надіслати?')">Надіслати</button></form>`}</li>`;
+  const wait = winners.filter((w) => !w.sent);
+  const row = (w) => `<li><p>${gwWho(w)}${w.sent ? gwSent(w) : ` · <span data-code="${w.id}">без коду</span>`} · <button class="text-link small muted" form="gw-del-${w.id}">прибрати</button></p>
+<form method="post" action="/admin/giveaway/${w.id}/remove" id="gw-del-${w.id}" onsubmit="return confirm('Прибрати зі списку переможців?${w.sent ? " Код теж зникне." : ""}')"></form></li>`;
+  const send = wait.length
+    ? `<form method="post" action="/admin/giveaway/send" class="gw-codes" id="gw-codes"><input type="hidden" name="ids" value="${wait.map((w) => w.id).join()}">
+<label>Коди сертифікатів, кожен з нового рядка<textarea name="codes" rows="${Math.max(3, wait.length)}" required autocomplete="off" spellcheck="false">${esc(wait.map((w) => w.certificate).filter(Boolean).join("\n"))}</textarea></label>
+<p class="actions"><button class="btn small primary">Надіслати</button> <a class="text-link small" href="/admin/mail/giveaway">Текст листа</a></p></form>
+<script>(() => {
+  const codesOf = ${require("./giveaway").codesOf};
+  const form = document.getElementById("gw-codes"), ids = form.ids.value.split(",");
+  const show = () => {
+    const codes = codesOf(form.codes.value, ids.length);
+    ids.forEach((id, i) => { const s = document.querySelector('[data-code="' + id + '"]'); s.textContent = codes[i] ? "отримає " + codes[i] : "без коду"; });
+    return codes.length;
+  };
+  form.codes.addEventListener("input", show);
+  form.addEventListener("submit", (e) => {
+    const n = show();
+    if (n !== ids.length) { e.preventDefault(); alert("Переможців без листа: " + ids.length + ", а кодів: " + n + "."); }
+    else if (new Set(codesOf(form.codes.value, n)).size !== n) { e.preventDefault(); alert("Один код вставлено двічі."); }
+    else if (!confirm("Надіслати листи з кодами? Переможців: " + n)) e.preventDefault();
+    else form.querySelector("button").disabled = true;
+  });
+  show();
+})();</script>`
+    : "";
   return `<h3 id="winners">Переможці</h3>
 <p class="muted small">Ім'я з'явиться на сторінці розіграшу, щойно лист надіслано.</p>
 ${err ? `<p class="gw-err">${esc(err)}</p>` : ""}
 ${winners.length ? `<ul class="gw-winners">${winners.map(row).join("")}</ul>` : ""}
-<form method="post" action="/admin/giveaway/add" class="gw-send"><input name="who" required placeholder="нікнейм або пошта" autocomplete="off" autocapitalize="off" aria-label="Нікнейм або пошта переможця"><button class="btn small">Додати</button></form>`;
+<form method="post" action="/admin/giveaway/add" class="gw-send"><input name="who" required placeholder="нікнейм або пошта" autocomplete="off" autocapitalize="off" aria-label="Нікнейм або пошта переможця"><button class="btn small">Додати</button></form>
+${send}`;
 }
-function giveawayBlock(list, g, winners = [], err = "") {
-  if (!list || !g) return "";
+// The letter to everyone about the last winners and the next draw: made from the template, sent from its preview.
+function gwNews(n) {
+  if (!n) return "";
+  const ask = !n.ready && n.other ? ` onsubmit="return confirm('Чернетка в «Окремому листі» зникне. Продовжити?')"` : "";
+  return `<h3>Лист усім</h3>
+<p class="muted small">Переможці ${n.round.toText} і наступний розіграш ${n.next.toText}.</p>
+${n.sent ? `<p class="small">Надіслано ${short(n.sent)}.</p>` : `<form method="post" action="/admin/giveaway/news"${ask}><input type="hidden" name="id" value="${esc(n.id)}"><button class="btn small">Переглянути лист</button> <a class="text-link small" href="/admin/mail/giveaway-week">Шаблон</a></form>`}`;
+}
+function giveawayBlock({ list, g, winners, history, err, now, stopped, news }) {
   const done = list.filter((x) => x.done).length;
   const won = new Set(winners.map((w) => w.reader?.id).filter(Boolean));
   const cell = (have, need) => (have == null ? `<span class="muted">?</span>` : have >= need ? `${have} ✓` : `${have} з ${need}`);
-  return `<section class="gw-admin"><h2>Розіграш</h2>
+  const why = (x) => (x.why === "won" ? `переможець ${g.past?.text}` : GW_WHY[x.why] || esc(x.why));
+  return `<section class="gw-admin"><h2>Розіграш ${g.toText}</h2>
 <p class="sub">З новими оцінками чи відгуками від ${g.fromText}: ${list.length} · виконали умови ${done} · <a href="${g.path}">${g.path}</a></p>
+<form method="post" action="/admin/giveaway/stop" class="small"${stopped ? "" : ` onsubmit="return confirm('Розіграш ${now.toText} буде останнім. Зупинити?')"`}><input type="hidden" name="on" value="${stopped ? 0 : 1}"><span class="muted">${stopped ? `Зупинено, останній розіграш ${now.toText}.` : "Повторюється щотижня."}</span> <button class="text-link">${stopped ? "Продовжити" : `Зупинити після ${now.toText}`}</button></form>
 ${winnersBlock(winners, err)}
-${list.length ? `<details${list.length <= 30 ? " open" : ""}><summary>Читачі</summary><div class="tbl"><table class="readers">
+${gwNews(news)}
+${history.length ? `<details><summary>Минулі переможці</summary>${history.map((h) => `<h3>${h.round.toText}</h3><ul class="gw-winners">${h.winners.map((w) => `<li><p>${gwWho(w)}${gwSent(w)}</p></li>`).join("")}</ul>`).join("")}</details>` : ""}
+${list.length ? `<details${list.length <= 30 || winners.length < g.prizes ? " open" : ""}><summary>Читачі</summary><div class="tbl"><table class="readers">
 <thead><tr><th>№</th><th class="who">Читач</th><th>Книжки</th>${g.needDiary ? "<th>Щоденник</th>" : ""}<th>Умови</th><th></th></tr></thead>
-<tbody>${list.map((x, i) => `<tr><td>${x.done ? i + 1 : ""}</td><th class="who"><a href="/@${esc(x.reader.username)}">${esc(x.reader.name)}</a> <span class="muted">@${esc(x.reader.username)}</span></th><td>${cell(x.rated, g.needRated)}</td>${g.needDiary ? `<td>${cell(x.diary, g.needDiary)}</td>` : ""}<td>${x.why ? `<span class="muted">${GW_WHY[x.why] || esc(x.why)}</span>` : x.done ? "так" : "ще ні"}</td><td>${!x.done ? "" : won.has(x.reader.id) ? "переможець" : `<form method="post" action="/admin/giveaway/add"><input type="hidden" name="who" value="@${esc(x.reader.username)}"><button class="text-link">Обрати</button></form>`}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
+<tbody>${list.map((x, i) => `<tr><td>${x.done ? i + 1 : ""}</td><th class="who"><a href="/@${esc(x.reader.username)}">${esc(x.reader.name)}</a> <span class="muted">@${esc(x.reader.username)}</span></th><td>${cell(x.rated, g.needRated)}</td>${g.needDiary ? `<td>${cell(x.diary, g.needDiary)}</td>` : ""}<td>${x.why ? `<span class="muted">${why(x)}</span>` : x.done ? "так" : "ще ні"}</td><td>${!x.done ? "" : won.has(x.reader.id) ? "переможець" : `<form method="post" action="/admin/giveaway/add"><input type="hidden" name="who" value="@${esc(x.reader.username)}"><button class="text-link">Обрати</button></form>`}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
 </section>`;
 }
-function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created", page = 1, giveaway = null, g = null, winners = [], giveawayErr = "" }) {
+function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created", page = 1, gw = null }) {
   const SORTS = { last: (a, b) => (b.last || "").localeCompare(a.last || "") || a.created.localeCompare(b.created), books: (a, b) => b.books - a.books || a.created.localeCompare(b.created), created: (a, b) => b.created.localeCompare(a.created), days: (a, b) => b.days - a.days || b.created.localeCompare(a.created) };
   if (!SORTS[sort]) sort = "created";
   min = [0, 1, 10].includes(min) ? min : 0;
@@ -1223,7 +1261,7 @@ function readersPage({ user, stats: s, layout, q = "", min = 0, sort = "created"
   const pager = pages > 1 ? `<p class="filter pager">${[...Array(pages)].map((_, i) => (i + 1 === page ? `<b>${i + 1}</b>` : `<a href="${url({ p: i + 1 })}">${i + 1}</a>`)).join(" ")}</p>` : "";
   const body = `<section class="admin">
 <section class="page-head"><div><h1>Читачі</h1><p class="sub">«Днів» — скільки різних днів читач був на сайті після реєстрації. Заголовки сортують таблицю.</p></div></section>
-${giveawayBlock(giveaway, g, winners, giveawayErr)}
+${gw ? giveawayBlock(gw) : ""}
 <form class="find admin-find" action="/admin/readers" role="search"><input type="search" name="q" value="${esc(q)}" placeholder="ім'я, нікнейм або пошта" autocomplete="off" aria-label="Пошук читача">${min ? `<input type="hidden" name="books" value="${min}">` : ""}${sort !== "created" ? `<input type="hidden" name="sort" value="${sort}">` : ""}</form>
 <p class="filter">${filters}${q ? ` · знайдено ${all.length} <a href="${url({ query: "" })}">скинути пошук</a>` : ""}</p>
 ${pager}
