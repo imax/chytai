@@ -27,7 +27,7 @@ class CarTest {
 
   private fun <T> wait(f: () -> ListenableFuture<T>): T = main(f).get(40, TimeUnit.SECONDS)
 
-  private fun say(s: String) = Log.i("CARTEST", s)
+  private fun say(s: String) { Log.i("CARTEST", s) }
 
   private fun state(b: MediaBrowser) = main {
     "${b.currentMediaItem?.mediaId} | ${b.mediaMetadata.title} | ${b.mediaMetadata.artist} | playing=${b.isPlaying} state=${b.playbackState} ${b.currentPosition}/${b.duration} items=${b.mediaItemCount} err=${b.playerError?.errorCodeName}"
