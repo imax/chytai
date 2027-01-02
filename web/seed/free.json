@@ -1662,5 +1662,55 @@
     ],
     "wanted": true,
     "source": "https://uk.wikisource.org/wiki/%D0%9F%D0%BE%D0%B7%D0%B0_%D0%BC%D0%B5%D0%B6%D0%B0%D0%BC%D0%B8_%D0%B1%D0%BE%D0%BB%D1%8E"
+  },
+  {
+    "name": "ouida-under-two-flags.epub",
+    "title": "Under Two Flags",
+    "authors": "Ouida",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/3465"
+  },
+  {
+    "name": "yeats-the-celtic-twilight.epub",
+    "title": "The Celtic Twilight",
+    "authors": "William Butler Yeats",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/10459"
+  },
+  {
+    "name": "bain-a-syrup-of-the-bees.epub",
+    "title": "A Syrup of the Bees",
+    "authors": "F. W. Bain",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/35928"
+  },
+  {
+    "name": "anderson-the-triumph-of-the-egg.epub",
+    "title": "The Triumph of the Egg",
+    "authors": "Sherwood Anderson",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/7048"
+  },
+  {
+    "name": "anderson-winesburg-ohio.epub",
+    "title": "Winesburg, Ohio",
+    "authors": "Sherwood Anderson",
+    "tags": [
+      "Англійською"
+    ],
+    "wanted": true,
+    "source": "https://www.gutenberg.org/ebooks/416"
   }
 ]
