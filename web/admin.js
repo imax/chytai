@@ -410,6 +410,7 @@ class Admin {
     const accept = req.headers.accept || "";
     if (accept && !accept.includes("text/html")) return;
     const p = req.path || "";
+    if (p.startsWith("/vid/")) return; // a blogger's short address: counted on the page it leads to
     if (p.startsWith("/api/") || p === "/refresh-status" || p === "/admin" || p.startsWith("/admin/") || p.includes(".") || p === "/mcp" || p.startsWith("/oauth/")) return;
     if (!human(req) || this.crawler(req, readerId) || /prefetch|prerender/i.test(req.headers["sec-purpose"] || req.headers.purpose || "")) return;
     try {

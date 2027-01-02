@@ -15,6 +15,11 @@ What it showed:
 - Fly's processor allowance (`fly_instance_cpu_balance`: 2,000 core-seconds, earns 0.25 a second) fell from 2,000 to 215 on
   29.12 at ×1. Empty = the whole machine gets a quarter of a core. A longer or bigger surge needs the jobs paused.
 
+The link: give each blogger their own short address, `chytai.org.ua/vid/<nick>` (Latin letters, digits, `_`, `-`; nothing to
+set up). `/vid/<nick>/@shelf` or `/vid/<nick>/book/…` opens that page instead of the homepage. Visits and sign-ups then
+stand under the nick in «Звідки приходять» (`arrivals.source`, `readers.came`). The ad of 29.12.2026 went out with a bare
+chytai.org.ua, so its sign-ups read «Напряму».
+
 The day before:
 1. Claude: enough left of the month's spend limit (Console → Limits; it ran out on 29.12 at 11:04). Only Max sees it.
 2. Google Books: the day's quota (Google Cloud → Books API → Quotas; it resets at midnight Pacific, 10:00 Kyiv).

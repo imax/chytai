@@ -2057,6 +2057,12 @@ app.get(GIVEAWAY.path, async (req, res) => {
 // No opt-in since 2026-12-21 (Max: «без галочки»): the old sign-in return address just comes back here.
 app.get(`/do${GIVEAWAY.path}-join`, (req, res) => res.redirect(`${GIVEAWAY.path}#me`));
 app.get("/reader", (_req, res) => res.redirect(302, `${READER_URL}/`)); // shortcut to the reader (Max 2026-10-22)
+// A blogger's own short address, for an ad (2027-01-02; docs/ops/ad-day.md): /vid/<nick> opens the homepage and
+// /vid/<nick>/@shelf any page of ours, with the nick as the source in «Звідки приходять». Any nick works, no list.
+app.get(/^\/vid\/([a-z0-9_-]{2,40})(\/.*)?$/i, (req, res) => {
+  const to = safeNext(req.params[1]) || "/";
+  res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }).redirect(302, `${encodeURI(to)}?utm_source=${req.params[0].toLowerCase()}`);
+});
 // The Mac app (mac/ in the repo); its DMG lives in GitHub Releases (.github/workflows/mac.yml).
 app.get("/mac", (req, res) => res.send(pages.macPage({ user: req.user })));
 // The Android app: a test APK from GitHub (Max, 2026-11-04) with how to install it, until it is in Google Play.
