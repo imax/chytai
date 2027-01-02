@@ -485,7 +485,7 @@
   // card) the last VIEW_MAX.
   const VIEW_MAX = 150;
   const VIEW_DAYS = 60;
-  const CORE = /^\/api\/(want|want\/shelf|want\/libraries|shelves|scratch|scratch\/topics|mentions|journey|diary|community|search\/notes)$/;
+  const CORE = /^\/api\/(want|want\/shelf|want\/libraries|shelves|scratch|scratch\/topics|mentions|journey|diary|community|search\/notes|search\/explanations)$/;
   let me = "";
   kvGet("me").then((v) => (me = me || v || ""));
   let views = null; // url -> when kept
@@ -1813,6 +1813,8 @@
     paperGuide: async (title, author, book = "") => (await api("GET", `/api/guide?${new URLSearchParams({ ...(book ? { book } : { paper: "1" }), title, author: author || "" })}`)).json(),
     // The search page with nothing typed: every note, the newest first (a part kept on the device).
     searchNotes: () => viewed("/api/search/notes"),
+    // «Нотатки» → «Пояснення»: the first ones are kept on the device, a search, a book and «Ще» need the net.
+    explanations: async ({ q = "", book = "", n = 30 } = {}) => (!q && !book && n === 30 ? viewed("/api/search/explanations") : (await api("GET", `/api/search/explanations?${new URLSearchParams({ q, book, n })}`)).json()),
     // «За змістом»: { hits } or { capped }.
     searchMeaning: async (q, books) => (await api("POST", "/api/search/meaning", { q, books })).json(),
     catalogFind: async (q) => (await api("GET", `/api/find?${new URLSearchParams({ q })}`)).json(),

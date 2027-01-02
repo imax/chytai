@@ -91,6 +91,8 @@ function open(dataDir) {
     noteTimes: db.prepare("SELECT acct, json_extract(value, '$.createdAt') AS at FROM items WHERE kind = 'notes'"),
     // «Розмови»: every kept talk of a reader without its text, the last question only.
     talks: db.prepare("SELECT kind, book, id, coalesce(json_extract(value, '$.at'), json_extract(value, '$.createdAt')) AS at, json_array_length(value, '$.turns') AS turns, json_extract(value, '$.turns[#-1].q') AS q, json_extract(value, '$.sel') AS sel, json_extract(value, '$.mode') AS mode FROM items WHERE acct = ? AND kind IN ('chats', 'paperChats', 'talks')"),
+    // «Нотатки» → «Пояснення»: every kept explanation with its answers, without what was sent to Claude (most of the bytes).
+    explained: db.prepare("SELECT kind, book, id, coalesce(json_extract(value, '$.at'), json_extract(value, '$.createdAt'), 0) AS at, json_extract(value, '$.sel') AS sel, json_extract(value, '$.chapter') AS chapter, json_extract(value, '$.page') AS page, json_extract(value, '$.imgFile') AS img, json_extract(value, '$.turns') AS turns FROM items WHERE acct = ? AND kind IN ('chats', 'paperChats') AND coalesce(json_extract(value, '$.mode'), '') <> 'translate' ORDER BY at DESC"),
     chatCounts: db.prepare("SELECT acct, kind, book, count(*) AS n FROM items WHERE kind IN ('chats', 'paperChats') GROUP BY acct, kind, book"),
   };
   const tx = (fn) => {
@@ -207,6 +209,9 @@ function open(dataDir) {
     // «Розмови» (GET /api/talks): one small row per talk, the last question and no answers.
     talks(acct) {
       return q.talks.all(acct);
+    },
+    explained(acct) {
+      return q.explained.all(acct);
     },
     // Every reader's kept explanations counted per book, without their text (readers.js: which books have enough).
     chatCounts() {

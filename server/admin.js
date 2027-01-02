@@ -67,6 +67,7 @@ const FEATURES = [
   ["Пошук: стіна нотаток (проба)", { use: ["act-wall-note", "act-wall-book", "act-wall-more"] }],
   ["Нотатки: видалили (з 27.12)", { use: ["act-note-del"] }],
   ["Нотатки: повернули видалену (з 27.12)", { use: ["act-note-undo"] }],
+  ["Нотатки: пояснення (з 02.01)", { use: ["act-notes-tab", "act-exp-open", "act-exp-go", "act-exp-copy", "act-exp-more"] }],
   ["Нотатки: скопіювали (з 27.12)", { use: ["act-wall-copy", "act-note-copy"] }],
   ["Нотатки: зберегли", { use: ["sel-note", "sel-mark-note", "note-add"] }],
   ["Нотатки: відкрили список", { use: ["btn-notes", "tab-notes"] }],

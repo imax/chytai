@@ -99,7 +99,8 @@ window.Mentions = (() => {
       } catch {}
       const [author, title] = target.split("|");
       window.ReadingTime?.count("mention-link");
-      open({ title: unquote(title || a.textContent), author: (author || "").trim(), src: here(), here: true }, `Згадано в ${source()} · пояснення`);
+      const card = a.closest("[data-exp-book]")?.dataset; // «Нотатки» → «Пояснення»: the card's own book, none is open
+      open({ title: unquote(title || a.textContent), author: (author || "").trim(), src: card ? card.expBook : here(), here: !card }, `Згадано в ${card ? `«${card.expTitle}»` : source()} · пояснення`);
     },
     true,
   );

@@ -22,7 +22,7 @@ const { bookLanguage, epubSample } = require("./language");
 const { createProtected } = require("./protected");
 const paper = require("./paper");
 const storage = require("./storage");
-const { searchReader, searchMeaning } = require("./search");
+const { searchReader, searchMeaning, words: searchWords, fold: searchFold } = require("./search");
 const { landingPage: renderLanding, PICTURES: LANDING_PICTURES } = require("./landing");
 
 const ROOT = path.join(__dirname, "..");
@@ -2219,6 +2219,31 @@ api.get("/search/notes", (req, res) => {
   }
   out.sort((x, y) => y.at - x.at);
   res.json({ notes: out.slice(0, 3000) });
+});
+// «Нотатки» → «Пояснення» (Max 2027-01-02): every kept explanation and question of the reader's books, the newest first,
+// whole, `n` at a time; `book` and `q` narrow them. `books`: book → how many fit `q`. Translations stay out.
+const EXPLAINED_MAX = 600; // sent at once, after many «Ще»
+api.get("/search/explanations", guestsCannot("Без входу пояснень немає."), (req, res) => {
+  const ws = searchWords(String(req.query.q || "").slice(0, 200));
+  const book = String(req.query.book || "");
+  const max = Math.min(EXPLAINED_MAX, Math.max(1, Number(req.query.n) || 30));
+  const books = {};
+  const items = [];
+  for (const r of store.items.explained(req.acct)) {
+    if (!r.turns || r.turns === "[]") continue;
+    if (ws.length) {
+      const text = searchFold(`${r.sel || ""} ${r.chapter || ""} ${r.turns}`);
+      if (!ws.every((w) => text.includes(w))) continue;
+    }
+    books[r.book] = (books[r.book] || 0) + 1;
+    if ((book && r.book !== book) || items.length >= max) continue;
+    items.push({
+      kind: r.kind === "paperChats" ? "paperChat" : "chat", book: r.book, id: r.id, at: r.at, sel: r.sel || "",
+      where: r.page ? `стор. ${r.page}` : r.chapter || "", img: r.img ? `/api/paper/${encodeURIComponent(r.book)}/chats/${r.id}/img` : "",
+      turns: JSON.parse(r.turns).map((t) => ({ q: String(t?.q || ""), a: String(t?.a || "") })),
+    });
+  }
+  res.json({ books, items });
 });
 // «За змістом»: the words are in no note, so Haiku looks for the meaning among the notes and the explanations
 // (server/search.js searchMeaning). 30 a reader a day, 300 for all, Max none; stats day `meaning`.

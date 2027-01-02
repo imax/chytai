@@ -381,7 +381,7 @@
     if (next === "journey") window.Diary.enter();
     if (next === "folder") foldSort = "";
     if (next === "news") loadNews(), newsDone();
-    if (next === "notes") (notesBook = ""), (notesLimit = 60), loadNotes();
+    if (next === "notes") (notesBook = ""), (notesLimit = 60), (expN = EXP_STEP), (expAsked = ""), expOpen.clear(), loadNotes(), (exp = null); // asked again: new ones since
     if (page === "home" && next !== "home") newsLeft();
     if (next === "scratch" || next === "mentions") window.Scratch.enter(next);
     if (next === "want" && page !== "want") window.Want?.enter?.();
@@ -729,8 +729,91 @@
     if (!notesAll) return loadNotes(), `<section class="r-notesp"><h1 class="r-jh">Нотатки</h1><p class="r-empty"><span class="spinner"></span></p></section>`;
     const mine = new Set(books.map((b) => b.path));
     const n = notesAll.filter((x) => mine.has(x.book)).length;
+    if (!exp) loadExp();
+    const total = Object.entries(expBooks).reduce((s, [p, k]) => s + (mine.has(p) ? k : 0), 0);
+    const on = total && (notesTab === "exp" || (!notesTab && !n)) ? "exp" : "notes";
+    const tab = (k, label, m) => `<button type="button" data-act="notes-tab" data-k="${k}"${on === k ? ' class="on"' : ""}>${label} <span>${m}</span></button>`;
+    const tabs = total ? `<div class="nx-tabs">${tab("notes", "Нотатки", n)}${tab("exp", "Пояснення", total)}</div>` : "";
+    if (on === "exp") return `<section class="r-notesp"><h1 class="r-jh">Нотатки</h1>${tabs}${qField("notes", total, "Шукати в поясненнях")}<div class="r-pgq-body">${expHtml(books)}</div></section>`;
     const body = n ? wallHtml(books, true) || `<p class="r-empty">Нічого.</p>` : `<p class="r-empty">Виділіть речення в книжці й натисніть «В нотатки». Усі нотатки будуть тут.</p>`;
-    return `<section class="r-notesp"><h1 class="r-jh">Нотатки</h1>${qField("notes", n, "Шукати в нотатках")}<div class="r-pgq-body">${body}</div></section>`;
+    return `<section class="r-notesp"><h1 class="r-jh">Нотатки</h1>${tabs}${qField("notes", n, "Шукати в нотатках")}<div class="r-pgq-body">${body}</div></section>`;
+  }
+  // Its tab «Пояснення» (Max 2027-01-02: «Зараз єдиний спосіб подивитися пояснення… це відкрити саме інтерфейс читалки»,
+  // he takes screenshots of them): every kept explanation and question, e-books and paper ones, the newest first
+  // (GET /api/search/explanations, 30 at a time; the server searches and narrows to a book). A tap unfolds one whole.
+  const EXP_STEP = 30;
+  let notesTab = ""; // "notes" | "exp"; "" = notes, or explanations when there is no note
+  let exp = null; // what came last: { books, items, ask }
+  let expBooks = {}; // book → how many, with no search
+  let expN = EXP_STEP;
+  let expAsked = "";
+  let expTimer = 0;
+  const expOpen = new Set(); // unfolded ones' ids
+  const expAsk = () => JSON.stringify([norm(pageQ.notes), notesBook, expN]);
+  function loadExp(wait = 0) {
+    const ask = expAsk();
+    if (settings.guest || !window.reader.explanations || expAsked === ask) return;
+    expAsked = ask;
+    clearTimeout(expTimer);
+    const [q, book, n] = JSON.parse(ask);
+    expTimer = setTimeout(() => {
+      window.reader.explanations({ q, book, n })
+        .then((d) => {
+          if (!Array.isArray(d?.items)) throw new TypeError("no list");
+          if (!q) expBooks = d.books;
+          if (expAsked === ask) exp = { ...d, ask };
+        })
+        .catch(() => expAsked === ask && ((exp = { books: {}, items: [], ask, failed: true }), (expAsked = "")))
+        .finally(() => page === "notes" && isOpen() && renderHome());
+    }, wait);
+  }
+  function expCard(x, b) {
+    const open = expOpen.has(x.id);
+    const first = x.turns[0] || {};
+    const head = x.sel || first.q;
+    const short = (a) => (window.Mentions?.plain(shortQuotes(a)) ?? a).replace(/[*_#>`]/g, "").slice(0, 400);
+    const turns = open
+      ? x.turns.map((t, i) => `${t.q && (i || x.sel) ? `<div class="r-exp-q">${esc(t.q)}</div>` : ""}<div class="r-exp-a answer">${md(shortQuotes(t.a), x.id)}</div>`).join("")
+      : `${first.q && x.sel ? `<div class="r-exp-q">${esc(first.q)}</div>` : ""}<div class="r-exp-a short">${esc(short(first.a))}</div>`;
+    return `<article class="r-exp${open ? " open" : ""}" data-exp="${esc(x.id)}" data-exp-book="${esc(x.book)}" data-exp-title="${esc(b.title)}">
+      ${x.img ? `<img class="r-exp-img" src="${esc(x.img)}" alt="" loading="lazy" />` : ""}${head ? `<div class="r-exp-t">${esc(head)}</div>` : ""}${turns}
+      <div class="r-pnote-b">${rcover(b)}<span>${esc([b.title, author(b), x.where !== b.title && x.where].filter(Boolean).join(" · "))}</span></div>
+      <div class="r-exp-acts"><button type="button" class="r-link" data-act="exp-open" aria-expanded="${open}">${open ? "Згорнути" : "Розгорнути"}</button><button type="button" class="r-link" data-act="exp-go">Перейти</button><span>${when(x.at)}</span><button type="button" class="r-pnote-copy" data-act="exp-copy" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button></div></article>`;
+  }
+  function expHtml(books) {
+    if (!exp || exp.ask !== expAsk()) loadExp(exp ? 300 : 0);
+    if (!exp) return `<p class="r-empty"><span class="spinner"></span></p>`;
+    if (exp.failed) return `<p class="r-empty">Немає з'єднання.</p>`;
+    const byPath = new Map(books.map((b) => [b.path, b]));
+    const order = Object.entries(exp.books).filter(([p]) => byPath.has(p)); // the newest explained first, as the server met them
+    const all = order.reduce((s, [, n]) => s + n, 0);
+    if (!all) return `<p class="r-empty">Нічого.</p>`;
+    const n = notesBook ? exp.books[notesBook] || 0 : all;
+    const tile = ([p]) => `<button type="button" class="r-pnb${notesBook === p ? " on" : ""}" data-act="wall-book" data-p="${esc(p)}">${rcover(byPath.get(p))}<span>${esc(byPath.get(p).title)}</span></button>`;
+    const list = exp.items.filter((x) => byPath.has(x.book) && (!notesBook || x.book === notesBook));
+    return `<div class="r-pnbs"><button type="button" class="r-pnb r-pnb-all${notesBook ? "" : " on"}" data-act="wall-book" data-p=""><b>${all}</b><span>Усі</span></button>${order.map(tile).join("")}</div>`
+      + `<h3 class="r-phead">Пояснення · ${n}</h3>${list.map((x) => expCard(x, byPath.get(x.book))).join("")}`
+      + (n > list.length && expN < 600 ? `<button type="button" class="r-link r-pmore" data-act="exp-more">Ще ${n - list.length}</button>` : "");
+  }
+  // Only the one card is drawn anew: the covers and the place on the page stay.
+  function expToggle(card) {
+    const x = exp.items.find((i) => i.id === card.dataset.exp);
+    const b = x && lib.books.find((i) => i.path === x.book);
+    if (!b) return;
+    if (!expOpen.delete(x.id)) expOpen.add(x.id);
+    card.outerHTML = expCard(x, b);
+    homeHtml = pageHtml();
+    drawn = { page, html: homeHtml };
+    if (!expOpen.has(x.id)) document.querySelector(`[data-exp="${CSS.escape(x.id)}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+  function expTap(el) {
+    const card = el.closest("[data-exp]");
+    const x = exp.items.find((i) => i.id === card.dataset.exp);
+    const b = x && lib.books.find((i) => i.path === x.book);
+    if (!b) return;
+    if (el.dataset.act === "exp-go") return go(x);
+    const said = x.turns.map((t, i) => [(i || x.sel) && t.q, (window.Mentions?.plain(t.a) ?? t.a).replace(/\*\*/g, "")].filter(Boolean).join("\n\n")).join("\n\n");
+    copyNote(el, { text: x.sel || x.turns[0]?.q, comment: said, author: author(b), title: b.title, page: b.paper ? x.where : "", short: b.protected });
   }
   // «/» and ⌘F off a book: the panel's «Пошук».
   function find() {
@@ -1177,6 +1260,8 @@
   // Crossing 760 px (a window made narrow) draws the other home.
   matchMedia("(max-width: 760px)").addEventListener("change", () => page === "home" && isOpen() && ((homeHtml = ""), renderHome()));
   $("#home-body").addEventListener("click", (e) => {
+    const folded = e.target.closest(".r-exp:not(.open)"); // «Нотатки» → «Пояснення»: a tap anywhere on it unfolds it
+    if (folded && !e.target.closest("button, a")) return window.ReadingTime?.count("act-exp-open"), expToggle(folded);
     const ct = e.target.closest("[data-comm-tab]");
     if (ct) return (commTab = ct.dataset.commTab), renderHome();
     const c = e.target.closest("[data-comm]");
@@ -2038,8 +2123,12 @@
     if (el.dataset.act === "pcat-all") return (catAll = norm($("#r-pq").value)), (panelHtml = ""), renderPanel();
     if (el.dataset.act === "pcat-open") return (catOn = true), askCat(true), renderPanel();
     if (el.dataset.act === "mean-go") return askMeaning(), renderPanel();
-    if (el.dataset.act === "wall-book") return (notesBook = el.dataset.p === notesBook ? "" : el.dataset.p), (notesLimit = 60), renderPanel(), page === "notes" && renderHome(), $("#r-pfound").scrollTo?.(0, 0);
-    if (el.dataset.act === "notes-book") return (pageQ.notes = ""), setPage("notes"), (notesBook = el.dataset.p), renderHome();
+    if (el.dataset.act === "wall-book") return (notesBook = el.dataset.p === notesBook ? "" : el.dataset.p), (notesLimit = 60), (expN = EXP_STEP), renderPanel(), page === "notes" && renderHome(), $("#r-pfound").scrollTo?.(0, 0);
+    if (el.dataset.act === "notes-book") return (pageQ.notes = ""), (notesTab = "notes"), setPage("notes"), (notesBook = el.dataset.p), renderHome();
+    if (el.dataset.act === "notes-tab") return (notesTab = el.dataset.k), (pageQ.notes = ""), (notesBook = ""), (notesLimit = 60), (expN = EXP_STEP), renderHome();
+    if (el.dataset.act === "exp-more") return (expN += EXP_STEP * 2), renderHome();
+    if (el.dataset.act === "exp-open") return expToggle(el.closest("[data-exp]"));
+    if (el.dataset.act === "exp-go" || el.dataset.act === "exp-copy") return expTap(el);
     if (el.dataset.act === "wall-more") return (notesLimit += 120), renderPanel(), page === "notes" && renderHome();
     if (el.dataset.act === "wall-note") return go(notesAll?.[Number(el.dataset.i)]);
     if (el.dataset.act === "wall-copy") return copyWallNote(el);

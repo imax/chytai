@@ -1083,6 +1083,21 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 #shell[data-page="notes"] .r-head-o { display: flex; }
 /* «Нотатки» (Max 2026-12-21): the search page's wall as a page; the computer's card the books with notes, a count on each. */
 .r-notesp { max-width: 680px; }
+/* Its tab «Пояснення» (Max 2027-01-02): a card folded to a few lines, unfolded whole in its place. */
+.r-notesp .nx-tabs { margin: 0 0 16px; }
+.r-exp { padding: 20px 0 10px; border-bottom: 1px solid var(--r-pline); cursor: pointer; }
+.r-exp.open { cursor: auto; }
+.r-exp-img { display: block; max-width: 120px; margin-bottom: 12px; border-radius: 4px; }
+.r-exp-t { padding-left: 14px; border-left: 2px solid var(--r-bar); font: 17px/1.45 var(--r-serif); white-space: pre-line; }
+.r-exp:not(.open) .r-exp-t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.r-exp-q { margin-top: 12px; font: italic 16px/1.45 var(--r-serif); color: var(--r-ink2); }
+.r-exp-a { margin-top: 12px; font: 16px/1.6 var(--r-serif); }
+.r-exp-a.short { color: var(--r-ink2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.r-exp .r-pnote-b { margin-top: 14px; padding: 0; }
+.r-exp .r-pnote-b > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-exp-acts { position: relative; display: flex; align-items: center; gap: 18px; min-height: 40px; padding-right: 36px; font-size: 13px; color: var(--r-ink2); }
+.r-exp-acts .r-link { font-size: 13px; color: var(--r-ochre); text-decoration: none; padding: 8px 0; }
+.r-exp-acts .r-pnote-copy { bottom: 0; }
 .r-notesp .r-pnbs { margin: 4px -20px 6px; padding: 6px 20px 4px; }
 .nv-cov em { position: absolute; right: 6px; bottom: 6px; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--r-ink); color: var(--r-paper); font: 600 12px var(--r-sans); font-style: normal; }
 .nv-cov .r-cover-a { display: none; }
@@ -1465,10 +1480,10 @@ button.nx-th { flex-direction: column; gap: 0; }
 .nx-tx { border: 0; background: none; color: var(--r-ink2); font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; }
 .nx-tx:hover { color: var(--r-ink); }
 .nx-tchip .r-link { text-decoration: none; }
-.nx .nx-tabs { display: flex; gap: 22px; margin-top: 18px; border-bottom: 1px solid var(--r-rule); }
-.nx .nx-tabs button { background: none; border: none; border-bottom: 1.5px solid transparent; padding: 0 0 8px; font: 400 15px var(--r-sans); color: var(--r-ink2); cursor: pointer; }
-.nx .nx-tabs button span { color: var(--r-ink3); }
-.nx .nx-tabs button.on { color: var(--r-ink); border-bottom-color: var(--r-ochre); }
+:is(.nx, .r-notesp) .nx-tabs { display: flex; gap: 22px; margin-top: 18px; border-bottom: 1px solid var(--r-rule); }
+:is(.nx, .r-notesp) .nx-tabs button { background: none; border: none; border-bottom: 1.5px solid transparent; padding: 0 0 8px; font: 400 15px var(--r-sans); color: var(--r-ink2); cursor: pointer; }
+:is(.nx, .r-notesp) .nx-tabs button span { color: var(--r-ink3); }
+:is(.nx, .r-notesp) .nx-tabs button.on { color: var(--r-ink); border-bottom-color: var(--r-ochre); }
 .nx-ch { margin: 18px 0 0; font: 600 12px var(--r-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--r-ochre); }
 .nx-note { padding: 8px 0 0; }
 .nx-note .nx-q { margin-top: 0; }
@@ -2662,7 +2677,7 @@ html body .r-list .r-t, html body .r-list .r-a { display: block; grid-column: 2;
    a PDF's text, explanations and answers, notes, a page's text from a photo. The book itself is an
    iframe of its own, so this does not touch it. */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-input, textarea, select, [contenteditable], #pdf-container, .card, .answer, #notes, .mn-q, #paper-found .pf-t, .pf-sub, .pp-note-t, .pp-note-c, .pp-scan-text, .r-scr-about, .r-scr-said, .r-scr-why, .nx-q, .nx-th p, .nx-ai { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+input, textarea, select, [contenteditable], #pdf-container, .card, .answer, .r-exp.open .r-exp-t, .r-exp-q, #notes, .mn-q, #paper-found .pf-t, .pf-sub, .pp-note-t, .pp-note-c, .pp-scan-text, .r-scr-about, .r-scr-said, .r-scr-why, .nx-q, .nx-th p, .nx-ai { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
 /* A selected word's meaning on the selection's card (renderer.js wordCard): the word, then its meaning. */
 #sel-toolbar .st-word { margin: 0 4px 2px 0; font: 400 16px/1.4 var(--m-serif); color: var(--m-ink); }

@@ -47,8 +47,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   (`wall-book`), cards opening the note's place (`wall-note`), «Ще N» (`wall-more`). Android's back from a book goes home without the panel.
   «Нотатки» (page `notes`, Max 2026-12-21, «не вистачає сторінки зі своїми нотатками»): the same wall as a page of its
   own (`notesPageHtml`, header `.r-head-o`, «Шукати в нотатках» from 13 notes, `qField`), from the «М» sheet's row
-  «Нотатки» (`me-notes`, under «Пошук»), the computer's menu (`r-pnav-notes`) and the home block `notes`. Notes only,
-  no explanations (those stay in the book's own «Нотатки»). Each card of the wall has «Копіювати» (`wall-copy`, Max
+  «Нотатки» (`me-notes`, under «Пошук»), the computer's menu (`r-pnav-notes`) and the home block `notes`. Its tabs
+  «Нотатки N · Пояснення N» (Max 2027-01-02, for screenshots of explanations without opening the book): every kept
+  explanation and question of e-books and paper books, no translations, newest first (`expHtml`, `expCard`,
+  `GET /api/search/explanations?q=&book=&n=`, 30 at a time, up to 600; the server searches the passage, questions and answers in
+  one pass over the account's kept cards). A tap unfolds a card whole in its place; «Перейти» opens it in the book,
+  the icon copies passage, answer and source. The first 30 are kept on the device. No explanations = no tabs. Each card of the wall has «Копіювати» (`wall-copy`, Max
   2026-12-27): quote, thought, «— Автор, «Назва», стор. N» (page only for a paper book; renderer.js `copyNote`,
   `noteCopyText`), so `/api/search/notes` gives whole notes and CSS cuts them on screen. No notes = a line on how to make one.
   The computer (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK): the same
