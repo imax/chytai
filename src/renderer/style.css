@@ -1087,7 +1087,7 @@ body[data-theme="dark"] #shell, body[data-theme="dark"] #book-menu, body[data-th
 .r-notesp .nx-tabs { margin: 0 0 16px; }
 .r-exp { padding: 20px 0 10px; border-bottom: 1px solid var(--r-pline); cursor: pointer; }
 .r-exp.open { cursor: auto; }
-.r-exp-img { display: block; max-width: 120px; margin-bottom: 12px; border-radius: 4px; }
+.r-exp-img { display: block; height: 150px; /* its room is there before it comes */ max-width: 100%; object-fit: contain; object-position: left; margin-bottom: 12px; border-radius: 4px; }
 .r-exp-t { padding-left: 14px; border-left: 2px solid var(--r-bar); font: 17px/1.45 var(--r-serif); white-space: pre-line; }
 .r-exp:not(.open) .r-exp-t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .r-exp-q { margin-top: 12px; font: italic 16px/1.45 var(--r-serif); color: var(--r-ink2); }

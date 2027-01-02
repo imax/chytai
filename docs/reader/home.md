@@ -52,7 +52,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   explanation and question of e-books and paper books, no translations, newest first (`expHtml`, `expCard`,
   `GET /api/search/explanations?q=&book=&n=`, 30 at a time, up to 600; the server searches the passage, questions and answers in
   one pass over the account's kept cards). A tap unfolds a card whole in its place; «Перейти» opens it in the book,
-  the icon copies passage, answer and source. The first 30 are kept on the device. No explanations = no tabs. Each card of the wall has «Копіювати» (`wall-copy`, Max
+  the icon copies passage, answer and source. The first 30 are kept on the device. Until an answer comes the last list stays and only the ring on the covers moves (`patchNotes`:
+  the covers and the cards still there are never drawn anew), an answer is kept for the visit, a page photo has a fixed height (Max 2027-01-02: «Flickering»). No explanations = no tabs. Each card of the wall has «Копіювати» (`wall-copy`, Max
   2026-12-27): quote, thought, «— Автор, «Назва», стор. N» (page only for a paper book; renderer.js `copyNote`,
   `noteCopyText`), so `/api/search/notes` gives whole notes and CSS cuts them on screen. No notes = a line on how to make one.
   The computer (Max 2026-12-07, variant Б «Робочий стіл» of canvas GNFn54ZGYofXaGmzaE6yyK): the same

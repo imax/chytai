@@ -381,7 +381,7 @@
     if (next === "journey") window.Diary.enter();
     if (next === "folder") foldSort = "";
     if (next === "news") loadNews(), newsDone();
-    if (next === "notes") (notesBook = ""), (notesLimit = 60), (expN = EXP_STEP), (expAsked = ""), expOpen.clear(), loadNotes(), (exp = null); // asked again: new ones since
+    if (next === "notes") (notesBook = ""), (notesLimit = 60), (expN = EXP_STEP), (expAsked = ""), expKept.clear(), expOpen.clear(), loadNotes(), (exp = null); // asked again: new ones since
     if (page === "home" && next !== "home") newsLeft();
     if (next === "scratch" || next === "mentions") window.Scratch.enter(next);
     if (next === "want" && page !== "want") window.Want?.enter?.();
@@ -702,18 +702,18 @@
     const list = notesAll.filter((n) => byPath.has(n.book) && (!q || qFits("notes", `${n.text} ${n.comment} ${byPath.get(n.book).title} ${author(byPath.get(n.book))}`)));
     if (!list.length) return "";
     const order = [...new Set(list.map((n) => n.book))];
-    if (notesBook && !order.includes(notesBook)) notesBook = "";
-    const shown = notesBook ? list.filter((n) => n.book === notesBook) : list;
+    const only = order.includes(notesBook) ? notesBook : ""; // a book picked among the explanations may have no note
+    const shown = only ? list.filter((n) => n.book === only) : list;
     const tile = (p) => {
       const b = byPath.get(p);
-      return `<button type="button" class="r-pnb${notesBook === p ? " on" : ""}" data-act="wall-book" data-p="${esc(p)}">${rcover(b)}<span>${esc(b.title)}</span></button>`;
+      return `<button type="button" class="r-pnb${only === p ? " on" : ""}" data-act="wall-book" data-p="${esc(p)}">${rcover(b)}<span>${esc(b.title)}</span></button>`;
     };
     const rows = shown.slice(0, notesLimit).map((n) => {
       const b = byPath.get(n.book);
       const i = notesAll.indexOf(n);
       return `<div class="r-pnote-w"><button type="button" class="r-pnote" data-act="wall-note" data-i="${i}"><span class="r-pnote-t">${esc(n.text)}</span>${n.comment ? `<span class="r-pnote-c">${esc(n.comment)}</span>` : ""}<span class="r-pnote-b">${rcover(b)}${esc(b.title)}${n.where && n.where !== b.title ? ` · ${esc(n.where)}` : ""}</span></button><button type="button" class="r-pnote-copy" data-act="wall-copy" data-i="${i}" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button></div>`;
     }).join("");
-    return `<div class="r-pnbs"><button type="button" class="r-pnb r-pnb-all${notesBook ? "" : " on"}" data-act="wall-book" data-p=""><b>${list.length}</b><span>Усі</span></button>${order.map(tile).join("")}</div>`
+    return `<div class="r-pnbs"><button type="button" class="r-pnb r-pnb-all${only ? "" : " on"}" data-act="wall-book" data-p=""><b>${list.length}</b><span>Усі</span></button>${order.map(tile).join("")}</div>`
       + `<h3 class="r-phead">Нотатки · ${shown.length}</h3>${rows}`
       + (shown.length > notesLimit ? `<button type="button" class="r-link r-pmore" data-act="wall-more">Ще ${shown.length - notesLimit}</button>` : "");
   }
@@ -748,6 +748,7 @@
   let expN = EXP_STEP;
   let expAsked = "";
   let expTimer = 0;
+  const expKept = new Map(); // the answers of this visit to the page, by ask: a book picked again is there at once
   const expOpen = new Set(); // unfolded ones' ids
   const expAsk = () => JSON.stringify([norm(pageQ.notes), notesBook, expN]);
   function loadExp(wait = 0) {
@@ -755,13 +756,16 @@
     if (settings.guest || !window.reader.explanations || expAsked === ask) return;
     expAsked = ask;
     clearTimeout(expTimer);
+    if (expKept.has(ask)) return (exp = expKept.get(ask));
     const [q, book, n] = JSON.parse(ask);
     expTimer = setTimeout(() => {
       window.reader.explanations({ q, book, n })
         .then((d) => {
           if (!Array.isArray(d?.items)) throw new TypeError("no list");
           if (!q) expBooks = d.books;
-          if (expAsked === ask) exp = { ...d, ask };
+          if (expKept.size >= 40) expKept.delete(expKept.keys().next().value);
+          expKept.set(ask, { ...d, ask, book });
+          if (expAsked === ask) exp = expKept.get(ask);
         })
         .catch(() => expAsked === ask && ((exp = { books: {}, items: [], ask, failed: true }), (expAsked = "")))
         .finally(() => page === "notes" && isOpen() && renderHome());
@@ -777,20 +781,22 @@
       : `${first.q && x.sel ? `<div class="r-exp-q">${esc(first.q)}</div>` : ""}<div class="r-exp-a short">${esc(short(first.a))}</div>`;
     return `<article class="r-exp${open ? " open" : ""}" data-exp="${esc(x.id)}" data-exp-book="${esc(x.book)}" data-exp-title="${esc(b.title)}">
       ${x.img ? `<img class="r-exp-img" src="${esc(x.img)}" alt="" loading="lazy" />` : ""}${head ? `<div class="r-exp-t">${esc(head)}</div>` : ""}${turns}
-      <div class="r-pnote-b">${rcover(b)}<span>${esc([b.title, author(b), x.where !== b.title && x.where].filter(Boolean).join(" · "))}</span></div>
+      <div class="r-pnote-b">${rcover(b).replace('loading="lazy"', 'decoding="sync"')}<span>${esc([b.title, author(b), x.where !== b.title && x.where].filter(Boolean).join(" · "))}</span></div>
       <div class="r-exp-acts"><button type="button" class="r-link" data-act="exp-open" aria-expanded="${open}">${open ? "Згорнути" : "Розгорнути"}</button><button type="button" class="r-link" data-act="exp-go">Перейти</button><span>${when(x.at)}</span><button type="button" class="r-pnote-copy" data-act="exp-copy" title="Копіювати" aria-label="Копіювати">${window.Shelves.COPY}</button></div></article>`;
   }
   function expHtml(books) {
-    if (!exp || exp.ask !== expAsk()) loadExp(exp ? 300 : 0);
+    // Until the new answer comes the last one stays, whole; only the ring on the covers moves (Max 2027-01-02: «Flickering»).
+    // Typing waits a moment; a book or «Ще» is asked for at once.
+    if (!exp || exp.ask !== expAsk()) loadExp(exp && JSON.parse(exp.ask)[0] !== norm(pageQ.notes) ? 300 : 0);
     if (!exp) return `<p class="r-empty"><span class="spinner"></span></p>`;
     if (exp.failed) return `<p class="r-empty">Немає з'єднання.</p>`;
     const byPath = new Map(books.map((b) => [b.path, b]));
     const order = Object.entries(exp.books).filter(([p]) => byPath.has(p)); // the newest explained first, as the server met them
     const all = order.reduce((s, [, n]) => s + n, 0);
     if (!all) return `<p class="r-empty">Нічого.</p>`;
-    const n = notesBook ? exp.books[notesBook] || 0 : all;
+    const n = exp.book ? exp.books[exp.book] || 0 : all;
     const tile = ([p]) => `<button type="button" class="r-pnb${notesBook === p ? " on" : ""}" data-act="wall-book" data-p="${esc(p)}">${rcover(byPath.get(p))}<span>${esc(byPath.get(p).title)}</span></button>`;
-    const list = exp.items.filter((x) => byPath.has(x.book) && (!notesBook || x.book === notesBook));
+    const list = exp.items.filter((x) => byPath.has(x.book));
     return `<div class="r-pnbs"><button type="button" class="r-pnb r-pnb-all${notesBook ? "" : " on"}" data-act="wall-book" data-p=""><b>${all}</b><span>Усі</span></button>${order.map(tile).join("")}</div>`
       + `<h3 class="r-phead">Пояснення · ${n}</h3>${list.map((x) => expCard(x, byPath.get(x.book))).join("")}`
       + (n > list.length && expN < 600 ? `<button type="button" class="r-link r-pmore" data-act="exp-more">Ще ${n - list.length}</button>` : "");
@@ -864,7 +870,7 @@
     // front: drawing the same covers anew made them flicker, so an unchanged screen is left alone.
     if (html === homeHtml) return page === "home" && (nowSync(true), nowOutOfMine()), tourLater();
     // Typing in the page's search (`qField`): only what is under the field changes.
-    if (drawn.page === page && document.activeElement?.matches?.(".r-pgq-in") && patchQ(html)) return;
+    if (drawn.page === page && (page === "notes" || document.activeElement?.matches?.(".r-pgq-in")) && patchQ(html)) return;
     if (page === "home" && !drawn.page && !aheadDone) return void (firstAsked ||= firstCovers(html));
     homeHtml = html;
     // Going to «Додати книжку» and back drew every cover anew: each one showed its typographic stand-in for a
@@ -984,10 +990,37 @@
   const qWords = (p) => norm(pageQ[p]).split(" ").filter(Boolean);
   const qFits = (p, text) => ((t) => qWords(p).every((w) => t.includes(w)))(norm(text));
   const qField = (p, n, hint) => (n > 12 || pageQ[p] ? `<label class="r-search sh-search r-pgq">${LOUPE}<input class="r-pgq-in" type="search" placeholder="${hint}" autocomplete="off" enterkeyhint="search" value="${esc(pageQ[p] || "")}" /><button type="button" class="r-qx" aria-label="Стерти">×</button></label>` : "");
+  // «Нотатки» drawn again on the same tab: the covers' row stays (only its ring moves), and so does every card that is
+  // still there, so nothing blinks. False when more than that changed.
+  function patchNotes(t) {
+    const live = $("#home-body .r-notesp");
+    const fresh = t.content.querySelector(".r-notesp");
+    const body = live?.querySelector(".r-pgq-body");
+    const next = fresh?.querySelector(".r-pgq-body");
+    const hint = (el) => el.querySelector(".r-pgq-in")?.placeholder;
+    if (!body || !next || hint(live) !== hint(fresh) || live.querySelector(".nx-tabs")?.outerHTML !== fresh.querySelector(".nx-tabs")?.outerHTML) return false;
+    const [row, row2] = [body, next].map((el) => el.querySelector(".r-pnbs"));
+    const paths = (el) => [...el.children].map((x) => x.dataset.p).join("\n");
+    if (row && row2 && paths(row) === paths(row2)) {
+      [...row2.children].forEach((x, i) => row.children[i].classList.toggle("on", x.classList.contains("on")));
+      row.querySelector("b").textContent = row2.querySelector("b").textContent;
+      row2.remove();
+    } else if (row) row2 ? row.replaceWith(row2) : row.remove();
+    const had = new Map([...body.querySelectorAll(".r-exp")].map((x) => [x.dataset.exp, x]));
+    const nodes = [...next.childNodes].map((x) => {
+      const old = x.dataset?.exp && had.get(x.dataset.exp);
+      return old && old.className === x.className ? old : x;
+    });
+    const top = body.querySelector(".r-pnbs");
+    for (const x of [...body.childNodes]) if (x !== top && !nodes.includes(x)) x.remove();
+    body.append(...nodes.filter((x) => x !== top));
+    return true;
+  }
   function patchQ(html) {
     const live = $("#home-body .r-pgq-body");
     const t = document.createElement("template");
     t.innerHTML = html;
+    if (page === "notes") return patchNotes(t) && ((homeHtml = html), (drawn = { page, html }), true);
     const fresh = t.content.querySelector(".r-pgq-body");
     if (!live || !fresh) return false;
     live.replaceWith(fresh);
