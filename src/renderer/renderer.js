@@ -955,6 +955,10 @@ async function openEpub(payload, { posKey, source }) {
   viewer.style.opacity = "0";
   const reveal = () => (viewer.style.opacity = "");
   const revealLate = setTimeout(reveal, 1500);
+  // The kept explanations first: their blocks are then in the text when it shows, not pushing it down after.
+  const chats = askChats(payload.path);
+  await chats.first;
+  if (rendition !== mine) return clearTimeout(revealLate);
   try {
     if ((await rendition.display(payload.position || undefined)) === false && payload.position) await rendition.display();
   } finally {
@@ -966,7 +970,7 @@ async function openEpub(payload, { posKey, source }) {
   requestAnimationFrame(resizeView);
   setTimeout(() => showOnScreen(mine), 2500); // and holdPlace does it as the place settles after a jump
   loadNotes();
-  loadChats();
+  loadChats(chats);
   watchFirstPage();
   jumpIfPending();
   if (payload.from && rendition === mine) placeFromOther(payload.from.from, payload.from.back);
@@ -3263,23 +3267,30 @@ function saveConv(conv) {
     .catch(() => {});
 }
 
-// Reopening the book: the kept cards come back (newest on top) and their passages get the asterisk.
-async function loadChats() {
-  const path = current?.path;
-  if (!path || !window.reader.chatsList) return;
-  let list;
-  try {
-    list = await window.reader.chatsList(path);
-  } catch {
-    return;
-  }
-  if (current?.path !== path || !list?.length) return;
+// Opening a book: its kept explanations, the device's copy at once (kv, a few ms) and the server's list when it comes.
+// `first` is done once the cards are made, before the book's first page is laid out (askBlocks runs as a chapter
+// renders): drawn after it, their blocks pushed the text down under the reader's eyes (Max 2027-01-02). With no copy
+// on this device (the first opening) it waits for the server, never long.
+const CHATS_WAIT = 400;
+function askChats(path) {
+  const list = window.reader.chatsList;
+  const chats = { path, drawn: new Map() }; // drawn: id -> when it was last answered, of the cards made from the copy
+  chats.asked = list && path ? list(path) : Promise.resolve([]);
+  chats.asked.catch(() => {});
+  const draw = (kept) => {
+    if (chats.late || current?.path !== path || !kept?.length) return;
+    for (const c of addChats(kept, path)) chats.drawn.set(c.id, c.at || 0);
+  };
+  const read = async () => draw((await window.reader.chatsKept?.(path).catch(() => null)) || (await chats.asked.catch(() => [])));
+  chats.first = Promise.race([read().catch((err) => console.warn("could not draw explanations", err)), new Promise((done) => setTimeout(done, CHATS_WAIT))]).then(() => (chats.late = true));
+  return chats;
+}
+
+// Cards for those of the list that have none yet; gives back the ones made.
+function addChats(list, path) {
   const have = new Set([...conversations.values()].map((c) => c.sid));
   const reachable = (c) => (c.cfi.startsWith("pdf:") ? !!pdfView : !!rendition && (c.posKey || path) === current.posKey);
   const kept = list.filter((c) => !have.has(c.id) && reachable(c)).sort((a, b) => (a.at || 0) - (b.at || 0));
-  if (!kept.length) return;
-  const none = !have.size;
-
   for (const c of kept) {
     const conv = makeConv({ cfiRange: c.cfi, context: { selection: c.sel, chapter: c.chapter, bookTitle: current.title, author: current.author }, mode: c.mode, sid: c.id });
     conv.turns = c.turns || [];
@@ -3299,11 +3310,45 @@ async function loadChats() {
     conv.card.classList.add("m-off"); // a phone shows one explanation at a time
     if (!c.cfi.startsWith("pdf:")) starConv(conv, false);
   }
+  return kept;
+}
+
+// The book is on screen: the server's list is joined to the cards made from the device's copy. One deleted or answered
+// further on another device goes or is made again; what the reader touched here meanwhile stays as it is.
+async function loadChats(chats = askChats(current?.path)) {
+  const { path, drawn } = chats;
+  await chats.first;
+  if (!path || current?.path !== path) return;
+  const show = () => {
+    // The panel shows one explanation at a time: the newest kept one, until another is opened (one made again: the same).
+    const all = [...conversations.values()];
+    const was = window.PhoneRead?.shownConv();
+    if (all.length && !all.includes(was)) window.PhoneRead?.showConv(all.find((c) => c.sid === was?.sid) || all.pop());
+    listCards();
+    showPendingChat();
+  };
+  if (drawn.size) show();
+  let list;
+  try {
+    list = await chats.asked;
+  } catch {
+    return;
+  }
+  if (current?.path !== path) return;
+  const now = new Map(list.map((c) => [c.id, c.at || 0]));
+  const mine = [...conversations.values()];
+  const gone = mine.filter((c) => drawn.has(c.sid) && !c.busy && c.at === drawn.get(c.sid) && now.get(c.sid) !== c.at);
+  for (const conv of gone) {
+    if (conv.marked === "yellow") unhighlightConv(conv);
+    conversations.delete(conv.id);
+    conv.card.remove();
+  }
+  // One of the copy's the reader deleted here while the list was on its way doesn't come back.
+  const here = new Set(mine.map((c) => c.sid));
+  const added = addChats(list.filter((c) => here.has(c.id) || !drawn.has(c.id)), path);
+  if (!gone.length && !added.length) return;
   whenStill(() => { for (const contents of rendition?.getContents() || []) askBlocks(contents); });
-  // The panel shows one explanation at a time: the newest kept one, until another is opened.
-  if (none) window.PhoneRead?.showConv([...conversations.values()].pop());
-  listCards();
-  showPendingChat();
+  show();
 }
 
 // ---------- Notes: passages saved with "Зберегти", per reader and per book ----------

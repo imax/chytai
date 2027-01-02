@@ -577,6 +577,7 @@
     books: lib.books.map((b) => ({ ...b, onDevice: onDevice.has(b.path), ...(away ? { unavailable: !b.paper && !onDevice.has(b.path) } : {}), started: b.started || (!b.aside && (!!s.positions?.[b.path] || !!s.positions?.[`${b.path}#reflow`])) })),
     free: (lib.free || []).map((b) => ({ ...b, onDevice: onDevice.has(b.path), ...(away ? { unavailable: !onDevice.has(b.path) } : {}) })),
   });
+  const chatsUrl = (bookPath) => `/api/chats?path=${encodeURIComponent(bookPath)}`;
   const paperChatsUrl = (name) => `/api/paper/${encodeURIComponent(name)}/chats`;
   let queuedSaid = false;
   window.addEventListener("online", () => (queuedSaid = false));
@@ -1631,15 +1632,31 @@
         return withLook(await patchLocalSettings(rest));
       }
     },
-    // Kept explanations of a book (server only: without a connection they simply aren't kept this time).
     placeJump: (j) => void fetch("/api/place-jump", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(j), credentials: "same-origin", keepalive: true }).catch(() => {}),
-    chatsList: async (bookPath) => (await (await api("GET", `/api/chats?path=${encodeURIComponent(bookPath)}`)).json()).chats || [],
-    chatSave: (bookPath, chat) => api("PUT", `/api/chats/${encodeURIComponent(chat.id)}`, { ...chat, path: bookPath }),
-    chatDelete: (bookPath, id) => api("DELETE", `/api/chats/${encodeURIComponent(id)}?path=${encodeURIComponent(bookPath)}`),
-    chatsClear: (bookPath) => api("DELETE", `/api/chats?path=${encodeURIComponent(bookPath)}`),
+    // Kept explanations of a book: saved on the server (without a connection they simply aren't kept this time); the
+    // device has a copy of the list, so the book opens with their blocks already in the text (`chatsKept`).
+    chatsList: async (bookPath) => {
+      const data = await ok(api("GET", chatsUrl(bookPath)));
+      if (!cachedSettings?.guest) keepView(chatsUrl(bookPath), data).catch(() => {});
+      return data.chats || [];
+    },
+    chatSave: async (bookPath, chat) => {
+      const res = await api("PUT", `/api/chats/${encodeURIComponent(chat.id)}`, { ...chat, path: bookPath });
+      if (res.ok) editView(chatsUrl(bookPath), (d) => void (d.chats = [...(d.chats || []).filter((c) => c.id !== chat.id), chat]));
+      return res;
+    },
+    chatDelete: (bookPath, id) => {
+      editView(chatsUrl(bookPath), (d) => void (d.chats = (d.chats || []).filter((c) => c.id !== id)));
+      return api("DELETE", `/api/chats/${encodeURIComponent(id)}?path=${encodeURIComponent(bookPath)}`);
+    },
+    chatsClear: (bookPath) => {
+      editView(chatsUrl(bookPath), (d) => void (d.chats = []));
+      return api("DELETE", chatsUrl(bookPath));
+    },
     // The device's copies, to draw at once while the server's list is on its way (2026-12-28: a book's notes waited
     // for the server each time); null = none here.
     notesKept: async (bookPath) => (cachedSettings?.guest ? null : (await kvGet(`notes:${bookPath}`)) || null),
+    chatsKept: async (bookPath) => (cachedSettings?.guest ? null : (await kvGet(`view:${chatsUrl(bookPath)}`))?.chats || null),
     paperChatsKept: async (name) => (cachedSettings?.guest ? null : (await kvGet(`view:${paperChatsUrl(name)}`))?.chats || null),
     notesList: async (bookPath) => {
       try {

@@ -39,7 +39,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - Reader: the page jumping by itself (Max 2026-12-31, «My Early Life»: read at p. 80, opened again at 65). The book is one
   chapter of hundreds of pages, so anything above that changes height moves the place by pages. Three causes, all in renderer.js:
   the kept explanations (64 of them, two lines each under its paragraph) came from the server after the book opened and pushed
-  the text down (now `loadChats` draws them at once when the page lies still, `whenStill`, and `settleShift` puts the anchor
+  the text down (since 2027-01-02 drawn before the text shows, below; late ones `loadChats` draws at once when the page lies still, `whenStill`, and `settleShift` puts the anchor
   line back by its height inside the chapter, also for late pictures and fonts, `watchShift`); a new font or spacing read the
   place after the relayout (`applyTypography`); a device left open on an old page sent it as a fresh place on any resize or
   opening. Now `savePlace` stamps a place with the time the reader last moved by hand (`readerMoved`); not moved since
@@ -90,6 +90,10 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 - Notes and paper-book answers draw from the device at once (2026-12-28, «до 10 секунд»): `reader.notesKept(path)` /
   `paperChatsKept(name)` (kv `notes:<path>`, `view:/api/paper/<name>/chats`) first, then the server's list, joined by
   renderer.js `withNewer` (what was added or deleted on the page meanwhile stays so); drawn again only when it differs.
-  An e-book's kept explanations (`chatsList`) still come from the server only. Another account on the device: both
+  An e-book's kept explanations the same way since 2027-01-02 (`chatsKept`, kv `view:/api/chats?path=…`, the last
+  `VIEW_MAX`), but drawn BEFORE the first page is laid out (`askChats` → `first`, then `rendition.display`): drawn after
+  it, their blocks pushed the text down, and in page mode the place went back a page at each opening. No copy on the
+  device = it waits for the server's list, at most `CHATS_WAIT` (400 ms). `loadChats` then joins the server's list:
+  deleted or continued elsewhere goes or is made again, what was touched here stays. Another account on the device: all
   copies go (`forget`). Try: Playwright `route("**/api/**")` with a 4 s delay, the second opening.
 - The reader's machine is always on since 2026-12-28 (fly.toml `min_machines_running = 1`): asleep, it took 4–6 s to wake.
