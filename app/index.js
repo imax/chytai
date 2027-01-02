@@ -1,5 +1,6 @@
 import { registerRootComponent } from 'expo';
 
+import './car'; // before the page and without it: the car starts the app with no screen
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);

@@ -16,6 +16,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
 import { WebView } from 'react-native-webview';
 import { zoomScript } from './zoom';
+import { Car } from './car';
 
 // Android's WebView has no working speech recognition, so the page's dictation (dictation.js) asks the
 // shell, which uses the phone's own recognizer (Google). Android only; iOS keeps Safari's own. Native
@@ -133,6 +134,14 @@ const setProtected = (on) =>
 
 function Reader({ onInsets }) {
   const webview = useRef(null);
+  // Whose key the car's player has (car-player.js); the page waits for the answer, so that it asks for no second one.
+  const [carOf, setCarOf] = useState(Car ? null : '');
+  useEffect(() => {
+    if (!Car) return;
+    Car.onMe(setCarOf);
+    // The book plays in the car: the page's own player falls silent, its place is kept.
+    Car.onStart(() => webview.current?.injectJavaScript('window.Listen && window.Listen.stop(); true;'));
+  }, []);
   // Android's own font size: the whole page zooms by it (zoom.js), not only the letters.
   const { fontScale } = useWindowDimensions();
   const canGoBack = useRef(false);
@@ -275,7 +284,7 @@ function Reader({ onInsets }) {
   return (
     <View style={[styles.root, bg]}>
       <StatusBar style={barStyle} />
-      <WebView
+      {carOf === null ? null : <WebView
         key={life}
         ref={webview}
         source={{ uri: READER_URL }}
@@ -287,8 +296,9 @@ function Reader({ onInsets }) {
         // has the camera permission in Info.plist (paper books, 2026-11-02); without it iOS closes the app.
         // «/mic»: and the microphone and speech recognition ones (dictating a question).
         // «/speech» (Android, 1.4.0): dictation goes through the shell's recognizer, see NativeSpeech.
+        // «/car» (Android, 1.5.0): the page gives the shell its own key for the car (car-player.js `take`).
         // «/widget» (iOS, 1.5.0): the page sends the book being read for the widget (saveWidget).
-        applicationNameForUserAgent={Platform.OS === 'android' ? 'ChytaiApp/camera/mic/speech' : Widget ? 'ChytaiApp/camera/mic/widget' : 'ChytaiApp/camera/mic'}
+        applicationNameForUserAgent={Platform.OS === 'android' ? `ChytaiApp/camera/mic/speech${Car ? '/car' : ''}` : Widget ? 'ChytaiApp/camera/mic/widget' : 'ChytaiApp/camera/mic'}
         allowsBackForwardNavigationGestures
         allowsInlineMediaPlayback
         mediaCapturePermissionGrantType="grant"
@@ -322,7 +332,7 @@ function Reader({ onInsets }) {
         // Android grows only the letters by the system font size (bug №24, 2026-11-22): off here, and zoom.js
         // zooms the whole page by it instead.
         textZoom={Platform.OS === 'android' ? 100 : undefined}
-        injectedJavaScriptBeforeContentLoaded={Platform.OS === 'android' ? zoomScript(fontScale) + INSETS_REPORTER + FIELD_REPORTER : undefined}
+        injectedJavaScriptBeforeContentLoaded={Platform.OS === 'android' ? `window.__chytaiCar = ${JSON.stringify(carOf)}; ` + zoomScript(fontScale) + INSETS_REPORTER + FIELD_REPORTER : undefined}
         onMessage={(e) => {
           try {
             const msg = JSON.parse(e.nativeEvent.data);
@@ -332,6 +342,7 @@ function Reader({ onInsets }) {
             if (msg.type === 'insets') onInsets?.(msg.top, msg.bottom);
             if (msg.type === 'field') setInField(!!msg.on);
             if (msg.type === 'widget') saveWidget(msg);
+            if (msg.type === 'car') Car?.take(msg);
             if (msg.type === 'exit' && Platform.OS === 'android') BackHandler.exitApp();
           } catch { /* not ours */ }
         }}
@@ -353,7 +364,7 @@ function Reader({ onInsets }) {
         onContentProcessDidTerminate={onGone}
         onRenderProcessGone={onRenderGone}
         onHttpError={(e) => { if (e.nativeEvent.statusCode >= 500) setFailed(`Сервер відповів ${e.nativeEvent.statusCode}`); }}
-      />
+      />}
       {failed ? (
         <View style={styles.overlay}>
           <Text style={styles.title}>Chytai зараз недоступний</Text>

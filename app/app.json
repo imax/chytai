@@ -2,7 +2,7 @@
   "expo": {
     "name": "Chytai",
     "slug": "chytai",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "chytai",
@@ -90,7 +90,15 @@
           ]
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": false
+        }
+      ],
+      "./plugins/android-auto"
     ],
     "extra": {
       "eas": {

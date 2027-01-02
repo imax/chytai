@@ -1,0 +1,45 @@
+# The Android app with Android Auto, for trying in a car before it reaches anyone (docs/reader/car.md): built from its
+# branch into a release of its own, beside the usual test APK (app-apk.yml). Goes away when the car reaches main.
+name: App APK (car test)
+
+on:
+  push:
+    branches: [claude/project-thread-v44f48]
+    paths: ["app/**", "!app/README.md", ".github/workflows/app-apk-car.yml"]
+
+concurrency: app-apk-car
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: app/android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk chytai-car.apk
+      - name: Publish to the android-car-test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-car-test >/dev/null 2>&1 || gh release create android-car-test --prerelease --title "Android Auto: тестова збірка" --notes "Тестовий APK Читалки з Android Auto. Ставиться вручну."
+          gh release upload android-car-test chytai-car.apk --clobber
