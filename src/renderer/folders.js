@@ -33,7 +33,7 @@
   const touched = (b) => Math.max(b.openedAt || 0, b.addedAt || 0);
   const reading = (b) => !b.finished && !b.abandoned && (b.paper ? !!b.openedAt : b.pct >= 1);
   const shelf = () => S().books().filter((b) => !(b.aside && (b.free || b.protected || b.paper)));
-  const sendable = (books) => books.map((b) => ({ p: b.path, t: b.title, a: (b.authors || []).slice(0, 2).join(", ") }));
+  const sendable = (books) => books.map((b) => ({ p: b.path, t: b.title, a: (b.authors || []).slice(0, 2).join(", "), l: b.language || "" }));
   // Reading first, then the last opened or added; read and left books after them.
   const order = (bs) => [...bs].sort((x, y) => !!x.abandoned - !!y.abandoned || !!x.finished - !!y.finished || reading(y) - reading(x) || touched(y) - touched(x));
 

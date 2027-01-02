@@ -12,25 +12,27 @@ const BOOKS_MAX = 600; // books sent at once
 const FOLDERS_MAX = 12;
 
 const SORT = `You sort a reader's own books into folders, so that on a given evening they can find what they feel like reading.
-Make exactly as many folders as the reader asks (fewer only when the shelf has too few books), each with at least 3 books where possible. Group by what reading the book is like: its era and place, its kind. With 3–4 folders make them broad (all world fiction together, everything Ukrainian together, all non-fiction together); with 7–8 finer (Ancient Greece and Rome, Ukrainian classics, contemporary Ukrainian writing, science fiction, adventure and light reading, world classics, war and history, non-fiction about ideas and people). Prefer groups a reader would name themselves; never one folder for «other».
+Make exactly as many folders as the reader asks (fewer only when the shelf has too few books), each with at least 3 books where possible. Group by what reading the book is like: its era and place, its kind. A folder named for a country's or a people's writing («Українське») holds only books its writers wrote; a translation goes by its author (Twain, Churchill, Pettegree in Ukrainian are not Ukrainian), and a book's language, given in brackets, is a hint, not the rule. With 3–4 folders make them broad (all world fiction together, everything Ukrainian together, all non-fiction together); with 7–8 finer (Ancient Greece and Rome, Ukrainian classics, contemporary Ukrainian writing, science fiction, adventure and light reading, world classics, war and history, non-fiction about ideas and people). Prefer groups a reader would name themselves; never one folder for «other».
 Name each folder in Ukrainian, 1 to 3 plain words, sentence case, no quotes or emoji: «Давні греки й римляни», «Фантастика», «Нонфікшн», «Українське», «Світова проза».
 Every book goes into exactly one folder. Refer to books by their numbers.
 Answer with JSON only: {"folders": [{"name": "...", "books": [1, 5, 9]}]}, the folder you would read from first on top.`;
 
-const PLACE = `A reader keeps their books in folders. Put each new book into the folder it fits best; a book that fits none goes into the closest one.
+const PLACE = `A reader keeps their books in folders. Put each new book into the folder it fits best; a book that fits none goes into the closest one. A folder named for a country's or a people's writing («Українське») takes only books its writers wrote: a translation goes by its author, never by the language of the edition, and a book by a foreign author in English or any other language never goes there.
 Answer with JSON only: {"place": [[book number, folder number], …]}, every new book once.`;
 
 const PICK = `A reader makes a new folder for their books and names it with a few words. Pick every book of theirs that belongs in it: what it is about, its era and place, its kind. Leave out books that only touch it.
 Answer with JSON only: {"books": [numbers]}, best fits first. None fits: {"books": []}.`;
 
 const clean = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-const line = (b, i) => `${i + 1}. ${clean(b.t, 200)}${b.a ? ` — ${clean(b.a, 120)}` : ""}`;
+const line = (b, i) => `${i + 1}. ${clean(b.t, 200)}${b.a ? ` — ${clean(b.a, 120)}` : ""}${b.l ? ` [${clean(b.l, 8)}]` : ""}`;
 
 // `text`: the user's words, or the whole conversation as messages.
+// Haiku 5.5 thinks by default and its thinking counts toward max_tokens: with 1,500 a batch of new books came back cut,
+// no JSON, and every book fell into the first folder («Українське» took Churchill and Twain, Max 2027-01-02).
 async function ask(apiKey, model, system, text, maxTokens) {
   const client = new Anthropic({ apiKey });
   const messages = Array.isArray(text) ? text : [{ role: "user", content: text }];
-  const msg = await client.messages.create({ model, max_tokens: maxTokens, system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }], messages });
+  const msg = await client.messages.create({ model, max_tokens: maxTokens, ...(model === PLACE_MODEL ? { thinking: { type: "disabled" } } : {}), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }], messages });
   const raw = msg.content.map((c) => c.text || "").join("");
   let j = {};
   try {
@@ -77,24 +79,31 @@ async function sort(apiKey, books, n) {
 }
 
 // New books into the folders there are: { key: folder index }.
-async function place(apiKey, folders, books, titleOf) {
+// A book Haiku didn't answer goes to its author's folder, else stays out (the page asks again later), never simply the
+// first folder.
+async function place(apiKey, folders, books, titleOf, authorOf = () => "") {
   const list = books.slice(0, 100);
   const text = `Folders, with a few of their books:\n${folders.map((f, i) => `${i + 1}. ${f.name}: ${f.books.slice(0, 6).map(titleOf).filter(Boolean).join("; ")}`).join("\n")}\n\nNew books:\n${list.map(line).join("\n")}`;
-  const { j, cost } = await ask(apiKey, PLACE_MODEL, PLACE, text, 1500);
+  const { j, cost } = await ask(apiKey, PLACE_MODEL, PLACE, text, 4000);
   const out = {};
   for (const pair of Array.isArray(j.place) ? j.place : []) {
     const b = list[Number(pair?.[0]) - 1];
     const f = Number(pair?.[1]) - 1;
     if (b && f >= 0 && f < folders.length) out[b.p] = f;
   }
-  for (const b of list) if (!(b.p in out)) out[b.p] = 0;
+  for (const b of list) {
+    if (b.p in out) continue;
+    const surname = clean(b.a, 120).split(/[ ,]+/).filter(Boolean).pop()?.toLowerCase();
+    const i = surname ? folders.findIndex((f) => f.books.some((p) => authorOf(p).toLowerCase().includes(surname))) : -1;
+    if (i >= 0) out[b.p] = i;
+  }
   return { place: out, cost };
 }
 
 // A new folder's books from its name: [keys].
 async function pick(apiKey, name, books) {
   const list = books.slice(0, BOOKS_MAX);
-  const { j, cost } = await ask(apiKey, PLACE_MODEL, PICK, `The folder: «${clean(name, 60)}»\n\nThe reader's books:\n${list.map(line).join("\n")}`, 1500);
+  const { j, cost } = await ask(apiKey, PLACE_MODEL, PICK, `The folder: «${clean(name, 60)}»\n\nThe reader's books:\n${list.map(line).join("\n")}`, 4000);
   const keys = [...new Set((Array.isArray(j.books) ? j.books : []).map((n) => list[Number(n) - 1]?.p).filter(Boolean))];
   return { books: keys, cost };
 }

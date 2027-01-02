@@ -1890,7 +1890,7 @@ const folderId = () => crypto.randomBytes(4).toString("hex");
 api.post("/folders", guestsCannot("Без входу папок немає."), (req, res, next) => aiBudget(req, res, next), async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "Папки зараз не працюють." });
   const mode = String(req.body?.mode || "");
-  const books = (Array.isArray(req.body?.books) ? req.body.books : []).map((b) => ({ p: String(b?.p || "").slice(0, 500), t: String(b?.t || "").slice(0, 300), a: String(b?.a || "").slice(0, 200) })).filter((b) => b.p && b.t).slice(0, folders.BOOKS_MAX);
+  const books = (Array.isArray(req.body?.books) ? req.body.books : []).map((b) => ({ p: String(b?.p || "").slice(0, 500), t: String(b?.t || "").slice(0, 300), a: String(b?.a || "").slice(0, 200), l: String(b?.l || "").slice(0, 8) })).filter((b) => b.p && b.t).slice(0, folders.BOOKS_MAX);
   if (!["sort", "place", "pick"].includes(mode) || !books.length) return res.status(400).json({ error: "Немає книжок." });
   const z = folderDay();
   if (!req.owner) {
@@ -1912,8 +1912,9 @@ api.post("/folders", guestsCannot("Без входу папок немає."), (
       const inside = new Set(have.flatMap((f) => f.books));
       const fresh = books.filter((b) => !inside.has(b.p));
       const titles = new Map(books.map((b) => [b.p, b.t]));
+      const authors = new Map(books.map((b) => [b.p, b.a]));
       if (fresh.length) {
-        r = await folders.place(process.env.ANTHROPIC_API_KEY, have, fresh, (p) => titles.get(p) || "");
+        r = await folders.place(process.env.ANTHROPIC_API_KEY, have, fresh, (p) => titles.get(p) || "", (p) => authors.get(p) || "");
         for (const [p, i] of Object.entries(r.place)) have[i].books.push(p);
         u.folders.at = Date.now();
       }

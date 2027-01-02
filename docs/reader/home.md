@@ -129,7 +129,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   themselves and no «Прочитані» tile (Max 2026-12-06); Claude sorts the shelf the first time the view is picked; a folder opens page `folder` (header `.r-head-f`). `POST /api/folders`
   `{mode, books: [{p,t,a}], name}`: `sort` = Sonnet puts the shelf into `n` folders (3–8, first 5, the count in the user message; more than asked =
   a second call «merge them»; no folders yet or «Розкласти заново»), `place` =
-  Haiku puts books in no folder into the ones there are, `pick` = Haiku's books for «+ Нова папка»'s words (nothing
+  Haiku puts books in no folder into the ones there are (no thinking: it cut the answer and every new book fell into the first folder, Max 2027-01-02; one it doesn't answer goes to its author's folder or waits, never the first; books go with their language, and a folder of a country's writing takes only its writers, not translations), `pick` = Haiku's books for «+ Нова папка»'s words (nothing
   kept); 30 calls a reader a day, 600 for all, Max none; stats day `folders`. Kept as settings `folders` {list: [{id,
   name, books: [paths]}], at, n} (`folders.tidy`: a book in one folder only, 12 folders). In «Папки» the sheet «Мої книжки»
   lists the folders (Max 2026-12-07: «не треба створювати ще одну панель»; `Folders.inline`): ≡ drag, pencil renames, the bin
