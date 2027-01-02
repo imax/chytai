@@ -48,7 +48,16 @@ class Auth {
   // ---- readers ----
 
   reader(id) {
-    return (id && this.db.prepare("SELECT * FROM readers WHERE id = ?").get(id)) || null;
+    return this.quiet((id && this.db.prepare("SELECT * FROM readers WHERE id = ?").get(id)) || null);
+  }
+  // The store reviewers' test account (reviewCode below) is never shown to others (Max 2027-01-01): `review` keeps it out
+  // of the feed, ratings and book pages (server.js), `noindex` out of «Читають зараз», «Свіжі відгуки» and the reader's lists.
+  quiet(r) {
+    return r && this.isReview(r.email) ? { ...r, noindex: 1, review: true } : r;
+  }
+  isReview(email) {
+    const to = String(process.env.REVIEW_LOGIN || "").trim().split(":")[0].toLowerCase();
+    return !!to && to === String(email || "").toLowerCase() && testAddress(to);
   }
   byUsername(u) {
     return (u && this.db.prepare("SELECT * FROM readers WHERE username = ?").get(String(u).toLowerCase())) || null;
@@ -57,7 +66,7 @@ class Auth {
     return (e && this.db.prepare("SELECT * FROM readers WHERE email = ?").get(e)) || null;
   }
   readers() {
-    return this.db.prepare("SELECT * FROM readers ORDER BY created").all();
+    return this.db.prepare("SELECT * FROM readers ORDER BY created").all().map((r) => this.quiet(r));
   }
 
   // «Читаю зараз»: one book from the reader's shelf and the day it went up. Set by hand

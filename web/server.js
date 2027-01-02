@@ -2372,7 +2372,7 @@ const named = (entry) => (entry.via && isRussian(store.book(entry.via.id)) ? { .
 const readersOf = (id) =>
   store
     .readersOf(id)
-    .map(({ reader, entry }) => ({ reader: pub(auth.reader(reader)), entry }))
+    .map(({ reader, entry }) => ({ reader: pub(notReview(auth.reader(reader))), entry }))
     .filter((r) => r.reader)
     .map(({ reader, entry }) => ({ name: reader.name, href: reader.href, note: entry.note ? { author: reader.id, who: reader.username, book: entry.via ? entry.via.id : id } : null, entry: named(entry), now: nowIds(reader.id).has(entry.via ? store.canonical(entry.via.id) : store.canonical(id)) }));
 // The book page: notes first, the newest on top (Max 2026-12-24; it was the longest), then ratings from the highest.
@@ -2397,7 +2397,8 @@ function notifyOwner(subject, text) {
 storage.watch(() => (bg.ROLE === "jobs" ? storage.problems({ ...storage.now(DATA_DIR), diskTotal: 0 }, "Сайт, фонові задачі") : storage.problems(storage.now(DATA_DIR, ["chytai.db"]), "Сайт")), notifyOwner);
 const librariesFor = (req) => libraries.LIBRARIES.filter((l) => req.owner || !l.draft);
 // What readers do with books (social.js): ratings, the feed, «книжка навмання», recommendations.
-const social = new Social(store, (id) => pub(auth.reader(id)));
+const notReview = (r) => (r?.review ? null : r); // not the store reviewers' test account (auth.js quiet)
+const social = new Social(store, (id) => pub(notReview(auth.reader(id))));
 // «Списки» (lists.js): readers' own public lists of books.
 const lists = new Lists(store, (id) => pub(auth.reader(id)));
 const withCovers = (l) => ({ ...l, covers: lists.covers(l.id) });
@@ -2884,7 +2885,7 @@ function shelfNumbers(id, year) {
 }
 function readerList() {
   const year = new Date().getFullYear();
-  const readers = auth.readers();
+  const readers = auth.readers().filter((r) => !r.review);
   if (shelfKept.size > readers.length) shelfKept.clear(); // someone deleted their account
   const notes = social.feed({ limit: Infinity, notes: true }); // all of them, newest first
   return readers
@@ -5261,7 +5262,7 @@ app.get("/author/:slug", async (req, res) => {
   const ids = new Set(hits.map((h) => h.book.id));
   const mineIds = new Set(hits.flatMap((h) => [h.book.id, ...(h.twins || []).map((t) => t.id)]).map((id) => store.canonical(id)));
   const who = [...new Set(hits.flatMap((h) => store.readersOf(h.book.id).filter((r) => r.entry.status !== "abandoned").map((r) => r.reader)))]
-    .map((id) => ({ reader: pub(auth.reader(id)), rows: store.library(id) }))
+    .map((id) => ({ reader: pub(notReview(auth.reader(id))), rows: store.library(id) }))
     .filter((r) => r.reader)
     // What each reader gave this author's books, best first («Воно ★5, Сяйво ★4»), not their shelf's size (usability review #8).
     .map(({ reader, rows }) => ({ reader, count: rows.length, read: rows.filter((r) => r.status === "read").length, mine: rows.filter((r) => mineIds.has(store.canonical(r.id))).sort((x, y) => (y.rating ?? -1) - (x.rating ?? -1)).map((r) => ({ ...r, book: workFor(req, r.book) || r.book })) }));

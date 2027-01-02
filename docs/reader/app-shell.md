@@ -36,6 +36,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
     `aiOff` itself. After a "no" an explanation asks again; the settings have the switch.
   - «Видалити акаунт» (5.1.1(v)) in the settings: `POST /api/account/delete` → the site's `/api/reader-account/delete`
     (by the account's key), then `dropAccount` here. Not for the owner.
+  - The reviewer's account is never shown to others (Max 2027-01-01): `auth.quiet` marks it, feed, ratings, book pages and «Читають зараз» skip it.
   - The reviewer signs in with a fixed code: the site's secret `REVIEW_LOGIN="address:six digits"`, only an address on a
     test domain (auth.js `reviewCode`); no secret, no such account.
   - The shell shows no service lines: updates come silently, page errors go only to `/api/client-error`.
