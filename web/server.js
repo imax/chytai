@@ -2192,7 +2192,11 @@ app.post("/settings/delete", signed, (req, res) => {
 });
 
 // ---- Chytai in a chat: the MCP server at /mcp and its OAuth (mcp.js) ----
-const mcp = new Mcp({ store, auth, pages, site: (req) => site(req), notifyOwner, details, putNow: (reader, id) => putNow(reader, id), dropNow: (reader, id) => dropNow(reader, id), isNow: (reader, id) => nowIds(reader).has(store.canonical(id)), findCovers: (ids) => findCovers.shelved(store, { ids, keep: keepCover, log: console.log }).catch((e) => console.error("covers failed:", e)) });
+// A reader let a chat in for the first time: a line in Max's Telegram (Max 2027-01-02), never for his own.
+function mcpConnected(r, chat) {
+  if (r.id !== OWNER_ID) telegram.send(`Підключили MCP: ${r.name || r.username}, ${SITE}/@${r.username}\nЧат: ${chat}`);
+}
+const mcp = new Mcp({ store, auth, pages, site: (req) => site(req), notifyOwner, connected: mcpConnected, details, putNow: (reader, id) => putNow(reader, id), dropNow: (reader, id) => dropNow(reader, id), isNow: (reader, id) => nowIds(reader).has(store.canonical(id)), findCovers: (ids) => findCovers.shelved(store, { ids, keep: keepCover, log: console.log }).catch((e) => console.error("covers failed:", e)) });
 mcp.routes(app, { signed });
 
 // ---- adding books: /add (one page with every way in), and imports from elsewhere ----

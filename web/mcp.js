@@ -89,9 +89,9 @@ function sameRedirect(registered, given) {
 class Mcp {
   // deps: store, auth, pages; site(req) the public origin; notifyOwner(subject, text); details({ ids }) fetches
   // covers and details of new books; putNow / dropNow(reader, id) put a book on «Читаю зараз» or take it off;
-  // isNow(reader, id) says whether it is there.
-  constructor({ store, auth, pages, site, notifyOwner, details, putNow, dropNow, isNow, findCovers = () => {}, log = console.log }) {
-    Object.assign(this, { store, auth, pages, site, notifyOwner, details, putNow, dropNow, isNow, findCovers, log });
+  // isNow(reader, id) says whether it is there; connected(reader, chat name) tells the owner of a new connection.
+  constructor({ store, auth, pages, site, notifyOwner, connected = () => {}, details, putNow, dropNow, isNow, findCovers = () => {}, log = console.log }) {
+    Object.assign(this, { store, auth, pages, site, notifyOwner, connected, details, putNow, dropNow, isNow, findCovers, log });
     this.db = store.db;
     this.db.exec(SCHEMA);
     this.metaCache = new Map(); // client metadata document URL -> { at, client }
@@ -180,13 +180,17 @@ class Mcp {
       if (b.redirect_uri && b.redirect_uri !== c.redirectUri) return fail("invalid_grant", "redirect_uri mismatch");
       const verifier = String(b.code_verifier || "");
       if (!verifier || crypto.createHash("sha256").update(verifier).digest("base64url") !== c.challenge) return fail("invalid_grant", "PKCE check failed");
+      // The same chat let in again (a new sign-in, or an app that registers anew each time) is no news.
+      const again = this.grants(c.reader).some((g) => g.name === c.name);
       // One permission per reader and chat: allowing the same chat again replaces the old one.
       this.db.tx(() => {
         for (const g of this.db.prepare("SELECT id FROM oauth_grants WHERE reader = ? AND client = ?").all(c.reader, c.client)) this.revoke(c.reader, g.id);
       });
       const grant = crypto.randomBytes(12).toString("hex");
       this.db.prepare("INSERT INTO oauth_grants (id, reader, client, name, created) VALUES (?, ?, ?, ?, ?)").run(grant, c.reader, c.client, c.name, nowIso());
-      this.log(`mcp: @${this.auth.reader(c.reader)?.username} connected ${c.name}`);
+      const reader = this.auth.reader(c.reader);
+      this.log(`mcp: @${reader?.username} connected ${c.name}`);
+      if (reader && !again) this.connected(reader, c.name);
       return [200, this.issue(grant)];
     }
     if (b.grant_type === "refresh_token") {

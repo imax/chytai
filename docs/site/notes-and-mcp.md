@@ -16,6 +16,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   site refuses our server (claude.ai's Cloudflare 403'd Fly from 2026-11-28: «Цей чат не зареєстрований у Chytai»),
   the last good copy, else `KNOWN_CLIENTS`, stands in; a failed fetch is tried again after a minute. Log line
   «mcp: client metadata <url>: …»; a new big chat whose document fails goes into `KNOWN_CLIENTS`.
+  A reader's new connection is a line in Max's Telegram, «Підключили MCP: …» with /@username and the chat's name (Max
+  2027-01-02; `mcpConnected` in server.js). Not for Max's own, nor when that reader already has a chat of the same name.
 
 - «Хочу прочитати» added again (Max 2026-12-28): a book already wanted goes to the top of the list, on the site and in the
   reader (`store.bumpWant`: `entries.bumped` = the day, plus the last `ord`; `added` and `updated` stay, so no feed line).
