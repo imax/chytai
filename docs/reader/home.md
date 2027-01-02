@@ -197,3 +197,6 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   - The card «Нове в Читалці» comes the next time the home opens, never into one already on screen.
   - Signing out, or another account on the device, clears the kept settings and library.
   Try: a proxy that delays each part differently, log the sections' tops and the covers on every frame.
+- The other pages, the panel's search and a page's search (Max 2027-01-02, «де ще може бути мерехтіння»): drawn anew whole when
+  something changed, but a picture already loaded moves into its place in the new html (home.js `redrawn`, `keepPics`, `PICS`).
+  Draw a page's list with `redrawn(el, html)`, not `el.innerHTML = html`; a new kind of picture goes into `PICS`.

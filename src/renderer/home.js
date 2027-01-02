@@ -174,6 +174,39 @@
     for (const n of want) if (sides.has(keyOf(n))) { const r = n.querySelector(".hb-row"); if (r && !r.scrollLeft) r.scrollLeft = sides.get(keyOf(n)); }
   }
 
+  // The other pages are drawn anew whole when anything in them changed. Each picture already loaded in what goes
+  // (`from`) moves into the same place of what comes (`into`): a new <img> of the same address shows its stand-in for a
+  // moment before the picture (Max 2027-01-02: «подивитись, де ще може бути мерехтіння»). Both are lists of nodes.
+  const PICS = ".r-cover img, .r-exp-img, .pp-chat-img";
+  const picsOf = (nodes) => nodes.flatMap((n) => (n.nodeType !== 1 ? [] : n.matches(PICS) ? [n] : [...n.querySelectorAll(PICS)]));
+  function keepPics(from, into) {
+    const pics = new Map();
+    for (const i of picsOf(from)) if (i.complete && i.naturalWidth) pics.set(i.getAttribute("src"), [...(pics.get(i.getAttribute("src")) || []), i]);
+    if (!pics.size) return;
+    for (const i of picsOf(into)) {
+      const same = pics.get(i.getAttribute("src"));
+      const had = same?.shift();
+      if (had) {
+        for (const at of i.attributes) if (at.name !== "src" && at.name !== "loading") had.setAttribute(at.name, at.value);
+        i.replaceWith(had);
+      } else if (same) (i.loading = "eager"), (i.decoding = "sync"); // one more of a picture that is here
+    }
+  }
+  // Html as nodes of this document, not the template's (a picture moved through that one loads again).
+  function nodesOf(html) {
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    const f = document.createDocumentFragment();
+    f.append(...t.content.childNodes);
+    return f;
+  }
+  // `el.innerHTML = html` with the pictures kept; `from`: where the old ones are, when not in `el` itself.
+  function redrawn(el, html, from = el) {
+    const f = nodesOf(html);
+    keepPics([...from.childNodes], [...f.childNodes]);
+    el.replaceChildren(f);
+  }
+
   // ---------- Helpers ----------
 
   const norm = (s) => String(s || "").toLowerCase().replace(/[«»"'’ʼ.,:;!?()—–-]/g, " ").replace(/\s+/g, " ").trim();
@@ -517,7 +550,7 @@
     const all = `${html || wall}\u0000${books.length}|${trashCount}|${page}|${settings.user}|${window.Shelves?.lib?.()?.books?.length}`;
     if (all === panelHtml) return;
     panelHtml = all;
-    $("#r-pfound").innerHTML = html || wall;
+    redrawn($("#r-pfound"), html || wall);
     $("#r-pfound").classList.toggle("hidden", !q && !wall);
     $("#r-pfound").classList.toggle("r-pwall", !q && !!wall);
     $("#r-n-books").textContent = books.length || "";
@@ -807,7 +840,9 @@
     const b = x && lib.books.find((i) => i.path === x.book);
     if (!b) return;
     if (!expOpen.delete(x.id)) expOpen.add(x.id);
-    card.outerHTML = expCard(x, b);
+    const f = nodesOf(expCard(x, b));
+    keepPics([card], [...f.childNodes]);
+    card.replaceWith(f);
     homeHtml = pageHtml();
     drawn = { page, html: homeHtml };
     if (!expOpen.has(x.id)) document.querySelector(`[data-exp="${CSS.escape(x.id)}"]`)?.scrollIntoView({ block: "nearest" });
@@ -887,7 +922,7 @@
     // replaceChildren, not append: coming back from a paper book its page is still in the body (Max 2026-11-06).
     if (k && (k.html === html || page === "home")) body.replaceChildren(k.f);
     if (page === "home") (!k || k.html !== html) && put(body, html);
-    else if (k?.html !== html) body.innerHTML = html;
+    else if (k?.html !== html) redrawn(body, html, k?.f || body);
     kept.delete(page);
     drawn = { page, html };
     if (page === "home") nowSync(true), nowOutOfMine();
@@ -999,20 +1034,23 @@
     const next = fresh?.querySelector(".r-pgq-body");
     const hint = (el) => el.querySelector(".r-pgq-in")?.placeholder;
     if (!body || !next || hint(live) !== hint(fresh) || live.querySelector(".nx-tabs")?.outerHTML !== fresh.querySelector(".nx-tabs")?.outerHTML) return false;
+    document.adoptNode(next);
     const [row, row2] = [body, next].map((el) => el.querySelector(".r-pnbs"));
     const paths = (el) => [...el.children].map((x) => x.dataset.p).join("\n");
     if (row && row2 && paths(row) === paths(row2)) {
       [...row2.children].forEach((x, i) => row.children[i].classList.toggle("on", x.classList.contains("on")));
       row.querySelector("b").textContent = row2.querySelector("b").textContent;
       row2.remove();
-    } else if (row) row2 ? row.replaceWith(row2) : row.remove();
+    } else if (row) row2 ? (keepPics([row], [row2]), row.replaceWith(row2)) : row.remove();
     const had = new Map([...body.querySelectorAll(".r-exp")].map((x) => [x.dataset.exp, x]));
     const nodes = [...next.childNodes].map((x) => {
       const old = x.dataset?.exp && had.get(x.dataset.exp);
       return old && old.className === x.className ? old : x;
     });
     const top = body.querySelector(".r-pnbs");
-    for (const x of [...body.childNodes]) if (x !== top && !nodes.includes(x)) x.remove();
+    const gone = [...body.childNodes].filter((x) => x !== top && !nodes.includes(x));
+    keepPics(gone, nodes.filter((x) => x !== top && !x.isConnected));
+    for (const x of gone) x.remove();
     body.append(...nodes.filter((x) => x !== top));
     return true;
   }
@@ -1023,6 +1061,8 @@
     if (page === "notes") return patchNotes(t) && ((homeHtml = html), (drawn = { page, html }), true);
     const fresh = t.content.querySelector(".r-pgq-body");
     if (!live || !fresh) return false;
+    document.adoptNode(fresh);
+    keepPics([live], [fresh]);
     live.replaceWith(fresh);
     homeHtml = html;
     drawn = { page, html };
