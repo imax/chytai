@@ -57,3 +57,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   at its tallest; the height (`--panel-top`) is set once, at the end. A new height at each move was a full layout and jerky.
 - The explanation prompt is not changed blind (Max 2026-12-31): live answers before and after first, his OK, then main. That
   day a rule «a request to translate gets only the translation» was added and taken out: «Переклад» does that.
+
+- Context first, not grammar (Max 2027-01-02). The earlier cards in the request (2026-12-20) were copied for their form too:
+  13 of his Churchill passages asked again gave a phrase-by-phrase walk through the wording in 12, on Opus 5.6 and on 5.5
+  alike, and in 3 and 1 without the earlier cards. So `EARLIER_NOTE` ends with «not a model for this answer», and the system
+  prompt asks for the translation in one line first, then what stands behind the passage; an idiom or wordplay is one point,
+  never the whole answer; bullets open with a Ukrainian label naming the subject. With that, 0 of 13, the earlier cards kept.
