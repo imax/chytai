@@ -15,6 +15,7 @@ const LETTERS = [
 const LAST_DAY = 14; // a letter that waited (the digest's day, the cap, a shelf still empty) may go until then
 const BEFORE = 7; // days of sign-ups before the switch
 const GAP = 2; // days between two of these letters
+const PAUSE = 250; // ms between two letters: Resend takes 10 requests a second, and sign-in codes need theirs (2027-01-02)
 const SEND_HOUR = 10; // Kyiv, with the «Хочу» letters
 
 const dayKyiv = (d) => new Date(d).toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
@@ -114,6 +115,7 @@ class TipMail {
         out.errors.push(`@${r.username}: ${e.message}`);
         this.log(`tip mail @${r.username} failed: ${e.message}`);
       }
+      await new Promise((done) => setTimeout(done, PAUSE));
     }
     out.finished = new Date().toISOString();
     db.set("tips:last", JSON.stringify(out));
