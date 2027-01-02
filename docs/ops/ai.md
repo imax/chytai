@@ -22,7 +22,7 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
 
 - Haiku 5.5 thinks by default and its thinking counts toward `max_tokens` (2026-12-13: with 300 every «Згадані
   книжки» original came back empty, «no JSON»). A short-answer call (a lookup, a yes/no) sends
-  `thinking: { type: "disabled" }` (accepted at effort high or below; the default is medium) and room to spare.
+  `thinking: { type: "disabled" }` (accepted at effort high or below; the default is medium) and room to spare. Sonnet 5.6 refuses `disabled` (400): leave `thinking` out, effort `low`.
 
 - «Відгуки в інтернеті» (`web/advice.js`, ≈$0.07 a book, Opus + 3 searches) by itself, since 2026-12-30: at most 40 a day
   from the backlog (`AUTO_BACKLOG`), 60 with what readers rate or want by hand (`AUTO_DAILY`; those go first). The backlog is

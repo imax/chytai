@@ -227,7 +227,7 @@ function passes({ store, social, db, apiKey, log, thumbs = null }) {
       prompt: 2,
       model: "claude-sonnet-5-6", // Haiku's trial (2027-01-02) spoiled right years of recent books: «The Will of the Many» 2023 → 2017
       schema: { type: "object", properties: { kind: { type: "string", enum: ["work", "collection", "unknown"] }, year: { type: "integer" } }, required: ["kind", "year"], additionalProperties: false },
-      thinking: { type: "disabled" },
+      maxTokens: 2048, // Sonnet 5.6 refuses `thinking: disabled`: effort low (aipass.js) keeps it short
       candidates: () => {
         const mine = shelved();
         const [filled, edits] = [store.aiAnswers("year"), store.edits()];
