@@ -23,7 +23,13 @@
   const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
   const books = (n) => `${n} ${plural(n, "книжка", "книжки", "книжок")}`;
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const sum = (es) => es.reduce((a, e) => a + (e.min || 0), 0);
+  // Reading only: what was heard in the reader (`audio`) stands beside it, never in it (Max 2027-01-02).
+  const mins = (es) => es.reduce((a, e) => a + (e.min || 0), 0);
+  const sum = (es) => mins(es.filter((e) => !e.audio));
+  const both = (es, bold = (x) => x) => {
+    const heard = mins(es.filter((e) => e.audio));
+    return [sum(es) || !heard ? bold(hm(sum(es))) : "", heard ? `аудіо ${hm(heard)}` : ""].filter(Boolean).join(" · ");
+  };
   const newest = (a, b) => b.day.localeCompare(a.day) || (b.at || 0) - (a.at || 0);
   const keyOf = (e) => (e.href ? `h:${e.href}` : e.path ? `p:${e.path}` : `t:${String(e.title || "").toLowerCase()}|${String(e.author || "").toLowerCase()}`);
   // Our own covers come as the site's full address (the reader shows them too); here the path is enough.
@@ -98,7 +104,7 @@
   let findTimer = 0;
   const lastMin = (b) => {
     const k = b ? keyOf(b) : "";
-    const es = list().filter((e) => !e.auto).sort(newest);
+    const es = list().filter((e) => !e.auto && !e.audio).sort(newest);
     return (k && es.find((e) => keyOf(e) === k)?.min) || es[0]?.min || 25;
   };
   const bookOf = (x) => ({ title: x.title, author: x.author || "", cover: x.cover || "", href: x.href || "", ...(x.path ? { path: x.path } : {}) });
@@ -255,14 +261,15 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     const out = [];
     for (const e of es) {
       const last = out[out.length - 1];
-      if (last && keyOf(last[0]) === keyOf(e)) last.push(e);
+      if (last && keyOf(last[0]) === keyOf(e) && !last[0].audio === !e.audio) last.push(e);
       else out.push([e]);
     }
     return out;
   }
-  const entryRow = (e) => `<button type="button" class="dy-row" data-dy-entry="${esc(e.id)}" data-ev="dy-row">${cover(e)}<span><b>${esc(e.title)}</b>${e.author || e.auto ? `<small>${esc([e.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-t">${hm(e.min)}</span></button>`;
+  const entryRow = (e) => `<button type="button" class="dy-row" data-dy-entry="${esc(e.id)}" data-ev="dy-row">${cover(e)}<span><b>${esc(e.title)}</b>${e.author || e.auto || e.audio ? `<small>${esc([e.author, e.audio ? "аудіо" : e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-t">${hm(e.min)}</span></button>`;
   // An entry under its folded row: the book is named above, so only when it was written and its minutes (Max 2026-12-25).
   function wrote(e) {
+    if (e.audio) return "аудіо";
     if (e.auto) return "у Читалці";
     if (!e.at) return "запис";
     const d = new Date(e.at);
@@ -301,7 +308,7 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     const b = r[0];
     const k = runKey(r);
     const open = openRuns.has(k);
-    return `<button type="button" class="dy-row" data-dy-run="${esc(k)}" data-ev="dy-run" aria-expanded="${open}">${cover(r.find((e) => e.cover) || b)}<span><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-t">${hm(sum(r))}<small>${r.length} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>${open ? r.map(innerRow).join("") : ""}`;
+    return `<button type="button" class="dy-row" data-dy-run="${esc(k)}" data-ev="dy-run" aria-expanded="${open}">${cover(r.find((e) => e.cover) || b)}<span><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-t">${hm(mins(r))}<small>${r[0].audio ? "аудіо · " : ""}${r.length} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>${open ? r.map(innerRow).join("") : ""}`;
   }
   function mainHtml() {
     const es = list();
@@ -314,7 +321,7 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     const days = Array.from({ length: 7 }, (_, i) => dayOf(new Date(asDate(from).getTime() + i * DAY)));
     const week = es.filter((e) => e.day >= from && e.day <= days[6]);
     const per = days.map((d) => sum(es.filter((e) => e.day === d)));
-    const byDayAll = es.reduce((m, e) => m.set(e.day, (m.get(e.day) || 0) + (e.min || 0)), new Map());
+    const byDayAll = es.reduce((m, e) => m.set(e.day, (m.get(e.day) || 0) + sum([e])), new Map());
     const top = Math.max(60, ...byDayAll.values());
     const today = dayOf();
     const bars = days.map((d, i) => {
@@ -325,11 +332,11 @@ ${rec.id ? `<p class="dy-acts"><button type="button" class="dy-link dy-del" data
     }).join("");
     const ARROW = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
     const nav = weeks ? `<span class="dy-wnav"><button type="button" data-dy="wprev" aria-label="Попередній тиждень"${wk >= weeks ? " disabled" : ""}>${ARROW("m14 6-6 6 6 6")}</button><button type="button" data-dy="wnext" aria-label="Наступний тиждень"${wk ? "" : " disabled"}>${ARROW("m10 6 6 6-6 6")}</button></span>` : "";
-    h += `<section class="dy-week"><div class="label"><h2>${esc(weekName(wk, from, days[6]))}</h2></div><div class="dy-wh"><p>${week.length ? `<b>${hm(sum(week))}</b> ${books(nBooks(week))}` : wk ? "Нічого не записано." : "Поки нічого."}</p>${nav}</div><div class="dy-bars">${bars}</div></section>`;
+    h += `<section class="dy-week"><div class="label"><h2>${esc(weekName(wk, from, days[6]))}</h2></div><div class="dy-wh"><p>${week.length ? `${both(week, (x) => `<b>${x}</b>`)} · ${books(nBooks(week))}` : wk ? "Нічого не записано." : "Поки нічого."}</p>${nav}</div><div class="dy-bars">${bars}</div></section>`;
     const byDay = new Map();
     for (const e of [...es].sort(newest)) (byDay.get(e.day) || byDay.set(e.day, []).get(e.day)).push(e);
     const dayList = [...byDay.keys()];
-    h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${runs(byDay.get(d)).map(runHtml).join("")}</div>`).join("");
+    h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${both(byDay.get(d))}</span></div>${runs(byDay.get(d)).map(runHtml).join("")}</div>`).join("");
     if (dayList.length > shownDays) h += `<p class="dy-earlier"><button type="button" class="btn small" data-dy="earlier">Раніше</button></p>`;
     return h;
   }

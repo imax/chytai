@@ -2295,7 +2295,7 @@ ${others.length ? `<section class="block read-row dy-others" data-block="diary-o
 function profileDiary({ entries = [], today, own = false, shown = false }) {
   const add = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
   const mon = add(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7));
-  const of = (from) => entries.filter((e) => e.day >= from && e.day <= add(from, 6) && e.min > 0);
+  const of = (from) => entries.filter((e) => e.day >= from && e.day <= add(from, 6) && e.min > 0 && !e.audio);
   let from = mon;
   let week = of(mon);
   let when = "цього тижня";

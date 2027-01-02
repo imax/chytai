@@ -18,7 +18,8 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   keeps it in App Group `group.com.maxua.chytai` ("now" JSON, "cover" base64 JPEG 300 px) and reloads the widget. A
   tap = `chytai://open?book=<path>` → `Shell.open`. Native: iOS runtime `1.5.0` (`ios.runtimeVersion`; Android
   stays on 1.4.0's OTA). `App widget check` (macos runner) compiles the widget on every push that touches it; a new
-  TestFlight build = Actions → App build (ios).
+  TestFlight build = Actions → App build (ios). The iPhone's store version is `ios.version` (1.5.0: the widget, sound with the
+  screen off); `version` stays 1.4.0, Android's OTA updates go by it.
 
 - App shell (app/App.js): `menuItems={[]}` hides the system Copy / Paste bar over selections (the reader has its own
   toolbar); on Android it comes back while a text field has the focus (`FIELD_REPORTER`), else nothing could be pasted

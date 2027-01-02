@@ -104,7 +104,8 @@ function deviceOf(ua = "") {
 // off: { sec, opened, missing } from the page (reading-time.js): seconds of `books` read offline, books opened from
 // the device's copy, books that were not on the device. Kept per day by device (readDev for all reading, offDev,
 // offOpen, offMiss) and per account (offSec).
-function recordReading(acct, books, at, dev = "desktop-browser", off = null) {
+// listen: { name: seconds } heard («Слухати»), kept apart from reading: listenBooks, listenLast (Max 2027-01-02).
+function recordReading(acct, books, at, dev = "desktop-browser", off = null, listen = {}) {
   const now = Date.now();
   const past = at && at < now - 60 * 1000 && at > now - 14 * 86400000;
   let budget;
@@ -129,6 +130,15 @@ function recordReading(acct, books, at, dev = "desktop-browser", off = null) {
     mine[name] = (mine[name] || 0) + add;
     // When the book was last read that day: «Щоденник»'s order (index.js diaryAuto).
     const last = ((d.readLast ??= {})[acct] ??= {});
+    last[name] = Math.max(last[name] || 0, past ? at : now);
+  }
+  for (const [name, sec] of Object.entries(listen)) {
+    const add = Math.round(Math.min(budget, sec));
+    if (!(add > 0)) continue;
+    budget -= add;
+    const mine = ((d.listenBooks ??= {})[acct] ??= {});
+    mine[name] = (mine[name] || 0) + add;
+    const last = ((d.listenLast ??= {})[acct] ??= {});
     last[name] = Math.max(last[name] || 0, past ? at : now);
   }
   const bump = (field, key, n) => n > 0 && ((d[field] ??= {})[key] = (d[field][key] || 0) + n);

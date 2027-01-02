@@ -79,7 +79,13 @@
   }
   // What an entry keeps of a book: the path for one's own (with its title, if it goes), the catalog's page and cover.
   const pickOf = (b) => (b.path ? { path: b.path, title: b.title, author: b.author || "" } : { title: b.title, author: b.author || "", ...(b.href ? { href: b.href } : {}), ...(b.url ? { cover: b.url } : {}) });
-  const sum = (es) => es.reduce((a, e) => a + (e.min || 0), 0);
+  // Reading only: what was heard («Слухати», `audio`) stands beside it, never in it (Max 2027-01-02).
+  const mins = (es) => es.reduce((a, e) => a + (e.min || 0), 0);
+  const sum = (es) => mins(es.filter((e) => !e.audio));
+  const both = (es, bold = (x) => x) => {
+    const heard = mins(es.filter((e) => e.audio));
+    return [sum(es) || !heard ? bold(hm(sum(es))) : "", heard ? `аудіо ${hm(heard)}` : ""].filter(Boolean).join(" · ");
+  };
   // When a hand entry was written, under its minutes, only on its own day (Max 2026-12-13, bot №26: «легко загубитися
   // чи я вже додав останню сесію»). The reader's own entries (`auto`) have no such time.
   const added = (e) => {
@@ -94,7 +100,7 @@
   function weekBooks() {
     const from = weekStart();
     const groups = new Map();
-    for (const e of [...list()].filter((x) => x.day >= from).sort(newest)) {
+    for (const e of [...list()].filter((x) => x.day >= from && !x.audio).sort(newest)) {
       const k = keyOf(e);
       const g = groups.get(k) || groups.set(k, { k, e, min: 0 }).get(k);
       g.min += e.min || 0;
@@ -136,7 +142,7 @@
   let findTimer = 0;
   const lastMin = (b) => {
     const k = b ? keyOf(b) : "";
-    const es = [...list()].filter((e) => !e.auto).sort(newest); // the reader's own times, not what the reader counted
+    const es = [...list()].filter((e) => !e.auto && !e.audio).sort(newest); // the reader's own times, not what the reader counted
     return (k && es.find((e) => keyOf(e) === k)?.min) || es[0]?.min || 30;
   };
   function open(book, opts = {}) {
@@ -332,7 +338,7 @@
     rec.min = minNow();
     rec.day = $("#dy-day")?.value || rec.day;
     const was = rec.id ? list().find((x) => x.id === rec.id) : null;
-    const entry = { id: rec.id || newId(), day: rec.day, min: rec.min, ...pickOf(rec.book), at: was?.at || Date.now() };
+    const entry = { id: rec.id || newId(), day: rec.day, min: rec.min, ...pickOf(rec.book), at: was?.at || Date.now(), ...(was?.audio ? { audio: true } : {}) };
     // The notice is one short line (bot №10, 2026-12-16: a long title wrapped it into a blob): the title before its subtitle.
     const title = String(rec.book.title || "").match(/^(.{8,}?)[.:]\s/)?.[1] || rec.book.title;
     if (!Array.isArray(data)) data = [];
@@ -380,7 +386,7 @@
     const out = [];
     for (const e of es) {
       const last = out[out.length - 1];
-      if (last && keyOf(last[0]) === keyOf(e)) last.push(e);
+      if (last && keyOf(last[0]) === keyOf(e) && !last[0].audio === !e.audio) last.push(e);
       else out.push([e]);
     }
     return out;
@@ -388,11 +394,12 @@
   function runRow(r) {
     const b = bookOf(r[0]);
     const k = runKey(r);
-    return `<button type="button" class="dy-erow" data-dy-run="${esc(k)}" data-act="dy-run" aria-expanded="${openRuns.has(k)}">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-mt">${hm(sum(r))}<small>${num(r.length)} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>`;
+    return `<button type="button" class="dy-erow" data-dy-run="${esc(k)}" data-act="dy-run" aria-expanded="${openRuns.has(k)}">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="dy-mt">${hm(mins(r))}<small>${r[0].audio ? "аудіо · " : ""}${num(r.length)} ${plural(r.length, "запис", "записи", "записів")}</small></span></button>`;
   }
 
   // An entry under its folded row: the book is named above, so only when it was written and its minutes (Max 2026-12-25).
   function wrote(e) {
+    if (e.audio) return "аудіо";
     if (e.auto) return "у Читалці";
     if (!e.at) return "запис";
     const d = new Date(e.at);
@@ -430,7 +437,7 @@
     const nBooks = (xs) => new Set(xs.map(keyOf)).size;
     const add = `<button type="button" class="r-pill-line dy-dadd" data-act="dy-add">+ Записати</button>`;
     let h = `<section class="dy-page"><div class="dy-ph"><h1 class="r-jh">Щоденник</h1>${add}</div>`;
-    if (month.length) h += `<p class="r-jsince">${MONTHS[now.getMonth()]} · ${hm(sum(month))} · ${books(nBooks(month))}</p>`;
+    if (month.length) h += `<p class="r-jsince">${MONTHS[now.getMonth()]} · ${both(month)} · ${books(nBooks(month))}</p>`;
     if (!es.length) {
       h += data === "fail" ? `<p class="r-empty">Без мережі щоденника не показати.</p>` : `<p class="r-empty dy-empty">Записуйте, скільки читали: у Читалці чи ні.</p><p><button type="button" class="r-pill" data-act="dy-add">Записати читання</button></p>`;
     } else {
@@ -443,7 +450,7 @@
       const week = es.filter((e) => e.day >= from && e.day <= days[6]);
       const per = days.map((d) => sum(es.filter((e) => e.day === d)));
       // One scale for every week (Max 2026-12-14: the bars jumped in height between weeks): the longest day of all.
-      const top = Math.max(60, ...per, ...[...es.reduce((m, e) => m.set(e.day, (m.get(e.day) || 0) + (e.min || 0)), new Map()).values()]);
+      const top = Math.max(60, ...per, ...[...es.reduce((m, e) => m.set(e.day, (m.get(e.day) || 0) + sum([e])), new Map()).values()]);
       const today = dayOf();
       const bars = days.map((d, i) => {
         const v = per[i];
@@ -453,15 +460,15 @@
       const ARROW = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
       const nav = weeks ? `<span class="dy-wnav"><button type="button" data-act="dy-wprev" aria-label="Попередній тиждень"${wk >= weeks ? " disabled" : ""}>${ARROW("m14 6-6 6 6 6")}</button><button type="button" data-act="dy-wnext" aria-label="Наступний тиждень"${wk ? "" : " disabled"}>${ARROW("m10 6 6 6-6 6")}</button></span>` : "";
       const none = wk ? "Нічого не записано." : "Поки нічого.";
-      h += `<section class="dy-week${slide ? ` dy-in-${slide}` : ""}"><div class="r-sec-head plain"><h2>${esc(weekName(wk, from, days[6]))}</h2>${nav}</div>${week.length ? `<p class="r-jw-line"><b>${hm(sum(week))}</b> · ${books(nBooks(week))}</p>` : `<p class="r-jw-line">${none}</p>`}<div class="dy-bars">${bars}</div></section>`;
+      h += `<section class="dy-week${slide ? ` dy-in-${slide}` : ""}"><div class="r-sec-head plain"><h2>${esc(weekName(wk, from, days[6]))}</h2>${nav}</div>${week.length ? `<p class="r-jw-line">${both(week, (x) => `<b>${x}</b>`)} · ${books(nBooks(week))}</p>` : `<p class="r-jw-line">${none}</p>`}<div class="dy-bars">${bars}</div></section>`;
       slide = "";
       // The days, the newest first; a row opens its entry.
       const byDay = new Map();
       for (const e of [...es].sort(newest)) (byDay.get(e.day) || byDay.set(e.day, []).get(e.day)).push(e);
       const dayList = [...byDay.keys()];
-      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g" data-dy-g="${d}"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${hm(sum(byDay.get(d)))}</span></div>${runs(byDay.get(d)).map((r) => (r.length > 1 ? runRow(r) : "") + (r.length > 1 ? (openRuns.has(runKey(r)) ? r.map(innerRow).join("") : "") : r.map((e) => {
+      h += dayList.slice(0, shownDays).map((d) => `<div class="dy-g" data-dy-g="${d}"><div class="dy-gh"><b>${esc(dayName(d))}</b><span>${both(byDay.get(d))}</span></div>${runs(byDay.get(d)).map((r) => (r.length > 1 ? runRow(r) : "") + (r.length > 1 ? (openRuns.has(runKey(r)) ? r.map(innerRow).join("") : "") : r.map((e) => {
         const b = bookOf(e);
-        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto ? `<small>${esc([b.author, e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}${added(e)}</span></button>`;
+        return `<button type="button" class="dy-erow" data-dy-entry="${esc(e.id)}" data-act="dy-entry">${b.cover}<span class="dy-rt"><b>${esc(b.title)}</b>${b.author || e.auto || e.audio ? `<small>${esc([b.author, e.audio ? "аудіо" : e.auto ? "у Читалці" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><span class="dy-mt">${hm(e.min)}${added(e)}</span></button>`;
       }).join(""))).join("")}</div>`).join("");
       if (dayList.length > shownDays) h += `<p class="dy-more"><button type="button" class="r-link" data-act="dy-earlier">Раніше</button></p>`;
     }

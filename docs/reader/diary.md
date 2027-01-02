@@ -21,6 +21,9 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   `runRow`; Max 2026-12-23, bot №11); a tap shows them under it (`.dy-in`, one line each: when it was written or «у Читалці», and
   the minutes, no title, Max 2026-12-25; `toggleRun` touches only those rows, a redraw blinked the covers), each opens
   «Змінити запис» as before.
+  What was heard with «Слухати» is an entry of its own (Max 2027-01-02), `audio: true`, from `days[d].listenBooks`, same 3 minutes:
+  the row says «аудіо», the totals show it beside the reading («27 хв · аудіо 15 хв»), the bars and the home's title are reading
+  only. The same on the site's /diary and shelf block (there without audio); the giveaway counts a book read and heard in a day once.
   The home's block (key `diary`; on by default where `stat` was): the week's time in its title («Щоденник · 3 год 25 хв», Monday–Sunday, Max 2026-12-13: «як у інших»; no line under it but
   for an empty week) and a cover
   row: the week's books with their time, then «Читаю зараз» (`Shell.nowBooks`) with «+ записати», last «Інша книжка».

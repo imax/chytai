@@ -17,8 +17,15 @@ pieces of up to 900 characters with the same borders wherever one starts, so the
 The first piece after a tap is at most ~350: ElevenLabs takes ~20 s for a whole one, ~10 s for a sentence (2027-01-01). The
 paragraph read has an attribute (`data-listen`, never a node: CFIs), the page follows, and the place is saved as if read; with the
 screen off it is saved straight. Where the sentence is inside a piece is a guess by its share of characters. Leaving the book or
-opening «Мої книжки» stops it. Not for publishers' protected books, PDFs as pages or guests. Listening isn't counted as
-reading minutes.
+opening «Мої книжки» stops it. Not for publishers' protected books, PDFs as pages or guests. What is heard is
+counted apart from reading (Max 2027-01-02: «не змішувались з читанням»): reading-time.js asks `Listen.playing()` and keeps those
+seconds in `chytai-listening`, `POST /api/reading {listen}` → `days[d].listenBooks`; the diary has an entry «аудіо» of its own
+(docs/reader/diary.md). Before that day, listening with the screen on went into the reading minutes.
+
+Screen off: a browser goes on. The iPhone app 1.4.0 falls silent (Max 2027-01-02, in the car): its build may not play in the
+background. `UIBackgroundModes: ["audio"]` is in app.json for the next build, 1.5.0; iOS 17.2–17.4 had a WebKit bug where the
+next piece was silent behind a locked screen (webkit.org 261554, fixed in 17.5). Until a phone was heard going on behind a
+locked screen (`bg` in `chytai-listen`), the phone app keeps the screen from going off by itself while it reads (wake lock).
 
 The phone app asks once before the first sound whether the text may go to the service (`#listen-consent`, App Store 5.1.2(i)).
 
@@ -35,5 +42,4 @@ Test without a key: `ELEVENLABS_URL` (`GEMINI_URL`, `CARTESIA_URL`) to a small l
 On production: `GET /agent/listen` (the counts, the last error), `?voice=anton|vira|james` makes one fixed sentence as mp3, `&long=1` a whole piece.
 
 Idea: a licensed voice of a known person for the free shelf (they clone
-it in their own ElevenLabs account and share a link). Screen-off in the iPhone app would need background audio in app.json
-and a new build.
+it in their own ElevenLabs account and share a link).

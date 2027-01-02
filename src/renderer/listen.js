@@ -472,10 +472,45 @@
     if (!quiet) resizeView();
   }
 
+  // The phone app falls silent when the screen goes off unless its build may play in the background (app.json
+  // UIBackgroundModes, builds after 1.4.0). Until the sound was heard going on behind a locked screen on this phone
+  // (`bg`), the screen doesn't go off by itself while the book is read aloud.
+  let awake = null;
+  async function stayOn() {
+    const want = IN_APP && !!playing() && !document.hidden && !kept().bg;
+    if (want === !!awake) return;
+    if (!want) return awake.release?.()?.catch?.(() => {}), void (awake = null);
+    awake = {};
+    try {
+      const lock = await navigator.wakeLock.request("screen");
+      lock.addEventListener("release", () => awake === lock && (awake = null));
+      if (!awake) return void lock.release().catch(() => {});
+      awake = lock;
+    } catch {
+      awake = null; // this phone can't: as before
+    }
+  }
+  for (const ev of ["play", "pause"]) audio.addEventListener(ev, () => void stayOn());
+  let off = null; // when the screen went off and how much was heard by then
+  const heard = () => (run ? run.at * 1000 + audio.currentTime : 0);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) off = playing() ? { t: Date.now(), at: heard() } : null;
+    else {
+      if (off && run && Date.now() - off.t > 10000 && heard() - off.at > 8) keep((k) => (k.bg = 1));
+      off = null;
+      stayOn();
+    }
+  });
+
+  // The book being heard now, by its path: reading-time.js counts those seconds apart from reading.
+  function playing() {
+    return run && !audio.paused && audio.src !== SILENCE ? run.path : null;
+  }
+
   // The button, once a book it can read is open.
   function offer() {
     document.body.classList.toggle("can-listen", can());
   }
   $("#m-listen").onclick = start;
-  window.Listen = { start, stop: () => stop(), offer, closing: () => stop(true) };
+  window.Listen = { playing, start, stop: () => stop(), offer, closing: () => stop(true) };
 })();

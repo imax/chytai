@@ -1275,7 +1275,9 @@ app.post("/api/site-admin/diary-count", express.json({ limit: "1mb" }), (req, re
   const counts = {};
   for (const id of (Array.isArray(req.body.ids) ? req.body.ids : []).slice(0, 5000)) {
     if (!ACCOUNT_ID.test(String(id))) continue;
-    counts[id] = diaryList(String(id)).filter((e) => e.day >= from && e.day <= to).length;
+    const list = diaryList(String(id)).filter((e) => e.day >= from && e.day <= to);
+    const read = new Set(list.filter((e) => !e.audio).map((e) => `${e.day} ${e.path}`));
+    counts[id] = list.filter((e) => !e.audio || !read.has(`${e.day} ${e.path}`)).length; // a book read and heard in a day is one
   }
   res.json({ counts });
 });
@@ -1569,10 +1571,13 @@ api.post("/reading", express.text({ limit: "16kb" }), (req, res) => {
   if (body.ui) req.owner ? recordUiMax(body.ui) : recordUi(req.guest ? "guest" : req.acct, body.ui);
   if (body.ui && !req.guest) recordWords(!!req.owner, body.ui), recordLooks(req.acct, body.ui);
   if (req.guest) return (body.ui && saveState(), res.json({ ok: true }));
-  const clean = {};
-  for (const [name, sec] of Object.entries(books).slice(0, 20)) if (name && name.length <= 500 && Number.isFinite(sec) && sec > 0) clean[name.replace(/#reflow$/, "")] = (clean[name.replace(/#reflow$/, "")] || 0) + Math.min(sec, body.at ? 3600 : 600);
+  const clean = (list) => {
+    const out = {};
+    for (const [name, sec] of Object.entries(list).slice(0, 20)) if (name && name.length <= 500 && Number.isFinite(sec) && sec > 0) out[name.replace(/#reflow$/, "")] = (out[name.replace(/#reflow$/, "")] || 0) + Math.min(sec, body.at ? 3600 : 600);
+    return out;
+  };
   const dev = deviceOf(req.get("user-agent"));
-  recordReading(req.acct, clean, Number(body.at) || 0, dev, body.off && typeof body.off === "object" ? body.off : null);
+  recordReading(req.acct, clean(books), Number(body.at) || 0, dev, body.off && typeof body.off === "object" ? body.off : null, clean(body.listen && typeof body.listen === "object" ? body.listen : {}));
   // The device the reader last used (Max 2026-11-20, «Адмінка»): the one that reports while the page is open.
   if (!body.at && state.accounts[req.acct]) state.accounts[req.acct].dev = dev;
   saveState();
@@ -2508,7 +2513,8 @@ function noteReadingNow(acct, name) {
   readingSince.set(key, r);
   const day = statsDay(t);
   if (r.told === day || t - r.from < NOW_AFTER) return;
-  if (!paper.NAME.test(name) && (state.stats?.days?.[day]?.readBooks?.[acct]?.[name] || 0) * 1000 < NOW_AFTER) return;
+  const d = state.stats?.days?.[day];
+  if (!paper.NAME.test(name) && ((d?.readBooks?.[acct]?.[name] || 0) + (d?.listenBooks?.[acct]?.[name] || 0)) * 1000 < NOW_AFTER) return;
   r.told = day;
   // Read again after «Позначити покинутою»: it is being read («Читаю» here; the site's reader-now does it there).
   const u = userState(acct);
@@ -3527,6 +3533,7 @@ const diaryText = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0,
 // day (reading-time.js, `readBooks`: a turn, tap or scroll in the last 3 minutes) are one entry a book a day, however
 // many times it was opened (Max: «один запис на 15 хвилин, а не 3 по 5, 7, 6»), from 3 minutes; paper books stay by
 // hand. Not kept: made at each ask, id `a<day><hash>`; a change is a kept entry under that id, a delete keeps {gone}.
+// What was heard («Слухати») is an entry of its own, `audio: true`, never added to reading (Max 2027-01-02): `listenBooks`.
 const DIARY_AUTO_MIN = 3;
 function diaryAuto(acct) {
   const out = [];
@@ -3551,13 +3558,22 @@ function diaryAuto(acct) {
     const at = Math.max(posAt[name]?.at || 0, posAt[`${name}#reflow`]?.at || 0);
     return at && statsDay(at) === day ? at : askedAt(name, day);
   };
+  const idOf = (day, name) => `a${day.replace(/-/g, "")}${crypto.createHash("sha1").update(name).digest("hex").slice(0, 10)}`;
+  const bookPart = (name) => {
+    const info = infoOf(acct, name);
+    return { path: name, title: info.title || name.replace(/^[0-9a-f]{8,}_/, "").replace(/\.[a-z0-9]+$/i, ""), author: info.authors[0] || "" };
+  };
   for (const [day, d] of Object.entries(state.stats?.days || {})) {
     for (const [name, sec] of Object.entries(d.readBooks?.[acct] || {})) {
       if (paper.NAME.test(name) || sec < DIARY_AUTO_MIN * 60) continue;
-      const id = `a${day.replace(/-/g, "")}${crypto.createHash("sha1").update(name).digest("hex").slice(0, 10)}`;
-      const info = infoOf(acct, name);
+      const id = idOf(day, name);
       const at = lastAt(name, day);
-      out.push({ id, day, min: Math.round(sec / 60), path: name, title: info.title || name.replace(/^[0-9a-f]{8,}_/, "").replace(/\.[a-z0-9]+$/i, ""), author: info.authors[0] || "", auto: true, ...(at ? { at } : {}) });
+      out.push({ id, day, min: Math.round(sec / 60), ...bookPart(name), auto: true, ...(at ? { at } : {}) });
+    }
+    for (const [name, sec] of Object.entries(d.listenBooks?.[acct] || {})) {
+      if (sec < DIARY_AUTO_MIN * 60) continue;
+      const at = d.listenLast?.[acct]?.[name];
+      out.push({ id: idOf(day, `${name}#audio`), day, min: Math.round(sec / 60), ...bookPart(name), auto: true, audio: true, ...(at ? { at } : {}) });
     }
   }
   return out;
@@ -3579,6 +3595,7 @@ function diaryEntry(id, b) {
   const url = (x) => (typeof x === "string" && /^(https?:\/\/|\/)[^\s"'<>]{1,600}$/.test(x) ? x : "");
   const entry = { id, day, min, title, author: diaryText(b.author, 200), at: Number.isFinite(b.at) ? b.at : Date.now() };
   if (typeof b.path === "string" && b.path && b.path.length < 400) entry.path = b.path;
+  if (b.audio === true) entry.audio = true;
   if (url(b.cover)) entry.cover = url(b.cover);
   if (url(b.href)) entry.href = url(b.href);
   return entry;

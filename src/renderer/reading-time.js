@@ -16,6 +16,9 @@
   // missing }: seconds read offline (also counted in STORE), books opened from the device's copy, and books that
   // could not open because the device had none. Sent with the same hour's report.
   const OFF = "chytai-reading-off";
+  // Listening (listen.js, Max 2027-01-02: «не змішувались з читанням») is counted apart, the same way: { hour: { book: seconds } }
+  // while the sound plays, with the screen off too. Never reading seconds as well.
+  const HEARD = "chytai-listening";
   const memory = {}; // when localStorage is unavailable (private mode, full)
   const load = (key = STORE) => {
     try {
@@ -58,6 +61,11 @@
     const now = Date.now();
     const step = Math.min(now - lastTick, TICK * 2); // a throttled or sleeping timer does not count the gap
     lastTick = now;
+    const heard = window.Listen?.playing?.();
+    if (heard) {
+      lastActive = 0; // the page turns by itself: a tap or a turn by hand begins reading again
+      return add(Math.floor(now / HOUR) * HOUR, { [heard]: step / 1000 }, HEARD);
+    }
     if (document.visibilityState !== "visible" || now - lastActive > IDLE) return;
     const name = onScreen();
     if (!name) return;
@@ -74,22 +82,28 @@
     try {
       const now = Date.now();
       const current = Math.floor(now / HOUR) * HOUR;
-      for (const key of [...new Set([...Object.keys(load()), ...Object.keys(load(OFF))])].sort((a, b) => a - b)) {
+      for (const key of [...new Set([...Object.keys(load()), ...Object.keys(load(OFF)), ...Object.keys(load(HEARD))])].sort((a, b) => a - b)) {
         const pending = load();
         const pendingOff = load(OFF);
+        const pendingHeard = load(HEARD);
         const at = Number(key);
         const books = {};
         for (const [name, sec] of Object.entries(pending[key] || {})) if (sec >= 1) books[name] = Math.round(sec);
+        const listen = {};
+        for (const [name, sec] of Object.entries(pendingHeard[key] || {})) if (sec >= 1) listen[name] = Math.round(sec);
         const off = {};
         for (const [k, v] of Object.entries(pendingOff[key] || {})) if (v >= 1) off[k] = Math.round(v);
-        const has = Object.keys(books).length || Object.keys(off).length;
-        if (!Object.keys(books).length && at === current) continue;
+        const some = Object.keys(books).length || Object.keys(listen).length;
+        const has = some || Object.keys(off).length;
+        if (!some && at === current) continue;
         delete pending[key];
         delete pendingOff[key];
+        delete pendingHeard[key];
         store(pending);
         store(pendingOff, OFF);
+        store(pendingHeard, HEARD);
         if (!(at > now - 14 * 24 * HOUR) || !has) continue;
-        const body = { books, ...(at === current ? {} : { at }), ...(Object.keys(off).length ? { off } : {}) };
+        const body = { books, ...(Object.keys(listen).length ? { listen } : {}), ...(at === current ? {} : { at }), ...(Object.keys(off).length ? { off } : {}) };
         try {
           const res = await fetch("/api/reading", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin", keepalive });
           if (!(res.ok || res.status === 400 || res.status === 401)) throw new Error(res.status);
@@ -97,6 +111,7 @@
           // Offline or a server hiccup: the seconds wait for the next try.
           add(key, books);
           add(key, off, OFF);
+          add(key, listen, HEARD);
           return;
         }
       }
