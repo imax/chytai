@@ -11,6 +11,7 @@ const { cfiKey } = require("./readers");
 
 const KEEP_BOOKS = 3; // opened books kept in memory
 const KEEP_CHAPTERS = 12;
+const READ = /\.x?html?$/i;
 const DROP = new Set(["script", "iframe", "frame", "frameset", "object", "embed", "applet", "portal"]); // renderer.js stripScripts
 const SILENT = new Set(["sup", "rt", "script", "style"]);
 const BLOCKS = new Set(cut.BLOCK.split(", "));
@@ -120,6 +121,9 @@ function open(file) {
       const f = href && (zip.file(name) || zip.file(safeDecode(name)));
       return { f, href, size: f?._data?.uncompressedSize || 0, base: `/${(spineAt + 1) * 2}/${(i + 1) * 2}${e.attribs.id ? `[${e.attribs.id}]` : ""}` };
     });
+    // The chapters' text only: the whole file, with its pictures, can be tens of megabytes on a small machine.
+    for (const s of spine) s.source = s.f && READ.test(s.f.name) ? await s.f.async("string") : null;
+    for (const s of spine) (s.name = s.f?.name || ""), delete s.f;
     const said = tags(top.find((e) => local(e) === "metadata")).find((e) => local(e) === "language")?.children?.[0]?.data;
     return { spine, lang: /^\s*([a-z]{2})\b/i.exec(said || "")?.[1]?.toLowerCase() || "", chapters: new Map() };
   });
@@ -135,9 +139,8 @@ function safeDecode(s) {
 function chapter(book, index) {
   const it = book.spine[index];
   return last(book.chapters, index, KEEP_CHAPTERS, async () => {
-    if (!it?.f || !/\.x?html?$/i.test(it.f.name)) return { list: [], heading: "" };
-    const source = await it.f.async("string");
-    return sentencesOf(tree(source, it.f.name), it.base, !/\.html?$/i.test(it.f.name));
+    if (!it?.source) return { list: [], heading: "" };
+    return sentencesOf(tree(it.source, it.name), it.base, !/\.html?$/i.test(it.name));
   });
 }
 
