@@ -279,6 +279,7 @@ const SEARCH_BATCH = 500;
 const SEARCH_PAUSE = 150;
 const SEARCH_FULL_ABOVE = 3000; // more changed rows than this in one pass: the whole index is made anew instead
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const COLLECTED = /^(вибране|вибрані (твори|вірші|поезії|оповідання|новели|п.єси|листи|есе)|твори|зібрання творів|повне зібрання( творів)?)(?![а-яіїєґ'’])/i;
 const EDITABLE = ["title", "author", "blurb", "cover", "language", "aliases", "genre", "published", "pages", "ebook"]; // pages: Max 2026-11-01; ebook: the book.ua item «Де взяти» shows
 // A short name as typed in search: «DCC», «Л.О.Т.Р.» and «lotr» are one key.
 const aliasKey = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -2741,6 +2742,13 @@ class Store {
     if (!out.published && edited) {
       const y = this.aiAnswers("year").get(id);
       if (y?.known === "yes" && y.year > 0) out.published = y.year;
+    }
+    // A year an import brought may be an edition's (Google Books) or a stray record's: Haiku's check of it wins
+    // (catalogpasses.js firstyear; Max 2027-01-02). «Вибрані твори» are no one work: their year is only an edition's.
+    if (out.published && edited) {
+      const y = this.aiAnswers("firstyear").get(id);
+      if (y?.kind === "collection" || COLLECTED.test(out.title || "")) delete out.published;
+      else if (y?.kind === "work" && y.year > 0 && Math.abs(y.year - out.published) > 1) out.published = y.year;
     }
     if (this.covers?.has(id)) out.cover = this.covers.get(id);
     // A book a reader added by hand or imported has no cover; its catalog editions do («Сила інтровертів»).

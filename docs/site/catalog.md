@@ -84,6 +84,12 @@ Moved out of CLAUDE.md on 2026-12-19. Keep it current: a change to this feature 
   says «Усе з’єднано, робити нічого не треба» and folds both lists (Max: «що мені з цим всим робити?»). «Окремі книжки» = `keepApart` (decisions
   `different`). Check on the test DB: `store.volumeGroups.filter((g) => g.fresh.length)` and `store.numDups`.
 
+## Year
+
+- One year everywhere, site and reader, with no label: the work's first publication, never an edition's (Max 2027-01-02).
+  `store.book().published`: the owner's edit, else the import's year as checked by Haiku (`firstyear`), else the one it filled in
+  (`year`). Imports bring edition years (Google Books) and stray Open Library records. Collected works («Вибрані твори») show none.
+
 ## AI passes over the catalog (`web/catalogpasses.js` on `web/aipass.js`)
 
 - A new pass is a def in `catalogpasses.js` (`model` may be `claude-sonnet-5-5` for text readers see). Trial first:

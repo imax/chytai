@@ -219,6 +219,30 @@ function passes({ store, social, db, apiKey, log, thumbs = null }) {
       },
     },
     {
+      // Max 2027-01-02: «Crime and Punishment» 1956, «Вибрані твори» 2023. The model is not told the year we have.
+      key: "firstyear",
+      name: "Перевірка року твору",
+      what: "Рік книжок із полиць, який дав імпорт: часто це рік видання. Збірки вибраного лишаються без року.",
+      system: `You help Chytai, a Ukrainian book site, date books. Given one book, say what it is. «work»: one specific work (a novel, a play, a non-fiction book, an author's own book of stories or poems), then give the year that work was first published, in its original language: not the year of this translation, edition or reprint. For ancient works give a negative year. «collection»: a selection or collected works put together by a publisher from things first published at different times («Вибрані твори», «Selected Works»), year 0. «unknown»: you are not sure which book this is or when it first came out, year 0. Never guess.`,
+      schema: { type: "object", properties: { kind: { type: "string", enum: ["work", "collection", "unknown"] }, year: { type: "integer" } }, required: ["kind", "year"], additionalProperties: false },
+      thinking: { type: "disabled" },
+      candidates: () => {
+        const mine = shelved();
+        const [filled, edits] = [store.aiAnswers("year"), store.edits()];
+        return works().filter((b) => b.published && mine.has(b.id) && !filled.has(b.id) && !edits[b.id]?.published);
+      },
+      facts: (s) => about({ ...s.b, published: null }, 300),
+      item: (s, a) => {
+        const was = Number(s.b.published) || 0;
+        const now = a?.kind === "work" ? a.year : 0;
+        return { ...book(s.b), before: was ? String(was) : "—", after: a ? (a.kind === "collection" ? "збірка, без року" : now ? String(now) : "не знає") : "", diff: a?.kind === "collection" || (now > 0 && Math.abs(was - now) > 1) };
+      },
+      apply: (items) => {
+        store.aiAnswersChanged("firstyear");
+        return items.filter((x) => x.item.diff).length;
+      },
+    },
+    {
       key: "authors",
       name: "Автори",
       what: "Різні написання одного автора на різних сторінках, без Вікіданих.",
@@ -604,7 +628,7 @@ When you are not sure which book this is, go by its description; when that doesn
   // Book subjects carry the book itself.
   for (const d of defs) {
     const c = d.candidates;
-    if (["notbooks", "series", "year", "covers", "mentions", "blurb"].includes(d.key)) d.candidates = () => c().map((b) => ({ id: b.id, b }));
+    if (["notbooks", "series", "year", "firstyear", "covers", "mentions", "blurb"].includes(d.key)) d.candidates = () => c().map((b) => ({ id: b.id, b }));
   }
   return defs.map((d) => new AiPass(d, { db, apiKey, log }));
 }

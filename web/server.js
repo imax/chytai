@@ -1459,10 +1459,9 @@ app.post("/api/reader-community", (req, res) => {
   const home = reviews.map((r, i) => i).filter((i) => ((r) => !r.old && r.text.length >= 40 && /[іїєґ]/i.test(r.text) && !had.has(r.whoHref) && had.add(r.whoHref))(reviews[i])).slice(0, 4);
   res.json({ reviews, home, follows: mine.size });
 });
-// The line under a book's title in the reader's cards (Max 2026-12-16, «Він точно не 1606 р»): a Ukrainian translation
-// shows its translator and its Ukrainian edition's year, never the original's year; any other book keeps `published`.
-// The shops' items know a translator for ~5% of books (КСД writes «Прізвище Ім'я»: turned round) and a year for some;
-// the year is the newest paper or e-book edition's (audio left out), the translator's own edition's first.
+// The line under a book's title in the reader's cards: the year is the work's first publication, as on the site's book
+// page, a translation's too (Max 2027-01-02, in place of the Ukrainian edition's year of 2026-12-16: «Звідки 2025?!»).
+// The shops' items know a translator for ~5% of books (КСД writes «Прізвище Ім'я»: turned round).
 function bookYearLine(book) {
   const latin = (t) => /[a-z]/i.test(t || "") && !/[а-яіїєґ]/i.test(t || "");
   const uk = /[а-яіїєґ]/i.test(book.title || "") || book.language === "українська";
@@ -1477,9 +1476,7 @@ function bookYearLine(book) {
   if (!translation) return { year: book.published || null, pages: Number(book.pages) || shopPages };
   const turn = (n) => (/^[А-ЯІЇЄҐ][^\s,]+ [А-ЯІЇЄҐ][^\s,]+$/.test(n) ? n.split(" ").reverse().join(" ") : n);
   const tr = named ? String(named.item.translator).trim().split(/\s*,\s*/).map((n) => ((named.shelf?.id || named.shelf) === "ksd" ? turn(n) : n)).join(", ") : "";
-  const yearOf = (r) => ((y) => (y >= 1800 && y <= new Date().getFullYear() + 1 ? y : 0))(Number(String(r.item.year || "").slice(0, 4)));
-  const year = (named && yearOf(named)) || Math.max(0, ...raw.filter((r) => !/аудіо/i.test(r.item.format || "")).map(yearOf)) || null;
-  return { year, pages: shopPages || Number(book.pages) || null, ...(tr ? { translator: tr } : {}) };
+  return { year: book.published || null, pages: shopPages || Number(book.pages) || null, ...(tr ? { translator: tr } : {}) };
 }
 
 // How many books are on the reader's shelf here: the reader's empty start screen names them (2026-12-27: a reader
