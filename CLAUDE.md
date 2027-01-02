@@ -239,7 +239,7 @@ Reader (`docs/reader/`; the look: `docs/reader-design.md`): `home.md` (purpose, 
 hyphens, theme, look per device), `book-screen.md` (end of book, in-book search, pictures, book menu, «Покинуті»),
 `explain.md`, `words-and-guide.md` (one word, names, «Про книжку», free-shelf classics), `names-index.md` («Імена й
 поняття»), `mentions.md` («Згадані книжки»), `topics.md` («Книжкові теми»), `want.md` («Хочу прочитати»), `listen.md`
-(«Слухати», voices, own keys), `diary.md` («Щоденник»), `paper-books.md`, `offline-sync-updates.md` (offline, place across devices, new versions), `app-shell.md`
+(«Слухати», voices, own keys), `car.md` (Android Auto), `diary.md` («Щоденник»), `paper-books.md`, `offline-sync-updates.md` (offline, place across devices, new versions), `app-shell.md`
 (Android, iPhone widget, app/App.js), `landing.md`. Publishers' books: `docs/publisher-requirements.md`.
 
 Product history: `docs/decisions.md` (why), `docs/taken-out.md` (features built and removed).

@@ -402,6 +402,7 @@ async function loadSettings() {
   settings = await window.reader.getSettings();
   document.body.dataset.margins = settings.margins || "normal";
   applyTheme();
+  window.Listen?.car();
 }
 
 function openSettings() {
@@ -1585,7 +1586,7 @@ function returnTurned() {
 // device»): the book goes there by itself, a notice says from where, and «← Назад» (Max: «вона для будь якої
 // навігації, тут теж») returns to this device's own place. Asked again after the book opened (a sleeping server, a book
 // left open): it moves only when the reader is still on the page it was asked from.
-const PLACE_FROM = { iphone: "iPhone", ipad: "iPad", android: "Android", mac: "Mac", computer: "комп'ютера" };
+const PLACE_FROM = { car: "машини", iphone: "iPhone", ipad: "iPad", android: "Android", mac: "Mac", computer: "комп'ютера" };
 // A rendition closing or not shown yet has no manager: epub.js's currentLocation() throws then (bot №14, Android).
 function locNow() {
   try {

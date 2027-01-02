@@ -4,8 +4,7 @@
 // A chapter's text goes in pieces of about a minute. Their borders don't depend on where one starts, so a piece heard
 // once comes from the server's copy. One piece ahead is asked for, and only while the sound plays.
 (() => {
-  const MAX = 900; // characters in a piece
-  const FIRST = 350; // the first piece: the voice takes ~20 s to make a whole one, ~12 s this much
+  const { BLOCK, clean, sentences, pieces } = window.ListenCut; // how a book is cut: listen-cut.js, the car's too
   const AHEAD = 40; // seconds left when the next piece is asked for
   const QUIET = 30 * 60000; // no touch this long: stops at the end of a piece (the server refuses a little later)
   const SPEEDS = [0.8, 1, 1.2, 1.5, 2];
@@ -45,7 +44,6 @@
   // ---------- Text ----------
   // What is read: a block with no block inside it, without notes' numbers, page marks ({103}), soft hyphens and stress
   // marks. `map[i]` is where the text's i-th character stands in the page.
-  const BLOCK = "p, h1, h2, h3, h4, h5, h6, li, blockquote, dd, dt, div, figcaption, td, pre";
   function blockText(el) {
     const doc = el.ownerDocument;
     const walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -55,43 +53,8 @@
       if (n.parentElement.closest("sup, rt, script, style")) continue;
       for (let i = 0; i < n.nodeValue.length; i++) (raw += n.nodeValue[i]), from.push([n, i]);
     }
-    const skip = new Set();
-    for (const m of raw.matchAll(/\{\d+\}|\[[^\]]{0,40}\]/g)) for (let i = 0; i < m[0].length; i++) skip.add(m.index + i);
-    let text = "";
-    const map = [];
-    for (let i = 0; i < raw.length; i++) {
-      let c = raw[i];
-      if (skip.has(i) || c === "\u00ad" || c === "\u0301") continue;
-      if (/\s/.test(c)) {
-        if (!text || text.endsWith(" ")) continue;
-        c = " ";
-      }
-      text += c;
-      map.push(from[i]);
-    }
-    return { text: text.trimEnd(), map };
-  }
-  // A block as sentences, none over MAX: [start, end] in its text.
-  function sentences(text) {
-    const out = [];
-    let start = 0;
-    const push = (end) => {
-      while (end - start > MAX) {
-        const space = text.lastIndexOf(" ", start + MAX);
-        const cut = space > start ? space : start + MAX;
-        out.push([start, cut]);
-        start = cut;
-      }
-      if (text.slice(start, end).trim()) out.push([start, end]);
-      start = end;
-    };
-    for (const m of text.matchAll(/[.!?…]+[»”"')]*\s+(?=[«“"'(—–-]?\s*[\p{Lu}\p{N}])/gu)) {
-      // «М. Коцюбинський», «т. Київ»: an initial or a short word with a dot ends no sentence.
-      if (m[0][0] === "." && /(^|[\s(«])\p{L}{1,2}$/u.test(text.slice(start, m.index))) continue;
-      push(m.index + m[0].length);
-    }
-    push(text.length);
-    return out;
+    const { text, at } = clean(raw);
+    return { text, map: at.map((i) => from[i]) };
   }
   // One chapter: its sentences [{ text, cfi, block, end }] (end: the block's last), or [] when nothing is there to read.
   async function chapter(forBook, index) {
@@ -119,27 +82,6 @@
     } finally {
       if (!had) section.unload();
     }
-  }
-  // Pieces of a chapter, the same ones wherever the listening starts. `from`: the sentence it starts at, which only
-  // shortens the first piece; `start`: that one is cut at FIRST, so the sound comes sooner.
-  function pieces(list, index, from = 0, start = false) {
-    const out = [];
-    let size = 0;
-    list.forEach((s, i) => {
-      if (!out.length || size + s.text.length + 1 > MAX) out.push([]), (size = 0);
-      out.at(-1).push(i);
-      size += s.text.length + 1;
-    });
-    const todo = out.map((ids) => ids.filter((i) => i >= from)).filter((ids) => ids.length);
-    if (start && todo.length) {
-      let n = 1;
-      for (let sum = list[todo[0][0]].text.length; n < todo[0].length && (sum += list[todo[0][n]].text.length + 1) <= FIRST; ) n++;
-      if (n < todo[0].length) todo.unshift(todo[0].splice(0, n));
-    }
-    return todo.map((ids) => {
-      const parts = ids.map((i) => list[i]);
-      return { index, parts, text: parts.map((s, i) => (i && s.block !== parts[i - 1].block ? "\n" : i ? " " : "") + s.text).join("") };
-    });
   }
 
   // ---------- Sound ----------
@@ -370,6 +312,7 @@
       k.speed = Object.fromEntries([...all, [run.path, x]]);
     });
     audio.defaultPlaybackRate = audio.playbackRate = x;
+    car();
     draw();
   }
   // The lock screen, headphones and the car's buttons.
@@ -439,7 +382,7 @@
     const d = $("#listen-consent");
     $("#lic-name").textContent = settings.listen.voice.includes("|") ? settings.listen.key : "ElevenLabs";
     $("#lic-no").onclick = () => d.close();
-    $("#lic-yes").onclick = () => (d.close(), keep((k) => (k.ok = 1)), start());
+    $("#lic-yes").onclick = () => (d.close(), keep((k) => (k.ok = 1)), car(), start());
     d.showModal();
   }
   function start() {
@@ -507,10 +450,24 @@
     return run && !audio.paused && audio.src !== SILENCE ? run.path : null;
   }
 
+  // The Android app plays in the car by itself, with no page there (docs/reader/car.md; «/car» in its user agent): it gets
+  // a key of its own once the reader agreed to the voice above, and the speeds. `__chytaiCar`: whose key it has.
+  const CAR = !!window.ReactNativeWebView && /ChytaiApp\/\S*car\b/.test(navigator.userAgent);
+  let carKey = window.__chytaiCar || "";
+  async function car() {
+    if (!CAR || !settings?.listen || settings.guest) return;
+    const msg = { type: "car", speed: kept().speed || {} };
+    if (kept().ok && settings.me && carKey !== settings.me) {
+      const res = await fetch("/api/car-key", { method: "POST", credentials: "same-origin" }).catch(() => null);
+      if (res?.ok) (msg.key = (await res.json()).key), (msg.me = carKey = settings.me);
+    }
+    window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+  }
+
   // The button, once a book it can read is open.
   function offer() {
     document.body.classList.toggle("can-listen", can());
   }
   $("#m-listen").onclick = start;
-  window.Listen = { playing, start, stop: () => stop(), offer, closing: () => stop(true) };
+  window.Listen = { playing, start, stop: () => stop(), offer, closing: () => stop(true), car };
 })();

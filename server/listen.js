@@ -106,31 +106,43 @@ class Listen {
   }
 
   // ---------- A piece ----------
+  // Whose voice makes it and the name its sound is kept under -> { own, what, name } or { why }.
+  aim(acct, { text, voice, lang }) {
+    const pick = this.voices(acct).find((v) => v.id === voice) || OURS.find((v) => v.id === voice);
+    if (!pick) return { why: "bad" };
+    let what;
+    if (pick.own) {
+      const own = this.ownKey(acct);
+      if (!own) return { why: "key" };
+      const [service, model, ...v] = voice.split("|");
+      what = { key: own.key, service, model, voice: v.join("|") };
+    } else {
+      if (!this.key()) return { why: "month" };
+      // Ours reads a book in another language with Джеймс.
+      what = { key: this.key(), service: "elevenlabs", model: MODEL, voice: lang === "uk" ? voice : "james" };
+    }
+    return { own: !!pick.own, what, name: crypto.createHash("sha256").update(JSON.stringify([what.service, what.model, what.voice, lang, text])).digest("hex").slice(0, 32) };
+  }
+  file(name) {
+    return ["mp3", "wav"].map((ext) => path.join(this.dir, `${name}.${ext}`)).find((f) => fs.existsSync(f)) || null;
+  }
+  // The sound of a piece made before, or null.
+  made(acct, { text, voice, lang }) {
+    const { name } = this.aim(acct, { text, voice, lang });
+    return name ? this.file(name) : null;
+  }
   // `lang`: the book's («uk», «en»…); `long`: an hour a day and the month's last part. -> { file } or { why, error }
   async piece(acct, { text, before = "", voice, lang = "uk", touch = false, long = false }) {
     text = String(text || "").trim();
     lang = /^[a-z]{2}$/.test(lang) ? lang : "en";
     if (!text || text.length > PIECE || !/[\p{L}\p{N}]/u.test(text)) return { why: "bad", error: "bad request" };
-    const pick = this.voices(acct).find((v) => v.id === voice) || OURS.find((v) => v.id === voice);
-    if (!pick) return { why: "bad", error: "bad request" };
-    let what;
-    if (pick.own) {
-      const own = this.ownKey(acct);
-      if (!own) return this.no("key");
-      const [service, model, ...v] = voice.split("|");
-      what = { key: own.key, service, model, voice: v.join("|") };
-    } else {
-      if (!this.key()) return this.no("month");
-      // Ours reads a book in another language with Джеймс.
-      what = { key: this.key(), service: "elevenlabs", model: MODEL, voice: lang === "uk" ? voice : "james" };
-    }
+    const { why, own, what, name } = this.aim(acct, { text, voice, lang });
+    if (why) return why === "bad" ? { why, error: "bad request" } : this.no(why);
     const a = this.counts(acct);
     if (touch) a.touched = this.now();
     else if (this.now() - (a.touched || 0) > TOUCH_MS) return this.no("touch");
-    const name = crypto.createHash("sha256").update(JSON.stringify([what.service, what.model, what.voice, lang, text])).digest("hex").slice(0, 32);
-    for (const ext of ["mp3", "wav"]) {
-      const file = path.join(this.dir, `${name}.${ext}`);
-      if (!fs.existsSync(file)) continue;
+    const file = this.file(name);
+    if (file) {
       const t = new Date(this.now());
       fs.promises.utimes(file, t, t).catch(() => {});
       return { file };
@@ -138,7 +150,7 @@ class Listen {
     const same = this.running.get(name);
     if (same) return same;
     if (this.making.has(acct)) return this.no("busy");
-    const n = pick.own ? 0 : text.length;
+    const n = own ? 0 : text.length;
     if (n && a.chars + n > (long ? HOUR : HOUR / 2)) return this.no("day");
     if (n && this.state.chars + n > MONTH - (long ? 0 : KEEP)) return this.no("month");
     a.chars += n;
@@ -152,10 +164,10 @@ class Listen {
         a.chars = Math.max(0, a.chars - n);
         this.state.chars = Math.max(0, this.state.chars - n);
         this.save();
-        this.error = `${new Date(this.now()).toISOString()} ${pick.own ? "own " : ""}${what.service} ${err.message}`;
+        this.error = `${new Date(this.now()).toISOString()} ${own ? "own " : ""}${what.service} ${err.message}`;
         console.error("listen:", this.error);
         const spent = err.status === 429 || err.status === 402 || /quota|credit|exhausted/i.test(err.message);
-        if (pick.own) return this.no(spent ? "limit" : [401, 403].includes(err.status) ? "key" : "fail");
+        if (own) return this.no(spent ? "limit" : [401, 403].includes(err.status) ? "key" : "fail");
         return this.no(/quota|credit/i.test(err.message) ? "month" : "fail");
       },
     ).finally(() => (this.making.delete(acct), this.running.delete(name)));

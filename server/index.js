@@ -531,7 +531,9 @@ const sessionHash = (sid) => crypto.createHash("sha256").update(`reader-session:
 const safeEqual = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 function currentAccount(req) {
   const cookies = parseCookies(req);
-  const raw = cookies[COOKIE];
+  // The phone app in the car has no page and no cookie, only a key of its own (car-api.js), good for /api/car/ alone.
+  const key = req.path.startsWith("/api/car/") && /^Bearer (\S{1,200})$/.exec(req.get("authorization") || "")?.[1];
+  const raw = key || cookies[COOKIE];
   const parts = raw ? raw.split(".") : [];
   if (parts.length < 2) {
     if (!(cookies[OLD_COOKIE] && cookies[OLD_COOKIE] === `${OWNER_LEGACY_NAME}.${sign(OWNER_LEGACY_NAME)}`) || state.accounts[OWNER_ID]?.legacyOff) return null;
@@ -544,7 +546,7 @@ function currentAccount(req) {
     const sid = parts[1];
     if (!/^[a-f0-9]{32}$/.test(sid) || !safeEqual(parts[2], sign(`sess:${id}:${sid}`))) return null;
     const sess = state.sessions?.[sessionHash(sid)];
-    if (!sess || sess.acct !== id) return null;
+    if (!sess || sess.acct !== id || !!sess.car !== !!key) return null;
     // When it was last used, to forget the ones nobody used for a year; written to disk with the next save.
     if (Date.now() - (sess.seen || 0) > 86400000) sess.seen = Date.now();
     return id;
@@ -553,18 +555,26 @@ function currentAccount(req) {
   req.upgradeSession = id;
   return id;
 }
-function newSession(id) {
+// `car`: the hash of the page's session this car key belongs to; it ends with that session, one key for each.
+function newSession(id, car) {
   const sid = crypto.randomBytes(16).toString("hex");
   state.sessions ??= {};
   const now = Date.now();
-  for (const [h, x] of Object.entries(state.sessions)) if (now - (x.seen || x.at || 0) > COOKIE_DAYS * 86400000) delete state.sessions[h];
-  state.sessions[sessionHash(sid)] = { acct: id, at: now, seen: now };
+  for (const [h, x] of Object.entries(state.sessions)) if (now - (x.seen || x.at || 0) > COOKIE_DAYS * 86400000 || (car && x.car === car)) delete state.sessions[h];
+  state.sessions[sessionHash(sid)] = { acct: id, at: now, seen: now, ...(car ? { car } : {}) };
   saveState();
   return `${id}.${sid}.${sign(`sess:${id}:${sid}`)}`;
 }
-function endSession(req) {
+const pageSession = (req) => {
   const parts = String(parseCookies(req)[COOKIE] || "").split(".");
-  if (parts.length === 3 && state.sessions?.[sessionHash(parts[1])]) delete state.sessions[sessionHash(parts[1])], saveState();
+  return parts.length === 3 && state.sessions?.[sessionHash(parts[1])] ? sessionHash(parts[1]) : null;
+};
+function endSession(req) {
+  const mine = pageSession(req);
+  if (!mine) return;
+  delete state.sessions[mine];
+  for (const [h, x] of Object.entries(state.sessions)) if (x.car === mine) delete state.sessions[h];
+  saveState();
 }
 function endAllSessions(id) {
   for (const [h, x] of Object.entries(state.sessions || {})) if (x.acct === id) delete state.sessions[h];
@@ -2154,22 +2164,27 @@ api.get("/position", (req, res) => {
   res.json({ ...placeOf(u, bookPath), pct: u.progress?.[bookPath.replace(/#reflow$/, "")]?.pct ?? null });
 });
 api.put("/position", (req, res) => {
-  const { path: bookPath, cfi, pct, chapter, part, parts, snip } = req.body || {};
+  const { path: bookPath, cfi } = req.body || {};
   if (typeof bookPath !== "string" || typeof cfi !== "string") return res.status(400).json({ error: "bad request" });
+  res.json(keepPlace(req, req.body, placeFrom(req.get("user-agent"))));
+});
+// Also the car's (car-api.js). -> { ok, older }
+function keepPlace(req, body, from) {
+  const { path: bookPath, cfi, pct, chapter, part, parts, snip } = body;
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
   const name = bookPath.replace(/#reflow$/, "");
   const now = Date.now();
-  const dev = typeof req.body.dev === "string" ? req.body.dev.slice(0, 40) : "";
-  const sent = Number(req.body.at);
+  const dev = typeof body.dev === "string" ? body.dev.slice(0, 40) : "";
+  const sent = Number(body.at);
   const at = Number.isFinite(sent) && sent < now - LATE_MS && sent > now - 30 * 86400000 ? sent : now;
   const had = u.posAt?.[bookPath];
-  if (at < now && had && had.at > at && had.dev !== dev) return res.json({ ok: true, older: true });
+  if (at < now && had && had.at > at && had.dev !== dev) return { ok: true, older: true };
   // `still`: the book only opened or was laid out again there, nobody moved in it. Another device's place stays.
-  const still = req.body.still === true && !!had;
-  if (still && had.dev !== dev) return res.json({ ok: true, older: true });
+  const still = body.still === true && !!had;
+  if (still && had.dev !== dev) return { ok: true, older: true };
   u.positions ??= {};
   u.positions[bookPath] = cfi;
-  if (!req.guest) (u.posAt ??= {})[bookPath] = { at: still ? had.at : at, dev, from: placeFrom(req.get("user-agent")) };
+  if (!req.guest) (u.posAt ??= {})[bookPath] = { at: still ? had.at : at, dev, from };
   (u.opened ??= {})[name] = Date.now();
   if (!req.guest) noteReadingNow(req.acct, name);
   if (u.setAside) delete u.setAside[name];
@@ -2178,10 +2193,10 @@ api.put("/position", (req, res) => {
     const at = Math.max(0, Math.min(100, Math.round(pct)));
     (u.progress ??= {})[name] = { pct: at, cov: covered(u.progress[name], at), chapter: typeof chapter === "string" ? chapter.slice(0, 200) : "", ...(typeof snip === "string" && snip ? { snip: snip.slice(0, 80) } : {}), ...(Number.isInteger(part) && Number.isInteger(parts) && part > 0 && part <= parts && parts < 10000 ? { part, parts } : {}) };
   }
-  if (!req.guest && Number.isInteger(req.body.page) && Number.isInteger(req.body.pages)) countPages(req.acct, name, req.body.page, { pages: req.body.pages, step: PAGE_STEP.book, at, timed: true });
+  if (!req.guest && Number.isInteger(body.page) && Number.isInteger(body.pages)) countPages(req.acct, name, body.page, { pages: body.pages, step: PAGE_STEP.book, at, timed: true });
   if (!req.guest) saveState();
-  res.json({ ok: true });
-});
+  return { ok: true };
+}
 
 // The page moved with nobody touching it (renderer.js noteJump; Max 2026-12-31): page numbers into the day's stats, a month.
 api.post("/place-jump", (req, res) => {
@@ -2576,7 +2591,8 @@ async function scanLibrary(lib) {
   });
 }
 
-api.get("/library", async (req, res) => {
+// The reader's books as the page lists them, and the free shelf; the car takes its list from here too (car-api.js).
+async function shelfOf(req) {
   const u = req.guest ? guestState(req.guest) : userState(req.acct);
   let books;
   if (req.guest) {
@@ -2656,6 +2672,11 @@ api.get("/library", async (req, res) => {
     }
   }
   if (!req.guest) for (const [name, p] of Object.entries(u.paper || {})) list.push(paper.listEntry(name, p, u, customs.has(customCoverKey(name)) ? Math.round(fs.statSync(path.join(coverDir, customs.get(customCoverKey(name)))).mtimeMs) : 0));
+  return { list, free };
+}
+api.get("/library", async (req, res) => {
+  const u = req.guest ? guestState(req.guest) : userState(req.acct);
+  const { list, free } = await shelfOf(req);
   res.json({ folders: [], books: list, free, lastBook: u.lastBook || (req.guest ? guestBooks(req)[0]?.name : null) || null });
   if (!req.guest) tidyListed(req, list).catch((err) => console.error("tidy listed:", err.message));
   if (!req.guest) paperFromCatalog(req.acct, u).catch((err) => console.error("paper catalog:", err.message));
@@ -2969,7 +2990,7 @@ function customCover(lib, name) {
   return file ? path.join(lib.covers, file) : null;
 }
 
-api.get("/cover", async (req, res) => {
+const bookCover = async (req, res) => {
   const name = safeBookName(req.query.path);
   const demo = req.guest ? guestBooks(req).find((d) => d.name === name) : null;
   // A paper book has no file: only a cover set by hand.
@@ -2993,7 +3014,8 @@ api.get("/cover", async (req, res) => {
   } catch {
     res.status(404).end();
   }
-});
+};
+api.get("/cover", bookCover);
 
 // Set a book's cover by hand: PUT /api/cover?path=<book> with a JPEG, PNG or WebP image as the body (the page sends
 // it cut to 900 px, ~150 KB; one per book, gone with the book). DELETE /api/cover?path=<book>: the file's own again.
@@ -5098,6 +5120,15 @@ function earlierExplained(req, ctx) {
   return list.slice(from).map((c) => ({ sel: cut(c.sel, 200), turns: c.turns.filter((t) => t?.a).map((t) => ({ q: cut(t.q, 300), a: cut(t.a, EARLIER_CHARS) })) }));
 }
 
+// Max hears of each reader's first try at once, one time a reader (Max 2027-01-01).
+function firstListen(req, name) {
+  const u = userState(req.acct);
+  if (u.listenAt) return;
+  u.listenAt = Date.now();
+  saveState();
+  const { title, authors } = ownBookInfo()(req.acct, name);
+  if (!listenLong(req)) telegram(`${shelfWho(req.acct)} вперше слухає книжку: «${title || name.replace(/\.\w+$/, "")}»${authors?.length ? `, ${authors.join(", ")}` : ""}`);
+}
 // A piece of the book as sound (listen.js): { path, text, before, voice, touch } -> audio/mpeg, or { why, error }.
 api.post("/listen", async (req, res) => {
   if (!listens(req)) return res.status(403).json({ error: "bad request" });
@@ -5107,14 +5138,7 @@ api.post("/listen", async (req, res) => {
   if (!file || !fs.existsSync(file) || file.startsWith(prot.dir + path.sep)) return res.status(404).json({ error: "bad request" });
   const r = await listen.piece(req.acct, { text: req.body.text, before: req.body.before, voice: String(req.body.voice || ""), lang: req.body.lang, touch: req.body.touch === true, long: listenLong(req) });
   if (!r.file) return res.status(r.why === "bad" ? 400 : r.why === "fail" ? 502 : 429).json(r);
-  // Max hears of each reader's first try at once, one time a reader (Max 2027-01-01).
-  const u = userState(req.acct);
-  if (!u.listenAt) {
-    u.listenAt = Date.now();
-    saveState();
-    const { title, authors } = ownBookInfo()(req.acct, name);
-    if (!listenLong(req)) telegram(`${shelfWho(req.acct)} вперше слухає книжку: «${title || name.replace(/\.\w+$/, "")}»${authors?.length ? `, ${authors.join(", ")}` : ""}`);
-  }
+  firstListen(req, name);
   res.set("Cache-Control", "no-store").type(r.file.endsWith(".wav") ? "audio/wav" : "audio/mpeg").sendFile(r.file);
 });
 // The reader's own key: { key }, "" takes it out. It never comes back to the page, only its service's name and voices.
@@ -5126,6 +5150,17 @@ api.put("/listen/key", async (req, res) => {
     if (r.error) return res.status(400).json(r);
   }
   res.json(listenView(req));
+});
+
+require("./car-api")(api, {
+  listen, listens, listenLong, listenView, firstListen, shelfOf, keepPlace, placeOf, bookCover, userState, saveState, recordReading, deviceOf, ownBookInfo,
+  newKey: (req) => ((mine) => mine && newSession(req.acct, mine))(pageSession(req)),
+  // The book's file when it may be read aloud: a publisher's text goes to no outside service.
+  fileOf: (req, p) => {
+    const name = safeBookName(p);
+    const file = name && /\.epub$/i.test(name) && readerFile(req.lib, name);
+    return file && fs.existsSync(file) && !file.startsWith(prot.dir + path.sep) ? { name, file } : null;
+  },
 });
 
 api.post("/explain", async (req, res) => {

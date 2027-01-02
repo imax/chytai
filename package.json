@@ -15,8 +15,10 @@
     "epubjs": "^0.3.93",
     "express": "^5.1.0",
     "foliate-js": "^1.0.1",
+    "htmlparser2": "^10.1.0",
     "jszip": "^3.10.1",
     "marked": "^18.1.1",
+    "parse5": "^7.3.0",
     "pdfjs-dist": "^6.4.299",
     "qrcode-generator": "^2.0.4",
     "sharp": "^0.34.5"
